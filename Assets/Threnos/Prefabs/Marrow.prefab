@@ -163,7 +163,18 @@ MonoBehaviour:
   _body: {fileID: 3545664123176711185}
   _seams: {fileID: 3845658978330822635}
   _captured:
+  - {fileID: 11400000, guid: db0f74cdd99a949eaa4ff803de78c231, type: 2}
+  - {fileID: 11400000, guid: 559fb4a2fa8b64548a1518b0476776e1, type: 2}
+  - {fileID: 11400000, guid: 64e6836dd7d4641a18f953a10335ba64, type: 2}
+  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
+  - {fileID: 11400000, guid: 222f349a3851d4e99895f48b38e23777, type: 2}
+  - {fileID: 11400000, guid: 33e1cc2a58ad94dedaa557938c50bbf3, type: 2}
   - {fileID: 11400000, guid: 70bf1265f83ad4498b2650e6cc0a4e93, type: 2}
+  - {fileID: 11400000, guid: 00afced33a6ee4882bde7b930d704e3a, type: 2}
+  - {fileID: 11400000, guid: d6381006cbac64e8aa86e35fca2ea9e5, type: 2}
+  - {fileID: 11400000, guid: dc485909b82984311a351ab08f21f5de, type: 2}
+  _footwork: {fileID: 11400000, guid: a2b04c5eb605c4f1babd508dd1e3c8db, type: 2}
+  _finisher: {fileID: 11400000, guid: 9232632d69ff947ec97e8de22b4081ac, type: 2}
 --- !u!1 &6176514869209154536
 GameObject:
   m_ObjectHideFlags: 0

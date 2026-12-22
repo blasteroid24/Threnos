@@ -152,6 +152,7 @@ namespace Threnos.Tests
         {
             var before = _fight.Fighter.Position;
             Press(button);
+            Assert.That(_fight.Fighter.SidestepsLeft, Is.EqualTo(button == FighterButtons.SidestepLeft));
             Wait(18);
 
             Assert.That(_fight.Distance, Is.EqualTo(TrainingFight.StartDistance).Within(2));

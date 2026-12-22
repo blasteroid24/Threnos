@@ -22,8 +22,10 @@ namespace Threnos.Combat
         /// <summary>The frame of the current attack, sidestep or finisher, counted from 1.</summary>
         public int Frame { get; internal set; }
 
+        /// <summary>Which way the current or last sidestep goes.</summary>
+        public bool SidestepsLeft { get; private set; }
+
         internal bool HasHit { get; set; }
-        internal bool SidestepsLeft { get; private set; }
 
         internal void Reset(GroundPosition position)
         {

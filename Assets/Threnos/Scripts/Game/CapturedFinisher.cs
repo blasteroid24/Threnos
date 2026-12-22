@@ -1,0 +1,18 @@
+using UnityEngine;
+
+namespace Threnos.Game
+{
+    /// <summary>The animation of a finisher after it connects: a run of strikes, then an ending.</summary>
+    [CreateAssetMenu(menuName = "Threnos/Captured finisher")]
+    internal sealed class CapturedFinisher : ScriptableObject
+    {
+        [SerializeField, Tooltip("One for each strike, in order.")] private CapturedMove[] _strikes;
+        [SerializeField, Tooltip("Turns away from the target and stays there.")] private AnimationClip _ending;
+        [SerializeField, Tooltip("Seconds into the ending when the body has come to rest.")] private float _restTime;
+
+        public AnimationClip Ending => _ending;
+        public float RestTime => _restTime;
+
+        public CapturedMove StrikeAt(int index) => _strikes[index % _strikes.Length];
+    }
+}

@@ -17,25 +17,29 @@ namespace Threnos.Game
         private const float BreathTicks = 110f;
 
         private const float FinisherRadius = 0.8f;
-        private const int FinisherWindUpTicks = 7;
         private const int TurnBackTicks = 24;
 
-        private const int CaptureFadeInTicks = 4;
+        private const int CaptureEaseShare = 2;
         private const int CaptureFadeOutTicks = 9;
-        private const float MostStepBack = 0.6f;
         private const float ReturnShare = 0.5f;
 
         [SerializeField] private FighterBody _body;
         [SerializeField, Tooltip("Optional.")] private PowerSeams _seams;
         [SerializeField, Tooltip("Moves with real animation. The others use poses.")] private CapturedMove[] _captured;
+        [SerializeField, Tooltip("Optional. Without it, standing and walking use poses.")] private Footwork _footwork;
+        [SerializeField, Tooltip("Optional. Without it, the finisher uses poses.")]
+        private CapturedFinisher _finisher;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
         private PlaceholderPose _poseBeforeMove = PlaceholderPoses.Stance;
         private MoveData _move;
         private int _lastFrame;
+        private bool _moveStarts;
         private float _stride;
         private int _breath;
         private StrikeLimb _limb;
+        private FootworkPlayer _feet;
+        private FinisherPlayer _finale;
 
         /// <summary>The fist, foot, elbow or knee of the current strike.</summary>
         public Vector3 StrikePoint => _body.PointOf(_limb);
@@ -47,7 +51,8 @@ namespace Threnos.Game
             _lastFrame = 0;
             _stride = 0f;
             Place(fight, 0f);
-            _body.Apply(_pose);
+            if (_feet != null) _body.Apply(_pose, _feet.Settle(), SurfaceOf(fight));
+            else _body.Apply(_pose);
             ShowPower(fight);
         }
 
@@ -67,10 +72,40 @@ namespace Threnos.Game
                 else ShowStance(action, Vector3.Distance(before, transform.position));
             }
 
-            var captured = action == FighterAction.Attack ? CapturedFor(fight.Fighter.Move.Id) : null;
-            if (captured != null) _body.Apply(_pose, FrameOf(captured, fight));
-            else _body.Apply(_pose);
+            ShowBody(fight, Vector3.Distance(before, transform.position));
             ShowPower(fight);
+        }
+
+        private void Awake()
+        {
+            if (_footwork != null) _feet = new FootworkPlayer(_footwork);
+            if (_finisher != null) _finale = new FinisherPlayer(_finisher);
+        }
+
+        private void ShowBody(TrainingFight fight, float moved)
+        {
+            var action = fight.Fighter.Action;
+            var attacks = action == FighterAction.Attack || action == FighterAction.Finisher;
+            if (!attacks && _feet != null)
+            {
+                _body.Apply(_pose, _feet.Tick(fight.Fighter, moved), SurfaceOf(fight));
+                return;
+            }
+
+            var rest = _feet != null ? _feet.Settle() : default;
+            var captured = CapturedFor(fight.Fighter.Move.Id);
+            if (action == FighterAction.Finisher)
+            {
+                if (captured != null && _finale != null)
+                    _body.Apply(_pose, _finale.Tick(
+                        captured, fight.Fighter.Data.Finisher, fight.Fighter.Frame, rest, SurfaceOnScreen(fight)));
+                else _body.Apply(_pose);
+                return;
+            }
+
+            _finale?.Stop();
+            if (captured != null) _body.Apply(_pose, FrameOf(captured, rest, fight));
+            else _body.Apply(_pose);
         }
 
         private CapturedMove CapturedFor(string moveId)
@@ -80,23 +115,37 @@ namespace Threnos.Game
             return null;
         }
 
-        private static CapturedFrame FrameOf(CapturedMove captured, TrainingFight fight)
+        private CapturedFrame FrameOf(CapturedMove captured, in ClipMoment rest, TrainingFight fight)
         {
             var frames = fight.Fighter.Move.Frames;
             var frame = fight.Fighter.Frame;
-            var fadeIn = frame / (float)CaptureFadeInTicks;
-            var fadeOut = (frames.Total - frame) / (float)CaptureFadeOutTicks;
-            var weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(fadeIn, fadeOut));
+            var time = captured.TimeAt(frames, frame);
+            var step = frame > 1 ? time - captured.TimeAt(frames, frame - 1) : time;
+            var fadeOut = Mathf.SmoothStep(0f, 1f, (frames.Total - frame) / (float)CaptureFadeOutTicks);
 
-            var surface = (fight.Distance - DummyState.BodyRadius) * GroundSpace.MetersPerUnit;
-            var stepBack = Mathf.Clamp(captured.Reach - surface, 0f, MostStepBack);
+            var surface = SurfaceOf(fight);
+            // Setting off marks works from anywhere, so nothing has to touch the target.
+            var stepIn = fight.Fighter.Move.Effect == MoveEffect.Detonate
+                ? 0f
+                : Mathf.Max(0f, fight.Fighter.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit - captured.Reach);
+            var stepBack = Mathf.Clamp(captured.Reach - surface, -stepIn, captured.MostStepBack);
             var gone = frame <= frames.FirstActiveFrame
                 ? frame / (float)frames.FirstActiveFrame
-                // Stays back until the leg is folded away, then steps in again.
+                // Stays there until the limb is folded away, then returns.
                 : Mathf.Min(1f, (frames.Total - frame) / (frames.Recovery * ReturnShare));
             return new CapturedFrame(
-                captured.Clip, captured.TimeAt(frames, frame), weight, stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
+                new ClipMoment(captured.Clip, time, step, frames.FirstActiveFrame / CaptureEaseShare),
+                rest, _moveStarts, fadeOut,
+                stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
         }
+
+        private static float SurfaceOf(TrainingFight fight) =>
+            (fight.Distance - DummyState.BodyRadius) * GroundSpace.MetersPerUnit;
+
+        /// <summary>Like <see cref="SurfaceOf"/>, but from where the finisher shows the fighter.</summary>
+        private float SurfaceOnScreen(TrainingFight fight) =>
+            Vector3.Distance(transform.position, GroundSpace.ToWorld(fight.Dummy.Position))
+            - DummyState.BodyRadius * GroundSpace.MetersPerUnit;
 
         private void ShowPower(TrainingFight fight)
         {
@@ -117,7 +166,8 @@ namespace Threnos.Game
         private void ShowMove(TrainingFight fight)
         {
             var fighter = fight.Fighter;
-            if (fighter.Move != _move || fighter.Frame < _lastFrame) _poseBeforeMove = _pose;
+            _moveStarts = fighter.Move != _move || fighter.Frame < _lastFrame;
+            if (_moveStarts) _poseBeforeMove = _pose;
             _move = fighter.Move;
             _lastFrame = fighter.Frame;
 
@@ -174,8 +224,9 @@ namespace Threnos.Game
             {
                 // Each strike belongs to the ticks just before it, and is held until the next one winds up.
                 var strike = Mathf.Clamp(
-                    (frame + FinisherWindUpTicks - finisher.FirstStrike) / finisher.StrikeGap, 0, finisher.Strikes - 1);
-                if (frame + FinisherWindUpTicks < finisher.FirstStrike) return;
+                    (frame + FinisherPlayer.WindUpTicks - finisher.FirstStrike) / finisher.StrikeGap,
+                    0, finisher.Strikes - 1);
+                if (frame + FinisherPlayer.WindUpTicks < finisher.FirstStrike) return;
 
                 var poses = PlaceholderPoses.FinisherStrike(strike);
                 _limb = poses.Limb;
@@ -183,7 +234,7 @@ namespace Threnos.Game
                 var toStrike = finisher.FirstStrike + strike * finisher.StrikeGap - frame;
                 _pose = SwingPose(
                     poses.WindUp, poses.WindUp, StopAtSurface(poses.Strike, SurfaceGap()),
-                    1f - Mathf.Max(0, toStrike) / (float)FinisherWindUpTicks);
+                    1f - Mathf.Max(0, toStrike) / (float)FinisherPlayer.WindUpTicks);
                 return;
             }
 

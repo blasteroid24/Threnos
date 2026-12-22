@@ -7,7 +7,7 @@ namespace Threnos.Game
     {
         // Heavier than real hair, so walking lifts it a little and it comes to rest quickly.
         private const float GravityPerTick = 2f * 9.81f / (60f * 60f);
-        private const float Drag = 0.95f;
+        private const float Drag = 0.92f;
         private const float BackDepth = 0.13f;
         private const float FastestStep = 0.12f;
         private const float JumpDistance = 0.5f;
@@ -35,7 +35,8 @@ namespace Threnos.Game
         {
             if (!_started) HangFrom(root);
             var jump = root - _points[0];
-            Carry(jump.sqrMagnitude > JumpDistance * JumpDistance ? jump : jump * CarriedShare);
+            var partly = new Vector3(jump.x * CarriedShare, jump.y, jump.z * CarriedShare);
+            Carry(jump.sqrMagnitude > JumpDistance * JumpDistance ? jump : partly);
 
             _points[0] = root;
             for (var i = 1; i < _points.Length; i++)
@@ -65,7 +66,8 @@ namespace Threnos.Game
         }
 
         /// <summary>Moves the braid along with the head: partly in normal play, so quick steps do not lift it flat,
-        /// and fully when the fighter is placed somewhere else at once.</summary>
+        /// and fully when the fighter is placed somewhere else at once. Up and down it always follows fully,
+        /// or the bounce of the stance would shake it.</summary>
         private void Carry(Vector3 jump)
         {
             for (var i = 0; i < _points.Length; i++)

@@ -237,20 +237,20 @@ namespace Threnos.Game
                     pose.LeftHand = new Vector3(-0.22f, 1.05f, 0.12f);
                 })),
             ["last-chord"] = new PlaceholderStrike(
-                StrikeLimb.LeftHand,
+                StrikeLimb.RightHand,
                 With(Stance, (ref PlaceholderPose pose) =>
                 {
                     pose.Hips = new Vector3(0f, 0.8f, -0.06f);
-                    pose.ShoulderTwist = -40f;
-                    pose.LeftHand = new Vector3(-0.1f, 1.2f, 0.06f);
-                    pose.LeftElbow = new Vector3(-1f, -0.2f, -0.6f);
+                    pose.ShoulderTwist = 65f;
+                    pose.RightHand = new Vector3(0.24f, 1.02f, -0.12f);
                 }),
                 With(Stance, (ref PlaceholderPose pose) =>
                 {
                     pose.Hips = new Vector3(0f, 0.86f, 0.2f);
                     pose.Spine.z = 0.16f;
-                    pose.ShoulderTwist = 72f;
-                    pose.LeftHand = new Vector3(0f, 1.32f, 0.92f);
+                    pose.HipTwist = -25f;
+                    pose.ShoulderTwist = -58f;
+                    pose.RightHand = new Vector3(0f, 1.45f, 0.92f);
                     pose.LeftFoot.z = 0.42f;
                 })),
         };

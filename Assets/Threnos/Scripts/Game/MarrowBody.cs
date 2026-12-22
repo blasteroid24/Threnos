@@ -10,6 +10,7 @@ namespace Threnos.Game
     internal sealed class MarrowBody : FighterBody
     {
         private const float FistReach = 0.07f;
+        private const float ForearmDepth = 0.05f;
         private const float FootReach = 0.07f;
         private const float MostHipDrop = 0.12f;
         private const float FlatFootHeight = 0.09f;
@@ -22,7 +23,8 @@ namespace Threnos.Game
         private const float RollTo = 0.97f;
         private const float FingerCurl = 86f;
         private const float RelaxedFinger = 6f;
-        private const int CaptureEaseTicks = 5;
+        private const int PoseEaseTicks = 8;
+        private const float StraightElbowHang = 0.05f;
 
         [Serializable]
         private struct Limb
@@ -66,8 +68,12 @@ namespace Threnos.Game
         private Vector3[] _braidAxis;
         private BraidSwing _swing;
         private Quaternion[] _clipBoneRest;
-        private Quaternion[] _blendTurns;
-        private Vector3 _blendHips;
+        private Snapshot _posed;
+        private AnimationClip _clip;
+        private bool _hasShown;
+        private Carryover _carryover;
+        private bool _changes;
+        private int _easeTicks;
         private int _easeTicksLeft;
 
         public override Vector3 PointOf(StrikeLimb limb) => limb switch
@@ -81,29 +87,83 @@ namespace Threnos.Game
 
         public override void Apply(in PlaceholderPose pose)
         {
+            ChangeTo(null, PoseEaseTicks);
             Pose(pose);
-            if (_easeTicksLeft > 0)
-            {
-                // A special can cut a captured move short. Ease out of it instead of jumping.
-                var left = _easeTicksLeft-- / (CaptureEaseTicks + 1f);
-                BlendTowardSaved(left);
-            }
+            if (_changes) _carryover.Measure();
+            Ease();
+            SwingBraid();
+        }
 
+        public override void Apply(in PlaceholderPose pose, in ClipMoment moment, float surface)
+        {
+            ChangeTo(moment.Clip, moment.EaseTicks);
+            Sample(moment);
+            Ease();
+            StopAt(surface);
+            BendHands(pose.OpenHands);
             SwingBraid();
         }
 
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
         {
-            Pose(pose);
-            Save();
-            captured.Clip.SampleAnimation(_rig.gameObject, captured.Time);
-            BlendTowardSaved(1f - captured.Weight);
+            ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts);
+            if (captured.Rest.Clip != null) captured.Rest.Clip.SampleAnimation(_rig.gameObject, captured.Rest.Time);
+            else Pose(pose);
+            _posed.Take();
+            Sample(captured.Moment);
             _hips.position -= transform.forward * captured.StepBack;
-            StopFootAt(captured.Surface);
+            _posed.BlendIn(1f - captured.FadeOut);
+            Ease();
+            StopAt(captured.Surface);
             BendHands(pose.OpenHands);
-            Save();
-            _easeTicksLeft = CaptureEaseTicks;
             SwingBraid();
+        }
+
+        /// <summary>Remembers how the body looks when it goes from one clip to another, or to poses.</summary>
+        /// <param name="clip">Null for poses.</param>
+        /// <param name="again">Whether the same clip starts over.</param>
+        private void ChangeTo(AnimationClip clip, int easeTicks, bool again = false)
+        {
+            _changes = _hasShown && (again || clip != _clip);
+            if (_changes)
+            {
+                _carryover.Take();
+                _easeTicks = easeTicks;
+                _easeTicksLeft = easeTicks;
+            }
+
+            _clip = clip;
+            _hasShown = true;
+        }
+
+        private void Sample(in ClipMoment moment)
+        {
+            if (_changes)
+            {
+                // Compare with the moment before, so the body already moves on the first tick.
+                moment.Clip.SampleAnimation(_rig.gameObject, moment.Time - moment.Step);
+                _carryover.Measure();
+            }
+
+            moment.Clip.SampleAnimation(_rig.gameObject, moment.Time);
+        }
+
+        /// <summary>
+        /// Lets go of the remembered look over a few ticks instead of jumping. The new clip plays at full speed under
+        /// it from the start. Blending from a frozen look would stop the body for a moment, which looks like a stutter.
+        /// </summary>
+        private void Ease()
+        {
+            if (_easeTicksLeft == 0) return;
+            _carryover.Add(Mathf.SmoothStep(0f, 1f, _easeTicksLeft / (_easeTicks + 1f)));
+            _easeTicksLeft--;
+        }
+
+        private void StopAt(float surface)
+        {
+            StopFootAt(surface);
+            StopFistAt(_leftArm, Vector3.left, surface);
+            StopFistAt(_rightArm, Vector3.right, surface);
         }
 
         private void Pose(in PlaceholderPose pose)
@@ -141,19 +201,6 @@ namespace Threnos.Game
             foreach (var thumb in _thumbFolds) thumb.Close(1f - open);
         }
 
-        private void Save()
-        {
-            _blendHips = _hips.localPosition;
-            for (var i = 0; i < _clipBones.Length; i++) _blendTurns[i] = _clipBones[i].localRotation;
-        }
-
-        private void BlendTowardSaved(float amount)
-        {
-            _hips.localPosition = Vector3.Lerp(_hips.localPosition, _blendHips, amount);
-            for (var i = 0; i < _clipBones.Length; i++)
-                _clipBones[i].localRotation = Quaternion.Slerp(_clipBones[i].localRotation, _blendTurns[i], amount);
-        }
-
         /// <summary>Folds the kicking leg when the target is closer than the body could step back.</summary>
         private void StopFootAt(float surface)
         {
@@ -170,10 +217,44 @@ namespace Threnos.Game
             _rightLeg.End.rotation = footTurn;
         }
 
+        /// <summary>Bends the arm when the target is closer than the fist would reach.</summary>
+        private void StopFistAt(in Limb arm, Vector3 outward, float surface)
+        {
+            // With the forearm up, as in the guard, the wrist is nearer to the target than the knuckles.
+            var knuckles = transform.InverseTransformPoint(Beyond(arm, FistReach)).z;
+            var wristFront = transform.InverseTransformPoint(arm.End.position).z + ForearmDepth;
+            var past = Mathf.Max(knuckles, wristFront) - surface;
+            if (past <= 0f) return;
+
+            var handTurn = arm.End.rotation;
+            var wrist = arm.End.position;
+            var elbow = arm.Lower.position - (arm.Upper.position + wrist) / 2f;
+            // A straight arm has no bend to follow, so lean toward the way elbows hang.
+            var hang = transform.TransformDirection(outward + Vector3.down) * StraightElbowHang;
+            BendLimb(arm, wrist - transform.forward * past, elbow + hang);
+            arm.End.rotation = handTurn;
+        }
+
+        /// <summary>Moves the end of a limb while each bone keeps the roll it has.</summary>
+        private static void BendLimb(in Limb limb, Vector3 target, Vector3 bendToward)
+        {
+            var start = limb.Upper.position;
+            var upperLength = Vector3.Distance(start, limb.Lower.position);
+            var lowerLength = Vector3.Distance(limb.Lower.position, limb.End.position);
+            var bend = TwoBoneBend.Solve(start, target, upperLength, lowerLength, bendToward);
+
+            limb.Upper.rotation =
+                Quaternion.FromToRotation(limb.Lower.position - start, bend.Joint - start) * limb.Upper.rotation;
+            limb.Lower.rotation =
+                Quaternion.FromToRotation(limb.End.position - limb.Lower.position, bend.End - limb.Lower.position)
+                * limb.Lower.rotation;
+        }
+
         private void Awake()
         {
             _clipBoneRest = new Quaternion[_clipBones.Length];
-            _blendTurns = new Quaternion[_clipBones.Length];
+            _posed = new Snapshot(_hips, _clipBones);
+            _carryover = new Carryover(_hips, _clipBones);
             for (var i = 0; i < _clipBones.Length; i++) _clipBoneRest[i] = _clipBones[i].localRotation;
 
             _hipsRest = new RestBone(transform, _hips);
@@ -298,6 +379,77 @@ namespace Threnos.Game
             }
         }
 
+        /// <summary>How the body looked at one moment: the hips' place and every clip bone's turn.</summary>
+        private sealed class Snapshot
+        {
+            private readonly Transform _hips;
+            private readonly Transform[] _bones;
+            private readonly Quaternion[] _turns;
+            private Vector3 _place;
+
+            public Snapshot(Transform hips, Transform[] bones)
+            {
+                _hips = hips;
+                _bones = bones;
+                _turns = new Quaternion[bones.Length];
+            }
+
+            public void Take()
+            {
+                _place = _hips.localPosition;
+                for (var i = 0; i < _bones.Length; i++) _turns[i] = _bones[i].localRotation;
+            }
+
+            /// <param name="amount">0 leaves the body as it is, 1 puts it back as it was.</param>
+            public void BlendIn(float amount)
+            {
+                if (amount <= 0f) return;
+                _hips.localPosition = Vector3.Lerp(_hips.localPosition, _place, amount);
+                for (var i = 0; i < _bones.Length; i++)
+                    _bones[i].localRotation = Quaternion.Slerp(_bones[i].localRotation, _turns[i], amount);
+            }
+        }
+
+        /// <summary>The difference between how the body looked before a change of clip and how the new clip begins.</summary>
+        private sealed class Carryover
+        {
+            private readonly Transform _hips;
+            private readonly Transform[] _bones;
+            private readonly Quaternion[] _turns;
+            private Vector3 _place;
+
+            public Carryover(Transform hips, Transform[] bones)
+            {
+                _hips = hips;
+                _bones = bones;
+                _turns = new Quaternion[bones.Length];
+            }
+
+            /// <summary>Call while the old look is still showing.</summary>
+            public void Take()
+            {
+                _place = _hips.localPosition;
+                for (var i = 0; i < _bones.Length; i++) _turns[i] = _bones[i].localRotation;
+            }
+
+            /// <summary>Call once the new clip shows its first moment.</summary>
+            public void Measure()
+            {
+                _place -= _hips.localPosition;
+                for (var i = 0; i < _bones.Length; i++)
+                    _turns[i] *= Quaternion.Inverse(_bones[i].localRotation);
+            }
+
+            /// <param name="amount">1 adds the whole difference, 0 none of it.</param>
+            public void Add(float amount)
+            {
+                _hips.localPosition += _place * amount;
+                for (var i = 0; i < _bones.Length; i++)
+                    _bones[i].localRotation =
+                        Quaternion.Slerp(Quaternion.identity, _turns[i], amount) * _bones[i].localRotation;
+            }
+        }
+
         /// <summary>A bone and how it is turned when the figure rests.</summary>
         private readonly struct RestBone
         {
@@ -381,23 +533,12 @@ namespace Threnos.Game
             public float Reach(Transform figure, Vector3 target, Vector3 bendToward, out Quaternion lowerTurn)
             {
                 var start = figure.InverseTransformPoint(Bones.Upper.position);
-                var line = target - start;
-                var full = UpperLength + LowerLength;
-                var length = Mathf.Clamp(line.magnitude, Mathf.Abs(UpperLength - LowerLength) + 0.05f, full - 0.001f);
-                var direction = line.normalized;
-                var side = Vector3.ProjectOnPlane(bendToward, direction).normalized;
-                var across = Vector3.Cross(direction, side);
+                var bend = TwoBoneBend.Solve(start, target, UpperLength, LowerLength, bendToward);
 
-                // Law of cosines: how far along the line the joint sits, and how far out to the side.
-                var along = (length * length + UpperLength * UpperLength - LowerLength * LowerLength) / (2f * length);
-                var outward = Mathf.Sqrt(Mathf.Max(0f, UpperLength * UpperLength - along * along));
-                var joint = start + direction * along + side * outward;
-                var end = start + direction * length;
-
-                Upper.Turn(figure, Quaternion.LookRotation(joint - start, across) * _toRest);
-                lowerTurn = Quaternion.LookRotation(end - joint, across) * _toRest;
+                Upper.Turn(figure, Quaternion.LookRotation(bend.Joint - start, bend.Across) * _toRest);
+                lowerTurn = Quaternion.LookRotation(bend.End - bend.Joint, bend.Across) * _toRest;
                 Lower.Turn(figure, lowerTurn);
-                return length / full;
+                return Vector3.Distance(start, bend.End) / (UpperLength + LowerLength);
             }
         }
     }
