@@ -8,7 +8,7 @@ namespace Threnos.Game
     {
         public const int WindUpTicks = 7;
 
-        private const int StrikeEaseTicks = 3;
+        private const int StrikeEaseTicks = 5;
         private const int EndingEaseTicks = 8;
         private const int TurnAwayTicks = 36;
         private const int TurnBackTicks = 36;
@@ -25,13 +25,13 @@ namespace Threnos.Game
 
         public void Stop() => _part = NoPart;
 
-        /// <param name="opening">The move that connected. It stays out until the first strike winds up.</param>
+        /// <param name="opening">The move that connected. It stays out until the first dash.</param>
         /// <param name="rest">What the finisher settles into.</param>
         /// <param name="surface">Meters from the fighter to the target.</param>
         public CapturedFrame Tick(
             CapturedMove opening, FinisherData finisher, int frame, in ClipMoment rest, float surface)
         {
-            var toFirst = frame + WindUpTicks - finisher.FirstStrike;
+            var toFirst = frame + FinisherPath.DashLeadTicks - finisher.FirstStrike;
             var endingFrame = frame - finisher.LastStrike - finisher.StrikeGap;
             var part = toFirst < 0 ? 0
                 : endingFrame > 0 ? finisher.Strikes + 1
@@ -50,8 +50,9 @@ namespace Threnos.Game
             {
                 var strike = _clips.StrikeAt(part - 1);
                 var fromHit = frame - finisher.FirstStrike - (part - 1) * finisher.StrikeGap;
-                var time = strike.TimeAroundHit(fromHit, WindUpTicks, finisher.StrikeGap - WindUpTicks);
-                var before = strike.TimeAroundHit(fromHit - 1, WindUpTicks, finisher.StrikeGap - WindUpTicks);
+                var hold = finisher.StrikeGap - FinisherPath.DashLeadTicks;
+                var time = strike.TimeAroundHit(fromHit, WindUpTicks, hold);
+                var before = strike.TimeAroundHit(fromHit - 1, WindUpTicks, hold);
                 return StrikeFrame(strike, time, time - before, rest, starts, surface);
             }
 

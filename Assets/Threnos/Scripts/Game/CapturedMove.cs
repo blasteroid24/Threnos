@@ -28,12 +28,13 @@ namespace Threnos.Game
 
         /// <summary>The moment to show when a finisher uses the move as one quick strike.</summary>
         /// <param name="ticks">Ticks since the hit, below 0 before it.</param>
-        /// <param name="windUpTicks">How long before the hit the strike starts. It skips the slow gather.</param>
+        /// <param name="windUpTicks">How long before the hit the strike starts. It skips the slow gather, and
+        /// waits drawn back until then.</param>
         /// <param name="holdTicks">How long the strike stays out.</param>
         public float TimeAroundHit(int ticks, int windUpTicks, int holdTicks)
         {
             if (ticks >= 0) return Mathf.Lerp(_hitTime, _leaveTime, ticks / (float)holdTicks);
-            var progress = 1f + ticks / (float)windUpTicks;
+            var progress = Mathf.Max(0f, 1f + ticks / (float)windUpTicks);
             return _hitTime * Mathf.Lerp(ShortWindUpFrom, 1f, progress * progress);
         }
 

@@ -1097,7 +1097,8 @@ MonoBehaviour:
   - {fileID: 3673533911937119152}
   - {fileID: 6020233032258800012}
   _normal: {fileID: 2100000, guid: aac32d0564d0641afb2830b6a7dc96ca, type: 2}
-  _flash: {fileID: 2100000, guid: e4f3f0dced82c480f8420cef4fc80ec1, type: 2}
+  _hit: {r: 1, g: 0.6, b: 0.12, a: 1}
+  _specialHit: {r: 0.05, g: 0.72, b: 0.68, a: 1}
 --- !u!1 &5603635367281278798
 GameObject:
   m_ObjectHideFlags: 0

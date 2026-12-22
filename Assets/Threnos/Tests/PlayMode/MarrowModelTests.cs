@@ -338,6 +338,26 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
+        public IEnumerator Afterimages_ShowInFastMoves_AndGoAway()
+        {
+            yield return Tap(Key.Digit1);
+            yield return WalkTo(0.9f);
+            Assert.That(Afterimages(), Is.Zero);
+
+            var most = 0;
+            yield return Tap(Key.C);
+            for (var until = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < until;)
+            {
+                most = Mathf.Max(most, Afterimages());
+                yield return null;
+            }
+
+            Assert.That(most, Is.GreaterThanOrEqualTo(3));
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.That(Afterimages(), Is.Zero);
+        }
+
+        [UnityTest]
         public IEnumerator Resonance_KeepsTheFighterInPlace()
         {
             const float MostMove = 0.2f;
@@ -482,6 +502,9 @@ namespace Threnos.Tests
 
             report(closest);
         }
+
+        private static int Afterimages() =>
+            Object.FindObjectsByType<MeshRenderer>().Count(ghost => ghost.name == "Afterimage" && ghost.enabled);
 
         private float SeamPower() => _marrow.sharedMaterials.Single(m => m.HasFloat("_Power")).GetFloat("_Power");
 

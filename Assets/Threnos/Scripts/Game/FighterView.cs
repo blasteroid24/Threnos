@@ -16,7 +16,9 @@ namespace Threnos.Game
         private const float StrideLift = 0.09f;
         private const float BreathTicks = 110f;
 
-        private const float FinisherRadius = 0.8f;
+        private const float MostDashLean = 20f;
+        private const int TicksPerAfterimage = 2;
+        private const int PassAfterimages = 4;
         private const int TurnBackTicks = 24;
 
         private const int CaptureEaseShare = 2;
@@ -29,6 +31,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Without it, standing and walking use poses.")] private Footwork _footwork;
         [SerializeField, Tooltip("Optional. Without it, the finisher uses poses.")]
         private CapturedFinisher _finisher;
+        [SerializeField, Tooltip("Optional.")] private Afterimages _afterimages;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
         private PlaceholderPose _poseBeforeMove = PlaceholderPoses.Stance;
@@ -50,7 +53,8 @@ namespace Threnos.Game
             _move = null;
             _lastFrame = 0;
             _stride = 0f;
-            Place(fight, 0f);
+            Place(fight);
+            if (_afterimages != null) _afterimages.Clear();
             if (_feet != null) _body.Apply(_pose, _feet.Settle(), SurfaceOf(fight));
             else _body.Apply(_pose);
             ShowPower(fight);
@@ -67,12 +71,13 @@ namespace Threnos.Game
             }
             else
             {
-                Place(fight, 0f);
+                Place(fight);
                 if (action == FighterAction.Attack) ShowMove(fight);
                 else ShowStance(action, Vector3.Distance(before, transform.position));
             }
 
             ShowBody(fight, Vector3.Distance(before, transform.position));
+            ShowAfterimages(fight, before);
             ShowPower(fight);
         }
 
@@ -152,14 +157,10 @@ namespace Threnos.Game
             if (_seams != null) _seams.Show(fight.Fighter.Power / (float)fight.Fighter.Data.MaxPower);
         }
 
-        /// <param name="orbit">Degrees around the dummy from where combat says the fighter stands.</param>
-        private void Place(TrainingFight fight, float orbit)
+        private void Place(TrainingFight fight)
         {
             var position = GroundSpace.ToWorld(fight.Fighter.Position);
             var dummy = GroundSpace.ToWorld(fight.Dummy.Position);
-            if (orbit != 0f)
-                position = dummy + Quaternion.Euler(0f, orbit, 0f) * (position - dummy).normalized * FinisherRadius;
-
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(dummy - position, Vector3.up));
         }
 
@@ -220,42 +221,73 @@ namespace Threnos.Game
             var frame = fight.Fighter.Frame;
             var finisher = fight.Fighter.Data.Finisher;
 
+            PlaceForFinisher(fight, frame);
+
             if (frame <= finisher.LastStrike + finisher.StrikeGap)
             {
-                // Each strike belongs to the ticks just before it, and is held until the next one winds up.
-                var strike = Mathf.Clamp(
-                    (frame + FinisherPlayer.WindUpTicks - finisher.FirstStrike) / finisher.StrikeGap,
-                    0, finisher.Strikes - 1);
-                if (frame + FinisherPlayer.WindUpTicks < finisher.FirstStrike) return;
+                // Each strike belongs to the ticks just before it, and is held until the next dash.
+                var toFirst = frame + FinisherPath.DashLeadTicks - finisher.FirstStrike;
+                if (toFirst < 0) return;
 
+                var strike = Mathf.Min(toFirst / finisher.StrikeGap, finisher.Strikes - 1);
                 var poses = PlaceholderPoses.FinisherStrike(strike);
                 _limb = poses.Limb;
-                Place(fight, FinisherAngle(strike));
                 var toStrike = finisher.FirstStrike + strike * finisher.StrikeGap - frame;
+                var gap = Mathf.RoundToInt(SurfaceOnScreen(fight) / GroundSpace.MetersPerUnit);
                 _pose = SwingPose(
-                    poses.WindUp, poses.WindUp, StopAtSurface(poses.Strike, SurfaceGap()),
-                    1f - Mathf.Max(0, toStrike) / (float)FinisherPlayer.WindUpTicks);
+                    poses.WindUp, poses.WindUp, StopAtSurface(poses.Strike, gap),
+                    1f - Mathf.Clamp01(toStrike / (float)FinisherPlayer.WindUpTicks));
                 return;
             }
 
-            Place(fight, 0f);
             var back = PlaceholderPoses.Stance;
             back.Turn = 360f;
             var turn = Mathf.InverseLerp(finisher.Total - TurnBackTicks, finisher.Total, frame);
             _pose = PlaceholderPose.Blend(PlaceholderPoses.Listening, back, Mathf.SmoothStep(0f, 1f, turn));
         }
 
-        private static float FinisherAngle(int strike) => strike switch
+        /// <summary>Moves the fighter around the target, leaning into each dash.</summary>
+        private void PlaceForFinisher(TrainingFight fight, int frame)
         {
-            0 => 25f,
-            1 => 165f,
-            2 => -40f,
-            3 => 140f,
-            _ => -15f,
-        };
+            var finisher = fight.Fighter.Data.Finisher;
+            var target = GroundSpace.ToWorld(fight.Dummy.Position);
+            var away = GroundSpace.ToWorld(fight.Fighter.Position) - target;
+            var (angle, radius) = FinisherPath.At(finisher, frame, away.magnitude);
+            var position = target + Quaternion.Euler(0f, angle, 0f) * away.normalized * radius;
 
-        private static int SurfaceGap() =>
-            Mathf.RoundToInt(FinisherRadius / GroundSpace.MetersPerUnit) - DummyState.BodyRadius;
+            var facing = Quaternion.LookRotation(target - position, Vector3.up);
+            var progress = FinisherPath.DashProgress(finisher, frame);
+            if (progress > 0f)
+            {
+                var tilt = MostDashLean * Mathf.Sin(progress * Mathf.PI);
+                var across = Vector3.Cross(Vector3.up, position - transform.position);
+                facing = Quaternion.AngleAxis(tilt, across) * facing;
+            }
+
+            transform.SetPositionAndRotation(position, facing);
+        }
+
+        /// <summary>Leaves copies of the body in a finisher's dashes and in a move that passes the target.</summary>
+        private void ShowAfterimages(TrainingFight fight, Vector3 before)
+        {
+            if (_afterimages == null) return;
+
+            _afterimages.Tick();
+            var fighter = fight.Fighter;
+            if (fighter.Action == FighterAction.Finisher)
+            {
+                var progress = FinisherPath.DashProgress(fighter.Data.Finisher, fighter.Frame);
+                if (progress > 0f && progress < 1f && fighter.Frame % TicksPerAfterimage == 0) _afterimages.Leave();
+                return;
+            }
+
+            for (var i = 0; i < fight.Events.Count; i++)
+            {
+                var hit = fight.Events[i];
+                if (hit.Kind == CombatEventKind.HitLanded && hit.Move.Effect == MoveEffect.PassThrough)
+                    _afterimages.LeaveAlong(before, transform.position, PassAfterimages);
+            }
+        }
 
         private void ShowStance(FighterAction action, float moved)
         {

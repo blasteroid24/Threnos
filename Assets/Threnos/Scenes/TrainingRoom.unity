@@ -307,13 +307,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.HitEffects
   _quadPrefab: {fileID: 6901896230289754475, guid: 7f38f2ed5dfcb46a8a471aa45ca0542f, type: 3}
-  _star: {fileID: 2100000, guid: e72a1576ef1c344e680111b28de0b443, type: 2}
-  _ring: {fileID: 2100000, guid: 235eb405ce94d466c945dda4f279f544, type: 2}
+  _burst: {fileID: 2100000, guid: 18c1fd49043854b5da2e2420d3923647, type: 2}
+  _wave: {fileID: 2100000, guid: c2b1c8a9481d14dd5b0e5d32a694ae17, type: 2}
+  _mark: {fileID: 2100000, guid: caa5873d665bd4596951ae61f144a320, type: 2}
   _trail: {fileID: 1541661174}
   _needleLine: {fileID: 534439440}
-  _ink: {r: 0.17, g: 0.07, b: 0.16, a: 1}
   _amber: {r: 1, g: 0.6, b: 0.12, a: 1}
   _teal: {r: 0.05, g: 0.72, b: 0.68, a: 1}
+  _ground: {r: 0.17, g: 0.07, b: 0.16, a: 1}
 --- !u!4 &495056757
 Transform:
   m_ObjectHideFlags: 0
@@ -402,7 +403,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.05
+    widthMultiplier: 0.16
     widthCurve:
       serializedVersion: 2
       m_Curve:
@@ -682,21 +683,51 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FightSounds
   _source: {fileID: 1078830835}
   _volume: 0.8
-  _whooshLight: {fileID: 8300000, guid: 24290dadd1e8d49ca8abdef75d4f9925, type: 3}
-  _whooshHeavy: {fileID: 8300000, guid: 45b86cad4255f4306bdd31e80f8c5179, type: 3}
-  _hitLight: {fileID: 8300000, guid: 6d4fce95490f94bfb878e3544d60c318, type: 3}
-  _hitMedium: {fileID: 8300000, guid: dafc6c3b499f74e5698c7914b6cc4cb0, type: 3}
-  _hitHeavy: {fileID: 8300000, guid: e0a369ac65f714e0ebb8003b76744fbb, type: 3}
+  _whooshLight:
+  - {fileID: 8300000, guid: 175b06e4fc78d4313b994310ad0a0dc8, type: 3}
+  - {fileID: 8300000, guid: 089f6ebb29b1e4c1483135457edcdf0b, type: 3}
+  - {fileID: 8300000, guid: 0c58dfef41d704610bd70e55eedd95bb, type: 3}
+  _whooshHeavy:
+  - {fileID: 8300000, guid: 11dbd1530b2824614abb9ff6f8b167c2, type: 3}
+  - {fileID: 8300000, guid: 78d065cb02244408ebbebbb7c8e368fc, type: 3}
+  - {fileID: 8300000, guid: 9b9838a478daa4816ad4b30191155c09, type: 3}
+  _dash:
+  - {fileID: 8300000, guid: 742cb7c6ac2644ffa8ecb09653a451d6, type: 3}
+  - {fileID: 8300000, guid: 72005021058514fdd8610f2114e4a832, type: 3}
+  - {fileID: 8300000, guid: ece0ebb1afb724f74a31d0377d00dd90, type: 3}
+  _punchLight:
+  - {fileID: 8300000, guid: 5a418ad512f394162985976daf0fd4d6, type: 3}
+  - {fileID: 8300000, guid: 115d7de43939b4e0b93ea52eef4413d1, type: 3}
+  - {fileID: 8300000, guid: 7cbec155384bc46acaebbec01f56ea77, type: 3}
+  _punchHeavy:
+  - {fileID: 8300000, guid: 614638b20ed3f4d2db752c26bd30be26, type: 3}
+  - {fileID: 8300000, guid: 14e9423faf5d544fc9d6a54ed1312ca7, type: 3}
+  - {fileID: 8300000, guid: ca32d72906bff43d9a9302a7a0a3d898, type: 3}
+  _kickLight:
+  - {fileID: 8300000, guid: 9e7d1222385514e658b8590484f6d194, type: 3}
+  - {fileID: 8300000, guid: 9a576f35775604841927fbdcfffe507f, type: 3}
+  - {fileID: 8300000, guid: 2f06fd67a64ef4dee9aab2584538b379, type: 3}
+  _kickHeavy:
+  - {fileID: 8300000, guid: b6fd213d065924cd0806c9a2440f0063, type: 3}
+  - {fileID: 8300000, guid: 759219671cede415bab60287f6a94ae9, type: 3}
+  - {fileID: 8300000, guid: 0e05fa7c9921b43ce9f3c06ce04a3998, type: 3}
   _refused: {fileID: 8300000, guid: 24fdc25712cdd4b298b6d1fd5a74d8f4, type: 3}
-  _snap: {fileID: 8300000, guid: a892e0247f8c243a79fa96e3fb8edd9b, type: 3}
-  _needle: {fileID: 8300000, guid: 37cc90df4c497442fa5fd1dc979ab58c, type: 3}
-  _deepBell: {fileID: 8300000, guid: 2d44b328b97fd465585a715697fd8589, type: 3}
-  _notes:
-  - {fileID: 8300000, guid: a36f60a56e88c4e508a37a9337750450, type: 3}
-  - {fileID: 8300000, guid: 42dba5b0470a14d5e885a299936f9c5d, type: 3}
-  - {fileID: 8300000, guid: a0215b398f2ef48869907b6606d2d406, type: 3}
-  - {fileID: 8300000, guid: 997f4f3327bd845f085f2b30a340a22c, type: 3}
-  - {fileID: 8300000, guid: 21996435d308245c2a9d58cdaa1bfac3, type: 3}
+  _lightsOut: {fileID: 8300000, guid: eda1f7832740849d19ae4fb8ee05b91a, type: 3}
+  _needle: {fileID: 8300000, guid: ffa5ff7ce3d7d4580a0cc3d3882c099e, type: 3}
+  _snap: {fileID: 8300000, guid: ef56b33211c7a4b8a8c8fb32bd8d956d, type: 3}
+  _bursts:
+  - {fileID: 8300000, guid: d76f6cc1da4204d99b0a2d2b8cd8729f, type: 3}
+  - {fileID: 8300000, guid: e432ba6aae4974fddb71c6dff61c7d0f, type: 3}
+  - {fileID: 8300000, guid: e0e8192b441fb4cb1866ff47c43bfd30, type: 3}
+  - {fileID: 8300000, guid: 1ece2c291cc194fd5a18bbfd0802d0e4, type: 3}
+  - {fileID: 8300000, guid: 419c4ff1fd67a458bb22cdf47a74bec3, type: 3}
+  _strikes:
+  - {fileID: 8300000, guid: eb3db56d4deca4a79ad51276b78ec667, type: 3}
+  - {fileID: 8300000, guid: 7e61bc383377645a7a8a462b1a64e2f3, type: 3}
+  - {fileID: 8300000, guid: 8ce99d00f0c3040128fe1ebb2bfe5b90, type: 3}
+  - {fileID: 8300000, guid: 0dee07fa8e78c47c4a637d3d4c682c1b, type: 3}
+  - {fileID: 8300000, guid: 66168c63dd9074595a81e220b0e48f34, type: 3}
+  _finalBlow: {fileID: 8300000, guid: 49112f4527377441ba200926168decf3, type: 3}
 --- !u!82 &1078830835
 AudioSource:
   m_ObjectHideFlags: 0
@@ -1101,23 +1132,32 @@ LineRenderer:
   m_Positions: []
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.13
+    widthMultiplier: 0.17
     widthCurve:
       serializedVersion: 2
       m_Curve:
       - serializedVersion: 3
         time: 0
+        value: 0.75
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.15
         value: 1
         inSlope: 0
-        outSlope: -0.95
+        outSlope: 0
         tangentMode: 0
         weightedMode: 0
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 1
-        value: 0.05
-        inSlope: -0.95
+        value: 0.15
+        inSlope: 0
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
@@ -1156,7 +1196,7 @@ LineRenderer:
       m_ColorSpace: -1
       m_NumColorKeys: 2
       m_NumAlphaKeys: 2
-    numCornerVertices: 4
+    numCornerVertices: 2
     numCapVertices: 4
     alignment: 0
     textureMode: 0

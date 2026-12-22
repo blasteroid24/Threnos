@@ -2,8 +2,8 @@
 
 An original 3D fighting game for Android and iOS, built in Unity 6000.7.0f1 with URP.
 
-**Status:** a white training room where the first fighter, Marrow Quill, has seven normal moves and three specials.
-Bodies, effects and sounds are placeholders.
+**Status:** a white training room where the first fighter, Marrow Quill, has seven normal moves, three
+specials and a finisher. The dummy is a placeholder.
 
 ## Open it
 

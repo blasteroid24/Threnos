@@ -16,10 +16,10 @@ namespace Threnos.Game
             var (across, height) = index switch
             {
                 0 => (0f, 1.3f),
-                1 => (-0.12f, 1.02f),
-                2 => (0.1f, 1.68f),
-                3 => (0.05f, 0.55f),
-                _ => (0.14f, 1.46f),
+                1 => (-0.05f, 1.02f),
+                2 => (0.02f, 1.66f),
+                3 => (0.03f, 0.55f),
+                _ => (0.07f, 1.48f),
             };
             return GroundSpace.ToWorld(fight.Dummy.Position) + Vector3.up * height + side * across +
                 towardCamera * FrontMeters;
