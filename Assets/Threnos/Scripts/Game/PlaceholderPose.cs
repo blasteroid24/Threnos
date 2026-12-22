@@ -22,6 +22,9 @@ namespace Threnos.Game
         public Vector3 LeftKnee;
         public Vector3 RightKnee;
 
+        /// <summary>0 is a fist, 1 an open hand.</summary>
+        public float OpenHands;
+
         /// <param name="amount">
         /// 0 gives the first pose, 1 the second. A little over 1 carries the movement past the second.
         /// </param>
@@ -41,6 +44,7 @@ namespace Threnos.Game
                 RightFoot = Vector3.LerpUnclamped(from.RightFoot, to.RightFoot, amount),
                 LeftKnee = Vector3.LerpUnclamped(from.LeftKnee, to.LeftKnee, amount),
                 RightKnee = Vector3.LerpUnclamped(from.RightKnee, to.RightKnee, amount),
+                OpenHands = Mathf.LerpUnclamped(from.OpenHands, to.OpenHands, amount),
             };
     }
 }

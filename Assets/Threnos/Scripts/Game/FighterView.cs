@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Shows a fighter's combat state with the placeholder body. It moves on combat ticks, never on time,
+    /// <summary>Shows a fighter's combat state on its body. It moves on combat ticks, never on time,
     /// so slow motion and single steps show exactly what the fight is doing.</summary>
     internal sealed class FighterView : MonoBehaviour
     {
@@ -20,7 +20,14 @@ namespace Threnos.Game
         private const int FinisherWindUpTicks = 7;
         private const int TurnBackTicks = 24;
 
-        [SerializeField] private PlaceholderBody _body;
+        private const int CaptureFadeInTicks = 4;
+        private const int CaptureFadeOutTicks = 9;
+        private const float MostStepBack = 0.6f;
+        private const float ReturnShare = 0.5f;
+
+        [SerializeField] private FighterBody _body;
+        [SerializeField, Tooltip("Optional.")] private PowerSeams _seams;
+        [SerializeField, Tooltip("Moves with real animation. The others use poses.")] private CapturedMove[] _captured;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
         private PlaceholderPose _poseBeforeMove = PlaceholderPoses.Stance;
@@ -41,6 +48,7 @@ namespace Threnos.Game
             _stride = 0f;
             Place(fight, 0f);
             _body.Apply(_pose);
+            ShowPower(fight);
         }
 
         public void ShowTick(TrainingFight fight)
@@ -59,7 +67,40 @@ namespace Threnos.Game
                 else ShowStance(action, Vector3.Distance(before, transform.position));
             }
 
-            _body.Apply(_pose);
+            var captured = action == FighterAction.Attack ? CapturedFor(fight.Fighter.Move.Id) : null;
+            if (captured != null) _body.Apply(_pose, FrameOf(captured, fight));
+            else _body.Apply(_pose);
+            ShowPower(fight);
+        }
+
+        private CapturedMove CapturedFor(string moveId)
+        {
+            foreach (var captured in _captured)
+                if (captured.MoveId == moveId) return captured;
+            return null;
+        }
+
+        private static CapturedFrame FrameOf(CapturedMove captured, TrainingFight fight)
+        {
+            var frames = fight.Fighter.Move.Frames;
+            var frame = fight.Fighter.Frame;
+            var fadeIn = frame / (float)CaptureFadeInTicks;
+            var fadeOut = (frames.Total - frame) / (float)CaptureFadeOutTicks;
+            var weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(fadeIn, fadeOut));
+
+            var surface = (fight.Distance - DummyState.BodyRadius) * GroundSpace.MetersPerUnit;
+            var stepBack = Mathf.Clamp(captured.Reach - surface, 0f, MostStepBack);
+            var gone = frame <= frames.FirstActiveFrame
+                ? frame / (float)frames.FirstActiveFrame
+                // Stays back until the leg is folded away, then steps in again.
+                : Mathf.Min(1f, (frames.Total - frame) / (frames.Recovery * ReturnShare));
+            return new CapturedFrame(
+                captured.Clip, captured.TimeAt(frames, frame), weight, stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
+        }
+
+        private void ShowPower(TrainingFight fight)
+        {
+            if (_seams != null) _seams.Show(fight.Fighter.Power / (float)fight.Fighter.Data.MaxPower);
         }
 
         /// <param name="orbit">Degrees around the dummy from where combat says the fighter stands.</param>

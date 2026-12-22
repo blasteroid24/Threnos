@@ -139,7 +139,7 @@ namespace Threnos.Game
                     pose.LeftHand = new Vector3(-0.16f, 1.12f, 0.34f);
                     pose.RightHand = new Vector3(0.16f, 1.12f, 0.3f);
                     pose.LeftFoot = new Vector3(-0.06f, 0.1f, 0.06f);
-                    pose.RightFoot = new Vector3(0.06f, 0.62f, 0.12f);
+                    pose.RightFoot = new Vector3(0.06f, 0.6f, 0.46f);
                     pose.RightKnee = new Vector3(0f, 0.5f, 1f);
                 })),
             ["spinning-back-kick"] = new PlaceholderStrike(
@@ -175,6 +175,7 @@ namespace Threnos.Game
                     pose.Hips = new Vector3(0f, 0.84f, -0.08f);
                     pose.HipTwist = 10f;
                     pose.ShoulderTwist = 0f;
+                    pose.OpenHands = 1f;
                     pose.LeftHand = new Vector3(-0.2f, 1.12f, 0.08f);
                     pose.RightHand = new Vector3(0.2f, 1.12f, 0.08f);
                     pose.LeftElbow = new Vector3(-0.5f, -0.2f, -1f);
@@ -186,6 +187,7 @@ namespace Threnos.Game
                     pose.Spine.z = 0.22f;
                     pose.HipTwist = 0f;
                     pose.ShoulderTwist = 0f;
+                    pose.OpenHands = 1f;
                     pose.LeftHand = new Vector3(-0.08f, 1.34f, 0.9f);
                     pose.RightHand = new Vector3(0.08f, 1.22f, 0.9f);
                     pose.LeftFoot.z = 0.48f;
@@ -220,6 +222,7 @@ namespace Threnos.Game
                     pose.Hips.y = 0.92f;
                     pose.Spine.z = 0f;
                     pose.ShoulderTwist = -10f;
+                    pose.OpenHands = 0.7f;
                     pose.RightHand = new Vector3(0.22f, 1.82f, 0.2f);
                     pose.RightElbow = new Vector3(1f, 0f, 0.4f);
                     pose.LeftHand = new Vector3(-0.22f, 1.05f, 0.18f);
@@ -260,6 +263,7 @@ namespace Threnos.Game
             pose.Spine.z = 0f;
             pose.HipTwist = 0f;
             pose.ShoulderTwist = 0f;
+            pose.OpenHands = 1f;
             pose.LeftHand = new Vector3(-0.27f, 0.95f, 0.04f);
             pose.RightHand = new Vector3(0.14f, 1.62f, 0.2f);
             pose.LeftElbow = new Vector3(-0.4f, 0f, -1f);

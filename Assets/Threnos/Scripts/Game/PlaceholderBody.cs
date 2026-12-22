@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>A simple figure built from capsules, bent to reach whatever pose it is given.</summary>
-    internal sealed class PlaceholderBody : MonoBehaviour
+    internal sealed class PlaceholderBody : FighterBody
     {
         private const float SpineLength = 0.54f;
         private const float ShoulderWidth = 0.19f;
@@ -31,8 +31,7 @@ namespace Threnos.Game
         private Vector3 _leftElbowJoint;
         private Vector3 _rightKneeJoint;
 
-        /// <summary>Where a limb is now, in the world.</summary>
-        public Vector3 PointOf(StrikeLimb limb) => limb switch
+        public override Vector3 PointOf(StrikeLimb limb) => limb switch
         {
             StrikeLimb.LeftHand => _leftHand.position,
             StrikeLimb.RightHand => _rightHand.position,
@@ -41,7 +40,7 @@ namespace Threnos.Game
             _ => _rightFoot.position,
         };
 
-        public void Apply(in PlaceholderPose pose)
+        public override void Apply(in PlaceholderPose pose)
         {
             var turn = Quaternion.Euler(0f, pose.Turn, 0f);
             var hipTurn = turn * Quaternion.Euler(0f, pose.HipTwist, 0f);
