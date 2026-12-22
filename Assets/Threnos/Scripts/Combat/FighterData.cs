@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Threnos.Combat
+{
+    /// <summary>Everything that defines a fighter in combat. Checked once on load, so bad data fails early.</summary>
+    public sealed class FighterData
+    {
+        private readonly MoveData[] _moves;
+
+        public FighterData(
+            string name, int health, int maxPower, MovementData movement, IEnumerable<MoveData> moves,
+            FinisherData finisher)
+        {
+            if (health < 1) throw new ArgumentOutOfRangeException(nameof(health), health, "Must be 1 or more.");
+            if (maxPower < 1) throw new ArgumentOutOfRangeException(nameof(maxPower), maxPower, "Must be 1 or more.");
+
+            Name = name;
+            Health = health;
+            MaxPower = maxPower;
+            Movement = movement;
+            Finisher = finisher;
+            _moves = moves.ToArray();
+
+            Validate();
+        }
+
+        public string Name { get; }
+        public int Health { get; }
+        public int MaxPower { get; }
+        public MovementData Movement { get; }
+
+        /// <summary>Null when the fighter has no finisher.</summary>
+        public FinisherData Finisher { get; }
+
+        public IReadOnlyList<MoveData> Moves => _moves;
+
+        public MoveData FindMove(string id)
+        {
+            foreach (var move in _moves)
+            {
+                if (move.Id == id) return move;
+            }
+
+            return null;
+        }
+
+        /// <summary>The move a button starts. Down beats Forward; a direction nothing uses falls back to Any.</summary>
+        public MoveData FindStarter(FighterButtons button, FighterButtons held)
+        {
+            MoveData best = null;
+            foreach (var move in _moves)
+            {
+                if (move.Button == button && move.Direction != MoveDirection.ChainOnly) best = Better(best, move, held);
+            }
+
+            return best;
+        }
+
+        /// <summary>The move a press continues <paramref name="current"/> with, or null.</summary>
+        public MoveData FindFollowUp(MoveData current, FighterButtons button, FighterButtons held)
+        {
+            MoveData best = null;
+            for (var i = 0; i < current.ChainsTo.Count; i++)
+            {
+                var move = FindMove(current.ChainsTo[i]);
+                if (move.Button == button) best = Better(best, move, held);
+            }
+
+            return best;
+        }
+
+        private static MoveData Better(MoveData best, MoveData move, FighterButtons held) =>
+            Fit(move, held) > (best == null ? 0 : Fit(best, held)) ? move : best;
+
+        /// <summary>0 means the held direction does not allow the move.</summary>
+        private static int Fit(MoveData move, FighterButtons held) => move.Direction switch
+        {
+            MoveDirection.Down => (held & FighterButtons.Down) != 0 ? 3 : 0,
+            MoveDirection.Forward => (held & FighterButtons.Forward) != 0 ? 2 : 0,
+            _ => 1,
+        };
+
+        private void Validate()
+        {
+            if (_moves.Length == 0) throw new ArgumentException($"{Name} has no moves.");
+
+            foreach (var move in _moves)
+            {
+                if (FindMove(move.Id) != move) throw new ArgumentException($"Two moves share the id '{move.Id}'.");
+                if (move.Direction != MoveDirection.ChainOnly &&
+                    _moves.Any(other => other != move && SameInput(move, other)))
+                    throw new ArgumentException($"Move '{move.Id}' has the same input as another move.");
+                if (move.Cost > MaxPower)
+                    throw new ArgumentException($"Move '{move.Id}' costs more power than {Name} can hold.");
+                if (move.Effect == MoveEffect.Finisher) ValidateFinisher(move);
+                ValidateChain(move);
+            }
+        }
+
+        private void ValidateChain(MoveData move)
+        {
+            var followUps = new List<MoveData>();
+            foreach (var id in move.ChainsTo)
+            {
+                var next = FindMove(id);
+                if (next == null)
+                    throw new ArgumentException($"Move '{move.Id}' chains to '{id}', which does not exist.");
+                if (next.IsSpecial)
+                    throw new ArgumentException($"Move '{move.Id}' lists special '{id}'; any hit can already do that.");
+                if (followUps.Any(other => SameInput(next, other)))
+                    throw new ArgumentException($"Move '{move.Id}' chains to two moves with the same input.");
+                followUps.Add(next);
+            }
+        }
+
+        private void ValidateFinisher(MoveData move)
+        {
+            if (Finisher == null) throw new ArgumentException($"Move '{move.Id}' needs finisher data.");
+            if (Finisher.Strikes * Finisher.StrikeDamage > move.Hit.Damage)
+                throw new ArgumentException($"The strikes of '{move.Id}' deal more than its total damage.");
+        }
+
+        private static bool SameInput(MoveData a, MoveData b) => a.Button == b.Button && a.Direction == b.Direction;
+    }
+}

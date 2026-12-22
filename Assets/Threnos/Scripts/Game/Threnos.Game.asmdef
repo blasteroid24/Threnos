@@ -1,0 +1,19 @@
+{
+  "name": "Threnos.Game",
+  "rootNamespace": "Threnos.Game",
+  "references": [
+    "Threnos.Combat",
+    "Unity.InputSystem",
+    "Unity.Cinemachine",
+    "Unity.Timeline"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

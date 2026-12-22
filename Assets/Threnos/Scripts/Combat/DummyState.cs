@@ -1,0 +1,93 @@
+using System;
+
+namespace Threnos.Combat
+{
+    /// <summary>The training dummy: never moves, never dies, and counts what hits it.</summary>
+    public sealed class DummyState
+    {
+        public const int BodyRadius = 180;
+        public const int Height = 1800;
+
+        /// <summary>
+        /// The dummy cannot be stunned, so a combo continues while hits land this close together. Replace this with
+        /// real hit-stun when there is a dummy that reacts.
+        /// </summary>
+        public const int ComboGapTicks = 30;
+
+        public const int MostMarks = 5;
+        public const int MarkTicks = 6 * CombatClock.TicksPerSecond;
+
+        private int _ticksSinceHit;
+        private int _markTicksLeft;
+
+        internal DummyState(GroundPosition position)
+        {
+            Position = position;
+        }
+
+        public GroundPosition Position { get; }
+        public int TotalDamage { get; private set; }
+        public int ComboHits { get; private set; }
+        public int ComboDamage { get; private set; }
+        public int Marks { get; private set; }
+
+        internal void Reset()
+        {
+            TotalDamage = 0;
+            ClearMarks();
+            EndCombo();
+        }
+
+        internal void Tick()
+        {
+            if (_markTicksLeft > 0)
+            {
+                _markTicksLeft--;
+                if (_markTicksLeft == 0) Marks = 0;
+            }
+
+            if (ComboHits == 0) return;
+
+            _ticksSinceHit++;
+            if (_ticksSinceHit > ComboGapTicks) EndCombo();
+        }
+
+        internal void TakeHit(int damage)
+        {
+            TotalDamage += damage;
+            ComboDamage += damage;
+            ComboHits++;
+            _ticksSinceHit = 0;
+        }
+
+        internal void AddMarks(int amount)
+        {
+            if (amount == 0) return;
+
+            Marks = Math.Min(MostMarks, Marks + amount);
+            _markTicksLeft = MarkTicks;
+        }
+
+        /// <summary>Restarts the countdown, so marks cannot fade while they are being set off.</summary>
+        internal void HoldMarks() => _markTicksLeft = MarkTicks;
+
+        internal void RemoveMark()
+        {
+            Marks--;
+            _markTicksLeft = Marks > 0 ? MarkTicks : 0;
+        }
+
+        internal void ClearMarks()
+        {
+            Marks = 0;
+            _markTicksLeft = 0;
+        }
+
+        private void EndCombo()
+        {
+            ComboHits = 0;
+            ComboDamage = 0;
+            _ticksSinceHit = 0;
+        }
+    }
+}

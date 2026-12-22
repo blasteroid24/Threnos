@@ -1,0 +1,23 @@
+namespace Threnos.Combat
+{
+    /// <summary>Something that happened this tick, for effects, sound and UI to show.</summary>
+    public readonly struct CombatEvent
+    {
+        public CombatEvent(CombatEventKind kind, MoveData move, int frame, int damage = 0, int index = 0)
+        {
+            Kind = kind;
+            Move = move;
+            Frame = frame;
+            Damage = damage;
+            Index = index;
+        }
+
+        public CombatEventKind Kind { get; }
+        public MoveData Move { get; }
+        public int Frame { get; }
+        public int Damage { get; }
+
+        /// <summary>Which strike or mark in a series, counted from 0.</summary>
+        public int Index { get; }
+    }
+}

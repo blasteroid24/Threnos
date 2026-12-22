@@ -1,0 +1,112 @@
+using Threnos.Combat;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Threnos.Game
+{
+    /// <summary>Numbers that rise from where a hit landed. A fixed set of labels is reused.</summary>
+    internal sealed class DamageNumbers
+    {
+        private const int PoolSize = 8;
+        private const int LifeTicks = 45;
+        private const int FadeTicks = 15;
+        private const float RiseMeters = 0.35f;
+        private const float SeriesSideMeters = 0.42f;
+
+        private readonly Entry[] _entries = new Entry[PoolSize];
+        private int _next;
+
+        public DamageNumbers(VisualElement layer)
+        {
+            for (var i = 0; i < PoolSize; i++)
+            {
+                var label = new Label { pickingMode = PickingMode.Ignore, usageHints = UsageHints.DynamicTransform };
+                label.AddToClassList("damage-number");
+                label.style.display = DisplayStyle.None;
+                layer.Add(label);
+                _entries[i].Label = label;
+            }
+        }
+
+        public void Reset()
+        {
+            for (var i = 0; i < PoolSize; i++) Hide(ref _entries[i]);
+        }
+
+        public void Tick(TrainingFight fight, Camera camera)
+        {
+            for (var i = 0; i < PoolSize; i++)
+            {
+                if (_entries[i].TicksLeft == 0) continue;
+
+                _entries[i].TicksLeft--;
+                if (_entries[i].TicksLeft == 0) Hide(ref _entries[i]);
+            }
+
+            for (var i = 0; i < fight.Events.Count; i++)
+            {
+                var combatEvent = fight.Events[i];
+                if (combatEvent.Damage > 0) Add(fight, combatEvent, camera);
+            }
+        }
+
+        public void Place(Camera camera)
+        {
+            for (var i = 0; i < PoolSize; i++)
+            {
+                ref var entry = ref _entries[i];
+                if (entry.TicksLeft == 0) continue;
+
+                var age = 1f - entry.TicksLeft / (float)LifeTicks;
+                var world = entry.Origin + Vector3.up * (RiseMeters * (1f - (1f - age) * (1f - age)));
+                var position = RuntimePanelUtils.CameraTransformWorldToPanel(entry.Label.panel, world, camera);
+                entry.Label.style.translate = new Translate(position.x, position.y);
+                entry.Label.style.opacity = Mathf.Min(1f, entry.TicksLeft / (float)FadeTicks);
+            }
+        }
+
+        private void Add(TrainingFight fight, in CombatEvent combatEvent, Camera camera)
+        {
+            ref var entry = ref _entries[_next];
+            _next = (_next + 1) % PoolSize;
+
+            entry.Origin = PlaceFor(fight, combatEvent, camera);
+            entry.TicksLeft = LifeTicks;
+            entry.Label.text = NumberText.For(combatEvent.Damage);
+            entry.Label.style.display = DisplayStyle.Flex;
+        }
+
+        /// <summary>
+        /// Hits in a series come faster than numbers fade, so each gets its own spot: beside its mark, left and
+        /// right in turn.
+        /// </summary>
+        private static Vector3 PlaceFor(TrainingFight fight, in CombatEvent combatEvent, Camera camera)
+        {
+            var isMark = combatEvent.Kind == CombatEventKind.MarkBurst;
+            if (isMark || combatEvent.Kind == CombatEventKind.FinisherStrike)
+            {
+                var mark = isMark ? fight.Dummy.Marks : combatEvent.Index % DummyState.MostMarks;
+                var side = (combatEvent.Index & 1) == 0 ? SeriesSideMeters : -SeriesSideMeters;
+                return MarkPoints.World(fight, mark, HitEffects.TowardCamera(fight, camera)) +
+                    camera.transform.right * side;
+            }
+
+            var box = combatEvent.Move.Hit.Box;
+            var height = (box.Bottom + box.Top) * 0.5f * GroundSpace.MetersPerUnit;
+            return GroundSpace.ToWorld(fight.Dummy.Position) + Vector3.up * (height + 0.15f);
+        }
+
+        private static void Hide(ref Entry entry)
+        {
+            entry.TicksLeft = 0;
+            entry.Label.style.display = DisplayStyle.None;
+        }
+
+        private struct Entry
+        {
+            public Label Label;
+            public Vector3 Origin;
+            public int TicksLeft;
+        }
+    }
+}

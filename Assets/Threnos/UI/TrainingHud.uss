@@ -1,0 +1,282 @@
+:root {
+    --ink: rgb(38, 30, 42);
+    --ink-soft: rgb(104, 94, 110);
+    --track: rgb(226, 222, 228);
+    --plum: rgb(112, 44, 92);
+    --plum-pale: rgb(205, 160, 190);
+    --teal: rgb(14, 140, 134);
+}
+
+/* The Advanced text generator draws corrupted letters from the second Play session on (Unity 6000.7.0f1). */
+.layer {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.row {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+/* Bars at the top center */
+
+.status {
+    align-self: center;
+    width: 820px;
+    margin-top: 28px;
+}
+
+.status__header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 6px;
+}
+
+.status__name,
+.status__value,
+.status__unit {
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+}
+
+.status__name {
+    font-size: 34px;
+    -unity-font-style: bold;
+}
+
+.status__value {
+    font-size: 28px;
+    -unity-font-style: bold;
+}
+
+.status__unit {
+    font-size: 22px;
+    margin-left: 6px;
+    margin-bottom: 2px;
+    color: var(--ink-soft);
+}
+
+.bar {
+    background-color: var(--track);
+    overflow: hidden;
+}
+
+.bar--health {
+    height: 34px;
+    border-radius: 6px;
+}
+
+.bar--power {
+    height: 18px;
+    margin-top: 8px;
+    border-radius: 5px;
+}
+
+.fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.fill--health {
+    background-color: var(--plum);
+}
+
+.fill--trail {
+    background-color: var(--plum-pale);
+}
+
+.fill--power {
+    background-color: var(--teal);
+}
+
+.notch {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    background-color: rgb(255, 255, 255);
+}
+
+/* Specials sit under the notch they cost. Ready is shown by a filled icon and bold name, not only by color. */
+
+.specials {
+    height: 60px;
+    margin-top: 8px;
+}
+
+.power-value {
+    position: absolute;
+    left: 0;
+    top: 0;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.power-value .status__value {
+    font-size: 22px;
+}
+
+.power-value .status__unit {
+    font-size: 20px;
+    margin-bottom: 0;
+}
+
+.special {
+    position: absolute;
+    width: 240px;
+    margin-left: -120px;
+    align-items: center;
+}
+
+.special__icon {
+    width: 18px;
+    height: 18px;
+    rotate: 45deg;
+    border-width: 3px;
+    border-color: var(--ink-soft);
+}
+
+.special__name {
+    margin: 4px 0 0 0;
+    padding: 0;
+    font-size: 20px;
+    color: var(--ink-soft);
+}
+
+.special--ready .special__icon {
+    background-color: var(--teal);
+    border-color: var(--teal);
+    scale: 1.25 1.25;
+}
+
+.special--ready .special__name {
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+/* Test panels */
+
+.panel {
+    position: absolute;
+    bottom: 32px;
+}
+
+.panel--left {
+    left: 40px;
+}
+
+.panel--right {
+    right: 40px;
+}
+
+.line {
+    flex-direction: row;
+    height: 32px;
+    align-items: center;
+}
+
+.line--gap {
+    margin-top: 14px;
+}
+
+.line__name,
+.line__value,
+.line__word {
+    margin: 0;
+    padding: 0;
+    font-size: 24px;
+}
+
+.line__name {
+    width: 110px;
+    color: var(--ink-soft);
+}
+
+.line__value {
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+.line__word {
+    margin-left: 7px;
+    margin-right: 7px;
+    color: var(--ink-soft);
+}
+
+.keys {
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+    color: var(--ink-soft);
+}
+
+.keys--gap {
+    margin-top: 14px;
+}
+
+.damage-number {
+    position: absolute;
+    left: -60px;
+    top: -34px;
+    width: 120px;
+    height: 68px;
+    margin: 0;
+    padding: 0;
+    font-size: 58px;
+    color: var(--plum);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Outlined pips are empty, filled ones are marks. */
+
+.pips {
+    position: absolute;
+    left: -80px;
+    top: 44px;
+    width: 160px;
+    height: 24px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.pip {
+    width: 18px;
+    height: 18px;
+    margin-left: 5px;
+    margin-right: 5px;
+    border-width: 3px;
+    border-radius: 9px;
+    border-color: var(--ink-soft);
+}
+
+.pip--full {
+    background-color: var(--teal);
+    border-color: var(--teal);
+}
+
+.bar--refused {
+    border-width: 3px;
+    border-color: var(--ink);
+}
+
+.safe-area {
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.safe-area--hidden {
+    opacity: 0;
+}

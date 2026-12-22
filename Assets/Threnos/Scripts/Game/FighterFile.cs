@@ -1,0 +1,101 @@
+using System;
+using System.Linq;
+using Threnos.Combat;
+using UnityEngine;
+
+namespace Threnos.Game
+{
+    /// <summary>Reads a fighter's JSON file. The field names here are the file format, shared with Roblox.</summary>
+    public static class FighterFile
+    {
+        public static FighterData Parse(string json)
+        {
+            var file = JsonUtility.FromJson<FighterEntry>(json);
+            if (file == null || file.moves == null)
+                throw new FormatException("The fighter file needs 'moves'.");
+
+            var movement = new MovementData(
+                file.bodyRadius, file.walkForwardPerTick, file.walkBackPerTick, file.sidestepTicks,
+                file.sidestepPerTick);
+            return new FighterData(
+                file.name, file.health, file.maxPower, movement,
+                file.moves.Select(ToMove), ToFinisher(file.finisher));
+        }
+
+        private static FinisherData ToFinisher(FinisherEntry entry)
+        {
+            // JsonUtility fills in an empty entry when the file has none.
+            if (entry == null || entry.strikes == 0) return null;
+            return new FinisherData(
+                entry.strikes, entry.strikeDamage, entry.firstStrike, entry.strikeGap, entry.silence, entry.ending);
+        }
+
+        private static MoveData ToMove(MoveEntry move) => new MoveData(
+            move.id, move.name,
+            ToEnum<FighterButtons>(move.button, move.id), ToEnum<MoveDirection>(move.direction, move.id),
+            move.chainsTo,
+            new MoveFrames(move.startup, move.active, move.recovery),
+            new MoveHit(
+                new HitBox(move.reach, move.hitBottom, move.hitTop), move.damage, move.power, move.hitStop,
+                move.marks),
+            move.advance, move.cost,
+            string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
+            move.damagePerMark);
+
+        private static T ToEnum<T>(string value, string moveId) where T : struct
+        {
+            if (Enum.TryParse(value, out T result) && Enum.IsDefined(typeof(T), result)) return result;
+            throw new FormatException($"Move '{moveId}': '{value}' is not a {typeof(T).Name}.");
+        }
+
+        [Serializable]
+        private sealed class FighterEntry
+        {
+            public string name;
+            public int health;
+            public int maxPower;
+            public int bodyRadius;
+            public int walkForwardPerTick;
+            public int walkBackPerTick;
+            public int sidestepTicks;
+            public int sidestepPerTick;
+            public MoveEntry[] moves;
+            public FinisherEntry finisher;
+        }
+
+        [Serializable]
+        private sealed class FinisherEntry
+        {
+            public int strikes;
+            public int strikeDamage;
+            public int firstStrike;
+            public int strikeGap;
+            public int silence;
+            public int ending;
+        }
+
+        [Serializable]
+        private sealed class MoveEntry
+        {
+            public string id;
+            public string name;
+            public string button;
+            public string direction;
+            public string[] chainsTo;
+            public int cost;
+            public string effect;
+            public int damagePerMark;
+            public int startup;
+            public int active;
+            public int recovery;
+            public int damage;
+            public int power;
+            public int hitStop;
+            public int marks;
+            public int reach;
+            public int advance;
+            public int hitBottom;
+            public int hitTop;
+        }
+    }
+}

@@ -1,0 +1,288 @@
+using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+namespace Threnos.Game
+{
+    /// <summary>
+    /// Hand-made poses that stand in until Marrow has a real model and animation. They only show a move; its
+    /// timing and reach come from the fighter's data file.
+    /// </summary>
+    [NoAutoStaticsCleanup]
+    internal static class PlaceholderPoses
+    {
+        public static readonly PlaceholderPose Stance = new PlaceholderPose
+        {
+            Hips = new Vector3(0f, 0.9f, 0f),
+            Spine = new Vector3(0f, 1f, 0.1f),
+            HipTwist = 30f,
+            ShoulderTwist = 38f,
+            LeftHand = new Vector3(-0.06f, 1.4f, 0.46f),
+            RightHand = new Vector3(0.1f, 1.38f, 0.26f),
+            LeftElbow = new Vector3(-0.35f, -1f, 0f),
+            RightElbow = new Vector3(0.45f, -1f, 0f),
+            LeftFoot = new Vector3(-0.1f, 0.08f, 0.26f),
+            RightFoot = new Vector3(0.14f, 0.08f, -0.26f),
+            LeftKnee = new Vector3(-0.1f, 0f, 1f),
+            RightKnee = new Vector3(0.35f, 0f, 1f),
+        };
+
+        public static readonly PlaceholderPose Guard = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0f, 0.86f, -0.04f);
+            pose.LeftHand = new Vector3(-0.05f, 1.6f, 0.3f);
+            pose.RightHand = new Vector3(0.1f, 1.58f, 0.26f);
+        });
+
+        public static readonly PlaceholderPose DummyStand = new PlaceholderPose
+        {
+            Hips = new Vector3(0f, 1f, 0f),
+            Spine = new Vector3(0f, 1f, 0f),
+            LeftHand = new Vector3(-0.32f, 1f, 0.06f),
+            RightHand = new Vector3(0.32f, 1f, 0.06f),
+            LeftElbow = new Vector3(-0.4f, 0f, -1f),
+            RightElbow = new Vector3(0.4f, 0f, -1f),
+            LeftFoot = new Vector3(-0.13f, 0.08f, 0f),
+            RightFoot = new Vector3(0.13f, 0.08f, 0f),
+            LeftKnee = Vector3.forward,
+            RightKnee = Vector3.forward,
+        };
+
+        private static readonly Dictionary<string, PlaceholderStrike> Strikes = new Dictionary<string, PlaceholderStrike>
+        {
+            ["jab"] = new PlaceholderStrike(
+                StrikeLimb.LeftHand,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips.z = -0.03f;
+                    pose.ShoulderTwist = 22f;
+                    pose.LeftHand = new Vector3(-0.1f, 1.4f, 0.32f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips.z = 0.12f;
+                    pose.Spine.z = 0.18f;
+                    pose.ShoulderTwist = 68f;
+                    pose.LeftHand = new Vector3(0f, 1.48f, 0.9f);
+                    pose.LeftFoot.z = 0.36f;
+                })),
+            ["cross"] = new PlaceholderStrike(
+                StrikeLimb.RightHand,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.ShoulderTwist = 58f;
+                    pose.RightHand = new Vector3(0.18f, 1.36f, 0.08f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips.z = 0.17f;
+                    pose.Spine.z = 0.2f;
+                    pose.HipTwist = -25f;
+                    pose.ShoulderTwist = -58f;
+                    pose.RightHand = new Vector3(0f, 1.48f, 0.95f);
+                    pose.LeftHand = new Vector3(-0.12f, 1.42f, 0.24f);
+                    pose.LeftFoot.z = 0.36f;
+                    pose.RightFoot = new Vector3(0.12f, 0.14f, -0.18f);
+                })),
+            ["elbow"] = new PlaceholderStrike(
+                StrikeLimb.LeftElbow,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.HipTwist = -20f;
+                    pose.ShoulderTwist = -45f;
+                    pose.LeftHand = new Vector3(-0.16f, 1.42f, 0.2f);
+                    pose.LeftElbow = new Vector3(-1f, 0.2f, 0f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips.z = 0.18f;
+                    pose.Spine.z = 0.18f;
+                    pose.ShoulderTwist = 78f;
+                    pose.HipTwist = 45f;
+                    pose.LeftHand = new Vector3(0.14f, 1.44f, 0.36f);
+                    pose.LeftElbow = new Vector3(-0.2f, 0.15f, 1f);
+                    pose.LeftFoot.z = 0.36f;
+                })),
+            ["low-kick"] = new PlaceholderStrike(
+                StrikeLimb.RightFoot,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.HipTwist = 45f;
+                    pose.RightFoot = new Vector3(0.26f, 0.3f, -0.36f);
+                    pose.LeftFoot = new Vector3(-0.06f, 0.08f, 0.1f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.88f, 0.08f);
+                    pose.Spine.z = -0.12f;
+                    pose.HipTwist = -45f;
+                    pose.ShoulderTwist = 12f;
+                    pose.RightFoot = new Vector3(0f, 0.42f, 0.9f);
+                    pose.LeftFoot = new Vector3(-0.06f, 0.08f, 0.06f);
+                    pose.RightHand = new Vector3(0.3f, 1.12f, -0.05f);
+                })),
+            ["knee"] = new PlaceholderStrike(
+                StrikeLimb.RightKnee,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.LeftHand = new Vector3(-0.12f, 1.52f, 0.5f);
+                    pose.RightHand = new Vector3(0.12f, 1.52f, 0.46f);
+                    pose.LeftFoot = new Vector3(-0.06f, 0.08f, 0.14f);
+                    pose.RightFoot = new Vector3(0.14f, 0.3f, -0.2f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.95f, 0.18f);
+                    pose.Spine.z = -0.2f;
+                    pose.HipTwist = -25f;
+                    pose.ShoulderTwist = 0f;
+                    pose.LeftHand = new Vector3(-0.16f, 1.12f, 0.34f);
+                    pose.RightHand = new Vector3(0.16f, 1.12f, 0.3f);
+                    pose.LeftFoot = new Vector3(-0.06f, 0.1f, 0.06f);
+                    pose.RightFoot = new Vector3(0.06f, 0.62f, 0.12f);
+                    pose.RightKnee = new Vector3(0f, 0.5f, 1f);
+                })),
+            ["spinning-back-kick"] = new PlaceholderStrike(
+                StrikeLimb.RightFoot,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Turn = 125f;
+                    pose.Hips = new Vector3(0f, 0.86f, 0f);
+                    pose.HipTwist = 0f;
+                    pose.ShoulderTwist = 25f;
+                    pose.LeftFoot = new Vector3(-0.05f, 0.08f, 0f);
+                    pose.RightFoot = new Vector3(0.1f, 0.5f, 0.04f);
+                    pose.RightKnee = Vector3.forward;
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Turn = 180f;
+                    pose.Hips = new Vector3(0f, 0.92f, -0.14f);
+                    pose.Spine = new Vector3(0f, 1f, 0.75f);
+                    pose.HipTwist = 0f;
+                    pose.ShoulderTwist = 35f;
+                    pose.LeftHand = new Vector3(-0.12f, 1.25f, 0.5f);
+                    pose.RightHand = new Vector3(0.2f, 1.1f, 0.3f);
+                    pose.LeftFoot = new Vector3(-0.05f, 0.08f, 0f);
+                    pose.RightFoot = new Vector3(0.05f, 1.12f, -1.1f);
+                    pose.RightKnee = new Vector3(0f, -1f, 0.2f);
+                }),
+                endTurn: 360f),
+            ["palm"] = new PlaceholderStrike(
+                StrikeLimb.RightHand,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.84f, -0.08f);
+                    pose.HipTwist = 10f;
+                    pose.ShoulderTwist = 0f;
+                    pose.LeftHand = new Vector3(-0.2f, 1.12f, 0.08f);
+                    pose.RightHand = new Vector3(0.2f, 1.12f, 0.08f);
+                    pose.LeftElbow = new Vector3(-0.5f, -0.2f, -1f);
+                    pose.RightElbow = new Vector3(0.5f, -0.2f, -1f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.86f, 0.24f);
+                    pose.Spine.z = 0.22f;
+                    pose.HipTwist = 0f;
+                    pose.ShoulderTwist = 0f;
+                    pose.LeftHand = new Vector3(-0.08f, 1.34f, 0.9f);
+                    pose.RightHand = new Vector3(0.08f, 1.22f, 0.9f);
+                    pose.LeftFoot.z = 0.48f;
+                    pose.RightFoot = new Vector3(0.14f, 0.12f, -0.34f);
+                })),
+            ["needle-step"] = new PlaceholderStrike(
+                StrikeLimb.RightHand,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.7f, -0.05f);
+                    pose.Spine.z = 0.45f;
+                    pose.ShoulderTwist = 65f;
+                    pose.RightHand = new Vector3(0.24f, 1.02f, -0.12f);
+                    pose.LeftFoot.z = 0.4f;
+                    pose.RightFoot = new Vector3(0.16f, 0.12f, -0.4f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.8f, 0.12f);
+                    pose.Spine.z = 0.25f;
+                    pose.HipTwist = -30f;
+                    pose.ShoulderTwist = -65f;
+                    pose.RightHand = new Vector3(0f, 1.25f, 0.95f);
+                    pose.LeftHand = new Vector3(-0.35f, 1.3f, -0.2f);
+                    pose.LeftFoot.z = 0.44f;
+                    pose.RightFoot = new Vector3(0.14f, 0.14f, -0.34f);
+                })),
+            ["resonance"] = new PlaceholderStrike(
+                StrikeLimb.RightHand,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips.y = 0.92f;
+                    pose.Spine.z = 0f;
+                    pose.ShoulderTwist = -10f;
+                    pose.RightHand = new Vector3(0.22f, 1.82f, 0.2f);
+                    pose.RightElbow = new Vector3(1f, 0f, 0.4f);
+                    pose.LeftHand = new Vector3(-0.22f, 1.05f, 0.18f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips.y = 0.88f;
+                    pose.Spine.z = 0.06f;
+                    pose.ShoulderTwist = -25f;
+                    pose.RightHand = new Vector3(0.12f, 1.62f, 0.55f);
+                    pose.RightElbow = new Vector3(1f, -0.4f, 0f);
+                    pose.LeftHand = new Vector3(-0.22f, 1.05f, 0.12f);
+                })),
+            ["last-chord"] = new PlaceholderStrike(
+                StrikeLimb.LeftHand,
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.8f, -0.06f);
+                    pose.ShoulderTwist = -40f;
+                    pose.LeftHand = new Vector3(-0.1f, 1.2f, 0.06f);
+                    pose.LeftElbow = new Vector3(-1f, -0.2f, -0.6f);
+                }),
+                With(Stance, (ref PlaceholderPose pose) =>
+                {
+                    pose.Hips = new Vector3(0f, 0.86f, 0.2f);
+                    pose.Spine.z = 0.16f;
+                    pose.ShoulderTwist = 72f;
+                    pose.LeftHand = new Vector3(0f, 1.32f, 0.92f);
+                    pose.LeftFoot.z = 0.42f;
+                })),
+        };
+
+        /// <summary>Marrow after the finisher's last strike: back turned, listening.</summary>
+        public static readonly PlaceholderPose Listening = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Turn = 180f;
+            pose.Hips.y = 0.95f;
+            pose.Spine.z = 0f;
+            pose.HipTwist = 0f;
+            pose.ShoulderTwist = 0f;
+            pose.LeftHand = new Vector3(-0.27f, 0.95f, 0.04f);
+            pose.RightHand = new Vector3(0.14f, 1.62f, 0.2f);
+            pose.LeftElbow = new Vector3(-0.4f, 0f, -1f);
+            pose.LeftFoot = new Vector3(-0.1f, 0.08f, 0.06f);
+            pose.RightFoot = new Vector3(0.1f, 0.08f, -0.06f);
+        });
+
+        private static readonly string[] FinisherMoves = { "jab", "cross", "elbow", "knee", "palm" };
+
+        private delegate void Change(ref PlaceholderPose pose);
+
+        /// <summary>A move without poses of its own borrows the jab's, so new data can be tested at once.</summary>
+        public static PlaceholderStrike StrikeFor(string moveId) =>
+            Strikes.TryGetValue(moveId, out var strike) ? strike : Strikes["jab"];
+
+        /// <summary>The strike poses a finisher goes through, one per strike.</summary>
+        public static PlaceholderStrike FinisherStrike(int index) =>
+            Strikes[FinisherMoves[index % FinisherMoves.Length]];
+
+        private static PlaceholderPose With(PlaceholderPose pose, Change change)
+        {
+            change(ref pose);
+            return pose;
+        }
+    }
+}
