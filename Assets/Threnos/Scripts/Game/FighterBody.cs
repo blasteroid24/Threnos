@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Threnos.Game
@@ -5,6 +6,11 @@ namespace Threnos.Game
     /// <summary>A figure that can be put into a pose. Combat never sees it, so bodies can be swapped freely.</summary>
     internal abstract class FighterBody : MonoBehaviour
     {
+        /// <summary>Call once, before showing any clip. A body that cannot play clips has nothing to prepare.</summary>
+        public virtual void Prepare(IEnumerable<AnimationClip> clips)
+        {
+        }
+
         public abstract void Apply(in PlaceholderPose pose);
 
         /// <summary>Shows a clip instead of the pose. A body that cannot play clips shows the pose.</summary>

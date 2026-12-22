@@ -1,3 +1,4 @@
+using System.Linq;
 using Threnos.Combat;
 using UnityEngine;
 
@@ -85,6 +86,11 @@ namespace Threnos.Game
         {
             if (_footwork != null) _feet = new FootworkPlayer(_footwork);
             if (_finisher != null) _finale = new FinisherPlayer(_finisher);
+
+            var clips = _captured.Select(captured => captured.Clip);
+            if (_footwork != null) clips = clips.Concat(_footwork.Clips);
+            if (_finisher != null) clips = clips.Concat(_finisher.Clips);
+            _body.Prepare(clips);
         }
 
         private void ShowBody(TrainingFight fight, float moved)

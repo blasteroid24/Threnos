@@ -17,9 +17,12 @@ namespace Threnos.Game
         private Readout _readout;
         private DamageNumbers _damageNumbers;
         private MarkPips _markPips;
+        private TouchPadView _touchPad;
         private bool _hidden;
 
-        public void Build(FighterData data, Func<FighterButtons, string> keyFor)
+        public IPanel Panel => _document.rootVisualElement.panel;
+
+        public void Build(FighterData data, Func<FighterButtons, string> keyFor, TouchPad touchPad)
         {
             var root = _document.rootVisualElement;
             _safeArea = root.Q("safe-area");
@@ -27,6 +30,7 @@ namespace Threnos.Game
             _readout = new Readout(root);
             _damageNumbers = new DamageNumbers(root.Q("damage-numbers"));
             _markPips = new MarkPips(root.Q("mark-pips"));
+            _touchPad = new TouchPadView(root, data, touchPad);
         }
 
         public void ResetTo(TrainingFight fight)
@@ -44,11 +48,13 @@ namespace Threnos.Game
             _damageNumbers.Tick(fight, camera);
         }
 
-        public void ShowFrame(TrainingFight fight, Camera camera, string speed)
+        public void ShowFrame(TrainingFight fight, Camera camera, string speed, float seconds)
         {
             KeepInsideSafeArea();
             _bars.Show(fight.Fighter);
             _readout.Show(fight, speed);
+            _readout.CountFrame(seconds);
+            _touchPad.Show(fight.Fighter);
             _damageNumbers.Place(camera);
             _markPips.Show(fight, camera);
             HideDuringFinisher(fight.Fighter.Action == FighterAction.Finisher);

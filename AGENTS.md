@@ -71,6 +71,8 @@ These keep the game fair, testable and ready for online play. Do not break them 
 - Never hand-edit a scene or prefab file if the Editor can do it. Never edit `Library/`.
 - Anything used twice is a prefab. Keep scenes thin.
 - Reuse one Humanoid skeleton for every fighter. Extra bones (hair, cloth) sit on top of it.
+- Some calls only work inside the Editor, like `AnimationClip.SampleAnimation`. After changing how something is animated,
+  drawn or loaded, check it in a real build.
 - Look up animator and shader names once with `StringToHash` / `PropertyToID`.
 
 ## Performance budget (mid-range phone)

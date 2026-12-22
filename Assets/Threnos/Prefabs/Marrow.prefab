@@ -49,7 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8342a0f0344a14aa3933a714f4ae6a12, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.MarrowBody
-  _rig: {fileID: 6052431188525492088}
+  _animator: {fileID: 3559750672886538596}
   _hips: {fileID: 3287870286572320761}
   _spine: {fileID: 391552308620542920}
   _chest: {fileID: 2958727763504041934}
@@ -365,7 +365,10 @@ PrefabInstance:
     - {fileID: 5866666021909216657, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -3412046154048724056, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3559750672886538596}
   m_SourcePrefab: {fileID: 100100000, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
 --- !u!4 &1098905844724736 stripped
 Transform:
@@ -432,6 +435,33 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6030127389181494464, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
   m_PrefabInstance: {fileID: 5675660627165737109}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2190444166781227837 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3412046154048724056, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
+  m_PrefabInstance: {fileID: 5675660627165737109}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &3559750672886538596
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2190444166781227837}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &2227942489778056414 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5776080544900717643, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
@@ -560,11 +590,6 @@ Transform:
 --- !u!4 &6025549996120821393 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2115832621165526532, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
-  m_PrefabInstance: {fileID: 5675660627165737109}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &6052431188525492088 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -7116407188969695251, guid: c0b653851fb974fd08546771ff814d8a, type: 3}
   m_PrefabInstance: {fileID: 5675660627165737109}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &6070449304013279488 stripped

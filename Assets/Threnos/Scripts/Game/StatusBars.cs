@@ -128,9 +128,16 @@ namespace Threnos.Game
             var icon = new VisualElement();
             icon.AddToClassList("special__icon");
             marker.Add(icon);
-            var name = new Label($"<b>{key}</b>  {special.Name}");
+            var label = new VisualElement();
+            label.AddToClassList("special__label");
+            var keyName = new Label(key);
+            keyName.AddToClassList("special__name");
+            keyName.AddToClassList("special__key");
+            label.Add(keyName);
+            var name = new Label(special.Name);
             name.AddToClassList("special__name");
-            marker.Add(name);
+            label.Add(name);
+            marker.Add(label);
             specials.Add(marker);
             _specials.Add((special.Cost, marker));
         }

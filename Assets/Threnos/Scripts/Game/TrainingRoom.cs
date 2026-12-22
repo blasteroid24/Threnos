@@ -25,6 +25,8 @@ namespace Threnos.Game
         [SerializeField] private RoomLight _roomLight;
 
         private readonly TickTimer _timer = new TickTimer();
+        private readonly TouchPad _touchPad = new TouchPad();
+        private TouchReader _touchReader;
         private FighterControls _fighterControls;
         private TestControls _testControls;
         private int _speed;
@@ -35,8 +37,9 @@ namespace Threnos.Game
         private void Awake()
         {
             Fight = new TrainingFight(FighterFile.Parse(_fighterFile.text));
-            _fighterControls = new FighterControls(_actions);
-            _testControls = new TestControls(_actions);
+            _touchReader = new TouchReader(_touchPad);
+            _fighterControls = new FighterControls(_actions, _touchPad);
+            _testControls = new TestControls(_actions, _touchPad);
         }
 
         private void OnEnable()
@@ -47,18 +50,20 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _hud.Build(Fight.Fighter.Data, KeyFor);
+            _hud.Build(Fight.Fighter.Data, KeyFor, _touchPad);
             ResetFight();
         }
 
         private void OnDisable()
         {
+            _touchReader.Forget();
             _fighterControls.Disable();
             _testControls.Disable();
         }
 
         private void Update()
         {
+            _touchReader.Read(_hud.Panel);
             _fighterControls.Collect(_sideCamera.SeesFighterFacingLeft(Fight));
             var ticks = ObeyTestControls() ? 1 : 0;
             if (!_paused) ticks = _timer.Advance(Time.unscaledDeltaTime, Speeds[_speed].Slowdown);
@@ -67,7 +72,7 @@ namespace Threnos.Game
             _boxView.Show(Fight);
             _sideCamera.Follow(Fight, Time.unscaledDeltaTime);
             _effects.ShowFrame(Fight, _sideCamera.Camera);
-            _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name);
+            _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name, Time.unscaledDeltaTime);
         }
 
         private void Tick()

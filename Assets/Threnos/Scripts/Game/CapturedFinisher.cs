@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Threnos.Game
@@ -12,6 +14,7 @@ namespace Threnos.Game
 
         public AnimationClip Ending => _ending;
         public float RestTime => _restTime;
+        public IEnumerable<AnimationClip> Clips => _strikes.Select(strike => strike.Clip).Append(_ending);
 
         public CapturedMove StrikeAt(int index) => _strikes[index % _strikes.Length];
     }

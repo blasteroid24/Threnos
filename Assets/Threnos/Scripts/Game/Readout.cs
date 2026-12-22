@@ -19,6 +19,9 @@ namespace Threnos.Game
         private readonly Label _comboDamage;
         private readonly Label _totalDamage;
         private readonly Label _speed;
+        private readonly Label _framesPerSecond;
+        private readonly Label _slowestFrame;
+        private readonly FrameMeter _meter = new FrameMeter();
 
         public Readout(VisualElement root)
         {
@@ -33,6 +36,8 @@ namespace Threnos.Game
             _comboDamage = root.Q<Label>("combo-damage");
             _totalDamage = root.Q<Label>("total-damage");
             _speed = root.Q<Label>("speed");
+            _framesPerSecond = root.Q<Label>("frames-per-second");
+            _slowestFrame = root.Q<Label>("slowest-frame");
             Reset();
         }
 
@@ -75,6 +80,14 @@ namespace Threnos.Game
             _frameTotal.text = move != null ? NumberText.For(move.Frames.Total) : None;
             _totalDamage.text = NumberText.For(fight.Dummy.TotalDamage);
             _speed.text = speed;
+        }
+
+        public void CountFrame(float seconds)
+        {
+            if (!_meter.Add(seconds)) return;
+
+            _framesPerSecond.text = NumberText.For(_meter.FramesPerSecond);
+            _slowestFrame.text = NumberText.For(_meter.SlowestMilliseconds);
         }
 
         private static string NameOf(FighterAction action) => action switch

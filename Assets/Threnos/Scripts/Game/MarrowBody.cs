@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Threnos.Game
@@ -34,7 +35,8 @@ namespace Threnos.Game
             public Transform End;
         }
 
-        [SerializeField, Tooltip("The object clips are made for: the parent of the hips.")] private Transform _rig;
+        [SerializeField, Tooltip("On the object clips are made for: the parent of the hips.")]
+        private Animator _animator;
         [SerializeField] private Transform _hips;
         [SerializeField] private Transform _spine;
         [SerializeField] private Transform _chest;
@@ -69,6 +71,7 @@ namespace Threnos.Game
         private BraidSwing _swing;
         private Quaternion[] _clipBoneRest;
         private Snapshot _posed;
+        private ClipPlayer _player;
         private AnimationClip _clip;
         private bool _hasShown;
         private Carryover _carryover;
@@ -84,6 +87,8 @@ namespace Threnos.Game
             StrikeLimb.RightKnee => _rightLeg.Lower.position,
             _ => Beyond(_rightLeg, FootReach),
         };
+
+        public override void Prepare(IEnumerable<AnimationClip> clips) => _player = new ClipPlayer(_animator, clips);
 
         public override void Apply(in PlaceholderPose pose)
         {
@@ -107,7 +112,7 @@ namespace Threnos.Game
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
         {
             ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts);
-            if (captured.Rest.Clip != null) captured.Rest.Clip.SampleAnimation(_rig.gameObject, captured.Rest.Time);
+            if (captured.Rest.Clip != null) _player.Show(captured.Rest.Clip, captured.Rest.Time);
             else Pose(pose);
             _posed.Take();
             Sample(captured.Moment);
@@ -141,11 +146,11 @@ namespace Threnos.Game
             if (_changes)
             {
                 // Compare with the moment before, so the body already moves on the first tick.
-                moment.Clip.SampleAnimation(_rig.gameObject, moment.Time - moment.Step);
+                _player.Show(moment.Clip, moment.Time - moment.Step);
                 _carryover.Measure();
             }
 
-            moment.Clip.SampleAnimation(_rig.gameObject, moment.Time);
+            _player.Show(moment.Clip, moment.Time);
         }
 
         /// <summary>
@@ -295,6 +300,8 @@ namespace Threnos.Game
 
             _swing = new BraidSwing(lengths);
         }
+
+        private void OnDestroy() => _player?.Dispose();
 
         /// <summary>Works out the closed thumb: down beside the palm, then across the curled fingers.</summary>
         /// <param name="fingers">Where the fingers point at rest.</param>

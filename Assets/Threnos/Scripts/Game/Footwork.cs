@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Threnos.Game
@@ -26,5 +27,8 @@ namespace Threnos.Game
         public float BackStride => _backStride;
         public AnimationClip SidestepLeft => _sidestepLeft;
         public AnimationClip SidestepRight => _sidestepRight;
+
+        public IEnumerable<AnimationClip> Clips =>
+            new[] { _stance, _guard, _walkForward, _walkBack, _sidestepLeft, _sidestepRight };
     }
 }

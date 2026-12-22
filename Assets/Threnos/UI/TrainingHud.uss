@@ -145,8 +145,17 @@
     border-color: var(--ink-soft);
 }
 
+.special__label {
+    flex-direction: row;
+}
+
+.special__key {
+    margin-right: 10px;
+    -unity-font-style: bold;
+}
+
 .special__name {
-    margin: 4px 0 0 0;
+    margin-top: 4px;
     padding: 0;
     font-size: 20px;
     color: var(--ink-soft);
@@ -279,4 +288,185 @@
 
 .safe-area--hidden {
     opacity: 0;
+}
+
+/*
+ * Touch controls, shown only when there is a touch screen. On the shortest phones 48 dp is 144 px here, so nothing
+ * that can be pressed is smaller. What a button does is written on it; color only adds to that.
+ */
+
+.touch-controls {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.touch .touch-controls {
+    display: flex;
+}
+
+.touch .panel--right,
+.touch .special__key {
+    display: none;
+}
+
+.touch .panel--left {
+    top: 28px;
+    bottom: auto;
+}
+
+.stick-zone {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 42%;
+    height: 62%;
+}
+
+.stick {
+    position: absolute;
+    left: 100px;
+    bottom: 90px;
+    width: 260px;
+    height: 260px;
+    border-width: 4px;
+    border-radius: 130px;
+    border-color: var(--ink-soft);
+    background-color: rgba(255, 255, 255, 0.45);
+    align-items: center;
+    justify-content: center;
+    opacity: 0.8;
+}
+
+.stick__hint {
+    position: absolute;
+    top: -46px;
+    margin: 0;
+    padding: 0;
+    font-size: 26px;
+    color: var(--ink-soft);
+}
+
+.stick__knob {
+    width: 120px;
+    height: 120px;
+    border-radius: 60px;
+    background-color: var(--ink-soft);
+}
+
+.stick.pressed {
+    opacity: 1;
+}
+
+.stick.pressed .stick__knob {
+    background-color: var(--ink);
+}
+
+.touch-button {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    width: 170px;
+    height: 170px;
+    border-width: 4px;
+    border-radius: 100px;
+    border-color: var(--ink);
+    background-color: rgba(255, 255, 255, 0.7);
+    color: var(--ink);
+    font-size: 34px;
+    white-space: normal;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.touch-button--attack {
+    width: 200px;
+    height: 200px;
+    border-color: var(--plum);
+    color: var(--plum);
+    font-size: 40px;
+}
+
+.touch-button--light {
+    right: 270px;
+    bottom: 40px;
+}
+
+.touch-button--heavy {
+    right: 48px;
+    bottom: 110px;
+}
+
+.touch-button--palm {
+    right: 262px;
+    bottom: 262px;
+    border-color: var(--plum);
+    color: var(--plum);
+}
+
+.touch-button--guard {
+    right: 60px;
+    bottom: 332px;
+}
+
+/* An arc around the four, in the order of what they cost. */
+
+.touch-button--special {
+    width: 166px;
+    height: 166px;
+    border-color: var(--ink-soft);
+    color: var(--ink-soft);
+    font-size: 26px;
+}
+
+.touch-button--special-1 {
+    right: 462px;
+    bottom: 240px;
+}
+
+.touch-button--special-2 {
+    right: 392px;
+    bottom: 420px;
+}
+
+.touch-button--special-3 {
+    right: 204px;
+    bottom: 508px;
+}
+
+.touch-button--ready {
+    border-color: var(--teal);
+    background-color: var(--teal);
+    color: rgb(255, 255, 255);
+}
+
+.test-buttons {
+    position: absolute;
+    top: 28px;
+    right: 40px;
+    width: 304px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.touch-button--test {
+    position: relative;
+    width: 146px;
+    height: 146px;
+    margin-bottom: 12px;
+    border-width: 3px;
+    border-color: var(--ink-soft);
+    color: var(--ink-soft);
+    font-size: 28px;
+}
+
+.touch-button.pressed {
+    border-color: var(--ink);
+    background-color: var(--ink);
+    color: rgb(255, 255, 255);
+    scale: 0.93 0.93;
 }
