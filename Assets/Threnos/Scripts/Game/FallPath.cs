@@ -1,0 +1,35 @@
+using UnityEngine;
+
+namespace Threnos.Game
+{
+    /// <summary>How a beaten or thrown fighter goes to the floor and comes up again. Combat only says when.</summary>
+    internal static class FallPath
+    {
+        public const int LandTick = 24;
+        public const int RiseTicks = 34;
+
+        private const int BounceTicks = 10;
+        private const float Bounce = 0.05f;
+
+        /// <returns>0 is standing, 1 is flat on the back.</returns>
+        /// <param name="stands">The frame of the last tick on the floor. 0 for a fighter who stays down.</param>
+        public static float LyingAt(int frame, int stands)
+        {
+            if (frame < LandTick)
+            {
+                // Faster and faster, like anything that tips over.
+                var fallen = frame / (float)LandTick;
+                return fallen * fallen;
+            }
+
+            var bounce = Mathf.Clamp01((frame - LandTick) / (float)BounceTicks);
+            var lying = 1f - Bounce * Mathf.Sin(bounce * Mathf.PI);
+            // The body is upright again halfway, and then straightens its legs.
+            return stands == 0 ? lying : lying * (1f - Mathf.SmoothStep(0f, 1f, RiseAt(frame, stands) * 1.6f));
+        }
+
+        /// <returns>0 while the fighter lies there, 1 when they stand again.</returns>
+        public static float RiseAt(int frame, int stands) =>
+            stands == 0 ? 0f : Mathf.Clamp01((frame - stands + RiseTicks) / (float)RiseTicks);
+    }
+}

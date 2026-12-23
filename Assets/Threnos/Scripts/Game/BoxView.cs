@@ -3,52 +3,50 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Draws the boxes combat really uses: both bodies, and the strike while it can hit.</summary>
+    /// <summary>Draws the boxes combat really uses: both bodies, and each strike while it can hit.</summary>
     internal sealed class BoxView : MonoBehaviour
     {
-        private const float StrikeWidth = 0.2f;
-
         [SerializeField] private Transform _fighterBody;
-        [SerializeField] private Transform _dummyBody;
+        [SerializeField] private Transform _opponentBody;
         [SerializeField] private Transform _strike;
 
+        private Transform _opponentStrike;
         private bool _visible;
+
+        private void Awake() => _opponentStrike = Instantiate(_strike, _strike.parent);
 
         public void Toggle() => _visible = !_visible;
 
-        public void Show(TrainingFight fight)
+        public void Show(Fight fight)
         {
-            var fighter = fight.Fighter;
-            var move = fighter.Move;
-            var striking = fighter.Action == FighterAction.Attack && move.Frames.PhaseAt(fighter.Frame) == MovePhase.Active;
+            Show(fight.Fighter, _fighterBody, _strike);
+            Show(fight.Opponent, _opponentBody, _opponentStrike);
+        }
 
-            SetVisible(_fighterBody, _visible);
-            SetVisible(_dummyBody, _visible);
-            SetVisible(_strike, _visible && striking);
+        private void Show(FighterState side, Transform body, Transform strike)
+        {
+            var striking = side.Action == FighterAction.Attack &&
+                side.Move.Frames.PhaseAt(side.Frame) == MovePhase.Active;
+            SetVisible(body, _visible);
+            SetVisible(strike, _visible && striking);
             if (!_visible) return;
 
-            var position = GroundSpace.ToWorld(fighter.Position);
-            var dummy = GroundSpace.ToWorld(fight.Dummy.Position);
-            var facing = Quaternion.LookRotation(dummy - position, Vector3.up);
-            PlaceBody(_fighterBody, position, facing, fighter.Data.Movement.BodyRadius);
-            PlaceBody(_dummyBody, dummy, facing, DummyState.BodyRadius);
+            var position = GroundSpace.ToWorld(side.Position);
+            var facing = Quaternion.LookRotation(GroundSpace.ToWorld(side.Opponent.Position) - position, Vector3.up);
+            var width = side.Data.Movement.HurtRadius * 2 * GroundSpace.MetersPerUnit;
+            var height = side.Data.Movement.Height * GroundSpace.MetersPerUnit;
+            body.SetPositionAndRotation(position + Vector3.up * (height * 0.5f), facing);
+            body.localScale = new Vector3(width, height, width);
             if (!striking) return;
 
-            var box = move.Hit.Box;
+            var box = side.Move.Hit.Box;
             var reach = box.Reach * GroundSpace.MetersPerUnit;
             var bottom = box.Bottom * GroundSpace.MetersPerUnit;
             var top = box.Top * GroundSpace.MetersPerUnit;
-            _strike.SetPositionAndRotation(
-                position + facing * new Vector3(0f, (bottom + top) * 0.5f, reach * 0.5f), facing);
-            _strike.localScale = new Vector3(StrikeWidth, top - bottom, reach);
-        }
-
-        private static void PlaceBody(Transform box, Vector3 position, Quaternion facing, int radius)
-        {
-            var width = radius * 2 * GroundSpace.MetersPerUnit;
-            var height = DummyState.Height * GroundSpace.MetersPerUnit;
-            box.SetPositionAndRotation(position + Vector3.up * (height * 0.5f), facing);
-            box.localScale = new Vector3(width, height, width);
+            var aim = Quaternion.LookRotation(GroundSpace.ToWorld(side.Aim), Vector3.up);
+            strike.SetPositionAndRotation(
+                position + aim * new Vector3(0f, (bottom + top) * 0.5f, reach * 0.5f), aim);
+            strike.localScale = new Vector3(box.Width * 2 * GroundSpace.MetersPerUnit, top - bottom, reach);
         }
 
         private static void SetVisible(Transform box, bool visible)

@@ -33,7 +33,7 @@ namespace Threnos.Game
             for (var i = 0; i < PoolSize; i++) Hide(ref _entries[i]);
         }
 
-        public void Tick(TrainingFight fight, Camera camera)
+        public void Tick(Fight fight, Camera camera)
         {
             for (var i = 0; i < PoolSize; i++)
             {
@@ -46,7 +46,7 @@ namespace Threnos.Game
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var combatEvent = fight.Events[i];
-                if (combatEvent.Damage > 0) Add(fight, combatEvent, camera);
+                if (combatEvent.Damage > 0) Add(combatEvent, camera);
             }
         }
 
@@ -65,12 +65,12 @@ namespace Threnos.Game
             }
         }
 
-        private void Add(TrainingFight fight, in CombatEvent combatEvent, Camera camera)
+        private void Add(in CombatEvent combatEvent, Camera camera)
         {
             ref var entry = ref _entries[_next];
             _next = (_next + 1) % PoolSize;
 
-            entry.Origin = PlaceFor(fight, combatEvent, camera);
+            entry.Origin = PlaceFor(combatEvent, camera);
             entry.TicksLeft = LifeTicks;
             entry.Label.text = NumberText.For(combatEvent.Damage);
             entry.Label.style.display = DisplayStyle.Flex;
@@ -80,20 +80,21 @@ namespace Threnos.Game
         /// Hits in a series come faster than numbers fade, so each gets its own spot: beside its mark, left and
         /// right in turn.
         /// </summary>
-        private static Vector3 PlaceFor(TrainingFight fight, in CombatEvent combatEvent, Camera camera)
+        private static Vector3 PlaceFor(in CombatEvent combatEvent, Camera camera)
         {
+            var target = combatEvent.By.Opponent;
             var isMark = combatEvent.Kind == CombatEventKind.MarkBurst;
             if (isMark || combatEvent.Kind == CombatEventKind.FinisherStrike)
             {
-                var mark = isMark ? fight.Dummy.Marks : combatEvent.Index % DummyState.MostMarks;
+                var mark = isMark ? target.Marks : combatEvent.Index % FighterState.MostMarks;
                 var side = (combatEvent.Index & 1) == 0 ? SeriesSideMeters : -SeriesSideMeters;
-                return MarkPoints.World(fight, mark, HitEffects.TowardCamera(fight, camera)) +
+                return MarkPoints.World(target, mark, HitEffects.TowardCamera(target, camera)) +
                     camera.transform.right * side;
             }
 
             var box = combatEvent.Move.Hit.Box;
             var height = (box.Bottom + box.Top) * 0.5f * GroundSpace.MetersPerUnit;
-            return GroundSpace.ToWorld(fight.Dummy.Position) + Vector3.up * (height + 0.15f);
+            return GroundSpace.ToWorld(target.Position) + Vector3.up * (height + 0.15f);
         }
 
         private static void Hide(ref Entry entry)

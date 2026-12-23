@@ -126,6 +126,13 @@ def dash(seed):
     return whoosh(seed, 0.24, 260, 3800, 0.42)
 
 
+def block(seed):
+    """A strike stopped by padded forearms: a dull slap with no ring, and a low push behind it."""
+    slap = level([x * math.exp(-75 * i / RATE) for i, x in enumerate(band(noise(0.09, seed), 350, 2300))])
+    push = drop(150 + 6 * (seed % 10), 82, 0.13, 30, 30)
+    return room(drive(mix((slap, 0.9, 0), (push, 1.0, 0.002)), 1.8), 0.12, 0.1, 2200)
+
+
 def refused():
     low = mix((drop(310, 262, 0.12, 24), 1.0, 0), (drop(262, 208, 0.14, 24), 0.9, 0.085))
     dull = level(band(noise(0.05, 10), 200, 900))
@@ -143,6 +150,7 @@ SOUNDS = {
     **{f"whoosh-light-{i}": (whoosh, (20 + i, 0.17, 500, 4200 + 300 * i, 0.6), 0.42) for i in (1, 2, 3)},
     **{f"whoosh-heavy-{i}": (whoosh, (30 + i, 0.27, 240, 2600 + 250 * i, 0.62), 0.6) for i in (1, 2, 3)},
     **{f"dash-{i}": (dash, (40 + i,), 0.5) for i in (1, 2, 3)},
+    **{f"block-{i}": (block, (50 + i,), 0.7) for i in (1, 2, 3)},
     "refused": (refused, (), 0.5),
     "lights-out": (lights_out, (), 0.9),
 }

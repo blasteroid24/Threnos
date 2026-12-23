@@ -4,6 +4,8 @@
   "maxPower": 100,
   "powerPerSecond": 2,
   "bodyRadius": 400,
+  "hurtRadius": 180,
+  "height": 1800,
   "walkForwardPerTick": 43,
   "walkBackPerTick": 33,
   "sidestepTicks": 18,
@@ -13,56 +15,66 @@
       "id": "jab", "name": "Jab", "button": "Light", "direction": "Any",
       "chainsTo": ["cross", "low-kick", "knee", "spinning-back-kick", "palm"],
       "startup": 7, "active": 2, "recovery": 12, "damage": 5, "power": 4, "hitStop": 4, "marks": 1,
-      "reach": 900, "advance": 150, "hitBottom": 1350, "hitTop": 1600
+      "reach": 900, "advance": 150, "hitBottom": 1350, "hitTop": 1600,
+      "hitWidth": 120, "hitStun": 20, "blockStun": 10, "pushBack": 140, "blockDamage": 0
     },
     {
       "id": "cross", "name": "Cross", "button": "Light", "direction": "ChainOnly",
       "chainsTo": ["elbow", "low-kick", "knee", "spinning-back-kick", "palm"],
       "startup": 9, "active": 3, "recovery": 15, "damage": 8, "power": 6, "hitStop": 5, "marks": 1,
-      "reach": 950, "advance": 200, "hitBottom": 1300, "hitTop": 1600
+      "reach": 950, "advance": 200, "hitBottom": 1300, "hitTop": 1600,
+      "hitWidth": 120, "hitStun": 22, "blockStun": 13, "pushBack": 160, "blockDamage": 1
     },
     {
       "id": "elbow", "name": "Elbow", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
       "startup": 12, "active": 3, "recovery": 18, "damage": 11, "power": 8, "hitStop": 7, "marks": 1,
-      "reach": 650, "advance": 350, "hitBottom": 1250, "hitTop": 1600
+      "reach": 650, "advance": 350, "hitBottom": 1250, "hitTop": 1600,
+      "hitWidth": 150, "hitStun": 22, "blockStun": 14, "pushBack": 450, "blockDamage": 1
     },
     {
       "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["palm"],
       "startup": 12, "active": 3, "recovery": 18, "damage": 9, "power": 6, "hitStop": 5, "marks": 1,
-      "reach": 900, "advance": 150, "hitBottom": 250, "hitTop": 600
+      "reach": 900, "advance": 150, "hitBottom": 250, "hitTop": 600,
+      "hitWidth": 350, "hitStun": 22, "blockStun": 12, "pushBack": 180, "blockDamage": 1
     },
     {
       "id": "knee", "name": "Knee", "button": "Heavy", "direction": "Forward", "chainsTo": ["palm"],
       "startup": 14, "active": 4, "recovery": 20, "damage": 14, "power": 9, "hitStop": 8, "marks": 1,
-      "reach": 600, "advance": 450, "hitBottom": 850, "hitTop": 1200
+      "reach": 650, "advance": 400, "hitBottom": 850, "hitTop": 1200,
+      "hitWidth": 150, "hitStun": 28, "blockStun": 16, "pushBack": 350, "blockDamage": 2
     },
     {
       "id": "spinning-back-kick", "name": "Spinning back kick", "button": "Heavy", "direction": "Any", "chainsTo": [],
       "startup": 18, "active": 4, "recovery": 26, "damage": 20, "power": 12, "hitStop": 10, "marks": 1,
-      "reach": 1100, "advance": 300, "hitBottom": 950, "hitTop": 1300
+      "reach": 1100, "advance": 300, "hitBottom": 950, "hitTop": 1300,
+      "hitWidth": 200, "hitStun": 32, "blockStun": 18, "pushBack": 480, "blockDamage": 3
     },
     {
       "id": "palm", "name": "Twin palm", "button": "Palm", "direction": "Any", "chainsTo": [],
       "startup": 15, "active": 3, "recovery": 24, "damage": 12, "power": 10, "hitStop": 9, "marks": 2,
-      "reach": 850, "advance": 350, "hitBottom": 1050, "hitTop": 1450
+      "reach": 850, "advance": 350, "hitBottom": 1050, "hitTop": 1450,
+      "hitWidth": 220, "hitStun": 30, "blockStun": 16, "pushBack": 420, "blockDamage": 2
     },
     {
       "id": "needle-step", "name": "Needle Step", "button": "Special1", "direction": "Any", "chainsTo": [],
       "cost": 25, "effect": "PassThrough",
       "startup": 16, "active": 3, "recovery": 24, "damage": 12, "power": 0, "hitStop": 9, "marks": 2,
-      "reach": 1300, "advance": 500, "hitBottom": 1000, "hitTop": 1400
+      "reach": 1300, "advance": 500, "hitBottom": 1000, "hitTop": 1400,
+      "hitWidth": 150, "hitStun": 30, "blockStun": 14, "pushBack": 250, "blockDamage": 4
     },
     {
       "id": "resonance", "name": "Resonance", "button": "Special2", "direction": "Any", "chainsTo": [],
       "cost": 50, "effect": "Detonate", "damagePerMark": 9,
       "startup": 22, "active": 1, "recovery": 30, "damage": 10, "power": 0, "hitStop": 6, "marks": 0,
-      "reach": 5000, "advance": 0, "hitBottom": 0, "hitTop": 1800
+      "reach": 5000, "advance": 0, "hitBottom": 0, "hitTop": 1800,
+      "hitWidth": 5000, "hitStun": 36, "blockStun": 16, "pushBack": 200, "blockDamage": 3
     },
     {
       "id": "last-chord", "name": "Last Chord", "button": "Special3", "direction": "Any", "chainsTo": [],
       "cost": 100, "effect": "Finisher",
       "startup": 12, "active": 4, "recovery": 30, "damage": 60, "power": 0, "hitStop": 10, "marks": 0,
-      "reach": 900, "advance": 400, "hitBottom": 1000, "hitTop": 1500
+      "reach": 900, "advance": 400, "hitBottom": 1000, "hitTop": 1500,
+      "hitWidth": 150, "hitStun": 0, "blockStun": 16, "pushBack": 500, "blockDamage": 8
     }
   ],
   "finisher": {

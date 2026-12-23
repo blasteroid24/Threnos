@@ -177,6 +177,7 @@ MonoBehaviour:
   _footwork: {fileID: 11400000, guid: a2b04c5eb605c4f1babd508dd1e3c8db, type: 2}
   _finisher: {fileID: 11400000, guid: 9232632d69ff947ec97e8de22b4081ac, type: 2}
   _afterimages: {fileID: 2028031686100874820}
+  _shadow: {fileID: 8335513201940382391}
 --- !u!114 &2028031686100874820
 MonoBehaviour:
   m_ObjectHideFlags: 0

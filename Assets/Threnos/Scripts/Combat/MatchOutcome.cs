@@ -5,7 +5,7 @@ namespace Threnos.Combat
     {
         Undecided,
         FighterWins,
-        DummyWins,
+        OpponentWins,
         Draw,
     }
 }

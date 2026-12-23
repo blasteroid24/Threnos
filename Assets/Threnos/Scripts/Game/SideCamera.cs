@@ -9,6 +9,7 @@ namespace Threnos.Game
         private const float ShakeKeptPerTick = 0.8f;
         private const float ShakeMetersPerHitStop = 0.0055f;
         private const float FinisherDistance = 0.9f;
+        private const float BlockedShare = 0.5f;
 
         [SerializeField] private Camera _camera;
         [SerializeField, Tooltip("Meters between the camera and the fight when they stand close.")]
@@ -20,6 +21,8 @@ namespace Threnos.Game
         private float _lookHeight = 1.12f;
         [SerializeField, Tooltip("Seconds it takes to catch up. The delay is what makes a sidestep visible.")]
         private float _catchUpSeconds = 0.22f;
+        [SerializeField, Tooltip("How far from the middle of the arena it can go before it meets a wall. 0 is no limit.")]
+        private float _farthestOut;
         [SerializeField, Range(0f, 1f), Tooltip("How much hits shake the view. 0 turns it off.")]
         private float _shakeAmount = 1f;
 
@@ -31,32 +34,34 @@ namespace Threnos.Game
 
         public Camera Camera => _camera;
 
-        /// <summary>Whether the fighter looks toward the left of the screen, as after passing the dummy.</summary>
-        public bool SeesFighterFacingLeft(TrainingFight fight) =>
-            Vector3.Dot(_camera.transform.right, ToDummy(fight)) < 0f;
+        /// <summary>Whether the fighter looks toward the left of the screen, as after passing the opponent.</summary>
+        public bool SeesFighterFacingLeft(Fight fight) =>
+            Vector3.Dot(_camera.transform.right, ToOpponent(fight)) < 0f;
 
-        public void SnapTo(TrainingFight fight)
+        public void SnapTo(Fight fight)
         {
-            _side = Vector3.Cross(Vector3.up, ToDummy(fight)).normalized;
+            _side = Vector3.Cross(Vector3.up, ToOpponent(fight)).normalized;
             _shake = 0f;
             (_middle, _side, _distance) = Wanted(fight);
             Place();
         }
 
-        public void ShowTick(TrainingFight fight)
+        public void ShowTick(Fight fight)
         {
             _shakeTick++;
             _shake *= ShakeKeptPerTick;
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var kind = fight.Events[i].Kind;
-                if (kind == CombatEventKind.HitLanded || kind == CombatEventKind.FinisherStarted ||
+                if (kind == CombatEventKind.HitBlocked)
+                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * BlockedShare * _shakeAmount;
+                else if (kind == CombatEventKind.HitLanded || kind == CombatEventKind.FinisherStarted ||
                     kind == CombatEventKind.FinisherStrike || kind == CombatEventKind.FinisherBurst)
                     _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * _shakeAmount;
             }
         }
 
-        public void Follow(TrainingFight fight, float seconds)
+        public void Follow(Fight fight, float seconds)
         {
             var (middle, side, distance) = Wanted(fight);
             var amount = 1f - Mathf.Exp(-seconds / _catchUpSeconds);
@@ -66,27 +71,29 @@ namespace Threnos.Game
             Place();
         }
 
-        private static Vector3 ToDummy(TrainingFight fight) =>
-            GroundSpace.ToWorld(fight.Dummy.Position) - GroundSpace.ToWorld(fight.Fighter.Position);
+        private static Vector3 ToOpponent(Fight fight) =>
+            GroundSpace.ToWorld(fight.Opponent.Position) - GroundSpace.ToWorld(fight.Fighter.Position);
 
-        private (Vector3 Middle, Vector3 Side, float Distance) Wanted(TrainingFight fight)
+        private (Vector3 Middle, Vector3 Side, float Distance) Wanted(Fight fight)
         {
-            var toDummy = ToDummy(fight);
-            var middle = GroundSpace.ToWorld(fight.Dummy.Position) - toDummy * 0.5f;
+            var toOpponent = ToOpponent(fight);
+            var middle = GroundSpace.ToWorld(fight.Opponent.Position) - toOpponent * 0.5f;
 
-            // Stay on the side it is already on, or the view would spin around when a move passes the dummy.
-            var side = Vector3.Cross(Vector3.up, toDummy).normalized;
+            // Stay on the side it is already on, or the view would spin around when a move passes the opponent.
+            var side = Vector3.Cross(Vector3.up, toOpponent).normalized;
             if (Vector3.Dot(side, _side) < 0f) side = -side;
 
             var halfView = Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * _camera.aspect;
-            var distance = Mathf.Max(_nearest, (toDummy.magnitude * 0.5f + _sideMargin) / halfView);
-            if (fight.Fighter.Action == FighterAction.Finisher) distance *= FinisherDistance;
+            var distance = Mathf.Max(_nearest, (toOpponent.magnitude * 0.5f + _sideMargin) / halfView);
+            if (fight.IsInFinisher) distance *= FinisherDistance;
             return (middle, side, distance);
         }
 
         private void Place()
         {
-            var position = _middle + _side * _distance + Vector3.up * _height;
+            var position = _middle + _side * _distance;
+            if (_farthestOut > 0f) position = Vector3.ClampMagnitude(position, _farthestOut);
+            position += Vector3.up * _height;
             var target = _middle + Vector3.up * _lookHeight;
             var rotation = Quaternion.LookRotation(target - position, Vector3.up);
 

@@ -26,6 +26,19 @@ namespace Threnos.Game
         private const int CaptureFadeOutTicks = 9;
         private const float ReturnShare = 0.5f;
 
+        private const float MostTurnPerTick = 12f;
+        private const float LyingAngle = 88f;
+        private const float LyingHeight = 0.13f;
+        private const float MiddleHeight = 0.9f;
+        private const int ReactionEaseTicks = 3;
+        private const float ReactPerTick = 0.55f;
+        private const float RecoilHoldShare = 0.25f;
+        private const float LightestHit = 0.55f;
+        private const int HeavyHitStop = 8;
+
+        /// <summary>Farther than any strike reaches, in millimeters: the opponent stepped out of its way.</summary>
+        private const int NothingInTheWay = 10000;
+
         [SerializeField] private FighterBody _body;
         [SerializeField, Tooltip("Optional.")] private PowerSeams _seams;
         [SerializeField, Tooltip("Moves with real animation. The others use poses.")] private CapturedMove[] _captured;
@@ -33,11 +46,16 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Without it, the finisher uses poses.")]
         private CapturedFinisher _finisher;
         [SerializeField, Tooltip("Optional.")] private Afterimages _afterimages;
+        [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
         private PlaceholderPose _poseBeforeMove = PlaceholderPoses.Stance;
         private MoveData _move;
         private int _lastFrame;
+        private Quaternion _facing;
+        private float _tremble = 0.014f;
+        private Quaternion _shadowFlat;
+        private float _shadowHeight;
         private bool _moveStarts;
         private float _stride;
         private int _breath;
@@ -48,42 +66,49 @@ namespace Threnos.Game
         /// <summary>The fist, foot, elbow or knee of the current strike.</summary>
         public Vector3 StrikePoint => _body.PointOf(_limb);
 
-        public void ResetTo(TrainingFight fight)
+        public void ResetTo(Fight fight, FighterState side)
         {
             _pose = PlaceholderPoses.Stance;
             _move = null;
             _lastFrame = 0;
             _stride = 0f;
-            Place(fight);
+            _facing = FacingOf(side);
+            Place(fight, side);
             if (_afterimages != null) _afterimages.Clear();
-            if (_feet != null) _body.Apply(_pose, _feet.Settle(), SurfaceOf(fight));
+            if (_feet != null) _body.Apply(_pose, _feet.Settle(), SurfaceOf(side));
             else _body.Apply(_pose);
-            ShowPower(fight);
+            ShowPower(side);
         }
 
-        public void ShowTick(TrainingFight fight)
+        public void ShowTick(Fight fight, FighterState side)
         {
             var before = transform.position;
-            var action = fight.Fighter.Action;
-
-            if (action == FighterAction.Finisher)
+            if (side.Action == FighterAction.Finisher)
             {
-                ShowFinisher(fight);
+                ShowFinisher(side);
             }
             else
             {
-                Place(fight);
-                if (action == FighterAction.Attack) ShowMove(fight);
-                else ShowStance(action, Vector3.Distance(before, transform.position));
+                Turn(fight, side);
+                Place(fight, side);
+                if (side.Action == FighterAction.Attack) ShowMove(side);
+                else if (IsReacting(side)) ShowReaction(side);
+                else ShowStance(side.Action, Vector3.Distance(before, transform.position));
             }
 
-            ShowBody(fight, Vector3.Distance(before, transform.position));
-            ShowAfterimages(fight, before);
-            ShowPower(fight);
+            ShowBody(side, Vector3.Distance(before, transform.position));
+            ShowAfterimages(fight, side, before);
+            ShowPower(side);
         }
 
         private void Awake()
         {
+            if (_shadow != null)
+            {
+                _shadowFlat = _shadow.rotation;
+                _shadowHeight = _shadow.position.y;
+            }
+
             if (_footwork != null) _feet = new FootworkPlayer(_footwork);
             if (_finisher != null) _finale = new FinisherPlayer(_finisher);
 
@@ -93,29 +118,37 @@ namespace Threnos.Game
             _body.Prepare(clips);
         }
 
-        private void ShowBody(TrainingFight fight, float moved)
+        private void ShowBody(FighterState side, float moved)
         {
-            var action = fight.Fighter.Action;
+            var action = side.Action;
+            if (IsReacting(side))
+            {
+                _feet?.Settle();
+                _finale?.Stop();
+                _body.Apply(_pose, ReactionEaseTicks);
+                return;
+            }
+
             var attacks = action == FighterAction.Attack || action == FighterAction.Finisher;
             if (!attacks && _feet != null)
             {
-                _body.Apply(_pose, _feet.Tick(fight.Fighter, moved), SurfaceOf(fight));
+                _body.Apply(_pose, _feet.Tick(side, moved), SurfaceOf(side));
                 return;
             }
 
             var rest = _feet != null ? _feet.Settle() : default;
-            var captured = CapturedFor(fight.Fighter.Move.Id);
+            var captured = CapturedFor(side.Move.Id);
             if (action == FighterAction.Finisher)
             {
                 if (captured != null && _finale != null)
                     _body.Apply(_pose, _finale.Tick(
-                        captured, fight.Fighter.Data.Finisher, fight.Fighter.Frame, rest, SurfaceOnScreen(fight)));
+                        captured, side.Data.Finisher, side.Frame, rest, SurfaceOnScreen(side)));
                 else _body.Apply(_pose);
                 return;
             }
 
             _finale?.Stop();
-            if (captured != null) _body.Apply(_pose, FrameOf(captured, rest, fight));
+            if (captured != null) _body.Apply(_pose, FrameOf(captured, rest, side));
             else _body.Apply(_pose);
         }
 
@@ -126,19 +159,19 @@ namespace Threnos.Game
             return null;
         }
 
-        private CapturedFrame FrameOf(CapturedMove captured, in ClipMoment rest, TrainingFight fight)
+        private CapturedFrame FrameOf(CapturedMove captured, in ClipMoment rest, FighterState side)
         {
-            var frames = fight.Fighter.Move.Frames;
-            var frame = fight.Fighter.Frame;
+            var frames = side.Move.Frames;
+            var frame = side.Frame;
             var time = captured.TimeAt(frames, frame);
             var step = frame > 1 ? time - captured.TimeAt(frames, frame - 1) : time;
             var fadeOut = Mathf.SmoothStep(0f, 1f, (frames.Total - frame) / (float)CaptureFadeOutTicks);
 
-            var surface = SurfaceOf(fight);
+            var surface = SurfaceOf(side);
             // Setting off marks works from anywhere, so nothing has to touch the target.
-            var stepIn = fight.Fighter.Move.Effect == MoveEffect.Detonate
+            var stepIn = side.Move.Effect == MoveEffect.Detonate
                 ? 0f
-                : Mathf.Max(0f, fight.Fighter.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit - captured.Reach);
+                : Mathf.Max(0f, side.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit - captured.Reach);
             var stepBack = Mathf.Clamp(captured.Reach - surface, -stepIn, captured.MostStepBack);
             var gone = frame <= frames.FirstActiveFrame
                 ? frame / (float)frames.FirstActiveFrame
@@ -150,44 +183,164 @@ namespace Threnos.Game
                 stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
         }
 
-        private static float SurfaceOf(TrainingFight fight) =>
-            (fight.Distance - DummyState.BodyRadius) * GroundSpace.MetersPerUnit;
+        private static float SurfaceOf(FighterState side) => GapTo(side) * GroundSpace.MetersPerUnit;
+
+        /// <summary>How far a strike goes before it meets the opponent's body.</summary>
+        private static int GapTo(FighterState side)
+        {
+            var radius = side.Opponent.Data.Movement.HurtRadius;
+            if (side.Action == FighterAction.Attack)
+            {
+                var (_, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
+                if (aside > radius + side.Move.Hit.Box.Width) return NothingInTheWay;
+            }
+
+            return side.Position.DistanceTo(side.Opponent.Position) - radius;
+        }
 
         /// <summary>Like <see cref="SurfaceOf"/>, but from where the finisher shows the fighter.</summary>
-        private float SurfaceOnScreen(TrainingFight fight) =>
-            Vector3.Distance(transform.position, GroundSpace.ToWorld(fight.Dummy.Position))
-            - DummyState.BodyRadius * GroundSpace.MetersPerUnit;
+        private float SurfaceOnScreen(FighterState side) =>
+            Vector3.Distance(transform.position, GroundSpace.ToWorld(side.Opponent.Position))
+            - side.Opponent.Data.Movement.HurtRadius * GroundSpace.MetersPerUnit;
 
-        private void ShowPower(TrainingFight fight)
+        private void ShowPower(FighterState side)
         {
-            if (_seams != null) _seams.Show(fight.Fighter.Power / (float)fight.Fighter.Data.MaxPower);
+            if (_seams != null) _seams.Show(side.Power / (float)side.Data.MaxPower);
         }
 
-        private void Place(TrainingFight fight)
+        /// <summary>The way combat has the fighter turned: along an attack's line, or else to the opponent.</summary>
+        private static Quaternion FacingOf(FighterState side) => Quaternion.LookRotation(
+            side.Action == FighterAction.Attack
+                ? GroundSpace.ToWorld(side.Aim)
+                : GroundSpace.ToWorld(side.Opponent.Position) - GroundSpace.ToWorld(side.Position),
+            Vector3.up);
+
+        /// <summary>Turns quickly but visibly when the opponent goes around. Passing them is one jump, and so is the
+        /// turn after it.</summary>
+        private void Turn(Fight fight, FighterState side)
         {
-            var position = GroundSpace.ToWorld(fight.Fighter.Position);
-            var dummy = GroundSpace.ToWorld(fight.Dummy.Position);
-            transform.SetPositionAndRotation(position, Quaternion.LookRotation(dummy - position, Vector3.up));
+            // Nobody turns while they lie on the floor or are held.
+            if (side.Action == FighterAction.Caught) return;
+            if (side.Action == FighterAction.Down && FallPath.RiseAt(side.Frame, side.StunTicks) == 0f) return;
+
+            var most = PassesOpponent(fight, side) ? 180f : MostTurnPerTick;
+            _facing = Quaternion.RotateTowards(_facing, FacingOf(side), most);
         }
 
-        private void ShowMove(TrainingFight fight)
+        private static bool PassesOpponent(Fight fight, FighterState side)
         {
-            var fighter = fight.Fighter;
-            _moveStarts = fighter.Move != _move || fighter.Frame < _lastFrame;
+            for (var i = 0; i < fight.Events.Count; i++)
+            {
+                var hit = fight.Events[i];
+                if (hit.Kind == CombatEventKind.HitLanded && hit.By == side && hit.Move.Effect == MoveEffect.PassThrough)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private void Place(Fight fight, FighterState side)
+        {
+            var position = GroundSpace.ToWorld(side.Position);
+            var facing = _facing;
+            if (side.Action == FighterAction.Down)
+            {
+                var lying = FallPath.LyingAt(side.Frame, side.StunTicks);
+                position += Vector3.up * (LyingHeight * lying);
+                facing *= Quaternion.Euler(-LyingAngle * lying, 0f, 0f);
+            }
+
+            // Whoever is hit trembles in the freeze, which makes it read as force and not as a pause.
+            if (fight.HitStop > 0 && side.HitBy != null)
+            {
+                _tremble = -_tremble;
+                position += facing * Vector3.forward * _tremble;
+            }
+
+            transform.SetPositionAndRotation(position, facing);
+            PlaceShadow();
+        }
+
+        /// <summary>On the floor, under the middle of the body.</summary>
+        private void PlaceShadow()
+        {
+            if (_shadow == null) return;
+
+            var middle = transform.TransformPoint(Vector3.up * MiddleHeight);
+            _shadow.SetPositionAndRotation(new Vector3(middle.x, _shadowHeight, middle.z), _shadowFlat);
+        }
+
+        private static bool IsReacting(FighterState side) => side.Action is
+            FighterAction.HitStun or FighterAction.BlockStun or FighterAction.Caught or FighterAction.Down;
+
+        private void ShowReaction(FighterState side)
+        {
+            _move = null;
+            _lastFrame = 0;
+            var wanted = side.Action switch
+            {
+                FighterAction.BlockStun => Recoil(PlaceholderPoses.BlockHit, PlaceholderPoses.Guard, side),
+                FighterAction.Caught => CaughtPose(side.Opponent),
+                FighterAction.Down => FallPose(side),
+                _ => Recoil(HitPose(side.HitBy), PlaceholderPoses.Stance, side),
+            };
+            _pose = PlaceholderPose.Blend(_pose, wanted, ReactPerTick);
+        }
+
+        private static PlaceholderPose HitPose(MoveData move) => PlaceholderPoses.HitBy(
+            move.Hit.Box, Mathf.Lerp(LightestHit, 1f, move.Hit.HitStop / (float)HeavyHitStop));
+
+        /// <summary>Holds the hit for a moment, then finds back to where it can act again.</summary>
+        private static PlaceholderPose Recoil(in PlaceholderPose hit, in PlaceholderPose rest, FighterState side)
+        {
+            var passed = side.Frame / (float)side.StunTicks;
+            return PlaceholderPose.Blend(
+                hit, rest, Mathf.SmoothStep(0f, 1f, (passed - RecoilHoldShare) / (1f - RecoilHoldShare)));
+        }
+
+        /// <summary>Thrown about by each strike, and sagging in between and in the silence.</summary>
+        private static PlaceholderPose CaughtPose(FighterState attacker)
+        {
+            var finisher = attacker.Data.Finisher;
+            var sinceFirst = attacker.Frame - finisher.FirstStrike;
+            if (sinceFirst < 0) return PlaceholderPoses.Dazed;
+
+            var strike = Mathf.Min(sinceFirst / finisher.StrikeGap, finisher.Strikes - 1);
+            var passed = (sinceFirst - strike * finisher.StrikeGap) / (float)finisher.StrikeGap;
+            return PlaceholderPose.Blend(
+                PlaceholderPoses.CaughtBy(strike), PlaceholderPoses.Dazed, Mathf.SmoothStep(0f, 1f, passed));
+        }
+
+        private static PlaceholderPose FallPose(FighterState side)
+        {
+            var from = side.HitBy != null ? HitPose(side.HitBy) : PlaceholderPoses.Dazed;
+            var rise = FallPath.RiseAt(side.Frame, side.StunTicks);
+            if (rise == 0f)
+                return PlaceholderPose.Blend(from, PlaceholderPoses.Lying, Mathf.Min(1f, side.Frame / (float)FallPath.LandTick));
+
+            return rise < 0.5f
+                ? PlaceholderPose.Blend(PlaceholderPoses.Lying, PlaceholderPoses.Crouch, rise * 2f)
+                : PlaceholderPose.Blend(
+                    PlaceholderPoses.Crouch, PlaceholderPoses.Stance, Mathf.SmoothStep(0f, 1f, rise * 2f - 1f));
+        }
+
+        private void ShowMove(FighterState side)
+        {
+            _moveStarts = side.Move != _move || side.Frame < _lastFrame;
             if (_moveStarts) _poseBeforeMove = _pose;
-            _move = fighter.Move;
-            _lastFrame = fighter.Frame;
+            _move = side.Move;
+            _lastFrame = side.Frame;
 
             var poses = PlaceholderPoses.StrikeFor(_move.Id);
             _limb = poses.Limb;
-            var strike = StopAtSurface(poses.Strike, fight.Distance - DummyState.BodyRadius);
+            var strike = StopAtSurface(poses.Strike, GapTo(side));
             var frames = _move.Frames;
 
-            switch (frames.PhaseAt(fighter.Frame))
+            switch (frames.PhaseAt(side.Frame))
             {
                 case MovePhase.Startup:
                     _pose = SwingPose(
-                        _poseBeforeMove, poses.WindUp, strike, fighter.Frame / (float)frames.FirstActiveFrame);
+                        _poseBeforeMove, poses.WindUp, strike, side.Frame / (float)frames.FirstActiveFrame);
                     break;
                 case MovePhase.Active:
                     _pose = strike;
@@ -195,10 +348,10 @@ namespace Threnos.Game
                 default:
                     // The body carries on a little past the hit and hangs there before it returns. That pause is
                     // what makes a strike look heavy.
-                    var recovery = (fighter.Frame - frames.Startup - frames.Active) / (float)frames.Recovery;
+                    var recovery = (side.Frame - frames.Startup - frames.Active) / (float)frames.Recovery;
                     var past = StopAtSurface(
                         PlaceholderPose.Blend(poses.WindUp, strike, 1f + FollowThrough),
-                        fight.Distance - DummyState.BodyRadius);
+                        GapTo(side));
                     var rest = PlaceholderPoses.Stance;
                     rest.Turn = poses.EndTurn;
                     _pose = recovery < HoldShare
@@ -220,14 +373,14 @@ namespace Threnos.Game
             return PlaceholderPose.Blend(windUp, strike, snap * snap * snap);
         }
 
-        private void ShowFinisher(TrainingFight fight)
+        private void ShowFinisher(FighterState side)
         {
             _move = null;
             _lastFrame = 0;
-            var frame = fight.Fighter.Frame;
-            var finisher = fight.Fighter.Data.Finisher;
+            var frame = side.Frame;
+            var finisher = side.Data.Finisher;
 
-            PlaceForFinisher(fight, frame);
+            PlaceForFinisher(side, frame);
 
             if (frame <= finisher.LastStrike + finisher.StrikeGap)
             {
@@ -239,7 +392,7 @@ namespace Threnos.Game
                 var poses = PlaceholderPoses.FinisherStrike(strike);
                 _limb = poses.Limb;
                 var toStrike = finisher.FirstStrike + strike * finisher.StrikeGap - frame;
-                var gap = Mathf.RoundToInt(SurfaceOnScreen(fight) / GroundSpace.MetersPerUnit);
+                var gap = Mathf.RoundToInt(SurfaceOnScreen(side) / GroundSpace.MetersPerUnit);
                 _pose = SwingPose(
                     poses.WindUp, poses.WindUp, StopAtSurface(poses.Strike, gap),
                     1f - Mathf.Clamp01(toStrike / (float)FinisherPlayer.WindUpTicks));
@@ -253,11 +406,11 @@ namespace Threnos.Game
         }
 
         /// <summary>Moves the fighter around the target, leaning into each dash.</summary>
-        private void PlaceForFinisher(TrainingFight fight, int frame)
+        private void PlaceForFinisher(FighterState side, int frame)
         {
-            var finisher = fight.Fighter.Data.Finisher;
-            var target = GroundSpace.ToWorld(fight.Dummy.Position);
-            var away = GroundSpace.ToWorld(fight.Fighter.Position) - target;
+            var finisher = side.Data.Finisher;
+            var target = GroundSpace.ToWorld(side.Opponent.Position);
+            var away = GroundSpace.ToWorld(side.Position) - target;
             var (angle, radius) = FinisherPath.At(finisher, frame, away.magnitude);
             var position = target + Quaternion.Euler(0f, angle, 0f) * away.normalized * radius;
 
@@ -271,28 +424,24 @@ namespace Threnos.Game
             }
 
             transform.SetPositionAndRotation(position, facing);
+            PlaceShadow();
+            _facing = FacingOf(side);
         }
 
         /// <summary>Leaves copies of the body in a finisher's dashes and in a move that passes the target.</summary>
-        private void ShowAfterimages(TrainingFight fight, Vector3 before)
+        private void ShowAfterimages(Fight fight, FighterState side, Vector3 before)
         {
             if (_afterimages == null) return;
 
             _afterimages.Tick();
-            var fighter = fight.Fighter;
-            if (fighter.Action == FighterAction.Finisher)
+            if (side.Action == FighterAction.Finisher)
             {
-                var progress = FinisherPath.DashProgress(fighter.Data.Finisher, fighter.Frame);
-                if (progress > 0f && progress < 1f && fighter.Frame % TicksPerAfterimage == 0) _afterimages.Leave();
+                var progress = FinisherPath.DashProgress(side.Data.Finisher, side.Frame);
+                if (progress > 0f && progress < 1f && side.Frame % TicksPerAfterimage == 0) _afterimages.Leave();
                 return;
             }
 
-            for (var i = 0; i < fight.Events.Count; i++)
-            {
-                var hit = fight.Events[i];
-                if (hit.Kind == CombatEventKind.HitLanded && hit.Move.Effect == MoveEffect.PassThrough)
-                    _afterimages.LeaveAlong(before, transform.position, PassAfterimages);
-            }
+            if (PassesOpponent(fight, side)) _afterimages.LeaveAlong(before, transform.position, PassAfterimages);
         }
 
         private void ShowStance(FighterAction action, float moved)
@@ -321,7 +470,7 @@ namespace Threnos.Game
             foot.y += StrideLift * Mathf.Max(0f, Mathf.Cos(phase));
         }
 
-        /// <summary>Keeps fists and feet from going through the dummy when the fighter stands close.</summary>
+        /// <summary>Keeps fists and feet from going through the opponent when the fighter stands close.</summary>
         private static PlaceholderPose StopAtSurface(PlaceholderPose pose, int gap)
         {
             var surface = Mathf.Max(0.3f, gap * GroundSpace.MetersPerUnit);

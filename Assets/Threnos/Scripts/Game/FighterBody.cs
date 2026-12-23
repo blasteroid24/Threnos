@@ -6,12 +6,15 @@ namespace Threnos.Game
     /// <summary>A figure that can be put into a pose. Combat never sees it, so bodies can be swapped freely.</summary>
     internal abstract class FighterBody : MonoBehaviour
     {
+        protected const int PoseEaseTicks = 8;
+
         /// <summary>Call once, before showing any clip. A body that cannot play clips has nothing to prepare.</summary>
         public virtual void Prepare(IEnumerable<AnimationClip> clips)
         {
         }
 
-        public abstract void Apply(in PlaceholderPose pose);
+        /// <param name="easeTicks">How long a body that was showing a clip takes to reach the pose.</param>
+        public abstract void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks);
 
         /// <summary>Shows a clip instead of the pose. A body that cannot play clips shows the pose.</summary>
         /// <param name="surface">Meters from the fighter to the target. Fists and feet stop there.</param>

@@ -3,9 +3,11 @@ namespace Threnos.Combat
     /// <summary>Something that happened this tick, for effects, sound and UI to show.</summary>
     public readonly struct CombatEvent
     {
-        public CombatEvent(CombatEventKind kind, MoveData move, int frame, int damage = 0, int index = 0)
+        public CombatEvent(
+            CombatEventKind kind, FighterState by, MoveData move, int frame, int damage = 0, int index = 0)
         {
             Kind = kind;
+            By = by;
             Move = move;
             Frame = frame;
             Damage = damage;
@@ -13,6 +15,10 @@ namespace Threnos.Combat
         }
 
         public CombatEventKind Kind { get; }
+
+        /// <summary>Who did it. What it hits is their opponent.</summary>
+        public FighterState By { get; }
+
         public MoveData Move { get; }
         public int Frame { get; }
         public int Damage { get; }

@@ -25,9 +25,9 @@ namespace Threnos.Game
         private readonly Label _detail;
         private readonly Label _result;
         private readonly VisualElement[] _fighterRounds;
-        private readonly VisualElement[] _dummyRounds;
+        private readonly VisualElement[] _opponentRounds;
         private readonly string _fighterWins;
-        private readonly string _dummyWins;
+        private readonly string _opponentWins;
         private int _seconds = -1;
         private bool _isOver;
 
@@ -42,9 +42,10 @@ namespace Threnos.Game
             _result = root.Q<Label>("result-title");
             RematchButton = root.Q("rematch");
             _fighterRounds = AddRounds(root.Q("fighter-rounds"));
-            _dummyRounds = AddRounds(root.Q("dummy-rounds"));
+            _opponentRounds = AddRounds(root.Q("opponent-rounds"));
+            root.Q<Label>("opponent-name").text = match.Mind.Name.ToUpperInvariant();
             _fighterWins = root.Q<Label>("fighter-name").text + " WINS";
-            _dummyWins = root.Q<Label>("dummy-name").text + " WINS";
+            _opponentWins = root.Q<Label>("opponent-name").text + " WINS";
             Remove(root, PracticeOnlyClass);
         }
 
@@ -57,7 +58,7 @@ namespace Threnos.Game
         {
             ShowClock();
             ShowRounds(_fighterRounds, _match.FighterRounds);
-            ShowRounds(_dummyRounds, _match.DummyRounds);
+            ShowRounds(_opponentRounds, _match.OpponentRounds);
             Announce();
             ShowResult(_match.Phase == MatchPhase.MatchOver);
         }
@@ -110,7 +111,7 @@ namespace Threnos.Game
         private string NameOf(MatchOutcome outcome) => outcome switch
         {
             MatchOutcome.FighterWins => _fighterWins,
-            MatchOutcome.DummyWins => _dummyWins,
+            MatchOutcome.OpponentWins => _opponentWins,
             _ => "DRAW",
         };
 

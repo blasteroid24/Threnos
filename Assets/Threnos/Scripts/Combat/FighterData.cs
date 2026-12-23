@@ -29,6 +29,19 @@ namespace Threnos.Combat
             Validate();
         }
 
+        private FighterData(string name, int health, MovementData movement)
+        {
+            Name = name;
+            Health = health;
+            MaxPower = 1;
+            Movement = movement;
+            _moves = Array.Empty<MoveData>();
+        }
+
+        /// <summary>The practice dummy: something to hit, with nothing to do itself.</summary>
+        public static FighterData Dummy { get; } =
+            new FighterData("Training dummy", 200, MovementData.Still(hurtRadius: 180, height: 1800));
+
         public string Name { get; }
         public int Health { get; }
         public int MaxPower { get; }

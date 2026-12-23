@@ -35,6 +35,34 @@ namespace Threnos.Combat
                 center.Z + RoundedDivide((long)(Z - center.Z) * distance, current));
         }
 
+        public GroundPosition MovedAlong(GroundPosition direction, int step)
+        {
+            var length = default(GroundPosition).DistanceTo(direction);
+            return new GroundPosition(
+                X + RoundedDivide((long)direction.X * step, length),
+                Z + RoundedDivide((long)direction.Z * step, length));
+        }
+
+        /// <summary>The step from here to there, as a direction.</summary>
+        public GroundPosition To(GroundPosition other) => new GroundPosition(other.X - X, other.Z - Z);
+
+        /// <summary>Where a target is for someone here who strikes along <paramref name="direction"/>.</summary>
+        public (int Ahead, int Aside) Locate(GroundPosition target, GroundPosition direction)
+        {
+            var length = default(GroundPosition).DistanceTo(direction);
+            long x = target.X - X;
+            long z = target.Z - Z;
+            return (RoundedDivide(x * direction.X + z * direction.Z, length),
+                Math.Abs(RoundedDivide(x * direction.Z - z * direction.X, length)));
+        }
+
+        /// <summary>The nearest point inside a circle around the middle of the arena.</summary>
+        public GroundPosition Within(int radius)
+        {
+            var middle = default(GroundPosition);
+            return middle.DistanceTo(this) > radius ? AtDistanceFrom(middle, radius) : this;
+        }
+
         /// <summary>Circles around <paramref name="center"/> to the fighter's left, keeping the same distance.</summary>
         public GroundPosition CircledAround(GroundPosition center, int step)
         {

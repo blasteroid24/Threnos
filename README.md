@@ -2,14 +2,15 @@
 
 An original 3D fighting game for Android and iOS, built in Unity 6000.7.0f1 with URP.
 
-**Status:** a white training room where the first fighter, Marrow Quill, has seven normal moves, three
-specials and a finisher. It plays with a keyboard or on a touch screen. The dummy is a placeholder.
+**Status:** the first fighter, Marrow Quill, has seven normal moves, three specials and a finisher, and fights a best-of-3
+match against a computer opponent in a bell foundry. A white training room has a dummy for practice. It plays with a
+keyboard or on a touch screen.
 
 ## Open it
 
 1. Install Unity 6000.7.0f1 and Git LFS.
 2. Add this folder in Unity Hub and open it.
-3. Open `Assets/Threnos/Scenes/TrainingRoom.unity`.
+3. Open `Assets/Threnos/Scenes/BellFoundry.unity` for a match, or `TrainingRoom.unity` to practice.
 
 ## Play it on an Android phone
 

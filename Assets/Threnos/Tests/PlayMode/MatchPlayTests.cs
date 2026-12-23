@@ -16,6 +16,8 @@ namespace Threnos.Tests
     /// <summary>Plays matches in the arena, as a player sees them.</summary>
     public sealed class MatchPlayTests
     {
+        private const int KickRange = 1100;
+
         private Keyboard _keyboard;
         private Mouse _mouse;
         private Touchscreen _screen;
@@ -44,6 +46,7 @@ namespace Threnos.Tests
             yield return SceneManager.LoadSceneAsync("BellFoundry");
             yield return null;
             _room = Object.FindAnyObjectByType<TrainingRoom>();
+            _room.Match.OpponentRests = true;
             _hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
         }
 
@@ -77,7 +80,7 @@ namespace Threnos.Tests
         public IEnumerator PowerBar_StartsFull_DropsWithASpecial_AndFillsByItself()
         {
             yield return Until(MatchPhase.Fighting);
-            var bar = _hud.Q<FightBar>("power-bar");
+            var bar = _hud.Q<FightBar>("fighter-power");
             Assert.That(bar.Value, Is.EqualTo(1f));
 
             // From here it misses, so nothing else adds power.
@@ -90,7 +93,7 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator Knockout_TipsTheDummyOver_AndTheNextRoundStandsItUp()
+        public IEnumerator Knockout_LaysTheOpponentDown_AndTheNextRoundStandsThemUp()
         {
             yield return Until(MatchPhase.Fighting);
             KickDownTo(20);
@@ -100,14 +103,14 @@ namespace Threnos.Tests
             Assert.That(Text("announcement-word"), Is.EqualTo("K.O."));
             Assert.That(Text("announcement-detail"), Is.EqualTo("MARROW QUILL WINS"));
             Assert.That(_hud.Q("fighter-rounds").Query(className: "round--won").ToList(), Has.Count.EqualTo(1));
-            var dummy = Object.FindAnyObjectByType<DummyView>().transform;
-            Assert.That(dummy.up.y, Is.LessThan(0.2f));
+            var opponent = GameObject.Find("Opponent").transform;
+            Assert.That(opponent.up.y, Is.LessThan(0.2f));
 
             yield return Until(MatchPhase.Intro);
             yield return null;
-            Assert.That(dummy.up.y, Is.GreaterThan(0.99f));
+            Assert.That(opponent.up.y, Is.GreaterThan(0.99f));
             Assert.That(Text("announcement-word"), Is.EqualTo("ROUND 2"));
-            Assert.That(_hud.Q<FightBar>("dummy-health").Value, Is.EqualTo(1f));
+            Assert.That(_hud.Q<FightBar>("opponent-health").Value, Is.EqualTo(1f));
         }
 
         [UnityTest]
@@ -166,6 +169,48 @@ namespace Threnos.Tests
             yield return ExpectANewMatch();
         }
 
+        [UnityTest]
+        public IEnumerator Opponent_WalksUp_AndHurtsAPlayerWhoOnlyStandsThere()
+        {
+            _room.Match.OpponentRests = false;
+            yield return Until(MatchPhase.Fighting);
+            var opponent = GameObject.Find("Opponent").transform;
+            var start = opponent.position;
+            var end = Time.realtimeSinceStartup + 15f;
+            while (_room.Fight.Fighter.TotalDamage == 0)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), "It never landed a hit.");
+                yield return null;
+            }
+
+            yield return null;
+            Assert.That(Vector3.Distance(start, opponent.position), Is.GreaterThan(0.3f));
+            Assert.That(_hud.Q<FightBar>("fighter-health").Value, Is.LessThan(1f));
+            Assert.That(_hud.Q<FightBar>("opponent-health").Value, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator Knockout_LaysThePlayerDown()
+        {
+            yield return Until(MatchPhase.Fighting);
+            _room.Fight.HurtFighter(1000);
+            yield return Until(MatchPhase.RoundOver);
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(GameObject.Find("Marrow").transform.up.y, Is.LessThan(0.2f));
+            Assert.That(Text("announcement-detail"), Is.EqualTo("ECHO WINS"));
+        }
+
+        [UnityTest]
+        public IEnumerator Fight_AllocatesNoMemory()
+        {
+            _room.Match.OpponentRests = false;
+            yield return Until(MatchPhase.Fighting);
+            yield return new WaitForSecondsRealtime(3f);
+            var before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 600; i++) _room.Match.Tick(default);
+            Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+        }
+
         private IEnumerator LoseTheMatch()
         {
             for (var round = 0; round < Match.RoundsToWin; round++)
@@ -178,7 +223,7 @@ namespace Threnos.Tests
             yield return Until(MatchPhase.MatchOver);
             yield return null;
             yield return null;
-            Assert.That(Text("result-title"), Is.EqualTo("TRAINING DUMMY WINS"));
+            Assert.That(Text("result-title"), Is.EqualTo("ECHO WINS"));
             Assert.That(_hud.Q("touch-controls").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
         }
 
@@ -187,7 +232,7 @@ namespace Threnos.Tests
             yield return null;
             yield return null;
             Assert.That(_room.Match.Phase, Is.EqualTo(MatchPhase.Intro));
-            Assert.That(_room.Match.DummyRounds, Is.Zero);
+            Assert.That(_room.Match.OpponentRounds, Is.Zero);
             Assert.That(_hud.Q("result").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_hud.Query(className: "round--won").ToList(), Is.Empty);
         }
@@ -195,13 +240,19 @@ namespace Threnos.Tests
         /// <summary>Fights without waiting for real time, straight through the rules.</summary>
         private void KickDownTo(int health)
         {
-            for (var i = 0; i < 12; i++)
-                _room.Match.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
-            while (_room.Fight.Dummy.Health > health)
+            WalkIn();
+            while (_room.Fight.Opponent.Health > health)
             {
                 _room.Match.Tick(new FighterInput(FighterButtons.Heavy, FighterButtons.Heavy));
                 for (var i = 0; i < 70; i++) _room.Match.Tick(default);
+                WalkIn();
             }
+        }
+
+        private void WalkIn()
+        {
+            while (_room.Fight.Distance > KickRange)
+                _room.Match.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
         }
 
         private IEnumerator Until(MatchPhase phase)

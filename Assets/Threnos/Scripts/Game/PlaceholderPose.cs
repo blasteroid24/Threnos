@@ -22,6 +22,9 @@ namespace Threnos.Game
         public Vector3 LeftKnee;
         public Vector3 RightKnee;
 
+        /// <summary>Degrees the head is thrown back. Below 0 it hangs forward.</summary>
+        public float HeadBack;
+
         /// <summary>0 is a fist, 1 an open hand.</summary>
         public float OpenHands;
 
@@ -44,6 +47,7 @@ namespace Threnos.Game
                 RightFoot = Vector3.LerpUnclamped(from.RightFoot, to.RightFoot, amount),
                 LeftKnee = Vector3.LerpUnclamped(from.LeftKnee, to.LeftKnee, amount),
                 RightKnee = Vector3.LerpUnclamped(from.RightKnee, to.RightKnee, amount),
+                HeadBack = Mathf.LerpUnclamped(from.HeadBack, to.HeadBack, amount),
                 OpenHands = Mathf.LerpUnclamped(from.OpenHands, to.OpenHands, amount),
             };
     }

@@ -1080,7 +1080,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.DummyView
   _body: {fileID: 4626517236885233909}
-  _shadow: {fileID: 5367996128802362211}
   _renderers:
   - {fileID: 7858792655953835221}
   - {fileID: 6893706226276077104}

@@ -5,6 +5,7 @@
     --plum: rgb(112, 44, 92);
     --plum-pale: rgb(205, 160, 190);
     --teal: rgb(14, 140, 134);
+    --ember: rgb(190, 52, 24);
     --glass: rgba(255, 255, 255, 0.7);
     --on-ink: rgb(255, 255, 255);
     --number-edge: rgb(255, 255, 255);
@@ -21,6 +22,7 @@
     --plum: rgb(196, 84, 160);
     --plum-pale: rgb(240, 200, 226);
     --teal: rgb(20, 168, 158);
+    --ember: rgb(232, 84, 44);
     --glass: rgba(16, 12, 20, 0.6);
     --on-ink: rgb(38, 30, 42);
     --number-edge: rgb(30, 14, 28);
@@ -110,6 +112,11 @@
     height: 16px;
     --bar-fill: var(--teal);
     --bar-shine: rgba(255, 255, 255, 0.12);
+}
+
+/* The color of the opponent's specials and of the light in its guards. */
+.bar--opponent {
+    --bar-fill: var(--ember);
 }
 
 .bar--refused {
@@ -374,6 +381,11 @@
 .pip--full {
     background-color: var(--teal);
     border-color: var(--teal);
+}
+
+.pips--by-opponent .pip--full {
+    background-color: var(--ember);
+    border-color: var(--ember);
 }
 
 .safe-area {

@@ -9,13 +9,15 @@ namespace Threnos.Tests
 {
     public sealed class MatchTests
     {
+        private const int KickRange = 1100;
+
         private Match _match;
 
         [SetUp]
         public void SetUp()
         {
-            var file = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/marrow-quill.json");
-            _match = new Match(FighterFile.Parse(file.text));
+            _match = NewMatch(seed: 1);
+            _match.OpponentRests = true;
         }
 
         [Test]
@@ -74,7 +76,7 @@ namespace Threnos.Tests
 
             for (var i = 0; i < 60 && _match.Phase == MatchPhase.Fighting; i++) Press(FighterButtons.Light);
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.RoundOver));
-            Assert.That(_match.Fight.Dummy.TotalDamage, Is.EqualTo(5), "Only the jab was in time.");
+            Assert.That(_match.Fight.Opponent.TotalDamage, Is.EqualTo(5), "Only the jab was in time.");
             Assert.That(_match.RoundOutcome, Is.EqualTo(MatchOutcome.FighterWins));
         }
 
@@ -83,7 +85,7 @@ namespace Threnos.Tests
         {
             StartFighting();
             for (var i = 0; i < 9; i++) LandKick();
-            Assert.That(_match.Fight.Dummy.Health, Is.EqualTo(20));
+            Assert.That(_match.Fight.Opponent.Health, Is.EqualTo(20));
             Press(FighterButtons.Heavy);
             Wait(17);
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.Fighting));
@@ -94,7 +96,7 @@ namespace Threnos.Tests
             Assert.That(_match.RoundOutcome, Is.EqualTo(MatchOutcome.FighterWins));
             Assert.That(_match.FighterRounds, Is.EqualTo(1));
             Wait(Match.RoundOverTicks - 1);
-            Assert.That(_match.Fight.Dummy.IsDown, Is.True);
+            Assert.That(_match.Fight.Opponent.Action, Is.EqualTo(FighterAction.Down));
         }
 
         [Test]
@@ -119,7 +121,7 @@ namespace Threnos.Tests
             Assert.That(_match.Fight.Fighter.Power, Is.EqualTo(75));
             _match.Fight.HurtFighter(1000);
             Wait(1);
-            Assert.That(_match.RoundOutcome, Is.EqualTo(MatchOutcome.DummyWins));
+            Assert.That(_match.RoundOutcome, Is.EqualTo(MatchOutcome.OpponentWins));
             Wait(149);
             Assert.That(_match.Round, Is.EqualTo(1));
 
@@ -130,7 +132,7 @@ namespace Threnos.Tests
             Assert.That(_match.TicksLeft, Is.EqualTo(3600));
             Assert.That(_match.Fight.Fighter.Health, Is.EqualTo(200));
             Assert.That(_match.Fight.Fighter.Power, Is.EqualTo(100));
-            Assert.That(_match.Fight.Dummy.Health, Is.EqualTo(200));
+            Assert.That(_match.Fight.Opponent.Health, Is.EqualTo(200));
             Wait(1);
             Assert.That(_match.RoundBegins, Is.False);
         }
@@ -141,7 +143,7 @@ namespace Threnos.Tests
             LoseRound();
             Assert.That(_match.Outcome, Is.EqualTo(MatchOutcome.Undecided));
             LoseRound();
-            Assert.That(_match.Outcome, Is.EqualTo(MatchOutcome.DummyWins));
+            Assert.That(_match.Outcome, Is.EqualTo(MatchOutcome.OpponentWins));
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.MatchOver));
             Wait(1000);
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.MatchOver));
@@ -149,7 +151,7 @@ namespace Threnos.Tests
             _match.Restart();
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.Intro));
             Assert.That(_match.Round, Is.EqualTo(1));
-            Assert.That(_match.DummyRounds, Is.Zero);
+            Assert.That(_match.OpponentRounds, Is.Zero);
             Assert.That(_match.Outcome, Is.EqualTo(MatchOutcome.Undecided));
         }
 
@@ -175,7 +177,7 @@ namespace Threnos.Tests
         {
             StartFighting();
             FinishRound();
-            Assert.That((_match.FighterRounds, _match.DummyRounds), Is.EqualTo((1, 1)));
+            Assert.That((_match.FighterRounds, _match.OpponentRounds), Is.EqualTo((1, 1)));
             StartFighting();
             FinishRound();
             Assert.That(_match.Outcome, Is.EqualTo(MatchOutcome.Draw));
@@ -199,15 +201,15 @@ namespace Threnos.Tests
                 Wait(1);
             }
 
-            Assert.That(_match.Fight.Dummy.TotalDamage, Is.EqualTo(220));
+            Assert.That(_match.Fight.Opponent.TotalDamage, Is.EqualTo(220));
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.RoundOver));
         }
 
         [Test]
         public void SameInputs_GiveTheSameMatch()
         {
-            var file = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/marrow-quill.json");
-            var other = new Match(FighterFile.Parse(file.text));
+            _match.OpponentRests = false;
+            var other = NewMatch(seed: 1);
             var random = new System.Random(4);
             for (var tick = 0; tick < 20000; tick++)
             {
@@ -215,28 +217,37 @@ namespace Threnos.Tests
                 _match.Tick(input);
                 other.Tick(input);
                 Assert.That(
-                    (other.Phase, other.PhaseTick, other.TicksLeft, other.Fight.Fighter.Power, other.Fight.Dummy.Health),
+                    (other.Phase, other.PhaseTick, other.TicksLeft, other.Fight.Fighter.Power, other.Fight.Opponent.Health),
                     Is.EqualTo((_match.Phase, _match.PhaseTick, _match.TicksLeft, _match.Fight.Fighter.Power,
-                        _match.Fight.Dummy.Health)), $"Tick {tick}");
+                        _match.Fight.Opponent.Health)), $"Tick {tick}");
             }
 
             Assert.That(_match.Outcome, Is.Not.EqualTo(MatchOutcome.Undecided), "It never finished a match.");
         }
 
+        private static Match NewMatch(int seed)
+        {
+            var marrow = FighterFile.Parse(Load("marrow-quill"));
+            return new Match(marrow, marrow, new OpponentMind(MindFile.Parse(Load("opponent-medium")), seed));
+        }
+
+        private static string Load(string name) =>
+            AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{name}.json").text;
+
         private void StartFighting() => WaitUntil(() => _match.Phase == MatchPhase.Fighting);
 
         private void WalkIn()
         {
-            for (var i = 0; i < 12; i++) Hold(FighterButtons.Forward);
+            while (_match.Fight.Distance > KickRange) Hold(FighterButtons.Forward);
         }
 
         private void LandKick()
         {
-            var before = _match.Fight.Dummy.TotalDamage;
+            var before = _match.Fight.Opponent.TotalDamage;
             WalkIn();
             Press(FighterButtons.Heavy);
             Wait(70);
-            Assert.That(_match.Fight.Dummy.TotalDamage, Is.EqualTo(before + 20));
+            Assert.That(_match.Fight.Opponent.TotalDamage, Is.EqualTo(before + 20));
         }
 
         private void LoseRound()

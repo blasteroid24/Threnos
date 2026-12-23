@@ -17,7 +17,9 @@ namespace Threnos.Game
         [SerializeField] private TextAsset _fighterFile;
         [SerializeField] private InputActionAsset _actions;
         [SerializeField] private FighterView _fighterView;
-        [SerializeField] private DummyView _dummyView;
+        [SerializeField, Tooltip("Only in practice.")] private DummyView _dummyView;
+        [SerializeField, Tooltip("Only in a match.")] private FighterView _opponentView;
+        [SerializeField, Tooltip("Only in a match: how the computer plays.")] private TextAsset _mindFile;
         [SerializeField] private BoxView _boxView;
         [SerializeField] private SideCamera _sideCamera;
         [SerializeField] private TrainingHud _hud;
@@ -35,7 +37,7 @@ namespace Threnos.Game
         private bool _paused;
         private bool _devTools;
 
-        internal TrainingFight Fight { get; private set; }
+        internal Fight Fight { get; private set; }
 
         /// <summary>Null in practice.</summary>
         internal Match Match { get; private set; }
@@ -44,8 +46,14 @@ namespace Threnos.Game
         {
             _devTools = DevTools.AreOn;
             var fighter = FighterFile.Parse(_fighterFile.text);
-            if (_isMatch) Match = new Match(fighter);
-            Fight = _isMatch ? Match.Fight : new TrainingFight(fighter);
+            if (_isMatch)
+            {
+                // The seed is the only thing that differs between two matches with the same presses.
+                var mind = new OpponentMind(MindFile.Parse(_mindFile.text), System.Environment.TickCount);
+                Match = new Match(fighter, fighter, mind);
+            }
+
+            Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
             _touchReader = new TouchReader(_touchPad);
             _fighterControls = new FighterControls(_actions, _touchPad);
             _testControls = new TestControls(_actions, _touchPad);
@@ -61,7 +69,7 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _hud.Build(Fight.Fighter.Data, _touchPad, _devTools, Match);
+            _hud.Build(Fight, _touchPad, _devTools, Match);
             ResetFight();
         }
 
@@ -90,10 +98,11 @@ namespace Threnos.Game
         private void Tick()
         {
             TickFight(_fighterControls.Take());
-            _fighterView.ShowTick(Fight);
-            _dummyView.ShowTick(Fight);
+            _fighterView.ShowTick(Fight, Fight.Fighter);
+            if (_isMatch) _opponentView.ShowTick(Fight, Fight.Opponent);
+            else _dummyView.ShowTick(Fight);
             _effects.ShowTick(
-                Fight, _fighterView.StrikePoint, HitEffects.TowardCamera(Fight, _sideCamera.Camera));
+                Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
             _sideCamera.ShowTick(Fight);
@@ -146,8 +155,9 @@ namespace Threnos.Game
 
         private void ResetViews()
         {
-            _fighterView.ResetTo(Fight);
-            _dummyView.ResetTo(Fight);
+            _fighterView.ResetTo(Fight, Fight.Fighter);
+            if (_isMatch) _opponentView.ResetTo(Fight, Fight.Opponent);
+            else _dummyView.ResetTo(Fight);
             _effects.ResetTo(Fight);
             _roomLight.ResetTo();
             _hud.ResetTo(Fight);

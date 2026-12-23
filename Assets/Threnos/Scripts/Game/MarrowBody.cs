@@ -24,7 +24,6 @@ namespace Threnos.Game
         private const float RollTo = 0.97f;
         private const float FingerCurl = 86f;
         private const float RelaxedFinger = 6f;
-        private const int PoseEaseTicks = 8;
         private const float StraightElbowHang = 0.05f;
 
         [Serializable]
@@ -90,9 +89,9 @@ namespace Threnos.Game
 
         public override void Prepare(IEnumerable<AnimationClip> clips) => _player = new ClipPlayer(_animator, clips);
 
-        public override void Apply(in PlaceholderPose pose)
+        public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
         {
-            ChangeTo(null, PoseEaseTicks);
+            ChangeTo(null, easeTicks);
             Pose(pose);
             if (_changes) _carryover.Measure();
             Ease();
@@ -181,7 +180,8 @@ namespace Threnos.Game
             var lean = Quaternion.FromToRotation(Vector3.up, turn * pose.Spine.normalized);
             var chestTurn = lean * turn * Quaternion.Euler(0f, pose.ShoulderTwist, 0f);
             var hipTilt = Quaternion.Slerp(Quaternion.identity, lean, 0.35f) * hipTurn;
-            var headTurn = Quaternion.Slerp(Quaternion.identity, lean, 0.25f) * turn;
+            var headTurn = Quaternion.Slerp(Quaternion.identity, lean, 0.25f) * turn
+                * Quaternion.Euler(-pose.HeadBack, 0f, 0f);
 
             _hipsRest.Turn(transform, hipTilt);
             PlaceHips(turn * pose.Hips, turn * pose.LeftFoot, turn * pose.RightFoot);

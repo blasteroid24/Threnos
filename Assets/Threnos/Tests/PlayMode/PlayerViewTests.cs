@@ -40,6 +40,7 @@ namespace Threnos.Tests
             for (var i = 0; i < 3; i++) yield return null;
             _hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             var room = Object.FindAnyObjectByType<TrainingRoom>();
+            room.Match.OpponentRests = true;
             while (room.Match.Phase == MatchPhase.Intro) yield return null;
         }
 
@@ -70,7 +71,7 @@ namespace Threnos.Tests
             yield return Tap(Key.Digit1);
             yield return Tap(Key.Digit2);
             yield return new WaitForSecondsRealtime(0.5f);
-            Assert.That(Bar("power-bar").Value, Is.LessThan(0.08f));
+            Assert.That(Bar("fighter-power").Value, Is.LessThan(0.08f));
             Assert.That(Bar("fighter-health").Value, Is.EqualTo(1f));
         }
 
@@ -78,18 +79,18 @@ namespace Threnos.Tests
         public IEnumerator AKick_LowersTheOpponentsBar_AndFillsPower()
         {
             yield return SpendAllPower();
-            var before = Bar("power-bar").Value;
+            var before = Bar("fighter-power").Value;
             Hold(Key.D);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Tap(Key.K);
             yield return new WaitForSecondsRealtime(0.6f);
-            Assert.That(Bar("dummy-health").Value, Is.EqualTo(0.9f).Within(0.001f));
-            Assert.That(Bar("dummy-health").TrailValue, Is.GreaterThan(0.9f));
-            Assert.That(Bar("power-bar").Value - before, Is.EqualTo(0.14f).Within(0.025f));
+            Assert.That(Bar("opponent-health").Value, Is.EqualTo(0.9f).Within(0.001f));
+            Assert.That(Bar("opponent-health").TrailValue, Is.GreaterThan(0.9f));
+            Assert.That(Bar("fighter-power").Value - before, Is.EqualTo(0.14f).Within(0.025f));
             Assert.That(Bar("fighter-health").Value, Is.EqualTo(1f));
 
             yield return new WaitForSecondsRealtime(1.5f);
-            Assert.That(Bar("dummy-health").TrailValue, Is.EqualTo(0.9f).Within(0.001f));
+            Assert.That(Bar("opponent-health").TrailValue, Is.EqualTo(0.9f).Within(0.001f));
         }
 
         /// <summary>Last Chord misses from the starting distance, and its cost is still paid.</summary>

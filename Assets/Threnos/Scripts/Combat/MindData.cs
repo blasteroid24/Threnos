@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+
+namespace Threnos.Combat
+{
+    /// <summary>How good the computer opponent is, and what it likes to do. Chances are percentages, times are ticks.</summary>
+    public sealed class MindData
+    {
+        /// <summary>How far back the opponent's memory goes.</summary>
+        public const int LongestReaction = 40;
+
+        public MindData(
+            string name, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
+            int punishChance, int comboChance, int specialChance, int finisherChance, int warinessPerHit, int mostWariness,
+            IReadOnlyList<RangeHabits> ranges, IReadOnlyList<AttackString> attacks)
+        {
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("The opponent needs a name.", nameof(name));
+            if (reaction < 1 || reactionSpread < 0 || reaction + reactionSpread > LongestReaction)
+                throw new ArgumentOutOfRangeException(nameof(reaction), $"Must be 1 to {LongestReaction} with its spread.");
+            if (pause < 1) throw new ArgumentOutOfRangeException(nameof(pause));
+            if (pauseSpread < 0) throw new ArgumentOutOfRangeException(nameof(pauseSpread));
+            if (warinessPerHit < 0) throw new ArgumentOutOfRangeException(nameof(warinessPerHit));
+            if (mostWariness < 0) throw new ArgumentOutOfRangeException(nameof(mostWariness));
+            if (blockChance + mostWariness + dodgeChance > 100)
+                throw new ArgumentException("Blocking, wariness and dodging together must stay within 100.");
+            if (ranges == null || ranges.Count == 0) throw new ArgumentException("The opponent has no habits.");
+            if (attacks == null || attacks.Count == 0) throw new ArgumentException("The opponent has no attacks.");
+            for (var i = 1; i < ranges.Count; i++)
+            {
+                if (ranges[i].Farthest <= ranges[i - 1].Farthest)
+                    throw new ArgumentException("Ranges must go from near to far.");
+            }
+
+            Name = name;
+            Reaction = reaction;
+            ReactionSpread = reactionSpread;
+            Pause = pause;
+            PauseSpread = pauseSpread;
+            BlockChance = Percent(blockChance, nameof(blockChance));
+            DodgeChance = Percent(dodgeChance, nameof(dodgeChance));
+            PunishChance = Percent(punishChance, nameof(punishChance));
+            ComboChance = Percent(comboChance, nameof(comboChance));
+            SpecialChance = Percent(specialChance, nameof(specialChance));
+            FinisherChance = Percent(finisherChance, nameof(finisherChance));
+            WarinessPerHit = warinessPerHit;
+            MostWariness = mostWariness;
+            Ranges = ranges;
+            Attacks = attacks;
+        }
+
+        public string Name { get; }
+
+        /// <summary>It sees everything the player does this late, as a person would.</summary>
+        public int Reaction { get; }
+        public int ReactionSpread { get; }
+
+        /// <summary>How long it keeps doing one thing.</summary>
+        public int Pause { get; }
+        public int PauseSpread { get; }
+
+        /// <summary>For an attack it sees coming. Neither blocking nor dodging it is its mistake.</summary>
+        public int BlockChance { get; }
+        public int DodgeChance { get; }
+
+        /// <summary>For hitting back while the player recovers.</summary>
+        public int PunishChance { get; }
+
+        /// <summary>For each further press of an attack.</summary>
+        public int ComboChance { get; }
+
+        /// <summary>For a special after a hit, when there is power for one.</summary>
+        public int SpecialChance { get; }
+
+        /// <summary>For that special to be the finisher.</summary>
+        public int FinisherChance { get; }
+
+        /// <summary>How much more it blocks and hits back after each combo it takes, so doing the same thing over and over
+        /// stops working. Its own hits calm it down again.</summary>
+        public int WarinessPerHit { get; }
+        public int MostWariness { get; }
+
+        /// <summary>From near to far. The last one also holds beyond its distance.</summary>
+        public IReadOnlyList<RangeHabits> Ranges { get; }
+        public IReadOnlyList<AttackString> Attacks { get; }
+
+        private static int Percent(int value, string name) =>
+            value >= 0 && value <= 100 ? value : throw new ArgumentOutOfRangeException(name, value, "Must be 0 to 100.");
+    }
+}

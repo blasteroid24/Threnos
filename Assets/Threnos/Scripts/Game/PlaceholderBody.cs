@@ -40,7 +40,7 @@ namespace Threnos.Game
             _ => _rightFoot.position,
         };
 
-        public override void Apply(in PlaceholderPose pose)
+        public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
         {
             var turn = Quaternion.Euler(0f, pose.Turn, 0f);
             var hipTurn = turn * Quaternion.Euler(0f, pose.HipTwist, 0f);

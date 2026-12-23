@@ -1,8 +1,9 @@
 # Threnos: rules for every contributor, human or AI
 
 Threnos is an original 3D fighting game for Android and iOS, built in Unity. A Roblox version comes later.
-Current goal: **one finished fighter (Marrow Quill) with a dummy that never moves, in the plain white training room and in
-one arena, the bell foundry.** Do not build other fighters, other arenas, menus or online play until that is done.
+Current goal: **one finished fighter (Marrow Quill) against an opponent that fights back in one arena, the bell foundry, plus a
+plain white training room with a dummy that never moves.** The opponent is Marrow in other colors, at one difficulty. Do not
+build other fighters, other arenas, other difficulties, menus or online play until that is done.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.
@@ -21,7 +22,7 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Threnos/Scripts/Combat   Rules of the fight. Plain C#, no UnityEngine (the asmdef enforces it)
     Assets/Threnos/Scripts/Game     Unity side: input, animation, camera, UI, effects, sound
     Assets/Threnos/Scripts/Editor   Editor tools
-    Assets/Threnos/Data             Fighter numbers, as JSON
+    Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
     Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py and
                                     cut_announcer.sh
     Assets/Threnos/UI               HUD layout and style (UI Toolkit)
@@ -49,7 +50,9 @@ These keep the game fair, testable and ready for online play. Do not break them 
 7. **Inputs are buffered** in combat ticks, so a button pressed slightly early still counts.
 8. **Moves are data, not code.** Numbers come from JSON that Unity and Roblox can both read. Adding a normal move must
    not need a new class.
-9. Combat reports events ("hit landed", "mark added"). Effects, sound, camera and UI listen; they never decide results.
+9. The opponent's mind lives in `Combat` and only presses buttons, like a player. It sees the fight late, never the
+   player's buttons, and rolls its dice on a seeded generator.
+10. Combat reports events ("hit landed", "mark added"). Effects, sound, camera and UI listen; they never decide results.
 
 ## C# rules
 

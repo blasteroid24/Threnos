@@ -10,6 +10,9 @@ namespace Threnos.Game
         private const int HardHitStop = 6;
         private const int HeavyHitStop = 8;
         private const int WholeBodyStrikes = 2;
+        /// <summary>When a falling body meets the floor.</summary>
+        private const int LandingTick = FallPath.LandTick;
+
         /// <summary>Lets the last hit be heard before the announcer speaks.</summary>
         private const int KnockoutWordTick = 12;
         // The loudest part of a whoosh is in its middle, and should meet the hit.
@@ -25,6 +28,7 @@ namespace Threnos.Game
         [SerializeField] private AudioClip[] _punchHeavy;
         [SerializeField] private AudioClip[] _kickLight;
         [SerializeField] private AudioClip[] _kickHeavy;
+        [SerializeField, Tooltip("A strike that meets the guard.")] private AudioClip[] _block;
         [SerializeField] private AudioClip _refused;
         [SerializeField] private AudioClip _lightsOut;
         [SerializeField] private AudioClip _needle;
@@ -37,15 +41,11 @@ namespace Threnos.Game
 
         private int _turn;
 
-        public void ShowTick(TrainingFight fight)
+        public void ShowTick(Fight fight)
         {
-            var fighter = fight.Fighter;
-            if (fight.HitStop == 0 && fighter.Action == FighterAction.Attack) PlaySwing(fighter.Move, fighter.Frame);
-            if (fighter.Action == FighterAction.Finisher &&
-                FinisherPath.DashStartingAt(fighter.Data.Finisher, fighter.Frame) >= 0)
-                PlayNext(_dash, 0.8f);
-
-            for (var i = 0; i < fight.Events.Count; i++) React(fight.Fighter.Data.Finisher, fight.Events[i]);
+            PlayMotion(fight, fight.Fighter);
+            PlayMotion(fight, fight.Opponent);
+            for (var i = 0; i < fight.Events.Count; i++) React(fight, fight.Events[i]);
         }
 
         /// <summary>Call once per tick of a match.</summary>
@@ -54,6 +54,15 @@ namespace Threnos.Game
             if (match.Phase == MatchPhase.Fighting && match.PhaseTick == 0) Play(_fight, 1f);
             if (match.Phase == MatchPhase.RoundOver && !match.EndedByTime && match.PhaseTick == KnockoutWordTick)
                 Play(_knockout, 1f);
+        }
+
+        private void PlayMotion(Fight fight, FighterState side)
+        {
+            if (fight.HitStop == 0 && side.Action == FighterAction.Attack) PlaySwing(side.Move, side.Frame);
+            if (side.Action == FighterAction.Finisher &&
+                FinisherPath.DashStartingAt(side.Data.Finisher, side.Frame) >= 0)
+                PlayNext(_dash, 0.8f);
+            if (side.Action == FighterAction.Down && side.Frame == LandingTick) PlayNext(_kickLight, 0.6f);
         }
 
         private void PlaySwing(MoveData move, int frame)
@@ -66,14 +75,18 @@ namespace Threnos.Game
             PlayNext(move.Effect == MoveEffect.PassThrough ? _dash : heavy ? _whooshHeavy : _whooshLight, 0.7f);
         }
 
-        private void React(FinisherData finisher, in CombatEvent combatEvent)
+        private void React(Fight fight, in CombatEvent combatEvent)
         {
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
                     PlayHit(combatEvent.Move);
                     break;
-                case CombatEventKind.SpecialRefused:
+                case CombatEventKind.HitBlocked:
+                    PlayNext(_block, combatEvent.Move.Hit.HitStop >= HardHitStop ? 1f : 0.75f);
+                    break;
+                // Only the player needs to hear that a press did nothing.
+                case CombatEventKind.SpecialRefused when combatEvent.By == fight.Fighter:
                     Play(_refused, 0.6f);
                     break;
                 case CombatEventKind.MarkBurst:
@@ -86,7 +99,7 @@ namespace Threnos.Game
                 case CombatEventKind.FinisherStrike:
                     // The last strikes, the knee and the palms, have the whole body behind them.
                     PlayNext(
-                        combatEvent.Index >= finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy, 0.8f);
+                        combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy, 0.8f);
                     Play(StepAt(_strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:

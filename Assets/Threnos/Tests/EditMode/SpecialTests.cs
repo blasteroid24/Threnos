@@ -9,13 +9,13 @@ namespace Threnos.Tests
 {
     public sealed class SpecialTests
     {
-        private TrainingFight _fight;
+        private Fight _fight;
 
         [SetUp]
         public void SetUp()
         {
             var file = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/marrow-quill.json");
-            _fight = new TrainingFight(FighterFile.Parse(file.text));
+            _fight = Fight.Practice(FighterFile.Parse(file.text));
             for (var i = 0; i < 12; i++) _fight.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
         }
 
@@ -41,24 +41,24 @@ namespace Threnos.Tests
             Assert.That(_fight.Events.Single().Kind, Is.EqualTo(CombatEventKind.SpecialRefused));
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
             Wait(60);
-            Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage, Is.Zero);
         }
 
         [Test]
         public void Marks_AddUp_StopAtFive_AndFadeAfterSixSeconds()
         {
             LandPalm();
-            Assert.That(_fight.Dummy.Marks, Is.EqualTo(2));
+            Assert.That(_fight.Opponent.Marks, Is.EqualTo(2));
             LandPalm();
             LandPalm();
-            Assert.That(_fight.Dummy.Marks, Is.EqualTo(5));
+            Assert.That(_fight.Opponent.Marks, Is.EqualTo(5));
 
             Press(FighterButtons.Palm);
             Wait(15);
             Wait(_fight.HitStop + 359);
-            Assert.That(_fight.Dummy.Marks, Is.EqualTo(5));
+            Assert.That(_fight.Opponent.Marks, Is.EqualTo(5));
             Wait(1);
-            Assert.That(_fight.Dummy.Marks, Is.Zero);
+            Assert.That(_fight.Opponent.Marks, Is.Zero);
         }
 
         [Test]
@@ -68,11 +68,11 @@ namespace Threnos.Tests
             Assert.That(_fight.Fighter.Position.X, Is.Negative);
             Press(FighterButtons.Special1);
             Wait(15);
-            Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage, Is.Zero);
             Wait(1);
 
-            Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(12));
-            Assert.That(_fight.Dummy.Marks, Is.EqualTo(2));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(12));
+            Assert.That(_fight.Opponent.Marks, Is.EqualTo(2));
             Assert.That(_fight.Fighter.Position.X, Is.Positive);
         }
 
@@ -83,12 +83,12 @@ namespace Threnos.Tests
         {
             for (var i = 0; i < palms; i++) LandPalm();
             _fight.FillPower();
-            var before = _fight.Dummy.TotalDamage;
+            var before = _fight.Opponent.TotalDamage;
             Press(FighterButtons.Special2);
             Wait(80);
 
-            Assert.That(_fight.Dummy.TotalDamage - before, Is.EqualTo(expected));
-            Assert.That(_fight.Dummy.Marks, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage - before, Is.EqualTo(expected));
+            Assert.That(_fight.Opponent.Marks, Is.Zero);
         }
 
         [Test]
@@ -116,21 +116,21 @@ namespace Threnos.Tests
         {
             LandPalm();
             _fight.FillPower();
-            var before = _fight.Dummy.TotalDamage;
+            var before = _fight.Opponent.TotalDamage;
             Press(FighterButtons.Special3);
             Wait(12);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Finisher));
-            Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(before));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(before));
             Wait(_fight.HitStop);
 
             var finisher = _fight.Fighter.Data.Finisher;
             Wait(finisher.LastStrike);
-            Assert.That(_fight.Dummy.TotalDamage - before, Is.EqualTo(30));
+            Assert.That(_fight.Opponent.TotalDamage - before, Is.EqualTo(30));
             Wait(59);
-            Assert.That(_fight.Dummy.TotalDamage - before, Is.EqualTo(30), "The silence must be a full second.");
+            Assert.That(_fight.Opponent.TotalDamage - before, Is.EqualTo(30), "The silence must be a full second.");
             Wait(1);
-            Assert.That(_fight.Dummy.TotalDamage - before, Is.EqualTo(60));
-            Assert.That(_fight.Dummy.Marks, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage - before, Is.EqualTo(60));
+            Assert.That(_fight.Opponent.Marks, Is.Zero);
 
             Wait(finisher.Ending);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Finisher));
@@ -148,7 +148,7 @@ namespace Threnos.Tests
             Wait(80);
 
             Assert.That(_fight.Fighter.Power, Is.EqualTo(2), "Only what 80 ticks charge.");
-            Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage, Is.Zero);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
         }
 
@@ -171,10 +171,10 @@ namespace Threnos.Tests
 
         private void LandPalm()
         {
-            var before = _fight.Dummy.TotalDamage;
+            var before = _fight.Opponent.TotalDamage;
             Press(FighterButtons.Palm);
             Wait(60);
-            Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(before + 12));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(before + 12));
         }
 
         private void Press(FighterButtons button) => _fight.Tick(new FighterInput(button, button));

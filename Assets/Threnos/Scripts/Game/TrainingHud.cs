@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>Everything drawn on top of the training room.</summary>
+    /// <summary>Everything drawn on top of the training room or the arena.</summary>
     internal sealed class TrainingHud : MonoBehaviour
     {
         private const string OverDarkClass = "over-dark";
@@ -21,7 +21,8 @@ namespace Threnos.Game
         private MatchView _match;
         private Readout _readout;
         private DamageNumbers _damageNumbers;
-        private MarkPips _markPips;
+        private MarkPips _fighterPips;
+        private MarkPips _opponentPips;
         private TouchPadView _touchPad;
         private bool _hidden;
 
@@ -32,22 +33,23 @@ namespace Threnos.Game
 
         /// <param name="devTools">Without them, everything meant for testing is taken off the screen.</param>
         /// <param name="match">Null for practice, which has no rounds and no clock.</param>
-        public void Build(FighterData data, TouchPad touchPad, bool devTools, Match match)
+        public void Build(Fight fight, TouchPad touchPad, bool devTools, Match match)
         {
             var root = _document.rootVisualElement;
             root.EnableInClassList(OverDarkClass, _overDark);
             _safeArea = root.Q("safe-area");
-            _bars = new StatusBars(root, data);
+            _bars = new StatusBars(root, fight);
             if (match != null) _match = new MatchView(root, match);
             else MatchView.RemoveFrom(root);
             if (devTools) _readout = new Readout(root);
             else root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
             _damageNumbers = new DamageNumbers(root.Q("damage-numbers"));
-            _markPips = new MarkPips(root.Q("mark-pips"));
-            _touchPad = new TouchPadView(root, data, touchPad, devTools);
+            _fighterPips = new MarkPips(root.Q("fighter-pips"));
+            _opponentPips = new MarkPips(root.Q("opponent-pips"));
+            _touchPad = new TouchPadView(root, fight.Fighter.Data, touchPad, devTools);
         }
 
-        public void ResetTo(TrainingFight fight)
+        public void ResetTo(Fight fight)
         {
             _bars.Reset(fight);
             _bars.Show(fight);
@@ -55,14 +57,14 @@ namespace Threnos.Game
             _damageNumbers.Reset();
         }
 
-        public void ShowTick(TrainingFight fight, Camera camera)
+        public void ShowTick(Fight fight, Camera camera)
         {
             _bars.Tick(fight);
             _readout?.ShowEvents(fight);
             _damageNumbers.Tick(fight, camera);
         }
 
-        public void ShowFrame(TrainingFight fight, Camera camera, string speed, float seconds)
+        public void ShowFrame(Fight fight, Camera camera, string speed, float seconds)
         {
             KeepInsideSafeArea();
             _bars.Show(fight);
@@ -71,8 +73,9 @@ namespace Threnos.Game
             _readout?.CountFrame(seconds);
             _touchPad.Show(fight.Fighter);
             _damageNumbers.Place(camera);
-            _markPips.Show(fight, camera);
-            HideDuringFinisher(fight.Fighter.Action == FighterAction.Finisher);
+            _fighterPips.Show(fight, fight.Fighter, camera);
+            _opponentPips.Show(fight, fight.Opponent, camera);
+            HideDuringFinisher(fight.IsInFinisher);
         }
 
         private void HideDuringFinisher(bool hide)

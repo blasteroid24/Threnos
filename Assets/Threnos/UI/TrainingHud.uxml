@@ -1,14 +1,15 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="TrainingHud.uss" />
     <ui:VisualElement name="damage-numbers" class="layer" picking-mode="Ignore" />
-    <ui:VisualElement name="mark-pips" class="pips" picking-mode="Ignore" />
+    <ui:VisualElement name="fighter-pips" class="pips pips--by-opponent" picking-mode="Ignore" />
+    <ui:VisualElement name="opponent-pips" class="pips" picking-mode="Ignore" />
     <ui:VisualElement name="safe-area" class="layer safe-area" picking-mode="Ignore">
         <ui:VisualElement class="status">
             <ui:VisualElement class="side">
                 <ui:Label name="fighter-name" class="side__name" />
                 <Threnos.Game.FightBar name="fighter-health" class="bar bar--health" />
                 <ui:VisualElement class="under">
-                    <Threnos.Game.FightBar name="power-bar" fills-toward-middle="true" class="bar bar--power" />
+                    <Threnos.Game.FightBar name="fighter-power" fills-toward-middle="true" class="bar bar--power" />
                     <ui:VisualElement name="fighter-rounds" class="rounds match-only" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -17,10 +18,11 @@
                 <ui:Label name="clock" class="clock match-only" />
             </ui:VisualElement>
             <ui:VisualElement class="side side--right">
-                <ui:Label name="dummy-name" text="TRAINING DUMMY" class="side__name" />
-                <Threnos.Game.FightBar name="dummy-health" mirrored="true" class="bar bar--health" />
+                <ui:Label name="opponent-name" class="side__name" />
+                <Threnos.Game.FightBar name="opponent-health" mirrored="true" class="bar bar--health" />
                 <ui:VisualElement class="under under--right">
-                    <ui:VisualElement name="dummy-rounds" class="rounds rounds--right match-only" />
+                    <ui:VisualElement name="opponent-rounds" class="rounds rounds--right match-only" />
+                    <Threnos.Game.FightBar name="opponent-power" mirrored="true" fills-toward-middle="true" class="bar bar--power bar--opponent match-only" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

@@ -54,12 +54,12 @@ namespace Threnos.Game
             _comboDamage.text = NumberText.For(0);
         }
 
-        public void ShowEvents(TrainingFight fight)
+        public void ShowEvents(Fight fight)
         {
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var combatEvent = fight.Events[i];
-                if (combatEvent.Kind != CombatEventKind.HitLanded) continue;
+                if (combatEvent.Kind != CombatEventKind.HitLanded || combatEvent.By != fight.Fighter) continue;
 
                 _hitMove.text = combatEvent.Move.Name;
                 _hitFrame.text = NumberText.For(combatEvent.Frame);
@@ -67,14 +67,14 @@ namespace Threnos.Game
             }
 
             // The last combo stays readable after it ends.
-            if (fight.Dummy.ComboHits > 0)
+            if (fight.Opponent.ComboHits > 0)
             {
-                _combo.text = NumberText.For(fight.Dummy.ComboHits);
-                _comboDamage.text = NumberText.For(fight.Dummy.ComboDamage);
+                _combo.text = NumberText.For(fight.Opponent.ComboHits);
+                _comboDamage.text = NumberText.For(fight.Opponent.ComboDamage);
             }
         }
 
-        public void Show(TrainingFight fight, string speed)
+        public void Show(Fight fight, string speed)
         {
             var fighter = fight.Fighter;
             var move = fighter.Action == FighterAction.Attack ? fighter.Move : null;
@@ -84,7 +84,7 @@ namespace Threnos.Game
             _phase.text = move != null ? NameOf(move.Frames.PhaseAt(fighter.Frame)) : None;
             _frame.text = move != null ? NumberText.For(fighter.Frame) : None;
             _frameTotal.text = move != null ? NumberText.For(move.Frames.Total) : None;
-            _totalDamage.text = NumberText.For(fight.Dummy.TotalDamage);
+            _totalDamage.text = NumberText.For(fight.Opponent.TotalDamage);
             _speed.text = speed;
         }
 
@@ -103,6 +103,10 @@ namespace Threnos.Game
             FighterAction.Sidestep => "Sidestep",
             FighterAction.Guard => "Guard",
             FighterAction.Finisher => "Last Chord",
+            FighterAction.HitStun => "Hit",
+            FighterAction.BlockStun => "Blocking",
+            FighterAction.Caught => "Caught",
+            FighterAction.Down => "Down",
             _ => "Idle",
         };
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Threnos.Combat;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -34,6 +35,87 @@ namespace Threnos.Game
             pose.RightHand = new Vector3(0.1f, 1.58f, 0.26f);
         });
 
+        private static readonly PlaceholderPose HitHigh = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0f, 0.87f, -0.1f);
+            pose.Spine = new Vector3(0.1f, 1f, -0.34f);
+            pose.ShoulderTwist = 12f;
+            pose.HeadBack = 34f;
+            pose.LeftHand = new Vector3(-0.22f, 1.22f, 0.32f);
+            pose.RightHand = new Vector3(0.32f, 1.16f, 0.18f);
+            pose.RightFoot = new Vector3(0.16f, 0.08f, -0.4f);
+        });
+
+        private static readonly PlaceholderPose HitBody = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0f, 0.8f, -0.24f);
+            pose.Spine = new Vector3(0f, 1f, 0.62f);
+            pose.HeadBack = -24f;
+            pose.LeftHand = new Vector3(-0.12f, 1.02f, 0.3f);
+            pose.RightHand = new Vector3(0.14f, 0.98f, 0.26f);
+            pose.LeftFoot = new Vector3(-0.12f, 0.08f, 0.2f);
+            pose.RightFoot = new Vector3(0.18f, 0.08f, -0.42f);
+        });
+
+        private static readonly PlaceholderPose HitLeg = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0.05f, 0.76f, -0.06f);
+            pose.Spine = new Vector3(-0.16f, 1f, 0.34f);
+            pose.HeadBack = -14f;
+            pose.LeftHand = new Vector3(-0.2f, 1.14f, 0.4f);
+            pose.RightHand = new Vector3(0.24f, 1.2f, 0.24f);
+            pose.LeftFoot = new Vector3(-0.02f, 0.1f, 0.12f);
+        });
+
+        /// <summary>Both forearms in front of the face, pushed onto the back foot.</summary>
+        public static readonly PlaceholderPose BlockHit = With(Guard, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0f, 0.8f, -0.16f);
+            pose.Spine = new Vector3(0f, 1f, 0.04f);
+            pose.ShoulderTwist = 14f;
+            pose.HeadBack = -12f;
+            pose.LeftHand = new Vector3(0.06f, 1.5f, 0.24f);
+            pose.RightHand = new Vector3(-0.05f, 1.46f, 0.28f);
+            pose.RightFoot = new Vector3(0.16f, 0.08f, -0.42f);
+        });
+
+        /// <summary>Still on its feet, but only just: held by a finisher.</summary>
+        public static readonly PlaceholderPose Dazed = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0f, 0.82f, -0.04f);
+            pose.Spine = new Vector3(0.05f, 1f, 0.24f);
+            pose.HeadBack = -28f;
+            pose.LeftHand = new Vector3(-0.3f, 0.84f, 0.2f);
+            pose.RightHand = new Vector3(0.32f, 0.8f, 0.12f);
+            pose.OpenHands = 0.7f;
+        });
+
+        /// <summary>Flat on the back. The whole figure is tipped over, so here "up" is along the floor.</summary>
+        public static readonly PlaceholderPose Lying = new PlaceholderPose
+        {
+            Hips = new Vector3(0f, 0.88f, 0f),
+            Spine = new Vector3(0.05f, 1f, -0.02f),
+            LeftHand = new Vector3(-0.66f, 1.2f, -0.07f),
+            RightHand = new Vector3(0.52f, 0.92f, -0.07f),
+            LeftElbow = new Vector3(-0.2f, -0.5f, -1f),
+            RightElbow = new Vector3(0.4f, -0.3f, -1f),
+            LeftFoot = new Vector3(-0.22f, 0.05f, -0.04f),
+            RightFoot = new Vector3(0.2f, 0.12f, -0.04f),
+            LeftKnee = new Vector3(-1f, 0f, 0.8f),
+            RightKnee = new Vector3(1f, 0f, 0.8f),
+            OpenHands = 0.8f,
+        };
+
+        /// <summary>On the way up: low, one hand near the floor.</summary>
+        public static readonly PlaceholderPose Crouch = With(Stance, (ref PlaceholderPose pose) =>
+        {
+            pose.Hips = new Vector3(0f, 0.5f, -0.12f);
+            pose.Spine = new Vector3(0f, 1f, 0.5f);
+            pose.HeadBack = 14f;
+            pose.LeftHand = new Vector3(-0.14f, 0.86f, 0.42f);
+            pose.RightHand = new Vector3(0.36f, 0.4f, 0.1f);
+        });
+
         public static readonly PlaceholderPose DummyStand = new PlaceholderPose
         {
             Hips = new Vector3(0f, 1f, 0f),
@@ -47,6 +129,27 @@ namespace Threnos.Game
             LeftKnee = Vector3.forward,
             RightKnee = Vector3.forward,
         };
+
+        // Strikes above this height meet the head, and below the other one the legs. In millimeters.
+        private const int HeadHeight = 1300;
+        private const int LegHeight = 700;
+
+        /// <summary>How a body looks when this hit it.</summary>
+        /// <param name="strength">1 for a heavy hit.</param>
+        public static PlaceholderPose HitBy(HitBox box, float strength)
+        {
+            var height = (box.Bottom + box.Top) / 2;
+            var pose = height >= HeadHeight ? HitHigh : height >= LegHeight ? HitBody : HitLeg;
+            return PlaceholderPose.Blend(Stance, pose, strength);
+        }
+
+        /// <summary>The recoil from one strike of a finisher. They come from all around, so they differ.</summary>
+        public static PlaceholderPose CaughtBy(int strike)
+        {
+            var pose = strike % 2 == 0 ? HitHigh : HitBody;
+            pose.ShoulderTwist += strike % 4 < 2 ? -26f : 26f;
+            return pose;
+        }
 
         private static readonly Dictionary<string, PlaceholderStrike> Strikes = new Dictionary<string, PlaceholderStrike>
         {

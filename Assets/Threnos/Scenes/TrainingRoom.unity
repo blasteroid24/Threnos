@@ -314,6 +314,8 @@ MonoBehaviour:
   _needleLine: {fileID: 534439440}
   _amber: {r: 1, g: 0.6, b: 0.12, a: 1}
   _teal: {r: 0.05, g: 0.72, b: 0.68, a: 1}
+  _ember: {r: 0.95, g: 0.24, b: 0.08, a: 1}
+  _guarded: {r: 0.78, g: 0.76, b: 0.9, a: 1}
   _ground: {r: 0.17, g: 0.07, b: 0.16, a: 1}
 --- !u!4 &495056757
 Transform:
@@ -628,10 +630,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 12563b8198fa94192a24a394b9e61939, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.TrainingRoom
+  _isMatch: 0
   _fighterFile: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _fighterView: {fileID: 128696347}
   _dummyView: {fileID: 1433547258}
+  _opponentView: {fileID: 0}
+  _mindFile: {fileID: 0}
   _boxView: {fileID: 1183876672}
   _sideCamera: {fileID: 2037351000}
   _hud: {fileID: 1787263997}
@@ -713,6 +718,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: b6fd213d065924cd0806c9a2440f0063, type: 3}
   - {fileID: 8300000, guid: 759219671cede415bab60287f6a94ae9, type: 3}
   - {fileID: 8300000, guid: 0e05fa7c9921b43ce9f3c06ce04a3998, type: 3}
+  _block:
+  - {fileID: 8300000, guid: 58d3396d65f744b4b639d8cf7cac8467, type: 3}
+  - {fileID: 8300000, guid: c26588ae609e4e7d9f7b26702d6a80e4, type: 3}
+  - {fileID: 8300000, guid: 75f8714d9ae04476885f270684b6a66b, type: 3}
   _refused: {fileID: 8300000, guid: 24fdc25712cdd4b298b6d1fd5a74d8f4, type: 3}
   _lightsOut: {fileID: 8300000, guid: eda1f7832740849d19ae4fb8ee05b91a, type: 3}
   _needle: {fileID: 8300000, guid: ffa5ff7ce3d7d4580a0cc3d3882c099e, type: 3}
@@ -730,6 +739,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 0dee07fa8e78c47c4a637d3d4c682c1b, type: 3}
   - {fileID: 8300000, guid: 66168c63dd9074595a81e220b0e48f34, type: 3}
   _finalBlow: {fileID: 8300000, guid: 49112f4527377441ba200926168decf3, type: 3}
+  _fight: {fileID: 0}
+  _knockout: {fileID: 0}
 --- !u!82 &1078830835
 AudioSource:
   m_ObjectHideFlags: 0
@@ -872,7 +883,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.BoxView
   _fighterBody: {fileID: 73735113}
-  _dummyBody: {fileID: 1279747794}
+  _opponentBody: {fileID: 1279747794}
   _strike: {fileID: 1737969860}
 --- !u!4 &1183876673
 Transform:
@@ -1548,6 +1559,7 @@ MonoBehaviour:
   _height: 1.35
   _lookHeight: 1.12
   _catchUpSeconds: 0.22
+  _farthestOut: 0
   _shakeAmount: 1
 --- !u!114 &2037351001
 MonoBehaviour:

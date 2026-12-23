@@ -15,8 +15,8 @@ namespace Threnos.Game
                 throw new FormatException("The fighter file needs 'moves'.");
 
             var movement = new MovementData(
-                file.bodyRadius, file.walkForwardPerTick, file.walkBackPerTick, file.sidestepTicks,
-                file.sidestepPerTick);
+                file.bodyRadius, file.hurtRadius, file.height, file.walkForwardPerTick, file.walkBackPerTick,
+                file.sidestepTicks, file.sidestepPerTick);
             return new FighterData(
                 file.name, file.health, file.maxPower, file.powerPerSecond, movement,
                 file.moves.Select(ToMove), ToFinisher(file.finisher));
@@ -36,8 +36,8 @@ namespace Threnos.Game
             move.chainsTo,
             new MoveFrames(move.startup, move.active, move.recovery),
             new MoveHit(
-                new HitBox(move.reach, move.hitBottom, move.hitTop), move.damage, move.power, move.hitStop,
-                move.marks),
+                new HitBox(move.reach, move.hitBottom, move.hitTop, move.hitWidth), move.damage, move.power,
+                move.hitStop, move.marks, move.hitStun, move.blockStun, move.pushBack, move.blockDamage),
             move.advance, move.cost,
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
             move.damagePerMark);
@@ -56,6 +56,8 @@ namespace Threnos.Game
             public int maxPower;
             public int powerPerSecond;
             public int bodyRadius;
+            public int hurtRadius;
+            public int height;
             public int walkForwardPerTick;
             public int walkBackPerTick;
             public int sidestepTicks;
@@ -97,6 +99,11 @@ namespace Threnos.Game
             public int advance;
             public int hitBottom;
             public int hitTop;
+            public int hitWidth;
+            public int hitStun;
+            public int blockStun;
+            public int pushBack;
+            public int blockDamage;
         }
     }
 }

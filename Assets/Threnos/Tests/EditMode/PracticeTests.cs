@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Threnos.Tests
 {
-    public sealed class TrainingFightTests
+    public sealed class PracticeTests
     {
         private const string FighterPath = "Assets/Threnos/Data/marrow-quill.json";
 
@@ -16,10 +16,10 @@ namespace Threnos.Tests
 
         private static readonly FighterInput Nothing = default;
 
-        private TrainingFight _fight;
+        private Fight _fight;
 
         [SetUp]
-        public void SetUp() => _fight = new TrainingFight(LoadMarrow());
+        public void SetUp() => _fight = Fight.Practice(LoadMarrow());
 
         [TestCase(FighterButtons.Light, FighterButtons.None, "jab", 8, 5, 4)]
         [TestCase(FighterButtons.Heavy, FighterButtons.None, "spinning-back-kick", 19, 20, 12)]
@@ -34,10 +34,10 @@ namespace Threnos.Tests
             _fight.Tick(new FighterInput(held | button, button));
             Assert.That(_fight.Fighter.Move.Id, Is.EqualTo(move), "The press must start the move on the same tick.");
             Wait(hitTick - 2);
-            Assert.That(_fight.Dummy.TotalDamage, Is.Zero, "It hit early.");
+            Assert.That(_fight.Opponent.TotalDamage, Is.Zero, "It hit early.");
 
             Wait(1);
-            Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(damage));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(damage));
             Assert.That(_fight.Fighter.Power, Is.EqualTo(power + ChargeAfter(StepsIn + hitTick)));
             Assert.That(_fight.Events.Single(e => e.Kind == CombatEventKind.HitLanded).Frame, Is.EqualTo(hitTick));
         }
@@ -49,7 +49,7 @@ namespace Threnos.Tests
             Press(FighterButtons.Heavy);
             Wait(120);
 
-            Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(20));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(20));
         }
 
         [Test]
@@ -60,7 +60,7 @@ namespace Threnos.Tests
             Press(FighterButtons.Light);
             Wait(60);
 
-            Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage, Is.Zero);
             Assert.That(_fight.Fighter.Power, Is.EqualTo(ChargeAfter(122)), "A miss must give nothing extra.");
         }
 
@@ -88,7 +88,7 @@ namespace Threnos.Tests
             var hits = Play((0, FighterButtons.Light), (10, FighterButtons.Light), (25, FighterButtons.Light));
 
             Assert.That(hits, Is.EqualTo(new[] { "jab", "cross", "elbow" }));
-            Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(24));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(24));
         }
 
         [Test]
@@ -112,13 +112,13 @@ namespace Threnos.Tests
             Press(FighterButtons.Light);
             Wait(7);
             Press(FighterButtons.Light);
-            while (_fight.Dummy.ComboHits < 2) Wait(1);
-            Assert.That(_fight.Dummy.ComboDamage, Is.EqualTo(13));
+            while (_fight.Opponent.ComboHits < 2) Wait(1);
+            Assert.That(_fight.Opponent.ComboDamage, Is.EqualTo(13));
 
-            Wait(_fight.HitStop + DummyState.ComboGapTicks);
-            Assert.That(_fight.Dummy.ComboHits, Is.EqualTo(2));
+            Wait(_fight.HitStop + FighterState.DummyComboGapTicks);
+            Assert.That(_fight.Opponent.ComboHits, Is.EqualTo(2));
             Wait(1);
-            Assert.That(_fight.Dummy.ComboHits, Is.Zero);
+            Assert.That(_fight.Opponent.ComboHits, Is.Zero);
         }
 
         [Test]
@@ -127,10 +127,10 @@ namespace Threnos.Tests
             WalkIntoRange();
             Press(FighterButtons.Heavy);
             Wait(120);
-            Assert.That(_fight.Dummy.Health, Is.EqualTo(DummyState.MostHealth - 20));
+            Assert.That(_fight.Opponent.Health, Is.EqualTo(_fight.Opponent.Data.Health - 20));
 
             _fight.Reset();
-            Assert.That(_fight.Dummy.Health, Is.EqualTo(DummyState.MostHealth));
+            Assert.That(_fight.Opponent.Health, Is.EqualTo(_fight.Opponent.Data.Health));
         }
 
         [Test]
@@ -143,15 +143,15 @@ namespace Threnos.Tests
                 Wait(120);
             }
 
-            Assert.That(_fight.Dummy.Health, Is.EqualTo(20));
+            Assert.That(_fight.Opponent.Health, Is.EqualTo(20));
             Press(FighterButtons.Heavy);
-            while (_fight.Dummy.ComboHits == 0) Wait(1);
-            Assert.That(_fight.Dummy.Health, Is.Zero);
+            while (_fight.Opponent.ComboHits == 0) Wait(1);
+            Assert.That(_fight.Opponent.Health, Is.Zero);
 
-            Wait(_fight.HitStop + DummyState.ComboGapTicks);
-            Assert.That(_fight.Dummy.Health, Is.Zero);
+            Wait(_fight.HitStop + FighterState.DummyComboGapTicks);
+            Assert.That(_fight.Opponent.Health, Is.Zero);
             Wait(1);
-            Assert.That(_fight.Dummy.Health, Is.EqualTo(DummyState.MostHealth));
+            Assert.That(_fight.Opponent.Health, Is.EqualTo(_fight.Opponent.Data.Health));
         }
 
         // An unchained sidestep takes 18 ticks, so tick 19 is the first one a buffered press can use.
@@ -188,12 +188,12 @@ namespace Threnos.Tests
         [Test]
         public void Dummy_NeverMoves_AndFighterNeverEntersIt()
         {
-            var start = _fight.Dummy.Position;
+            var start = _fight.Opponent.Position;
             Hold(FighterButtons.Forward, 200);
             Press(FighterButtons.Heavy);
             Wait(60);
 
-            Assert.That(_fight.Dummy.Position, Is.EqualTo(start));
+            Assert.That(_fight.Opponent.Position, Is.EqualTo(start));
             Assert.That(_fight.Distance, Is.EqualTo(580));
         }
 
@@ -206,7 +206,7 @@ namespace Threnos.Tests
             Assert.That(_fight.Fighter.SidestepsLeft, Is.EqualTo(button == FighterButtons.SidestepLeft));
             Wait(18);
 
-            Assert.That(_fight.Distance, Is.EqualTo(TrainingFight.StartDistance).Within(2));
+            Assert.That(_fight.Distance, Is.EqualTo(Fight.StartDistance).Within(2));
             Assert.That(before.DistanceTo(_fight.Fighter.Position), Is.GreaterThan(700));
             Assert.That(System.Math.Sign(_fight.Fighter.Position.Z), Is.EqualTo(side));
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
@@ -218,7 +218,7 @@ namespace Threnos.Tests
             Hold(FighterButtons.Guard | FighterButtons.Forward, 10);
 
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Guard));
-            Assert.That(_fight.Distance, Is.EqualTo(TrainingFight.StartDistance));
+            Assert.That(_fight.Distance, Is.EqualTo(Fight.StartDistance));
         }
 
         [Test]
@@ -246,16 +246,16 @@ namespace Threnos.Tests
             Assert.That(_fight.Fighter.Health, Is.EqualTo(200));
             Assert.That(_fight.Fighter.Power, Is.Zero);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
-            Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
-            Assert.That(_fight.Dummy.Marks, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage, Is.Zero);
+            Assert.That(_fight.Opponent.Marks, Is.Zero);
             Assert.That(_fight.HitStop, Is.Zero);
-            Assert.That(_fight.Distance, Is.EqualTo(TrainingFight.StartDistance));
+            Assert.That(_fight.Distance, Is.EqualTo(Fight.StartDistance));
         }
 
         [Test]
         public void SameInputs_GiveTheSameFight()
         {
-            var other = new TrainingFight(LoadMarrow());
+            var other = Fight.Practice(LoadMarrow());
             var random = new System.Random(9);
 
             for (var tick = 0; tick < 5000; tick++)
@@ -272,10 +272,10 @@ namespace Threnos.Tests
 
                 Assert.That(other.Fighter.Position, Is.EqualTo(_fight.Fighter.Position), $"Tick {tick}");
                 Assert.That(other.Fighter.Frame, Is.EqualTo(_fight.Fighter.Frame), $"Tick {tick}");
-                Assert.That(other.Dummy.TotalDamage, Is.EqualTo(_fight.Dummy.TotalDamage), $"Tick {tick}");
+                Assert.That(other.Opponent.TotalDamage, Is.EqualTo(_fight.Opponent.TotalDamage), $"Tick {tick}");
             }
 
-            Assert.That(_fight.Dummy.TotalDamage, Is.Positive, "The test never landed a hit, so it proved little.");
+            Assert.That(_fight.Opponent.TotalDamage, Is.Positive, "The test never landed a hit, so it proved little.");
         }
 
         private static FighterData LoadMarrow() =>

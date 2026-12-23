@@ -42,6 +42,7 @@ namespace Threnos.Tests
             _arena = SceneManager.GetActiveScene().GetRootGameObjects().Single(root => root.name == "BellFoundry")
                 .GetComponentsInChildren<Renderer>();
             var room = Object.FindAnyObjectByType<TrainingRoom>();
+            room.Match.OpponentRests = true;
             while (room.Match.Phase == MatchPhase.Intro) yield return null;
         }
 

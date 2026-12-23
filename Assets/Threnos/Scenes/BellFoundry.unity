@@ -227,7 +227,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8711922692951047450, guid: 4fe1873e229cc4c35b226328f9c99778, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.6
+      value: -1.1
       objectReference: {fileID: 0}
     - target: {fileID: 8711922692951047450, guid: 4fe1873e229cc4c35b226328f9c99778, type: 3}
       propertyPath: m_LocalPosition.y
@@ -281,6 +281,78 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd687007afe514b70ab8a2494eff2680, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FighterView
+--- !u!1001 &202719946
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 998355690883080692, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5943874430614036638, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: m_Name
+      value: Opponent
+      objectReference: {fileID: 0}
+    - target: {fileID: 8702041637693139553, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b9d3987d5bd440dda2c5ed217f114c8, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+--- !u!114 &202719947 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6051407271577902527, guid: 96120f3e2ce6747e19182f32b656ae2a, type: 3}
+  m_PrefabInstance: {fileID: 202719946}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd687007afe514b70ab8a2494eff2680, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FighterView
 --- !u!1 &495056755
 GameObject:
   m_ObjectHideFlags: 0
@@ -318,6 +390,8 @@ MonoBehaviour:
   _needleLine: {fileID: 534439440}
   _amber: {r: 1, g: 0.6, b: 0.12, a: 1}
   _teal: {r: 0.05, g: 0.72, b: 0.68, a: 1}
+  _ember: {r: 0.95, g: 0.24, b: 0.08, a: 1}
+  _guarded: {r: 0.78, g: 0.76, b: 0.9, a: 1}
   _ground: {r: 0.17, g: 0.07, b: 0.16, a: 1}
 --- !u!4 &495056757
 Transform:
@@ -655,7 +729,9 @@ MonoBehaviour:
   _fighterFile: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _fighterView: {fileID: 128696347}
-  _dummyView: {fileID: 1433547258}
+  _dummyView: {fileID: 0}
+  _opponentView: {fileID: 202719947}
+  _mindFile: {fileID: 4900000, guid: 37bd118490ec4dea9d7a6da958265cfc, type: 3}
   _boxView: {fileID: 1183876672}
   _sideCamera: {fileID: 2037351000}
   _hud: {fileID: 1787263997}
@@ -824,6 +900,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: b6fd213d065924cd0806c9a2440f0063, type: 3}
   - {fileID: 8300000, guid: 759219671cede415bab60287f6a94ae9, type: 3}
   - {fileID: 8300000, guid: 0e05fa7c9921b43ce9f3c06ce04a3998, type: 3}
+  _block:
+  - {fileID: 8300000, guid: 58d3396d65f744b4b639d8cf7cac8467, type: 3}
+  - {fileID: 8300000, guid: c26588ae609e4e7d9f7b26702d6a80e4, type: 3}
+  - {fileID: 8300000, guid: 75f8714d9ae04476885f270684b6a66b, type: 3}
   _refused: {fileID: 8300000, guid: 24fdc25712cdd4b298b6d1fd5a74d8f4, type: 3}
   _lightsOut: {fileID: 8300000, guid: eda1f7832740849d19ae4fb8ee05b91a, type: 3}
   _needle: {fileID: 8300000, guid: ffa5ff7ce3d7d4580a0cc3d3882c099e, type: 3}
@@ -985,7 +1065,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.BoxView
   _fighterBody: {fileID: 73735113}
-  _dummyBody: {fileID: 1279747794}
+  _opponentBody: {fileID: 1279747794}
   _strike: {fileID: 1737969860}
 --- !u!4 &1183876673
 Transform:
@@ -1095,78 +1175,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1279747793}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1001 &1433547257
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 5049606867878910738, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_Name
-      value: Dummy
-      objectReference: {fileID: 0}
-    - target: {fileID: 6927117109728424931, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 3b9d3987d5bd440dda2c5ed217f114c8, type: 2}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7411231026183836444, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
---- !u!114 &1433547258 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 787581262485318862, guid: 1e5c66e62aec548f5b5da6599edd35d9, type: 3}
-  m_PrefabInstance: {fileID: 1433547257}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 80a7ee46db78f45eeb5478a08670e7c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.DummyView
 --- !u!1 &1541661172
 GameObject:
   m_ObjectHideFlags: 0
@@ -1575,6 +1583,7 @@ MonoBehaviour:
   _height: 1.35
   _lookHeight: 1.12
   _catchUpSeconds: 0.22
+  _farthestOut: 7.5
   _shakeAmount: 1
 --- !u!114 &2037351001
 MonoBehaviour:
@@ -1650,7 +1659,7 @@ SceneRoots:
   - {fileID: 686186015}
   - {fileID: 2037351003}
   - {fileID: 128696346}
-  - {fileID: 1433547257}
+  - {fileID: 202719946}
   - {fileID: 1183876673}
   - {fileID: 1787263999}
   - {fileID: 495056757}

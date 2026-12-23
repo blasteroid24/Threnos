@@ -30,15 +30,17 @@ namespace Threnos.Game
 
         public void ResetTo() => Show(0f);
 
-        public void ShowTick(TrainingFight fight)
+        public void ShowTick(Fight fight)
         {
-            var fighter = fight.Fighter;
-            var dark = fighter.Action == FighterAction.Finisher && fighter.Frame < fighter.Data.Finisher.BurstFrame;
+            var dark = IsDarkFor(fight.Fighter) || IsDarkFor(fight.Opponent);
             var darkness = dark
                 ? Mathf.Min(1f, _darkness + DarkenPerTick)
                 : Mathf.Max(0f, _darkness - BrightenPerTick);
             if (darkness != _darkness) Show(darkness);
         }
+
+        private static bool IsDarkFor(FighterState side) =>
+            side.Action == FighterAction.Finisher && side.Frame < side.Data.Finisher.BurstFrame;
 
         private void Show(float darkness)
         {
