@@ -10,6 +10,9 @@
     --on-ink: rgb(255, 255, 255);
     --number-edge: rgb(255, 255, 255);
     --metal: rgb(128, 92, 58);
+    --warm: rgb(176, 112, 10);
+    --hot: rgb(206, 66, 8);
+    --teal-text: rgb(14, 140, 134);
     --plate: rgb(240, 237, 241);
     --hurry: rgb(176, 60, 20);
     --smoke: rgba(22, 17, 27, 0.88);
@@ -31,6 +34,9 @@
     --on-ink: rgb(38, 30, 42);
     --number-edge: rgb(30, 14, 28);
     --metal: rgb(214, 164, 104);
+    --warm: rgb(255, 208, 112);
+    --hot: rgb(255, 128, 44);
+    --teal-text: rgb(84, 232, 214);
     --plate: rgb(24, 18, 28);
     --hurry: rgb(255, 156, 72);
     --smoke: rgba(22, 17, 27, 0.55);
@@ -238,112 +244,140 @@
     -unity-font-style: bold;
 }
 
-/* The hits of a combo, on the side of whoever lands them */
+/* The combo of whoever lands the hits, on their side: pale metal that heats up as the combo grows */
 
 .combo {
     position: absolute;
     left: 64px;
-    top: 320px;
-    flex-direction: row;
-    align-items: center;
+    top: 326px;
+    padding: 6px 40px 14px 34px;
+    align-items: flex-start;
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.15s;
+    translate: -70px 0;
+    transition-property: opacity, translate;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
 }
 
 .combo--right {
     left: auto;
     right: 64px;
+    top: 176px;
+    padding: 6px 56px 14px 40px;
+    align-items: flex-end;
+    translate: 70px 0;
 }
 
 .combo--shown {
     opacity: 1;
+    translate: 0 0;
 }
 
-.combo__hits {
-    min-width: 64px;
+.combo Label {
     margin: 0;
     padding: 0;
-    font-size: 84px;
-    color: var(--ink);
-    -unity-font-style: bold-and-italic;
-    -unity-text-align: middle-center;
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    -unity-font-style: bold;
 }
 
-/* A thin line of metal between the count and its words */
-.combo__words {
+/* Smoke behind it, or it is lost in front of the furnace */
+.combo__smoke {
+    --light: var(--glass);
+    --bar: var(--metal);
+    position: absolute;
+    left: -10px;
+    right: -60px;
+    top: 0;
+    bottom: 0;
+}
+
+.combo--right .combo__smoke {
+    left: -60px;
+    right: -10px;
+    scale: -1 1;
+}
+
+.combo__row {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.combo .combo__hits {
+    font-size: 150px;
+    height: 150px;
+    color: var(--ink);
+    -unity-text-align: lower-left;
+}
+
+.combo .combo__word {
     margin-left: 14px;
-    padding-left: 16px;
-    border-left-width: 3px;
-    border-left-color: var(--metal);
+    margin-bottom: 20px;
+    font-size: 52px;
+    letter-spacing: 4px;
+    color: var(--ink);
+}
+
+.combo--warm .combo__hits,
+.combo--warm .combo__word {
+    color: var(--warm);
+}
+
+.combo--hot .combo__hits,
+.combo--hot .combo__word {
+    color: var(--hot);
 }
 
 .combo__line {
-    flex-direction: row;
-    align-items: center;
+    --line: var(--metal);
+    --crack: var(--teal-text);
+    width: 360px;
+    height: 30px;
+    margin-top: -4px;
+    transform-origin: left center;
 }
 
-.combo__word,
-.combo__damage,
-.combo__unit {
-    margin: 0;
-    padding: 0;
+.combo--right .combo__line {
+    --crack: var(--ember);
+    transform-origin: right center;
+}
+
+.combo .combo__damage {
+    font-size: 58px;
+    color: var(--teal-text);
+}
+
+.combo--right .combo__damage {
+    color: var(--ember);
+}
+
+.combo .combo__unit {
+    margin-left: 12px;
+    margin-bottom: 8px;
+    font-size: 28px;
+    letter-spacing: 4px;
     color: var(--ink);
-    -unity-font-style: bold;
 }
 
-.combo__word {
-    font-size: 30px;
-    letter-spacing: 6px;
-}
-
-.combo__damage {
-    font-size: 24px;
-}
-
-.combo__unit {
-    margin-left: 8px;
-    font-size: 20px;
-    letter-spacing: 3px;
-    color: var(--ink-soft);
-}
-
-/* Practice has no clock and no rounds, but it says what a hit did. */
-
-.practice {
+.combo__best {
     display: none;
-    position: absolute;
-    left: 216px;
-    top: 196px;
-    flex-direction: row;
 }
 
-.practising .practice {
+.practising .combo__best {
     display: flex;
 }
 
-.practice__cell {
-    margin-right: 34px;
-}
-
-.practice__word,
-.practice__value {
-    margin: 0;
-    padding: 0;
-}
-
-.practice__word {
-    font-size: 20px;
+.combo .combo__best-word,
+.combo .combo__best-value {
+    font-size: 28px;
     letter-spacing: 3px;
-    color: var(--ink-soft);
-    -unity-font-style: bold;
+    color: var(--metal);
 }
 
-.practice__value {
-    font-size: 36px;
-    color: var(--ink);
-    -unity-font-style: bold;
+.combo .combo__best-value {
+    margin-left: 10px;
 }
+
+/* Practice has no clock and no rounds. */
 
 .crest__gem--practice {
     display: none;

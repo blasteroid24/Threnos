@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>What a hit throws off: a short flash, sparks and dust. Also the marks, the streak behind a strike and Needle
+    /// <summary>What a hit throws off: a small glint that is gone at once, and dust under a heavy one. Sparks are for
+    /// specials and knockouts. Also the marks, the streak behind a strike and Needle
     /// Step's line. Everything is made once and reused, and moves on combat ticks.</summary>
     internal sealed class HitEffects : MonoBehaviour
     {
@@ -12,27 +13,26 @@ namespace Threnos.Game
         private const int HeavyHitStop = 8;
         private const int StreakTicks = 6;
         private const int MarkPopTicks = 9;
-        private const int MarkFadeStartTicks = 30;
-        private const int MarkShowTicks = 48;
         private const float MarkSize = 0.3f;
         private const float MarkPop = 1.4f;
         private const float TowardView = 0.25f;
 
         /// <summary>A hit must still be seen by someone who turned the flashes off.</summary>
         private const float FaintestFlash = 0.2f;
-        private const float FlashSize = 1.25f;
-        private const float LargestFlash = 2.2f;
+        private const float FlashSize = 0.6f;
+        private const float LargestFlash = 0.85f;
+        private const float KnockoutFlash = 1.1f;
+        private const float BurstFlash = 1.6f;
         private const int FlashTicks = 6;
 
         /// <summary>From this freeze on a hit is one of the great ones, and raises more dust.</summary>
         private const int GreatHitStop = 12;
 
-        /// <summary>For a hit with the freeze of a heavy one.</summary>
-        private const int HitSparks = 26;
-        private const int MostSparks = 60;
+        /// <summary>For a special with the freeze of a heavy hit.</summary>
+        private const int SpecialSparks = 14;
+        private const int KnockoutSparks = 26;
         private const float SparkSpeed = 8f;
         private const float SparkSpread = 0.5f;
-        private const float GuardedSpread = 0.8f;
         private const float SpecialSpread = 1.2f;
 
         /// <summary>How much the sparks follow the fist or foot, and not only the line to the target.</summary>
@@ -55,8 +55,8 @@ namespace Threnos.Game
         [SerializeField] private Color _teal = new Color(0.05f, 0.72f, 0.68f);
         [SerializeField, Tooltip("The opponent's specials.")]
         private Color _ember = new Color(0.95f, 0.24f, 0.08f);
-        [SerializeField, Tooltip("A strike that meets the guard.")]
-        private Color _guarded = new Color(0.78f, 0.76f, 0.9f);
+        [SerializeField, Tooltip("The light where a strike lands.")]
+        private Color _glint = new Color(0.86f, 0.92f, 1f);
         [SerializeField] private Color _dustColor = new Color(0.56f, 0.52f, 0.46f);
 
         private readonly Effect[] _effects = new Effect[PoolSize];
@@ -137,8 +137,8 @@ namespace Threnos.Game
         public void ShowFrame(Fight fight, FighterView fighter, FighterView opponent, Camera camera)
         {
             DrawEffects(camera);
-            ShowMarks(fight.Opponent, opponent, _fighterTraces, camera);
-            ShowMarks(fight.Fighter, fighter, _opponentTraces, camera);
+            ShowMarks(fight, fight.Opponent, opponent, _fighterTraces, camera);
+            ShowMarks(fight, fight.Fighter, fighter, _opponentTraces, camera);
         }
 
         /// <summary>
@@ -149,11 +149,11 @@ namespace Threnos.Game
         {
             var view = camera.transform;
             var at = view.position + view.forward * RehearsalDistance;
-            Add(_flash, at, Vector3.right, _amber, 1f, 1f, HeavyHitStop);
+            Add(_flash, at, Vector3.right, _glint, 1f, 1f, HeavyHitStop);
             AddPulse(at, _teal, 1f, 1f, HeavyHitStop);
             Add(_mark, at, Vector3.right, _teal, MarkSize, MarkSize, HeavyHitStop);
             Add(_dust, at, Vector3.right, _dustColor, 1f, 1f, HeavyHitStop);
-            _sparks.Throw(at, Vector3.up, SparkSpread, HitSparks, SparkSpeed, _amber);
+            _sparks.Throw(at, Vector3.up, SparkSpread, SpecialSparks, SparkSpeed, _amber);
             _fighterTraces.Rehearse(at, view.up);
             _opponentTraces.Rehearse(at, view.up);
             DrawEffects(camera);
@@ -187,17 +187,16 @@ namespace Threnos.Game
             return direction.normalized;
         }
 
-        private void ShowMarks(FighterState target, FighterView body, Traces by, Camera camera)
+        private void ShowMarks(Fight fight, FighterState target, FighterView body, Traces by, Camera camera)
         {
             var facing = camera.transform.rotation;
             var towardCamera = TowardCamera(target, camera);
             for (var i = 0; i < by.Marks.Length; i++)
             {
                 var mark = by.Marks[i];
-                // A mark is on the chest, and there is none to see once the body is on the floor.
-                // The mark still counts after it fades; the pips at the feet keep showing it.
-                var shown = i < target.Marks && target.Action != FighterAction.Down &&
-                    by.MarkTicks[i] < MarkShowTicks;
+                // In a fight only the pips at the feet count the marks. The finisher lights them on the body, so they
+                // are seen before they all burst.
+                var shown = fight.IsInFinisher && i < target.Marks && target.Action != FighterAction.Down;
                 if (mark.enabled != shown) mark.enabled = shown;
                 if (!shown) continue;
 
@@ -208,8 +207,7 @@ namespace Threnos.Game
                     : MarkPoints.On(body, i, towardCamera);
                 mark.transform.SetPositionAndRotation(place, facing);
                 mark.transform.localScale = Vector3.one * (MarkSize * Mathf.Lerp(1f + MarkPop, 1f, settled));
-                var left = Mathf.InverseLerp(MarkShowTicks, MarkFadeStartTicks, by.MarkTicks[i]);
-                Paint(mark, by.Color, Mathf.Lerp(0.3f, 1f, settled) * left, 0f, i);
+                Paint(mark, by.Color, settled, 0f, i);
             }
         }
 
@@ -231,10 +229,10 @@ namespace Threnos.Game
                 case CombatEventKind.HitLanded when combatEvent.Move.Effect == MoveEffect.Detonate:
                     // The snap travels: its swell is just wide enough to reach the target.
                     AddPulse(strikePoint, special, 0.1f, through.magnitude * 2.2f, 22);
-                    Add(_flash, strikePoint, Vector3.up, special, 0.8f, 0.8f, FlashTicks);
+                    Add(_flash, strikePoint, Vector3.up, special, FlashSize, FlashSize, FlashTicks);
                     break;
                 case CombatEventKind.HitLanded:
-                    // The freeze grows through a combo, and the sparks with it.
+                    // The freeze grows through a combo, and the light with it.
                     var strength = fight.HitStop / (float)HeavyHitStop;
                     if (combatEvent.Move.Effect == MoveEffect.PassThrough)
                     {
@@ -244,19 +242,16 @@ namespace Threnos.Game
                     }
 
                     var way = through.normalized + by.StrikeWay.normalized * FollowsLimb;
-                    Strike(point, way, combatEvent.Move.IsSpecial ? special : _amber, strength);
+                    if (combatEvent.Move.IsSpecial) StrikeSpecial(point, way, special, strength);
+                    else Glint(point, way, _glint, strength);
                     if (target.Health == 0 && !target.IsDummy) ShowKnockout(point, way, ground);
                     else if (fight.HitStop >= GreatHitStop) RaiseDust(ground, through, 6, 1.1f);
                     else if (fight.HitStop >= HeavyHitStop) RaiseDust(ground, through, 3, 0.8f);
 
                     break;
                 case CombatEventKind.HitBlocked:
-                    // Few, pale and thrown back: it stopped here.
-                    var force = combatEvent.Move.Hit.HitStop / (float)HeavyHitStop;
-                    Add(_flash, point, through, _guarded, 0.45f + 0.25f * force, 0.45f + 0.25f * force, FlashTicks);
-                    _sparks.Throw(
-                        point, Vector3.up * 0.6f - through.normalized, GuardedSpread, Mathf.RoundToInt(4 + 6 * force),
-                        SparkSpeed * 0.6f, _guarded);
+                    // As small as the lightest hit: it stopped here.
+                    Glint(point, through, _glint, 0f);
                     break;
                 case CombatEventKind.MarkBurst:
                     // The mark is already gone from the count, so the count is its place in the row.
@@ -264,17 +259,17 @@ namespace Threnos.Game
                         MarkPoints.World(target, target.Marks, towardCamera), 0.9f + 0.15f * combatEvent.Index, special);
                     break;
                 case CombatEventKind.FinisherStarted:
-                    Strike(point, through, special, 1.5f);
+                    StrikeSpecial(point, through, special, 1.5f);
                     RaiseDust(ground, through, 6, 1.1f);
                     break;
                 case CombatEventKind.FinisherStrike:
-                    Strike(point, through, special, 1f);
+                    StrikeSpecial(point, through, special, 1f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     for (var i = 0; i < FighterState.MostMarks; i++)
                         BurstMark(MarkPoints.World(target, i, towardCamera), 1.1f, special);
                     var chest = MarkPoints.World(target, 0, towardCamera);
-                    Add(_flash, chest, Vector3.right, special, LargestFlash, LargestFlash, 10);
+                    Add(_flash, chest, Vector3.right, special, BurstFlash, BurstFlash, 10);
                     AddPulse(chest, special, 0.4f, 4.6f, 36);
                     RaiseDust(ground, Vector3.zero, 8, 1.4f);
                     break;
@@ -282,26 +277,30 @@ namespace Threnos.Game
         }
 
         /// <param name="strength">1 for a hit with the freeze of a heavy one.</param>
-        private void Strike(Vector3 point, Vector3 way, Color color, float strength)
+        private void Glint(Vector3 point, Vector3 way, Color color, float strength)
         {
-            var size = Mathf.Min(LargestFlash, FlashSize * (0.45f + 0.55f * strength));
+            var size = Mathf.Min(LargestFlash, FlashSize * (0.6f + 0.4f * strength));
             Add(_flash, point, way, color, size, size, FlashTicks);
-            _sparks.Throw(
-                point, way, SparkSpread, Mathf.Min(MostSparks, Mathf.RoundToInt(HitSparks * strength)),
-                SparkSpeed * Mathf.Lerp(0.75f, 1.15f, strength), color);
+        }
+
+        /// <param name="strength">1 for a hit with the freeze of a heavy one.</param>
+        private void StrikeSpecial(Vector3 point, Vector3 way, Color color, float strength)
+        {
+            Glint(point, way, color, strength);
+            _sparks.Throw(point, way, SparkSpread, Mathf.RoundToInt(SpecialSparks * strength), SparkSpeed, color);
         }
 
         private void ShowKnockout(Vector3 point, Vector3 way, Vector3 ground)
         {
-            Add(_flash, point, way, _amber, LargestFlash, LargestFlash, 10);
-            _sparks.Throw(point, way, SpecialSpread, MostSparks, SparkSpeed * 1.2f, _amber);
+            Add(_flash, point, way, _glint, KnockoutFlash, KnockoutFlash, 10);
+            _sparks.Throw(point, way, SpecialSpread, KnockoutSparks, SparkSpeed * 1.2f, _amber);
             RaiseDust(ground, way, 8, 1.3f);
         }
 
         private void BurstMark(Vector3 point, float size, Color color)
         {
             Add(_flash, point, Vector3.up, color, size, size, FlashTicks + 2);
-            _sparks.Throw(point, Vector3.up * 0.4f, SpecialSpread, HitSparks / 2, SparkSpeed * 0.7f, color);
+            _sparks.Throw(point, Vector3.up * 0.4f, SpecialSpread, SpecialSparks / 2, SparkSpeed * 0.7f, color);
         }
 
         private void AddPulse(Vector3 point, Color color, float startSize, float endSize, int life) =>
@@ -348,11 +347,8 @@ namespace Threnos.Game
         {
             for (var i = 0; i < traces.MarkTicks.Length; i++)
             {
-                if (i >= side.Opponent.Marks) traces.MarkTicks[i] = 0;
-                else traces.MarkTicks[i] = Mathf.Min(
-                    traces.MarkTicks[i] + 1,
-                    // The finisher lights every mark again, so they are seen before they all burst.
-                    fight.IsInFinisher ? MarkFadeStartTicks : MarkShowTicks);
+                if (!fight.IsInFinisher || i >= side.Opponent.Marks) traces.MarkTicks[i] = 0;
+                else traces.MarkTicks[i] = Mathf.Min(traces.MarkTicks[i] + 1, MarkPopTicks);
             }
 
             if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))

@@ -4,77 +4,140 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>Counts the hits of one side's combo and what they took. It gives a small nod with each one.</summary>
+    /// <summary>
+    /// The combo of one side: a number that slams in with each hit and heats up like metal as the combo grows, and the damage
+    /// running up under it.
+    /// </summary>
     internal sealed class ComboCounter
     {
         private const string ShownClass = "combo--shown";
+        private const string WarmClass = "combo--warm";
+        private const string HotClass = "combo--hot";
         private const int FewestHits = 2;
-        private const int StayTicks = 50;
-        private const int PopTicks = 8;
-        private const float PopSize = 0.18f;
+        private const int WarmHits = 3;
+        private const int HotHits = 6;
+        private const int StayTicks = 70;
+        private const int SlamTicks = 9;
+        private const float SlamSize = 0.45f;
+        private const float SlamTurn = -7f;
+        private const float ShortestLine = 0.25f;
+
+        /// <summary>The damage covers this part of what is missing on each tick.</summary>
+        private const int RunUpShare = 5;
 
         private readonly VisualElement _root;
         private readonly Label _hits;
+        private readonly Label _word;
         private readonly Label _damage;
+        private readonly VisualElement _line;
+        private readonly Label _best;
+        private readonly Label _bestWord;
         private int _shownHits;
+        private int _shownDamage;
+        private int _fullDamage;
+        private int _bestDamage;
+        private int _bestBefore;
         private int _ticksLeft;
-        private int _popTicksLeft;
+        private int _slamTicksLeft;
 
         public ComboCounter(VisualElement root)
         {
             _root = root;
             _hits = root.Q<Label>(className: "combo__hits");
+            _word = root.Q<Label>(className: "combo__word");
             _damage = root.Q<Label>(className: "combo__damage");
+            _line = root.Q(className: "combo__line");
+            // Only the player's side has them, and the style shows them only in practice.
+            _best = root.Q<Label>(className: "combo__best-value");
+            _bestWord = root.Q<Label>(className: "combo__best-word");
         }
 
         public void Reset()
         {
-            _shownHits = 0;
-            _ticksLeft = 0;
-            _popTicksLeft = 0;
-            _root.EnableInClassList(ShownClass, false);
+            _bestDamage = 0;
+            Hide();
         }
 
-        /// <summary>Shows a long combo once, for the loading screen. <see cref="Reset"/> takes it away.</summary>
+        /// <summary>Shows every letter once, for the loading screen. <see cref="Reset"/> takes it away.</summary>
         public void Rehearse()
         {
-            _hits.text = "0123456789";
+            _hits.text = "0123456789 NEW BEST";
             _damage.text = "0123456789";
             _root.EnableInClassList(ShownClass, true);
         }
 
         /// <param name="target">The one who takes the combo.</param>
-        public void Tick(FighterState target)
+        /// <param name="countsSingleHits">In practice each hit is worth reading, also one alone.</param>
+        public void Tick(FighterState target, bool countsSingleHits)
         {
-            if (_popTicksLeft > 0) _popTicksLeft--;
-            if (target.ComboHits >= FewestHits)
+            if (_slamTicksLeft > 0) _slamTicksLeft--;
+            var hits = target.ComboHits;
+            if (hits >= (countsSingleHits ? 1 : FewestHits))
             {
-                if (target.ComboHits != _shownHits)
-                {
-                    _hits.text = NumberText.For(target.ComboHits);
-                    _damage.text = NumberText.For(target.ComboDamage);
-                    _popTicksLeft = PopTicks;
-                    _root.EnableInClassList(ShownClass, true);
-                }
-
-                _shownHits = target.ComboHits;
+                if (hits != _shownHits) ShowHit(hits, target.ComboDamage);
+                RunUp();
                 _ticksLeft = StayTicks;
                 return;
             }
 
             if (_ticksLeft == 0) return;
 
+            RunUp();
             _ticksLeft--;
-            if (_ticksLeft == 0) Reset();
+            if (_ticksLeft == 0) Hide();
         }
 
         public void Show()
         {
             if (_ticksLeft == 0) return;
 
-            var pop = _popTicksLeft / (float)PopTicks;
-            var size = 1f + PopSize * pop * pop;
+            var slam = _slamTicksLeft / (float)SlamTicks;
+            slam *= slam;
+            var size = 1f + SlamSize * slam;
             _hits.style.scale = new Scale(new Vector3(size, size, 1f));
+            _hits.style.rotate = new Rotate(SlamTurn * slam);
+            _line.style.scale = new Scale(new Vector3(Mathf.Lerp(1f, ShortestLine, slam), 1f, 1f));
+        }
+
+        private void ShowHit(int hits, int damage)
+        {
+            // Fewer hits than before: a new combo came while the last one was still on the screen.
+            if (hits < _shownHits || _shownHits == 0)
+            {
+                _shownDamage = 0;
+                _bestBefore = _bestDamage;
+            }
+
+            _shownHits = hits;
+            _fullDamage = damage;
+            _slamTicksLeft = SlamTicks;
+            _hits.text = NumberText.For(hits);
+            _word.text = hits == 1 ? "HIT" : "HITS";
+            _root.EnableInClassList(WarmClass, hits >= WarmHits && hits < HotHits);
+            _root.EnableInClassList(HotClass, hits >= HotHits);
+            _root.EnableInClassList(ShownClass, true);
+            if (_best == null) return;
+
+            _bestDamage = Mathf.Max(_bestDamage, damage);
+            _best.text = NumberText.For(_bestDamage);
+            _bestWord.text = _bestBefore > 0 && _bestDamage > _bestBefore ? "NEW BEST" : "BEST";
+        }
+
+        private void RunUp()
+        {
+            var missing = _fullDamage - _shownDamage;
+            if (missing <= 0) return;
+
+            _shownDamage += (missing + RunUpShare - 1) / RunUpShare;
+            _damage.text = NumberText.For(_shownDamage);
+        }
+
+        private void Hide()
+        {
+            _shownHits = 0;
+            _ticksLeft = 0;
+            _slamTicksLeft = 0;
+            _root.EnableInClassList(ShownClass, false);
         }
     }
 }

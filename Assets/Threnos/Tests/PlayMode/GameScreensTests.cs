@@ -233,7 +233,7 @@ namespace Threnos.Tests
                 Assert.That(_panel.Q("clock").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
                 Assert.That(_panel.Q("announcement").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
                 Assert.That(_panel.Q("fighter-rounds").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-                Assert.That(_panel.Q("practice-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(_panel.Q("best-combo").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
                 Assert.That(_panel.Q("opponent-power").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
                 yield return Back(GameScreen.Pause);
                 yield return Tap("restart");
@@ -249,7 +249,7 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(_room.Match.IsPractice, Is.False);
             Assert.That(_panel.Q("clock").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-            Assert.That(_panel.Q("practice-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Q("best-combo").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
         }
 
         [UnityTest]

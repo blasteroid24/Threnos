@@ -19,7 +19,7 @@ namespace Threnos.Game
         private StatusBars _bars;
         private MatchView _match;
         private Readout _readout;
-        private PracticePanel _practice;
+        private Match _rounds;
         private ComboCounter _fighterCombo;
         private ComboCounter _opponentCombo;
         private MarkPips _fighterPips;
@@ -47,7 +47,7 @@ namespace Threnos.Game
             else MatchView.RemoveFrom(root);
             if (devTools && match == null) _readout = new Readout(root);
             if (!devTools) root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
-            if (match != null) _practice = new PracticePanel(root);
+            _rounds = match;
             _fighterCombo = new ComboCounter(root.Q("fighter-combo"));
             _opponentCombo = new ComboCounter(root.Q("opponent-combo"));
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
@@ -60,7 +60,6 @@ namespace Threnos.Game
             _bars.Reset(fight);
             _bars.Show(fight);
             _readout?.Reset();
-            _practice?.Reset();
             _fighterCombo.Reset();
             _opponentCombo.Reset();
             _match?.Reset();
@@ -78,9 +77,8 @@ namespace Threnos.Game
         {
             _bars.Tick(fight);
             _readout?.ShowEvents(fight);
-            _practice?.Tick(fight);
-            _fighterCombo.Tick(fight.Opponent);
-            _opponentCombo.Tick(fight.Fighter);
+            _fighterCombo.Tick(fight.Opponent, countsSingleHits: _rounds == null || _rounds.IsPractice);
+            _opponentCombo.Tick(fight.Fighter, countsSingleHits: false);
         }
 
         public void ShowFrame(Fight fight, Camera camera, string speed, float seconds)

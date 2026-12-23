@@ -68,15 +68,16 @@ Shader "Threnos/Effect"
                     lerp(Hash(n), Hash(n + 1), within.x), lerp(Hash(n + 57), Hash(n + 58), within.x), within.y);
             }
 
-            // Metal on metal for an instant: a white-hot point, a long glint along +X, which is the way the strike goes,
-            // and a few short rays. No outline and no spikes, or it looks drawn.
-            half4 Flash(float2 uv, float radius, float angle)
+            // Where a blow lands: a small soft point of light, and air torn thin along +X, which is the way the strike goes.
+            // No rays and no outline, or it looks drawn.
+            half4 Flash(float2 uv, float radius)
             {
-                float core = exp(-radius * radius * 30) * 1.5;
-                float glint = exp(-abs(uv.y) * 30) * exp(-abs(uv.x) * 3.4);
-                float rays = pow(abs(cos(angle * 2.5 + _Seed)), 24) * exp(-radius * 6.5) * 0.7;
-                float light = saturate((core + glint + rays) * smoothstep(1, 0.7, radius));
-                return half4(lerp(_BaseColor.rgb, half3(1, 0.98, 0.94), saturate(light * 1.3 - 0.15) * saturate(1.25 - _Age)), light * light);
+                float core = exp(-radius * radius * 38);
+                float halo = exp(-radius * radius * 7) * 0.26;
+                float torn = Noise(float2(uv.x * 2.2 + _Seed * 3.7, uv.y * 9 + _Seed));
+                float wisp = exp(-uv.y * uv.y * 60) * exp(-abs(uv.x) * 2.6) * torn * torn * 0.6;
+                float light = saturate(core + halo + wisp) * smoothstep(1, 0.7, radius);
+                return half4(lerp(_BaseColor.rgb, half3(1, 1, 1), saturate(core * 1.4)), light);
             }
 
             // Pressure in the air, only for specials: a soft swell without a line.
@@ -113,7 +114,7 @@ Shader "Threnos/Effect"
                 #elif defined(_SHAPE_DUST)
                     half4 color = Dust(input.uv, radius);
                 #else
-                    half4 color = Flash(input.uv, radius, atan2(input.uv.y, input.uv.x));
+                    half4 color = Flash(input.uv, radius);
                 #endif
                 color.a *= _BaseColor.a;
                 return color;

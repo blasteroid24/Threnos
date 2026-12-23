@@ -27,39 +27,32 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="practice-panel" class="practice match-only" picking-mode="Ignore">
-            <ui:VisualElement class="practice__cell">
-                <ui:Label text="LAST HIT" class="practice__word" />
-                <ui:Label name="practice-last" text="0" class="practice__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="practice__cell">
-                <ui:Label text="COMBO" class="practice__word" />
-                <ui:Label name="practice-combo" text="0" class="practice__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="practice__cell">
-                <ui:Label text="BEST" class="practice__word" />
-                <ui:Label name="practice-best" text="0" class="practice__value" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
         <ui:VisualElement name="fighter-combo" class="combo" picking-mode="Ignore">
-            <ui:Label class="combo__hits" picking-mode="Ignore" />
-            <ui:VisualElement class="combo__words" picking-mode="Ignore">
+            <Threnos.Game.SlantedLight class="combo__smoke" picking-mode="Ignore" />
+            <ui:VisualElement class="combo__row" picking-mode="Ignore">
+                <ui:Label class="combo__hits" picking-mode="Ignore" />
                 <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
-                <ui:VisualElement class="combo__line" picking-mode="Ignore">
-                    <ui:Label class="combo__damage" picking-mode="Ignore" />
-                    <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
-                </ui:VisualElement>
+            </ui:VisualElement>
+            <Threnos.Game.CrackedLine class="combo__line" picking-mode="Ignore" />
+            <ui:VisualElement class="combo__row" picking-mode="Ignore">
+                <ui:Label class="combo__damage" picking-mode="Ignore" />
+                <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="best-combo" class="combo__row combo__best" picking-mode="Ignore">
+                <ui:Label text="BEST" class="combo__best-word" picking-mode="Ignore" />
+                <ui:Label text="0" class="combo__best-value" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="opponent-combo" class="combo combo--right" picking-mode="Ignore">
-            <ui:Label class="combo__hits" picking-mode="Ignore" />
-            <ui:VisualElement class="combo__words" picking-mode="Ignore">
+            <Threnos.Game.SlantedLight class="combo__smoke" picking-mode="Ignore" />
+            <ui:VisualElement class="combo__row" picking-mode="Ignore">
+                <ui:Label class="combo__hits" picking-mode="Ignore" />
                 <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
-                <ui:VisualElement class="combo__line" picking-mode="Ignore">
-                    <ui:Label class="combo__damage" picking-mode="Ignore" />
-                    <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
-                </ui:VisualElement>
+            </ui:VisualElement>
+            <Threnos.Game.CrackedLine mirrored="true" class="combo__line" picking-mode="Ignore" />
+            <ui:VisualElement class="combo__row" picking-mode="Ignore">
+                <ui:Label class="combo__damage" picking-mode="Ignore" />
+                <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 

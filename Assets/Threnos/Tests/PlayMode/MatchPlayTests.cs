@@ -292,9 +292,12 @@ namespace Threnos.Tests
             yield return UntilHits(2);
             Assert.That(counter.ClassListContains("combo--shown"), Is.True);
             Assert.That(counter.Q<Label>(className: "combo__hits").text, Is.EqualTo("2"));
+            var damage = NumberText.For(_room.Fight.Opponent.ComboDamage);
             Assert.That(_hud.Q("opponent-combo").ClassListContains("combo--shown"), Is.False);
 
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(counter.Q<Label>(className: "combo__damage").text, Is.EqualTo(damage), "It never ran up to the end.");
+            yield return new WaitForSecondsRealtime(1.5f);
             Assert.That(counter.ClassListContains("combo--shown"), Is.False);
         }
 
