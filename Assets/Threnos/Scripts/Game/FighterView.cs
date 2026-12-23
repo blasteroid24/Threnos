@@ -19,6 +19,7 @@ namespace Threnos.Game
 
         private const float MostDashLean = 20f;
         private const int TicksPerAfterimage = 2;
+        private const int TicksPerDashImage = 3;
         private const int PassAfterimages = 4;
         private const int TurnBackTicks = 24;
 
@@ -29,7 +30,6 @@ namespace Threnos.Game
         private const float MostTurnPerTick = 12f;
         private const float LyingAngle = 88f;
         private const float LyingHeight = 0.13f;
-        private const float MiddleHeight = 0.9f;
         private const int ReactionEaseTicks = 3;
         private const float ReactPerTick = 0.55f;
         private const float RecoilHoldShare = 0.25f;
@@ -38,11 +38,22 @@ namespace Threnos.Game
 
         /// <summary>Farther than any strike reaches, in millimeters: the opponent stepped out of its way.</summary>
         private const int NothingInTheWay = 10000;
+        private const float NothingNear = NothingInTheWay * GroundSpace.MetersPerUnit;
+
+        /// <summary>Whoever takes one of the greatest hits, like a knockout, trembles until this much of the freeze is left.
+        /// After every jab it would look like a body that never stops buzzing.</summary>
+        private const int CalmHitStop = 10;
+        private const float TremblePerTick = 0.0015f;
+        private const float MostTremble = 0.012f;
+
+        /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
+        private const int TrembleSideBit = 2;
 
         [SerializeField] private FighterBody _body;
         [SerializeField, Tooltip("Optional.")] private PowerSeams _seams;
         [SerializeField, Tooltip("Moves with real animation. The others use poses.")] private CapturedMove[] _captured;
         [SerializeField, Tooltip("Optional. Without it, standing and walking use poses.")] private Footwork _footwork;
+        [SerializeField, Tooltip("Optional. Without it, being hit uses poses.")] private Reactions _reactions;
         [SerializeField, Tooltip("Optional. Without it, the finisher uses poses.")]
         private CapturedFinisher _finisher;
         [SerializeField, Tooltip("Optional.")] private Afterimages _afterimages;
@@ -53,7 +64,6 @@ namespace Threnos.Game
         private MoveData _move;
         private int _lastFrame;
         private Quaternion _facing;
-        private float _tremble = 0.014f;
         private Quaternion _shadowFlat;
         private float _shadowHeight;
         private bool _moveStarts;
@@ -62,7 +72,11 @@ namespace Threnos.Game
         private StrikeLimb _limb;
         private FootworkPlayer _feet;
         private FinisherPlayer _finale;
+        private ReactionPlayer _flinches;
         private Renderer[] _renderers;
+
+        /// <summary>Where one of the marks on this fighter sits now, in the world.</summary>
+        public Vector3 MarkPlace(int index) => _body.MarkPlace(index);
 
         /// <summary>The fist, foot, elbow or knee of the current strike.</summary>
         public Vector3 StrikePoint => _body.PointOf(_limb);
@@ -85,8 +99,11 @@ namespace Threnos.Game
             _facing = FacingOf(side);
             Place(fight, side);
             if (_afterimages != null) _afterimages.Clear();
+            _body.Forget();
             if (_feet != null) _body.Apply(_pose, _feet.Settle(), SurfaceOf(side));
             else _body.Apply(_pose);
+            _flinches?.Stop();
+            PlaceShadow();
             ShowPower(side);
         }
 
@@ -106,7 +123,8 @@ namespace Threnos.Game
                 else ShowStance(side.Action, Vector3.Distance(before, transform.position));
             }
 
-            ShowBody(side, Vector3.Distance(before, transform.position));
+            ShowBody(fight, side, Vector3.Distance(before, transform.position));
+            PlaceShadow();
             ShowAfterimages(fight, side, before);
             ShowPower(side);
         }
@@ -128,23 +146,29 @@ namespace Threnos.Game
 
             if (_footwork != null) _feet = new FootworkPlayer(_footwork);
             if (_finisher != null) _finale = new FinisherPlayer(_finisher);
+            if (_reactions != null) _flinches = new ReactionPlayer(_reactions);
 
             var clips = _captured.Select(captured => captured.Clip);
             if (_footwork != null) clips = clips.Concat(_footwork.Clips);
             if (_finisher != null) clips = clips.Concat(_finisher.Clips);
+            if (_reactions != null) clips = clips.Concat(_reactions.Clips);
             _body.Prepare(clips);
         }
 
-        private void ShowBody(FighterState side, float moved)
+        private void ShowBody(Fight fight, FighterState side, float moved)
         {
             var action = side.Action;
             if (IsReacting(side))
             {
                 _feet?.Settle();
                 _finale?.Stop();
-                _body.Apply(_pose, ReactionEaseTicks);
+                if (_flinches != null && _flinches.TryTick(side, fight.HitStop, out var moment))
+                    _body.Apply(_pose, moment, side.Action == FighterAction.Down ? NothingNear : SurfaceOf(side));
+                else _body.Apply(_pose, ReactionEaseTicks);
                 return;
             }
+
+            _flinches?.Stop();
 
             var attacks = action == FighterAction.Attack || action == FighterAction.Finisher;
             if (!attacks && _feet != null)
@@ -260,22 +284,21 @@ namespace Threnos.Game
         {
             var position = GroundSpace.ToWorld(side.Position);
             var facing = _facing;
-            if (side.Action == FighterAction.Down)
+            // A clip of a fall already lies down by itself.
+            if (side.Action == FighterAction.Down && _reactions == null)
             {
                 var lying = FallPath.LyingAt(side.Frame, side.StunTicks);
                 position += Vector3.up * (LyingHeight * lying);
                 facing *= Quaternion.Euler(-LyingAngle * lying, 0f, 0f);
             }
 
-            // Whoever is hit trembles in the freeze, which makes it read as force and not as a pause.
-            if (fight.HitStop > 0 && side.HitBy != null)
+            if (fight.HitStop > CalmHitStop && side.HitBy != null)
             {
-                _tremble = -_tremble;
-                position += facing * Vector3.forward * _tremble;
+                var tremble = Mathf.Min(MostTremble, TremblePerTick * (fight.HitStop - CalmHitStop));
+                position += facing * Vector3.forward * ((fight.HitStop & TrembleSideBit) == 0 ? -tremble : tremble);
             }
 
             transform.SetPositionAndRotation(position, facing);
-            PlaceShadow();
         }
 
         /// <summary>On the floor, under the middle of the body.</summary>
@@ -283,7 +306,7 @@ namespace Threnos.Game
         {
             if (_shadow == null) return;
 
-            var middle = transform.TransformPoint(Vector3.up * MiddleHeight);
+            var middle = _body.Middle;
             _shadow.SetPositionAndRotation(new Vector3(middle.x, _shadowHeight, middle.z), _shadowFlat);
         }
 
@@ -441,7 +464,6 @@ namespace Threnos.Game
             }
 
             transform.SetPositionAndRotation(position, facing);
-            PlaceShadow();
             _facing = FacingOf(side);
         }
 
@@ -459,6 +481,9 @@ namespace Threnos.Game
             }
 
             if (PassesOpponent(fight, side)) _afterimages.LeaveAlong(before, transform.position, PassAfterimages);
+            else if (side.Action is FighterAction.DashForward or FighterAction.DashBack && fight.HasAdvanced &&
+                side.Frame % TicksPerDashImage == 0)
+                _afterimages.Leave();
         }
 
         private void ShowStance(FighterAction action, float moved)
@@ -470,7 +495,7 @@ namespace Threnos.Game
             var target = action == FighterAction.Guard ? PlaceholderPoses.Guard : PlaceholderPoses.Stance;
             if (moved > 0f)
             {
-                var direction = action == FighterAction.WalkBack ? -1f : 1f;
+                var direction = action is FighterAction.WalkBack or FighterAction.DashBack ? -1f : 1f;
                 _stride += direction * moved / StrideLength * Mathf.PI;
                 Swing(ref target.LeftFoot, _stride);
                 Swing(ref target.RightFoot, _stride + Mathf.PI);

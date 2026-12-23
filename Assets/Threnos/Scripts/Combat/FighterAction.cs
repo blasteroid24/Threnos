@@ -6,6 +6,10 @@ namespace Threnos.Combat
         WalkForward,
         WalkBack,
         Sidestep,
+
+        /// <summary>A burst toward the opponent. It cannot guard, so it is a risk.</summary>
+        DashForward,
+        DashBack,
         Guard,
         Attack,
 

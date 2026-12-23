@@ -8,7 +8,7 @@ namespace Threnos.Tests
     {
         private static readonly string[] Keys =
         {
-            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.KnowsControlsKey,
+            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey, SavedSettings.KnowsControlsKey,
         };
 
         private readonly int?[] _values = new int?[Keys.Length];

@@ -11,6 +11,9 @@ namespace Threnos.Game
     internal sealed class MarrowBody : FighterBody
     {
         private const float FistReach = 0.07f;
+
+        /// <summary>The head bone starts at the jaw. The face is farther along the same line.</summary>
+        private const float FaceAboveNeck = 1.6f;
         private const float ForearmDepth = 0.05f;
         private const float FootReach = 0.07f;
         private const float MostHipDrop = 0.12f;
@@ -87,6 +90,23 @@ namespace Threnos.Game
             _ => Beyond(_rightLeg, FootReach),
         };
 
+        public override void Forget()
+        {
+            _hasShown = false;
+            _easeTicksLeft = 0;
+        }
+
+        public override Vector3 Middle => _hips.position;
+
+        public override Vector3 MarkPlace(int index) => index switch
+        {
+            0 => _chest.position,
+            1 => _spine.position,
+            2 => Vector3.LerpUnclamped(_neck.position, _head.position, FaceAboveNeck),
+            3 => _leftLeg.Lower.position,
+            _ => _neck.position,
+        };
+
         public override void Prepare(IEnumerable<AnimationClip> clips) => _player = new ClipPlayer(_animator, clips);
 
         public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
@@ -100,7 +120,7 @@ namespace Threnos.Game
 
         public override void Apply(in PlaceholderPose pose, in ClipMoment moment, float surface)
         {
-            ChangeTo(moment.Clip, moment.EaseTicks);
+            ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
             Sample(moment);
             Ease();
             StopAt(surface);

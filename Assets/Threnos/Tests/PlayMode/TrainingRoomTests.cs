@@ -61,7 +61,7 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(1f);
 
             Assert.That(Text("hit-move"), Is.EqualTo("Spinning back kick"));
-            Assert.That(Text("hit-frame"), Is.EqualTo("19"));
+            Assert.That(Text("hit-frame"), Is.EqualTo("14"));
             Assert.That(Text("total-damage"), Is.EqualTo("20"));
             Assert.That(int.Parse(Text("power-value")), Is.InRange(13, 17), "The kick gives 12, waiting a little more.");
         }
@@ -72,11 +72,11 @@ namespace Threnos.Tests
             yield return Tap(Key.Digit1);
             yield return Tap(Key.Digit2);
             Assert.That(Text("power-value"), Is.EqualTo("100"));
-            Assert.That(Text("health-value"), Is.EqualTo("180"));
+            Assert.That(Text("health-value"), Is.EqualTo("280"));
 
             yield return Tap(Key.R);
             Assert.That(Text("power-value"), Is.EqualTo("0"));
-            Assert.That(Text("health-value"), Is.EqualTo("200"));
+            Assert.That(Text("health-value"), Is.EqualTo("300"));
         }
 
         [UnityTest]

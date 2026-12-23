@@ -91,13 +91,13 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Tap(Key.K);
             yield return new WaitForSecondsRealtime(0.6f);
-            Assert.That(Bar("opponent-health").Value, Is.EqualTo(0.9f).Within(0.001f));
-            Assert.That(Bar("opponent-health").TrailValue, Is.GreaterThan(0.9f));
+            Assert.That(Bar("opponent-health").Value, Is.EqualTo(280 / 300f).Within(0.001f));
+            Assert.That(Bar("opponent-health").TrailValue, Is.GreaterThan(280 / 300f));
             Assert.That(Bar("fighter-power").Value - before, Is.EqualTo(0.14f).Within(0.025f));
             Assert.That(Bar("fighter-health").Value, Is.EqualTo(1f));
 
             yield return new WaitForSecondsRealtime(1.5f);
-            Assert.That(Bar("opponent-health").TrailValue, Is.EqualTo(0.9f).Within(0.001f));
+            Assert.That(Bar("opponent-health").TrailValue, Is.EqualTo(280 / 300f).Within(0.001f));
         }
 
         /// <summary>Last Chord misses from the starting distance, and its cost is still paid.</summary>

@@ -10,14 +10,16 @@ namespace Threnos.Game
         private const int HardHitStop = 6;
         private const int HeavyHitStop = 8;
         private const int WholeBodyStrikes = 2;
-        /// <summary>When a falling body meets the floor.</summary>
-        private const int LandingTick = FallPath.LandTick;
-
         /// <summary>Lets the last hit be heard before the announcer speaks.</summary>
         private const int KnockoutWordTick = 12;
         // The loudest part of a whoosh is in its middle, and should meet the hit.
         private const int LightWhooshLeadTicks = 6;
         private const int HeavyWhooshLeadTicks = 10;
+
+        /// <summary>A hit with a longer freeze than this gets a deep thud under it, louder and louder up to the last one.</summary>
+        private const int ThudFromHitStop = 4;
+        private const int LoudestThudHitStop = 14;
+        private const float DashVolume = 0.45f;
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
@@ -29,6 +31,8 @@ namespace Threnos.Game
         [SerializeField] private AudioClip[] _kickLight;
         [SerializeField] private AudioClip[] _kickHeavy;
         [SerializeField, Tooltip("A strike that meets the guard.")] private AudioClip[] _block;
+        [SerializeField, Tooltip("The weight under a hard hit.")] private AudioClip[] _thud;
+        [SerializeField, Tooltip("Under the hit that ends a round.")] private AudioClip _toll;
         [SerializeField] private AudioClip _refused;
         [SerializeField] private AudioClip _lightsOut;
         [SerializeField] private AudioClip _needle;
@@ -61,11 +65,19 @@ namespace Threnos.Game
 
         private void PlayMotion(Fight fight, FighterState side)
         {
+            if (!fight.HasAdvanced) return;
+
             if (fight.HitStop == 0 && side.Action == FighterAction.Attack) PlaySwing(side.Move, side.Frame);
             if (side.Action == FighterAction.Finisher &&
                 FinisherPath.DashStartingAt(side.Data.Finisher, side.Frame) >= 0)
                 PlayNext(_dash, 0.8f);
-            if (side.Action == FighterAction.Down && side.Frame == LandingTick) PlayNext(_kickLight, 0.6f);
+            if (side.Action is FighterAction.DashForward or FighterAction.DashBack && side.Frame == 1)
+                PlayNext(_dash, DashVolume);
+            if (side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
+            {
+                PlayNext(_kickLight, 0.6f);
+                PlayNext(_thud, 0.7f);
+            }
         }
 
         private void PlaySwing(MoveData move, int frame)
@@ -84,6 +96,7 @@ namespace Threnos.Game
             {
                 case CombatEventKind.HitLanded:
                     PlayHit(combatEvent.Move);
+                    PlayWeight(fight, combatEvent.By.Opponent);
                     break;
                 case CombatEventKind.HitBlocked:
                     PlayNext(_block, combatEvent.Move.Hit.HitStop >= HardHitStop ? 1f : 0.75f);
@@ -94,6 +107,7 @@ namespace Threnos.Game
                     break;
                 case CombatEventKind.MarkBurst:
                     Play(StepAt(_bursts, combatEvent.Index), 1f);
+                    if (combatEvent.By.Opponent.Health == 0) PlayWeight(fight, combatEvent.By.Opponent);
                     break;
                 case CombatEventKind.FinisherStarted:
                     PlayNext(_kickHeavy, 0.8f);
@@ -108,8 +122,16 @@ namespace Threnos.Game
                 case CombatEventKind.FinisherBurst:
                     PlayNext(_kickHeavy, 0.8f);
                     Play(_finalBlow, 1f);
+                    PlayWeight(fight, combatEvent.By.Opponent);
                     break;
             }
+        }
+
+        private void PlayWeight(Fight fight, FighterState target)
+        {
+            var weight = Mathf.InverseLerp(ThudFromHitStop, LoudestThudHitStop, fight.HitStop);
+            if (weight > 0f) PlayNext(_thud, weight);
+            if (target.Health == 0 && !target.IsDummy) Play(_toll, 1f);
         }
 
         private void PlayHit(MoveData move)

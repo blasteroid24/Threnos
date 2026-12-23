@@ -175,6 +175,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d6381006cbac64e8aa86e35fca2ea9e5, type: 2}
   - {fileID: 11400000, guid: dc485909b82984311a351ab08f21f5de, type: 2}
   _footwork: {fileID: 11400000, guid: a2b04c5eb605c4f1babd508dd1e3c8db, type: 2}
+  _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
   _finisher: {fileID: 11400000, guid: 9232632d69ff947ec97e8de22b4081ac, type: 2}
   _afterimages: {fileID: 2028031686100874820}
   _shadow: {fileID: 8335513201940382391}

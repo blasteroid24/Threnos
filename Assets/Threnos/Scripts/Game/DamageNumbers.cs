@@ -13,6 +13,13 @@ namespace Threnos.Game
         private const float RiseMeters = 0.35f;
         private const float SeriesSideMeters = 0.42f;
 
+        /// <summary>How large a number is drawn: more for a harder hit, and larger still for a moment.</summary>
+        private const float LeastSize = 0.8f;
+        private const float SizePerHitStop = 0.06f;
+        private const float MostSize = 1.9f;
+        private const float PopSize = 0.5f;
+        private const int PopTicks = 7;
+
         private readonly Entry[] _entries = new Entry[PoolSize];
         private int _next;
 
@@ -53,7 +60,7 @@ namespace Threnos.Game
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var combatEvent = fight.Events[i];
-                if (combatEvent.Damage > 0) Add(combatEvent, camera);
+                if (combatEvent.Damage > 0) Add(combatEvent, fight.HitStop, camera);
             }
         }
 
@@ -68,17 +75,21 @@ namespace Threnos.Game
                 var world = entry.Origin + Vector3.up * (RiseMeters * (1f - (1f - age) * (1f - age)));
                 var position = RuntimePanelUtils.CameraTransformWorldToPanel(entry.Label.panel, world, camera);
                 entry.Label.style.translate = new Translate(position.x, position.y);
+                var pop = Mathf.Clamp01(1f - (LifeTicks - entry.TicksLeft) / (float)PopTicks);
+                var size = entry.Size * (1f + PopSize * pop * pop);
+                entry.Label.style.scale = new Scale(new Vector3(size, size, 1f));
                 entry.Label.style.opacity = Mathf.Min(1f, entry.TicksLeft / (float)FadeTicks);
             }
         }
 
-        private void Add(in CombatEvent combatEvent, Camera camera)
+        private void Add(in CombatEvent combatEvent, int hitStop, Camera camera)
         {
             ref var entry = ref _entries[_next];
             _next = (_next + 1) % PoolSize;
 
             entry.Origin = PlaceFor(combatEvent, camera);
             entry.TicksLeft = LifeTicks;
+            entry.Size = Mathf.Min(MostSize, LeastSize + SizePerHitStop * hitStop);
             entry.Label.text = NumberText.For(combatEvent.Damage);
             entry.Label.style.display = DisplayStyle.Flex;
         }
@@ -114,6 +125,7 @@ namespace Threnos.Game
         {
             public Label Label;
             public Vector3 Origin;
+            public float Size;
             public int TicksLeft;
         }
     }

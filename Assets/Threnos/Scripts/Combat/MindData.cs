@@ -11,8 +11,9 @@ namespace Threnos.Combat
 
         public MindData(
             string name, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
-            int punishChance, int comboChance, int specialChance, int finisherChance, int warinessPerHit, int mostWariness,
-            IReadOnlyList<RangeHabits> ranges, IReadOnlyList<AttackString> attacks)
+            int punishChance, int comboChance, int specialChance, int finisherChance, int dashChance,
+            int warinessPerHit, int mostWariness, IReadOnlyList<RangeHabits> ranges,
+            IReadOnlyList<AttackString> attacks)
         {
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("The opponent needs a name.", nameof(name));
             if (reaction < 1 || reactionSpread < 0 || reaction + reactionSpread > LongestReaction)
@@ -42,6 +43,7 @@ namespace Threnos.Combat
             ComboChance = Percent(comboChance, nameof(comboChance));
             SpecialChance = Percent(specialChance, nameof(specialChance));
             FinisherChance = Percent(finisherChance, nameof(finisherChance));
+            DashChance = Percent(dashChance, nameof(dashChance));
             WarinessPerHit = warinessPerHit;
             MostWariness = mostWariness;
             Ranges = ranges;
@@ -73,6 +75,9 @@ namespace Threnos.Combat
 
         /// <summary>For that special to be the finisher.</summary>
         public int FinisherChance { get; }
+
+        /// <summary>For covering ground with a dash when it wants to come closer or get away, instead of walking.</summary>
+        public int DashChance { get; }
 
         /// <summary>How much more it blocks and hits back after each combo it takes, so doing the same thing over and over
         /// stops working. Its own hits calm it down again.</summary>

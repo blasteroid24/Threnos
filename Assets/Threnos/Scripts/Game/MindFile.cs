@@ -19,7 +19,7 @@ namespace Threnos.Game
             return new MindData(
                 file.name, file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
                 file.dodgeChance, file.punishChance, file.comboChance, file.specialChance, file.finisherChance,
-                file.warinessPerHit, file.mostWariness, file.ranges.Select(ToRange).ToArray(),
+                file.dashChance, file.warinessPerHit, file.mostWariness, file.ranges.Select(ToRange).ToArray(),
                 file.attacks.Select(ToAttack).ToArray());
         }
 
@@ -63,6 +63,7 @@ namespace Threnos.Game
             public int comboChance;
             public int specialChance;
             public int finisherChance;
+            public int dashChance;
             public int warinessPerHit;
             public int mostWariness;
             public RangeEntry[] ranges;

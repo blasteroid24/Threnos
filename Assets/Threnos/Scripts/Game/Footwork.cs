@@ -18,6 +18,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Meters one loop of the clip covers.")] private float _backStride;
         [SerializeField] private AnimationClip _sidestepLeft;
         [SerializeField] private AnimationClip _sidestepRight;
+        [SerializeField] private AnimationClip _dashForward;
+        [SerializeField] private AnimationClip _dashBack;
 
         public AnimationClip Stance => _stance;
         public AnimationClip Guard => _guard;
@@ -27,8 +29,13 @@ namespace Threnos.Game
         public float BackStride => _backStride;
         public AnimationClip SidestepLeft => _sidestepLeft;
         public AnimationClip SidestepRight => _sidestepRight;
+        public AnimationClip DashForward => _dashForward;
+        public AnimationClip DashBack => _dashBack;
 
         public IEnumerable<AnimationClip> Clips =>
-            new[] { _stance, _guard, _walkForward, _walkBack, _sidestepLeft, _sidestepRight };
+            new[]
+            {
+                _stance, _guard, _walkForward, _walkBack, _sidestepLeft, _sidestepRight, _dashForward, _dashBack,
+            };
     }
 }

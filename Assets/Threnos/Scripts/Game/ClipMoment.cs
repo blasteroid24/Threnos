@@ -5,12 +5,13 @@ namespace Threnos.Game
     /// <summary>One moment of an animation clip.</summary>
     internal readonly struct ClipMoment
     {
-        public ClipMoment(AnimationClip clip, float time, float step, int easeTicks)
+        public ClipMoment(AnimationClip clip, float time, float step, int easeTicks, bool starts = false)
         {
             Clip = clip;
             Time = time;
             Step = step;
             EaseTicks = easeTicks;
+            Starts = starts;
         }
 
         public AnimationClip Clip { get; }
@@ -23,5 +24,8 @@ namespace Threnos.Game
 
         /// <summary>How many ticks the body takes to go over to this clip from another.</summary>
         public int EaseTicks { get; }
+
+        /// <summary>Whether the clip begins anew, even if it was already showing.</summary>
+        public bool Starts { get; }
     }
 }

@@ -126,6 +126,19 @@
                 </ui:VisualElement>
                 <ui:Label class="setting__word" />
             </ui:VisualElement>
+            <ui:VisualElement name="vibration" class="setting">
+                <ui:Label text="VIBRATION" class="setting__name" />
+                <ui:VisualElement name="vibration-less" class="button setting__button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="−" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement class="steps" />
+                <ui:VisualElement name="vibration-more" class="button setting__button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="+" class="button__word" />
+                </ui:VisualElement>
+                <ui:Label class="setting__word" />
+            </ui:VisualElement>
             <ui:VisualElement class="row page__buttons">
                 <ui:VisualElement name="open-credits" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
@@ -146,7 +159,7 @@
                     <ui:Label text="A game by RequiemStudio" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Stance, steps and guard" class="credit__what" />
+                    <ui:Label text="Stance, steps, guard, falls" class="credit__what" />
                     <ui:Label text="Animations from Mixamo by Adobe" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
@@ -164,6 +177,10 @@
                 <ui:VisualElement class="credit">
                     <ui:Label text="Kick sounds" class="credit__what" />
                     <ui:Label text="“punch” by hamzasolom20, freesound.org, CC0" class="credit__who" />
+                </ui:VisualElement>
+                <ui:VisualElement class="credit">
+                    <ui:Label text="Deep hit sounds" class="credit__what" />
+                    <ui:Label text="Impact Sounds by Kenney, kenney.nl, CC0" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
                     <ui:Label text="Fonts" class="credit__what" />
@@ -186,7 +203,7 @@
                         <ui:VisualElement class="move__icon move__icon--stick" />
                         <ui:Label text="A D W" class="move__key" />
                         <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick up to sidestep" class="move__text" />
+                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--light" />

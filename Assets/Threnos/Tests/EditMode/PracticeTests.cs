@@ -21,11 +21,11 @@ namespace Threnos.Tests
         [SetUp]
         public void SetUp() => _fight = Fight.Practice(LoadMarrow());
 
-        [TestCase(FighterButtons.Light, FighterButtons.None, "jab", 8, 5, 4)]
-        [TestCase(FighterButtons.Heavy, FighterButtons.None, "spinning-back-kick", 19, 20, 12)]
-        [TestCase(FighterButtons.Heavy, FighterButtons.Down, "low-kick", 13, 9, 6)]
-        [TestCase(FighterButtons.Heavy, FighterButtons.Forward, "knee", 15, 14, 9)]
-        [TestCase(FighterButtons.Palm, FighterButtons.None, "palm", 16, 12, 10)]
+        [TestCase(FighterButtons.Light, FighterButtons.None, "jab", 6, 5, 4)]
+        [TestCase(FighterButtons.Heavy, FighterButtons.None, "spinning-back-kick", 14, 20, 12)]
+        [TestCase(FighterButtons.Heavy, FighterButtons.Down, "low-kick", 10, 9, 6)]
+        [TestCase(FighterButtons.Heavy, FighterButtons.Forward, "knee", 11, 14, 9)]
+        [TestCase(FighterButtons.Palm, FighterButtons.None, "palm", 11, 12, 10)]
         public void StarterMove_HitsOnItsExactFrame(
             FighterButtons button, FighterButtons held, string move, int hitTick, int damage, int power)
         {
@@ -88,7 +88,7 @@ namespace Threnos.Tests
             var hits = Play((0, FighterButtons.Light), (10, FighterButtons.Light), (25, FighterButtons.Light));
 
             Assert.That(hits, Is.EqualTo(new[] { "jab", "cross", "elbow" }));
-            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(24));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(5 + 8 + 9), "The third strike of a combo loses a tenth.");
         }
 
         [Test]
@@ -154,21 +154,22 @@ namespace Threnos.Tests
             Assert.That(_fight.Opponent.Health, Is.EqualTo(_fight.Opponent.Data.Health));
         }
 
-        // An unchained sidestep takes 18 ticks, so tick 19 is the first one a buffered press can use.
-        [TestCase(8, true)]
-        [TestCase(9, false)]
-        public void EarlyPress_CountsForEightTicks(int ticksEarly, bool counts)
+        // The kick misses from here. The tick after its last one is the first that a waiting press can use.
+        [TestCase(24, true)]
+        [TestCase(25, false)]
+        public void EarlyPress_CountsForTwentyFourTicks(int ticksEarly, bool counts)
         {
-            Press(FighterButtons.SidestepLeft);
-            Wait(18 - ticksEarly - 1);
-            Assert.That(_fight.Fighter.Frame, Is.EqualTo(18 - ticksEarly));
+            Press(FighterButtons.Heavy);
+            var last = _fight.Fighter.Move.Frames.Total;
+            Wait(last - ticksEarly - 1);
+            Assert.That(_fight.Fighter.Frame, Is.EqualTo(last - ticksEarly));
 
             Press(FighterButtons.Light);
             Wait(ticksEarly - 1);
 
-            Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Sidestep));
+            Assert.That(_fight.Fighter.Move.Id, Is.EqualTo("spinning-back-kick"));
             Wait(1);
-            Assert.That(_fight.Fighter.Action, Is.EqualTo(counts ? FighterAction.Attack : FighterAction.Idle));
+            Assert.That(_fight.Fighter.Move?.Id, Is.EqualTo(counts ? "jab" : null));
         }
 
         [Test]
@@ -176,13 +177,13 @@ namespace Threnos.Tests
         {
             WalkIntoRange();
             Press(FighterButtons.Heavy);
-            Wait(18);
+            Wait(13);
             Assert.That(_fight.HitStop, Is.EqualTo(10));
 
             Wait(10);
-            Assert.That(_fight.Fighter.Frame, Is.EqualTo(19));
+            Assert.That(_fight.Fighter.Frame, Is.EqualTo(14));
             Wait(1);
-            Assert.That(_fight.Fighter.Frame, Is.EqualTo(20));
+            Assert.That(_fight.Fighter.Frame, Is.EqualTo(15));
         }
 
         [Test]
@@ -220,7 +221,7 @@ namespace Threnos.Tests
             Assert.That(_fight.Fighter.Power, Is.EqualTo(100));
 
             _fight.HurtFighter(20);
-            Assert.That(_fight.Fighter.Health, Is.EqualTo(180));
+            Assert.That(_fight.Fighter.Health, Is.EqualTo(280));
             _fight.HurtFighter(1000);
             Assert.That(_fight.Fighter.Health, Is.Zero);
         }
@@ -234,7 +235,7 @@ namespace Threnos.Tests
             _fight.HurtFighter(20);
             _fight.Reset();
 
-            Assert.That(_fight.Fighter.Health, Is.EqualTo(200));
+            Assert.That(_fight.Fighter.Health, Is.EqualTo(300));
             Assert.That(_fight.Fighter.Power, Is.Zero);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
             Assert.That(_fight.Opponent.TotalDamage, Is.Zero);

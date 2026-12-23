@@ -16,7 +16,8 @@ namespace Threnos.Game
 
             var movement = new MovementData(
                 file.bodyRadius, file.hurtRadius, file.height, file.walkForwardPerTick, file.walkBackPerTick,
-                file.sidestepTicks, file.sidestepPerTick);
+                file.sidestepTicks, file.sidestepPerTick, file.dashForwardTicks, file.dashForwardPerTick,
+                file.dashBackTicks, file.dashBackPerTick);
             return new FighterData(
                 file.name, file.health, file.maxPower, file.powerPerSecond, movement,
                 file.moves.Select(ToMove), ToFinisher(file.finisher));
@@ -62,6 +63,10 @@ namespace Threnos.Game
             public int walkBackPerTick;
             public int sidestepTicks;
             public int sidestepPerTick;
+            public int dashForwardTicks;
+            public int dashForwardPerTick;
+            public int dashBackTicks;
+            public int dashBackPerTick;
             public MoveEntry[] moves;
             public FinisherEntry finisher;
         }

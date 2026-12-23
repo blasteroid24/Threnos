@@ -56,6 +56,16 @@ namespace Threnos.Combat
             for (var i = 0; i < _moves.Length; i++) _done[i] = 0;
         }
 
+        /// <summary>Forgets the rows so far, except that a new one may begin with this direction.</summary>
+        public void StartAgain(FighterButtons direction)
+        {
+            for (var i = 0; i < _moves.Length; i++)
+            {
+                _done[i] = 0;
+                if ((direction & _moves[i].Command[0]) != 0) Step(i);
+            }
+        }
+
         private bool Follow(int i, FighterButtons directions, FighterButtons attack)
         {
             var row = _moves[i].Command;

@@ -11,6 +11,7 @@ namespace Threnos.Tests
     public sealed class OpponentMindTests
     {
         private const int KickRange = 1000;
+        private const int KickTip = 1450;
 
         private FighterData _marrow;
         private MindData _medium;
@@ -22,9 +23,9 @@ namespace Threnos.Tests
             _medium = MindFile.Parse(Load("opponent-medium"));
         }
 
-        // The kick hits on frame 19. Seen 15 ticks late there is still time for the guard; seen 19 late there is none.
-        [TestCase(15, CombatEventKind.HitBlocked)]
-        [TestCase(19, CombatEventKind.HitLanded)]
+        // The kick hits on frame 14. Seen 10 ticks late there is still time for the guard; seen 14 late there is none.
+        [TestCase(10, CombatEventKind.HitBlocked)]
+        [TestCase(14, CombatEventKind.HitLanded)]
         public void Guard_ComesUp_OnlyAfterTheReactionTime(int reaction, CombatEventKind expected)
         {
             var match = StartFight(new OpponentMind(Blocker(reaction, blockChance: 100), seed: 1));
@@ -51,7 +52,7 @@ namespace Threnos.Tests
             var (blocked, hit) = (0, 0);
             for (var seed = 1; seed <= 60; seed++)
             {
-                var match = StartFight(new OpponentMind(Blocker(reaction: 15, blockChance: 50), seed));
+                var match = StartFight(new OpponentMind(Blocker(reaction: 10, blockChance: 50), seed));
                 WalkTo(match, KickRange);
                 Press(match, FighterButtons.Heavy);
                 for (var i = 0; i < 40 && match.Fight.Opponent.HitBy == null; i++) match.Tick(default);
@@ -92,6 +93,7 @@ namespace Threnos.Tests
             {
                 FighterAction.WalkForward, FighterAction.WalkBack, FighterAction.Sidestep, FighterAction.Guard,
                 FighterAction.BlockStun, FighterAction.HitStun, FighterAction.Finisher, FighterAction.Caught,
+                FighterAction.DashForward, FighterAction.DashBack,
             }));
         }
 
@@ -138,14 +140,70 @@ namespace Threnos.Tests
             Assert.That(specials, Is.GreaterThan(10));
         }
 
+        /// <summary>The kick pushes it back while its late picture still shows the old distance. A jab from there meets only air.</summary>
+        [Test]
+        public void AfterGuardingAKick_ItAnswersWithAMoveThatReaches()
+        {
+            var answers = 0;
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                var match = StartFight(new OpponentMind(Punisher(), seed));
+                WalkTo(match, KickTip);
+                Press(match, FighterButtons.Heavy);
+                for (var i = 0; i < 80; i++)
+                {
+                    match.Tick(default);
+                    foreach (var combatEvent in match.Fight.Events)
+                    {
+                        if (combatEvent.Kind != CombatEventKind.MoveStarted || combatEvent.By != match.Fight.Opponent) continue;
+                        answers++;
+                        Assert.That(combatEvent.Move.Id, Is.EqualTo("palm"), $"Seed {seed}");
+                    }
+                }
+            }
+
+            Assert.That(answers, Is.GreaterThanOrEqualTo(20));
+        }
+
+        [Test]
+        public void MashingOneButton_DoesNotBeatMedium()
+        {
+            var wins = 0;
+            for (var seed = 1; seed <= 40; seed++)
+            {
+                var match = new Match(_marrow, _marrow, new OpponentMind(_medium, seed));
+                for (var tick = 0; match.Phase != MatchPhase.MatchOver; tick++)
+                {
+                    Assert.That(tick, Is.LessThan(40000), "The match never ended.");
+                    var press = match.Fight.Distance > KickRange ? FighterButtons.Forward
+                        : tick % 9 == 0 ? FighterButtons.Light : FighterButtons.None;
+                    match.Tick(new FighterInput(press, press & FighterButtons.Attacks));
+                }
+
+                if (match.Outcome == MatchOutcome.OpponentWins) wins++;
+            }
+
+            Assert.That(wins, Is.GreaterThan(20));
+        }
+
         private static string Load(string name) =>
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{name}.json").text;
 
         /// <summary>Stands still and only ever blocks.</summary>
         private static MindData Blocker(int reaction, int blockChance) => new MindData(
-            "Blocker", reaction, 0, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0,
+            "Blocker", reaction, 0, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0, 0,
             new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
             new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
+
+        /// <summary>Blocks and hits back every time, with a jab from close and a palm from a little farther.</summary>
+        private static MindData Punisher() => new MindData(
+            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0,
+            new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
+            new[]
+            {
+                new AttackString(new[] { FighterButtons.Light }, 1200, 1000),
+                new AttackString(new[] { FighterButtons.Palm }, 1450, 1),
+            });
 
         private Match StartFight(OpponentMind mind)
         {

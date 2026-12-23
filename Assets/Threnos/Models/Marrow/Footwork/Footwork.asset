@@ -20,3 +20,5 @@ MonoBehaviour:
   _backStride: 0.84
   _sidestepLeft: {fileID: -623603649343465320, guid: 1a087c152af044f349c64aa0499edf14, type: 3}
   _sidestepRight: {fileID: -623603649343465320, guid: 53587356a48b6420993d140f469f8455, type: 3}
+  _dashForward: {fileID: -623603649343465320, guid: f1a0862b4a7cc461e891278e181a7073, type: 3}
+  _dashBack: {fileID: -623603649343465320, guid: ffb067021b329449bac9a4eaa483cab7, type: 3}

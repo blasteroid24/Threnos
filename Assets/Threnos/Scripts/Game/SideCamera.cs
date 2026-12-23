@@ -6,10 +6,15 @@ namespace Threnos.Game
     /// <summary>Watches the fight from the side and keeps both fighters in view.</summary>
     internal sealed class SideCamera : MonoBehaviour
     {
-        private const float ShakeKeptPerTick = 0.8f;
-        private const float ShakeMetersPerHitStop = 0.0055f;
+        private const float JoltAside = 0.35f;
+
+        /// <summary>The view closes in with each hit of a combo, and lets go when it is over.</summary>
+        private const float PushPerHit = 0.025f;
+        private const float MostPush = 0.15f;
+        private const float KnockoutPush = 0.12f;
+        private const float PushInPerTick = 0.3f;
+        private const float PushOutPerTick = 0.05f;
         private const float FinisherDistance = 0.9f;
-        private const float BlockedShare = 0.5f;
 
         [SerializeField] private Camera _camera;
         [SerializeField, Tooltip("Meters between the camera and the fight when they stand close.")]
@@ -26,11 +31,11 @@ namespace Threnos.Game
         [SerializeField, Range(0f, 1f), Tooltip("How much hits shake the view. 0 turns it off.")]
         private float _shakeAmount = 1f;
 
+        private readonly CameraJolt _jolt = new CameraJolt();
         private Vector3 _middle;
         private Vector3 _side;
         private float _distance;
-        private float _shake;
-        private int _shakeTick;
+        private float _push;
 
         public Camera Camera => _camera;
 
@@ -44,24 +49,38 @@ namespace Threnos.Game
         public void SnapTo(Fight fight)
         {
             _side = Vector3.Cross(Vector3.up, ToOpponent(fight)).normalized;
-            _shake = 0f;
+            _jolt.Stop();
+            _push = 0f;
             (_middle, _side, _distance) = Wanted(fight);
             Place();
         }
 
         public void ShowTick(Fight fight)
         {
-            _shakeTick++;
-            _shake *= ShakeKeptPerTick;
+            _jolt.Tick();
             for (var i = 0; i < fight.Events.Count; i++)
             {
+                // A guard takes the force out of a hit, so the view stays calm.
                 var kind = fight.Events[i].Kind;
-                if (kind == CombatEventKind.HitBlocked)
-                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * BlockedShare * _shakeAmount * ShakeShare;
-                else if (kind == CombatEventKind.HitLanded || kind == CombatEventKind.FinisherStarted ||
-                    kind == CombatEventKind.FinisherStrike || kind == CombatEventKind.FinisherBurst)
-                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * _shakeAmount * ShakeShare;
+                if (kind is CombatEventKind.MoveStarted or CombatEventKind.SpecialRefused or CombatEventKind.HitBlocked)
+                    continue;
+
+                // The freeze says how hard a hit was, combo and all. Only the finisher's own strikes have none.
+                var force = kind == CombatEventKind.FinisherStrike ? fight.Events[i].Move.Hit.HitStop : fight.HitStop;
+                _jolt.Hit(force, _shakeAmount * ShakeShare);
             }
+
+            var push = PushFor(fight);
+            _push = Mathf.Lerp(_push, push, push > _push ? PushInPerTick : PushOutPerTick);
+        }
+
+        private static float PushFor(Fight fight)
+        {
+            if (fight.IsInFinisher) return 0f;
+            if (fight.HitStop > 0 && (fight.Fighter.Health == 0 || fight.Opponent.Health == 0)) return KnockoutPush;
+
+            var hits = Mathf.Max(fight.Fighter.ComboHits, fight.Opponent.ComboHits);
+            return Mathf.Clamp((hits - 1) * PushPerHit, 0f, MostPush);
         }
 
         public void Follow(Fight fight, float seconds)
@@ -94,15 +113,13 @@ namespace Threnos.Game
 
         private void Place()
         {
-            var position = _middle + _side * _distance;
+            var position = _middle + _side * (_distance * (1f - _push * ShakeShare));
             if (_farthestOut > 0f) position = Vector3.ClampMagnitude(position, _farthestOut);
             position += Vector3.up * _height;
             var target = _middle + Vector3.up * _lookHeight;
             var rotation = Quaternion.LookRotation(target - position, Vector3.up);
 
-            // Mostly up and down, switching each tick: reads as weight, not as a wobble.
-            var direction = (_shakeTick & 1) == 0 ? 1f : -1f;
-            position += rotation * new Vector3(0.35f * _shake * direction, _shake * direction, 0f);
+            position += rotation * new Vector3(JoltAside * _jolt.Height, _jolt.Height, 0f);
             _camera.transform.SetPositionAndRotation(position, rotation);
         }
     }

@@ -29,6 +29,7 @@ namespace Threnos.Game
 
         private readonly TickTimer _timer = new TickTimer();
         private readonly TouchPad _touchPad = new TouchPad();
+        private Vibration _vibration;
         private TouchReader _touchReader;
         private FighterControls _fighterControls;
         private TestControls _testControls;
@@ -38,6 +39,8 @@ namespace Threnos.Game
         private bool _devTools;
 
         internal Fight Fight { get; private set; }
+
+        internal Vibration Vibration => _vibration;
 
         /// <summary>Null in practice.</summary>
         internal Match Match { get; private set; }
@@ -73,6 +76,7 @@ namespace Threnos.Game
             }
 
             Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
+            _vibration = new Vibration();
             _touchReader = new TouchReader(_touchPad);
             _fighterControls = new FighterControls(_actions, _touchPad);
             _testControls = new TestControls(_actions, _touchPad);
@@ -132,6 +136,8 @@ namespace Threnos.Game
             _testControls.Disable();
         }
 
+        private void OnDestroy() => _vibration?.Dispose();
+
         private void Update()
         {
             if (StandsBy)
@@ -150,7 +156,7 @@ namespace Threnos.Game
 
             _boxView.Show(Fight);
             _sideCamera.Follow(Fight, Time.unscaledDeltaTime);
-            _effects.ShowFrame(Fight, _sideCamera.Camera);
+            _effects.ShowFrame(Fight, _fighterView, _isMatch ? _opponentView : null, _sideCamera.Camera);
             _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name, Time.unscaledDeltaTime);
         }
 
@@ -173,6 +179,7 @@ namespace Threnos.Game
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);
+            _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
             _sideCamera.ShowTick(Fight);
             _hud.ShowTick(Fight, _sideCamera.Camera);

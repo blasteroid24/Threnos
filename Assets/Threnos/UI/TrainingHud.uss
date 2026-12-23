@@ -238,6 +238,56 @@
     -unity-font-style: bold;
 }
 
+/* The hits of a combo, on the side of whoever lands them */
+
+.combo {
+    position: absolute;
+    left: 64px;
+    top: 320px;
+    flex-direction: row;
+    align-items: center;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.15s;
+}
+
+.combo--right {
+    left: auto;
+    right: 64px;
+}
+
+.combo--shown {
+    opacity: 1;
+}
+
+.combo__hits {
+    min-width: 110px;
+    margin: 0;
+    padding: 0;
+    font-size: 120px;
+    color: var(--ink);
+    -unity-font-style: bold-and-italic;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--number-edge);
+}
+
+.combo__words {
+    margin-left: 26px;
+}
+
+.combo__word,
+.combo__damage {
+    margin: 0;
+    padding: 0;
+    font-size: 40px;
+    letter-spacing: 4px;
+    color: var(--ink);
+    -unity-font-style: bold-and-italic;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--number-edge);
+}
+
 /* Test panels */
 
 .panel {

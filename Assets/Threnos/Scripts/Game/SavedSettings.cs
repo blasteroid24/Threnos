@@ -11,11 +11,13 @@ namespace Threnos.Game
         public const string SoundKey = "settings.sound";
         public const string ShakeKey = "settings.shake";
         public const string FlashesKey = "settings.flashes";
+        public const string VibrationKey = "settings.vibration";
         public const string KnowsControlsKey = "knows-controls";
 
         private int _sound = Read(SoundKey);
         private int _shake = Read(ShakeKey);
         private int _flashes = Read(FlashesKey);
+        private int _vibration = Read(VibrationKey);
         private bool _knowsControls = PlayerPrefs.GetInt(KnowsControlsKey, 0) == 1;
 
         public int Sound
@@ -34,6 +36,12 @@ namespace Threnos.Game
         {
             get => _flashes;
             set => Write(FlashesKey, ref _flashes, value);
+        }
+
+        public int Vibration
+        {
+            get => _vibration;
+            set => Write(VibrationKey, ref _vibration, value);
         }
 
         /// <summary>Whether the controls page was read before a fight.</summary>

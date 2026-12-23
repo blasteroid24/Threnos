@@ -84,10 +84,10 @@ namespace Threnos.Tests
         public void EmptyHealth_EndsTheRoundOnTheTickOfTheHit_AndStaysEmpty()
         {
             StartFighting();
-            for (var i = 0; i < 9; i++) LandKick();
+            for (var i = 0; i < 14; i++) LandKick();
             Assert.That(_match.Fight.Opponent.Health, Is.EqualTo(20));
             Press(FighterButtons.Heavy);
-            Wait(17);
+            Wait(12);
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.Fighting));
             Wait(1);
 
@@ -131,9 +131,9 @@ namespace Threnos.Tests
             Assert.That(_match.Round, Is.EqualTo(2));
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.Intro));
             Assert.That(_match.TicksLeft, Is.EqualTo(3600));
-            Assert.That(_match.Fight.Fighter.Health, Is.EqualTo(200));
+            Assert.That(_match.Fight.Fighter.Health, Is.EqualTo(300));
             Assert.That(_match.Fight.Fighter.Power, Is.EqualTo(100));
-            Assert.That(_match.Fight.Opponent.Health, Is.EqualTo(200));
+            Assert.That(_match.Fight.Opponent.Health, Is.EqualTo(300));
             Wait(1);
             Assert.That(_match.RoundBegins, Is.False);
         }
@@ -189,7 +189,7 @@ namespace Threnos.Tests
         public void LastChord_StopsTheClock_AndIsNeverCutOff()
         {
             StartFighting();
-            for (var i = 0; i < 8; i++) LandKick();
+            for (var i = 0; i < 13; i++) LandKick();
             _match.Fight.FillPower();
             Press(FighterButtons.Special);
             while (_match.Fight.Fighter.Action != FighterAction.Finisher) Wait(1);
@@ -202,7 +202,7 @@ namespace Threnos.Tests
                 Wait(1);
             }
 
-            Assert.That(_match.Fight.Opponent.TotalDamage, Is.EqualTo(220));
+            Assert.That(_match.Fight.Opponent.TotalDamage, Is.EqualTo(320));
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.RoundOver));
         }
 

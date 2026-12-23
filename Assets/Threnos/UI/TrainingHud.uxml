@@ -27,6 +27,21 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="fighter-combo" class="combo" picking-mode="Ignore">
+            <ui:Label class="combo__hits" picking-mode="Ignore" />
+            <ui:VisualElement class="combo__words" picking-mode="Ignore">
+                <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
+                <ui:Label class="combo__damage" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="opponent-combo" class="combo combo--right" picking-mode="Ignore">
+            <ui:Label class="combo__hits" picking-mode="Ignore" />
+            <ui:VisualElement class="combo__words" picking-mode="Ignore">
+                <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
+                <ui:Label class="combo__damage" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement class="panel panel--left dev-only practice-only">
             <ui:VisualElement class="line">
                 <ui:Label text="Health" class="line__name" />

@@ -1001,6 +1001,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 58d3396d65f744b4b639d8cf7cac8467, type: 3}
   - {fileID: 8300000, guid: c26588ae609e4e7d9f7b26702d6a80e4, type: 3}
   - {fileID: 8300000, guid: 75f8714d9ae04476885f270684b6a66b, type: 3}
+  _thud:
+  - {fileID: 8300000, guid: a8a531dd51174184b0e31009e484e333, type: 3}
+  - {fileID: 8300000, guid: b3955653e0194b72952b8c784433cebb, type: 3}
+  - {fileID: 8300000, guid: f40906006101457fb6c918835368cdb8, type: 3}
+  _toll: {fileID: 8300000, guid: 4eaad8f994d34c7eb1195b45de75c5ed, type: 3}
   _refused: {fileID: 8300000, guid: 24fdc25712cdd4b298b6d1fd5a74d8f4, type: 3}
   _lightsOut: {fileID: 8300000, guid: eda1f7832740849d19ae4fb8ee05b91a, type: 3}
   _needle: {fileID: 8300000, guid: ffa5ff7ce3d7d4580a0cc3d3882c099e, type: 3}

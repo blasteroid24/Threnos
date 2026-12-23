@@ -1,25 +1,33 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Threnos.Game
 {
     /// <summary>
-    /// Decides what each finger on the screen holds. A finger keeps what it landed on until it lifts.
+    /// Decides what each finger on the screen holds. A finger keeps what it landed on until it lifts, or until it rolls onto
+    /// another fight button, which presses that one.
     /// </summary>
     internal sealed class TouchPad : ITouchTarget
     {
         public const int MostFingers = 10;
 
-        /// <summary>A touch slightly beside a button still counts, because thumbs cover what they aim at.</summary>
-        private const float Forgiveness = 1.25f;
+        /// <summary>A touch beside a button still counts, because thumbs cover what they aim at. This is far enough for the
+        /// four fight buttons to leave no dead spot between them.</summary>
+        private const float Forgiveness = 1.7f;
+
+        /// <summary>A roll has to end inside the other button, so a thumb that trembles on an edge does not press twice.</summary>
+        private const float RollForgiveness = 1f;
         private const int NoFinger = -1;
 
         private readonly TouchButton[] _heldBy = new TouchButton[MostFingers];
         private readonly TouchButton[] _buttons;
+        private readonly TouchButton[] _fightButtons;
         private int _stickFinger = NoFinger;
 
         public TouchPad()
         {
+            _fightButtons = new[] { Light, Heavy, Palm, Special };
             _buttons = new[]
             {
                 Light, Heavy, Palm, Special, FillPower, SlowMotion, ShowBoxes, Reset,
@@ -56,7 +64,7 @@ namespace Threnos.Game
         public void Press(int finger, Vector2 at)
         {
             Release(finger);
-            var button = ButtonAt(at);
+            var button = ButtonAt(_buttons, at, Forgiveness);
             if (button != null)
             {
                 _heldBy[finger] = button;
@@ -71,7 +79,21 @@ namespace Threnos.Game
 
         public void Move(int finger, Vector2 at)
         {
-            if (finger == _stickFinger) Stick.Move(at);
+            if (finger == _stickFinger)
+            {
+                Stick.Move(at);
+                return;
+            }
+
+            var held = _heldBy[finger];
+            if (held == null || Array.IndexOf(_fightButtons, held) < 0) return;
+
+            var button = ButtonAt(_fightButtons, at, RollForgiveness);
+            if (button == null || button == held) return;
+
+            held.Release();
+            _heldBy[finger] = button;
+            button.Press();
         }
 
         public void Release(int finger)
@@ -93,11 +115,11 @@ namespace Threnos.Game
             for (var finger = 0; finger < MostFingers; finger++) Release(finger);
         }
 
-        private TouchButton ButtonAt(Vector2 point)
+        private static TouchButton ButtonAt(TouchButton[] buttons, Vector2 point, float farthest)
         {
             TouchButton nearest = null;
-            var least = Forgiveness;
-            foreach (var button in _buttons)
+            var least = farthest;
+            foreach (var button in buttons)
             {
                 var distance = button.DistanceFrom(point);
                 if (distance > least) continue;

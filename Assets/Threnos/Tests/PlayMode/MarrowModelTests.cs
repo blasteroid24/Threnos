@@ -397,6 +397,11 @@ namespace Threnos.Tests
             for (var i = 0; i < ChangeTicks; i++)
                 yield return StepTick(moved => turn = Mathf.Max(turn, moved), Key.D);
 
+            // The turn ends in the walk forward, which is faster than the one back.
+            var forward = 0f;
+            for (var i = 0; i < ChangeTicks; i++)
+                yield return StepTick(moved => forward = Mathf.Max(forward, moved), Key.D);
+
             var stop = 0f;
             for (var i = 0; i < ChangeTicks; i++)
                 yield return StepTick(moved => stop = Mathf.Max(stop, moved));
@@ -405,7 +410,7 @@ namespace Threnos.Tests
             for (var i = 0; i < ChangeTicks; i++)
                 yield return StepTick(moved => start = Mathf.Max(start, moved), Key.A);
 
-            Assert.That(turn, Is.LessThan(walk * Allowed), "Turning around lurches.");
+            Assert.That(turn, Is.LessThan(Mathf.Max(walk, forward) * Allowed), "Turning around lurches.");
             Assert.That(stop, Is.LessThan(walk * Allowed), "Stopping lurches.");
             Assert.That(start, Is.LessThan(walk * Allowed), "Starting lurches.");
         }

@@ -292,6 +292,8 @@ namespace Threnos.Game
                 case "shake-more": _settings.Shake++; break;
                 case "flashes-less": _settings.Flashes--; break;
                 case "flashes-more": _settings.Flashes++; break;
+                case "vibration-less": _settings.Vibration--; break;
+                case "vibration-more": _settings.Vibration++; break;
                 default: throw new InvalidOperationException($"Nothing belongs to the button \"{button}\".");
             }
 
@@ -303,9 +305,11 @@ namespace Threnos.Game
             AudioListener.volume = SavedSettings.ShareOf(_settings.Sound);
             _sideCamera.ShakeShare = SavedSettings.ShareOf(_settings.Shake);
             _effects.FlashShare = SavedSettings.ShareOf(_settings.Flashes);
+            _room.Vibration.Share = SavedSettings.ShareOf(_settings.Vibration);
             _view.Sound.Show(_settings.Sound);
             _view.Shake.Show(_settings.Shake);
             _view.Flashes.Show(_settings.Flashes);
+            _view.Vibration.Show(_settings.Vibration);
         }
     }
 }

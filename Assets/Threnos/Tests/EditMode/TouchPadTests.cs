@@ -64,6 +64,35 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void AWobblingThumb_DoesNotPressTheSameWayTwice()
+        {
+            _pad.Press(0, Thumb);
+            Push(0f, 0.35f);
+            Assert.That(Directions(), Is.EqualTo("right"));
+
+            Push(0f, 0.1f);
+            Push(0f, 0.45f);
+            Assert.That(Directions(), Is.Empty);
+
+            Push(0f, 0.6f);
+            Assert.That(Directions(), Is.EqualTo("right"));
+        }
+
+        [Test]
+        public void TurningAround_OrLiftingTheThumb_NeedsOnlyASmallPush()
+        {
+            _pad.Press(0, Thumb);
+            Push(0f, 0.9f);
+            Push(180f, 0.35f);
+            Assert.That(Directions(), Is.EqualTo("left"));
+
+            _pad.Release(0);
+            _pad.Press(0, Thumb);
+            Push(180f, 0.35f);
+            Assert.That(Directions(), Is.EqualTo("left"));
+        }
+
+        [Test]
         public void HoldingTheStickUp_SidestepsOnce_UntilItComesBack()
         {
             _pad.Press(0, Thumb);
@@ -161,14 +190,90 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void AFingerThatSlidesAway_KeepsItsButton()
+        public void AFingerThatSlidesOffIntoNothing_KeepsItsButton()
+        {
+            _pad.Press(0, LightAt);
+            NextFrame();
+            _pad.Move(0, LightAt + Vector2.up * (ButtonRadius * 3f));
+
+            Assert.That(_pad.Light.IsHeld, Is.True);
+            Assert.That(_pad.Light.WasPressed, Is.False);
+        }
+
+        [Test]
+        public void AThumbThatRollsOntoAnotherButton_PressesIt_OncePerRoll()
         {
             _pad.Press(0, LightAt);
             NextFrame();
             _pad.Move(0, HeavyAt);
+            Assert.That(_pad.Heavy.WasPressed, Is.True);
+            Assert.That(_pad.Light.IsHeld, Is.False);
 
+            NextFrame();
+            _pad.Move(0, HeavyAt + Vector2.right * 5f);
+            Assert.That(_pad.Heavy.WasPressed, Is.False);
+
+            NextFrame();
+            _pad.Move(0, LightAt);
+            Assert.That(_pad.Light.WasPressed, Is.True);
+            _pad.Release(0);
+            Assert.That(_pad.Light.IsHeld || _pad.Heavy.IsHeld, Is.False);
+        }
+
+        /// <summary>A thumb resting on the edge of one button trembles, and that must not press the next one.</summary>
+        [Test]
+        public void ARoll_CountsOnlyInsideTheOtherButton()
+        {
+            _pad.Press(0, LightAt);
+            NextFrame();
+            _pad.Move(0, HeavyAt + Vector2.left * (ButtonRadius * 1.05f));
+            Assert.That(_pad.Heavy.WasPressed, Is.False);
             Assert.That(_pad.Light.IsHeld, Is.True);
-            Assert.That(_pad.Heavy.IsHeld, Is.False);
+        }
+
+        [Test]
+        public void AThumbOnTheStick_NeverRollsOntoAButton()
+        {
+            _pad.Press(0, Thumb);
+            _pad.Move(0, LightAt);
+            Assert.That(_pad.Light.IsHeld, Is.False);
+        }
+
+        /// <summary>The four fight buttons as they lie on the screen: 150 from the middle, with a radius of 90.</summary>
+        [Test]
+        public void EveryTouchBetweenTheFourButtons_PressesOne()
+        {
+            var middle = new Vector2(2000f, 700f);
+            _pad.Light.Place(middle + Vector2.left * 150f, 90f);
+            _pad.Heavy.Place(middle + Vector2.up * 150f, 90f);
+            _pad.Palm.Place(middle + Vector2.right * 150f, 90f);
+            _pad.Special.Place(middle + Vector2.down * 150f, 90f);
+            for (var x = -150; x <= 150; x += 10)
+            {
+                for (var y = -150 + Mathf.Abs(x); y <= 150 - Mathf.Abs(x); y += 10)
+                {
+                    _pad.StartFrame();
+                    _pad.Press(0, middle + new Vector2(x, y));
+                    var isPressed = _pad.Light.WasPressed || _pad.Heavy.WasPressed || _pad.Palm.WasPressed || _pad.Special.WasPressed;
+                    Assert.That(isPressed, Is.True, $"{x}, {y} from the middle");
+                }
+            }
+        }
+
+        [TestCase(0f, "right")]
+        [TestCase(180f, "left")]
+        [TestCase(90f, "down")]
+        public void AShakyThumb_DoesNotLetGoOfItsDirection(float degrees, string expected)
+        {
+            _pad.Press(0, Thumb);
+            Push(degrees, 0.35f);
+            Assert.That(Directions(), Is.EqualTo(expected));
+            Push(degrees, 0.22f);
+            Assert.That(Directions(), Is.EqualTo(expected), "That was only a tremble.");
+            Push(degrees, 0.1f);
+            Assert.That(Directions(), Is.Empty);
+            Push(degrees, 0.22f);
+            Assert.That(Directions(), Is.Empty, "A new push has to be a clear one.");
         }
 
         [Test]

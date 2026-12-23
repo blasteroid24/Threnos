@@ -22,16 +22,31 @@ namespace Threnos.Combat
 
         public const int MarkBurstGap = 3;
 
+        /// <summary>The freeze of the first mark that bursts. Each one after it takes a tick longer.</summary>
+        public const int MarkBurstHitStop = 2;
+        public const int FinisherHitStop = 14;
+
+        /// <summary>The hit that ends a round, whatever it was.</summary>
+        public const int KnockoutHitStop = 24;
+
+        /// <summary>After it the fight runs at half speed for this many of its own ticks.</summary>
+        public const int KnockoutSlowTicks = 20;
+
         /// <summary>How far past the closest distance a pass-through move ends.</summary>
         private const int PassThroughRoom = 250;
 
         /// <summary>A slide covers this share of what is left each tick, so it starts fast and dies out.</summary>
         private const int SlideShare = 4;
 
+        /// <summary>A guarded hit pushes this many times less.</summary>
+        internal const int BlockedPushShare = 2;
+
         private readonly List<CombatEvent> _events = new List<CombatEvent>(8);
         private readonly int _closestDistance;
         private readonly int _radius;
         private readonly bool _isDuel;
+        private int _slowTicksLeft;
+        private bool _waits;
 
         private Fight(FighterData fighter, FighterData opponent, bool isDuel)
         {
@@ -55,6 +70,9 @@ namespace Threnos.Combat
 
         /// <summary>Ticks left in the freeze after a hit.</summary>
         public int HitStop { get; private set; }
+
+        /// <summary>Whether the last tick took the fight on, instead of being part of a freeze or of slow motion.</summary>
+        public bool HasAdvanced { get; private set; }
 
         /// <summary>
         /// What happened on the last tick. The list is reused, so read it before the next tick. Read it by index:
@@ -82,6 +100,9 @@ namespace Threnos.Combat
         {
             _events.Clear();
             HitStop = 0;
+            HasAdvanced = false;
+            _slowTicksLeft = 0;
+            _waits = false;
             if (_isDuel)
             {
                 Fighter.Reset(new GroundPosition(-DuelStartDistance / 2, 0));
@@ -137,11 +158,9 @@ namespace Threnos.Combat
             Opponent.Buffer.Record(opponent);
 
             // The freeze stops the buffers' clocks too, so a press during it is never lost.
-            if (HitStop > 0)
-            {
-                HitStop--;
-                return;
-            }
+            HasAdvanced = HitStop == 0 && !WaitsInSlowMotion();
+            if (HitStop > 0) HitStop--;
+            if (!HasAdvanced) return;
 
             if (IsInFinisher)
             {
@@ -170,6 +189,16 @@ namespace Threnos.Combat
             Opponent.Buffer.Age();
         }
 
+        /// <summary>Slow motion is every other tick standing still.</summary>
+        private bool WaitsInSlowMotion()
+        {
+            if (_slowTicksLeft == 0) return false;
+
+            _waits = !_waits;
+            if (!_waits) _slowTicksLeft--;
+            return _waits;
+        }
+
         /// <summary>Moves the current action on by one frame, or ends it.</summary>
         private void Advance(FighterState side)
         {
@@ -180,10 +209,20 @@ namespace Threnos.Combat
                     if (side.Frame > side.Data.Movement.SidestepTicks) side.Stand();
                     else Circle(side);
                     break;
+                case FighterAction.DashForward:
+                case FighterAction.DashBack:
+                    side.Frame++;
+                    var isForward = side.Action == FighterAction.DashForward;
+                    var movement = side.Data.Movement;
+                    if (side.Frame > (isForward ? movement.DashForwardTicks : movement.DashBackTicks)) side.Stand();
+                    else Dash(side);
+                    break;
                 case FighterAction.Attack:
                     side.Frame++;
                     switch (side.Move.Frames.PhaseAt(side.Frame))
                     {
+                        // A strike that has met its target has done its work, so the next one need not wait.
+                        case MovePhase.Active when side.HasHit:
                         case MovePhase.Recovery:
                             TryFollowUp(side);
                             break;
@@ -206,12 +245,20 @@ namespace Threnos.Combat
         }
 
         /// <summary>
-        /// Recovery can be cut short by a follow-up from the move's own list, or, if the move hit, by a special. A strike that
-        /// is itself part of a special's row of presses does not have to hit, or that row would fail out of reach.
+        /// The rest of a move can be cut short by a follow-up from its own list, or, if it hit, by a special or a dash. After a clean hit
+        /// any strike that this combo has not landed yet may follow; that each lands only once keeps combos finite. A strike
+        /// that is itself part of a special's row of presses does not have to hit, or that row would fail out of reach.
         /// </summary>
         private void TryFollowUp(FighterState side)
         {
             var buffer = side.Buffer;
+            if (CanDashOut(side))
+            {
+                side.HasDashedInCombo = true;
+                StartDash(side);
+                return;
+            }
+
             if ((buffer.Button & FighterButtons.Attacks) == 0) return;
 
             if (buffer.Command != null && !side.Move.IsSpecial &&
@@ -221,10 +268,20 @@ namespace Threnos.Combat
             if (next == null && side.HasHit && !side.Move.IsSpecial)
             {
                 next = side.Data.FindStarter(buffer.Button, buffer.Direction);
-                if (next != null && !next.IsSpecial) next = null;
+                if (next != null && !next.IsSpecial && !side.HasHitCleanly) next = null;
             }
 
-            if (next != null) TryStart(side, next);
+            if (next == null || (side.HasHitCleanly && !next.IsSpecial && side.HasLanded(next))) return;
+            TryStart(side, next);
+        }
+
+        /// <summary>Toward the opponent only once per combo, because a strike after a dash may repeat one from before it. Away from
+        /// them always, because that ends the combo.</summary>
+        private static bool CanDashOut(FighterState side)
+        {
+            if (!side.HasHitCleanly || side.Move.IsSpecial) return false;
+            return side.Buffer.Button == FighterButtons.DashBack ||
+                (side.Buffer.Button == FighterButtons.DashForward && !side.HasDashedInCombo);
         }
 
         /// <summary>Whether a strike is on its way that could reach this side.</summary>
@@ -244,6 +301,12 @@ namespace Threnos.Combat
                 side.StartSidestep(buffer.Button == FighterButtons.SidestepLeft);
                 buffer.Clear();
                 Circle(side);
+                return;
+            }
+
+            if ((buffer.Button & FighterButtons.Dashes) != 0)
+            {
+                StartDash(side);
                 return;
             }
 
@@ -305,6 +368,26 @@ namespace Threnos.Combat
         {
             var step = side.Data.Movement.SidestepPerTick;
             side.Next = side.Position.CircledAround(side.Opponent.Position, side.SidestepsLeft ? step : -step);
+        }
+
+        private void StartDash(FighterState side)
+        {
+            side.StartDash(side.Buffer.Button == FighterButtons.DashForward);
+            side.Buffer.Clear();
+            Dash(side);
+        }
+
+        private void Dash(FighterState side)
+        {
+            var movement = side.Data.Movement;
+            if (side.Action == FighterAction.DashBack)
+            {
+                Walk(side, Distance + movement.DashBackPerTick);
+                return;
+            }
+
+            Walk(side, Math.Max(_closestDistance, Distance - movement.DashForwardPerTick));
+            side.ClosesIn = true;
         }
 
         /// <summary>An attack carries its fighter along the line it started on.</summary>
@@ -417,21 +500,22 @@ namespace Threnos.Combat
         {
             var target = side.Opponent;
             var hit = move.Hit;
-            HitStop = Math.Max(HitStop, hit.HitStop);
             side.HasHit = true;
 
             if (target.IsBlocking || clash)
             {
+                Freeze(hit.HitStop);
                 side.AddPower(hit.Power / 2);
                 var through = target.TakeBlockedHit(hit.BlockDamage);
                 target.StartReaction(FighterAction.BlockStun, move, hit.BlockStun);
-                target.PushLeft = hit.PushBack / 2;
+                target.PushLeft = hit.PushBack / BlockedPushShare;
                 _events.Add(new CombatEvent(CombatEventKind.HitBlocked, side, move, frame, through));
                 return;
             }
 
             if (move.Effect == MoveEffect.Finisher)
             {
+                Freeze(hit.HitStop);
                 side.StartFinisher();
                 if (!target.IsDummy) target.StartReaction(FighterAction.Caught, move, 0);
                 _events.Add(new CombatEvent(CombatEventKind.FinisherStarted, side, move, frame));
@@ -440,11 +524,15 @@ namespace Threnos.Combat
 
             side.AddPower(hit.Power);
             target.AddMarks(hit.Marks);
-            target.TakeHit(hit.Damage);
-            _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, hit.Damage));
+            var hitsBefore = target.ComboHits;
+            Freeze(ComboRules.HitStopOf(move, hitsBefore));
+            var isRepeated = side.RememberLanded(move, isNewCombo: hitsBefore == 0);
+            var damage = ComboRules.DamageOf(move, hitsBefore);
+            target.TakeHit(damage);
+            _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, damage));
             if (!target.IsDummy)
             {
-                target.StartReaction(FighterAction.HitStun, move, hit.HitStun);
+                target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
                 FallIfBeaten(target, move);
                 target.PushLeft = hit.PushBack;
             }
@@ -465,9 +553,19 @@ namespace Threnos.Combat
 
         private void FallIfBeaten(FighterState side, MoveData hitBy)
         {
-            if (_isDuel && side.Health == 0 && side.Action != FighterAction.Down && !IsInFinisher)
-                side.FallDown(hitBy, getUpAfter: 0);
+            if (!_isDuel || side.Health > 0 || side.Action == FighterAction.Down || IsInFinisher) return;
+
+            side.FallDown(hitBy, getUpAfter: 0);
+            KnockOut();
         }
+
+        private void KnockOut()
+        {
+            Freeze(KnockoutHitStop);
+            _slowTicksLeft = KnockoutSlowTicks;
+        }
+
+        private void Freeze(int ticks) => HitStop = Math.Max(HitStop, ticks);
 
         /// <param name="side">The one who carries the marks.</param>
         private void BurstMarks(FighterState side)
@@ -478,6 +576,7 @@ namespace Threnos.Combat
             side.NextBurst--;
             if (side.NextBurst > 0) return;
 
+            Freeze(MarkBurstHitStop + side.MarksBurst);
             side.TakeHit(detonator.DamagePerMark);
             _events.Add(new CombatEvent(
                 CombatEventKind.MarkBurst, side.Opponent, detonator, 0, detonator.DamagePerMark, side.MarksBurst));
@@ -506,12 +605,14 @@ namespace Threnos.Combat
                 var rest = move.Hit.Damage - finisher.Strikes * finisher.StrikeDamage;
                 target.ClearMarks();
                 target.TakeHit(rest);
+                Freeze(FinisherHitStop);
                 _events.Add(new CombatEvent(CombatEventKind.FinisherBurst, side, move, side.Frame, rest));
                 if (target.IsDummy) return;
 
                 // Both can act again on the same tick, unless this was the end.
                 target.FallDown(move, target.Health > 0 ? finisher.Ending : 0);
                 target.PushLeft = move.Hit.PushBack;
+                if (target.Health == 0) KnockOut();
             }
             else if (side.Frame > finisher.BurstFrame)
             {

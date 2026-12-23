@@ -20,6 +20,8 @@ namespace Threnos.Game
         private MatchView _match;
         private Readout _readout;
         private DamageNumbers _damageNumbers;
+        private ComboCounter _fighterCombo;
+        private ComboCounter _opponentCombo;
         private MarkPips _fighterPips;
         private MarkPips _opponentPips;
         private TouchPadView _touchPad;
@@ -46,6 +48,8 @@ namespace Threnos.Game
             if (devTools && match == null) _readout = new Readout(root);
             if (!devTools) root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
             _damageNumbers = new DamageNumbers(root.Q("damage-numbers"));
+            _fighterCombo = new ComboCounter(root.Q("fighter-combo"));
+            _opponentCombo = new ComboCounter(root.Q("opponent-combo"));
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
             _opponentPips = new MarkPips(root.Q("opponent-pips"));
             _touchPad = new TouchPadView(root, fight.Fighter.Data, touchPad, devTools);
@@ -57,6 +61,8 @@ namespace Threnos.Game
             _bars.Show(fight);
             _readout?.Reset();
             _damageNumbers.Reset();
+            _fighterCombo.Reset();
+            _opponentCombo.Reset();
             _match?.Reset();
         }
 
@@ -64,6 +70,8 @@ namespace Threnos.Game
         public void Rehearse()
         {
             _damageNumbers.Rehearse();
+            _fighterCombo.Rehearse();
+            _opponentCombo.Rehearse();
             _match?.Rehearse();
         }
 
@@ -72,6 +80,8 @@ namespace Threnos.Game
             _bars.Tick(fight);
             _readout?.ShowEvents(fight);
             _damageNumbers.Tick(fight, camera);
+            _fighterCombo.Tick(fight.Opponent);
+            _opponentCombo.Tick(fight.Fighter);
         }
 
         public void ShowFrame(Fight fight, Camera camera, string speed, float seconds)
@@ -83,6 +93,8 @@ namespace Threnos.Game
             _readout?.CountFrame(seconds);
             _touchPad.Show(fight.Fighter);
             _damageNumbers.Place(camera);
+            _fighterCombo.Show();
+            _opponentCombo.Show();
             _fighterPips.Show(fight, fight.Fighter, camera);
             _opponentPips.Show(fight, fight.Opponent, camera);
             HideDuringFinisher(fight.IsInFinisher);

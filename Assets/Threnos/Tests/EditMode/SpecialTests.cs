@@ -95,7 +95,7 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void Resonance_BurstsOneMarkEveryThreeTicks()
+        public void Resonance_BurstsOneMarkEveryThreeTicks_BesidesTheFreezeOfEach()
         {
             LandPalm();
             _fight.FillPower();
@@ -111,6 +111,8 @@ namespace Threnos.Tests
                 Wait(1);
                 Assert.That(_fight.Events.Single().Kind, Is.EqualTo(CombatEventKind.MarkBurst));
                 Assert.That(_fight.Events.Single().Index, Is.EqualTo(index));
+                Assert.That(_fight.HitStop, Is.EqualTo(Fight.MarkBurstHitStop + index));
+                Wait(_fight.HitStop);
             }
         }
 
@@ -135,6 +137,8 @@ namespace Threnos.Tests
             Assert.That(_fight.Opponent.TotalDamage - before, Is.EqualTo(60));
             Assert.That(_fight.Opponent.Marks, Is.Zero);
 
+            Assert.That(_fight.HitStop, Is.EqualTo(Fight.FinisherHitStop));
+            Wait(_fight.HitStop);
             Wait(finisher.Ending);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Finisher));
             Wait(1);
@@ -169,7 +173,16 @@ namespace Threnos.Tests
             while (_fight.Fighter.Action == FighterAction.Attack && _fight.Fighter.Frame < 22) Wait(1);
             Enter("needle-step");
 
-            Assert.That(_fight.Fighter.Move.Id, Is.EqualTo(expected ? "needle-step" : "spinning-back-kick"));
+            // The jab of the row may follow the kick too, so the special comes on the kick's own time or right after the jab.
+            var kick = _fight.Fighter.Data.FindMove("spinning-back-kick");
+            var started = false;
+            for (var i = 0; i < kick.Frames.Total - 22 - 4; i++)
+            {
+                started |= _fight.Fighter.Move?.Id == "needle-step";
+                Wait(1);
+            }
+
+            Assert.That(started, Is.EqualTo(expected));
         }
 
         private void LandPalm()

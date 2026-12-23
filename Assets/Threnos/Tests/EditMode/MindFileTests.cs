@@ -36,7 +36,7 @@ namespace Threnos.Tests
         [Test]
         public void Parse_RejectsChancesOverOneHundred() =>
             Assert.Throws<ArgumentException>(
-                () => MindFile.Parse(File.Replace("\"dodgeChance\": 12", "\"dodgeChance\": 90")));
+                () => MindFile.Parse(File.Replace("\"dodgeChance\": 10", "\"dodgeChance\": 90")));
 
         [Test]
         public void EverySpecial_IsOneThatMarrowHas()

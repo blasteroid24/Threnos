@@ -390,6 +390,7 @@ namespace Threnos.Tests
             yield return Tap("sound-less");
             yield return Tap("shake-less");
             yield return Tap("shake-less");
+            yield return Tap("vibration-less");
             for (var i = 0; i < SavedSettings.MostSteps + 1; i++) yield return Tap("flashes-less");
 
             Assert.That(AudioListener.volume, Is.EqualTo(0.75f));
@@ -398,7 +399,8 @@ namespace Threnos.Tests
             Assert.That(_panel.Q("flashes").Q<Label>(className: "setting__word").text, Is.EqualTo("OFF"));
 
             var saved = new SavedSettings();
-            Assert.That((saved.Sound, saved.Shake, saved.Flashes), Is.EqualTo((3, 2, 0)));
+            Assert.That((saved.Sound, saved.Shake, saved.Flashes, saved.Vibration), Is.EqualTo((3, 2, 0, 3)));
+            Assert.That(Object.FindAnyObjectByType<TrainingRoom>().Vibration.Share, Is.EqualTo(0.75f));
 
             // As after closing and opening the app.
             yield return Arena.OpenMenu(_keyboard);

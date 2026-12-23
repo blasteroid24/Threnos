@@ -34,7 +34,7 @@ namespace Threnos.Tests
             StartAndLand(press);
             var before = _fight.Distance;
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.HitStun));
-            Assert.That(Opponent.Health, Is.EqualTo(200 - hit.Damage));
+            Assert.That(Opponent.Health, Is.EqualTo(300 - hit.Damage));
 
             // Holding back the whole time shows the first tick on which the opponent can act.
             Tick(default, FighterButtons.Back, hit.HitStop + hit.HitStun);
@@ -57,14 +57,14 @@ namespace Threnos.Tests
             Until(() => Happened(CombatEventKind.HitBlocked), default, FighterButtons.Back);
             var before = _fight.Distance;
 
-            Assert.That(Opponent.Health, Is.EqualTo(200 - hit.BlockDamage));
+            Assert.That(Opponent.Health, Is.EqualTo(300 - hit.BlockDamage));
             Assert.That(Opponent.Marks, Is.Zero, "A blocked hit leaves no marks.");
             Assert.That(Player.Power - power, Is.InRange(hit.Power / 2, hit.Power / 2 + 1));
             Tick(default, default, hit.HitStop + hit.BlockStun);
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.BlockStun));
             Tick(default, default, 1);
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.Idle));
-            Assert.That(_fight.Distance, Is.EqualTo(before + hit.PushBack / 2).Within(3));
+            Assert.That(_fight.Distance, Is.EqualTo(before + SlideAfter(hit.PushBack / 2, hit.BlockStun)).Within(3));
         }
 
         [Test]
@@ -153,7 +153,7 @@ namespace Threnos.Tests
         public void Guard_NeverLosesTheLastPointOfHealth()
         {
             WalkTo(Close);
-            _fight.HurtFighter(199);
+            _fight.HurtFighter(Player.Health - 1);
             Tick(FighterButtons.Back, FighterButtons.None, FighterButtons.Heavy, FighterButtons.Heavy);
             Until(() => Happened(CombatEventKind.HitBlocked), FighterButtons.Back, default);
             Assert.That(Player.Health, Is.EqualTo(1));
@@ -165,7 +165,7 @@ namespace Threnos.Tests
             WalkTo(Close);
             StartAndLand(FighterButtons.Light);
             Tick(default, FighterButtons.Back, 1);
-            Assert.That(Opponent.Health, Is.EqualTo(195));
+            Assert.That(Opponent.Health, Is.EqualTo(295));
         }
 
         // The strings the design lists. If the first hit lands, holding back must not save anyone from the rest.
@@ -179,15 +179,22 @@ namespace Threnos.Tests
             WalkTo(Close);
             var landed = new List<string>();
             var next = 1;
+            var pressedFor = 0;
             Tick(presses[0], presses[0], FighterButtons.None);
             for (var i = 0; i < 200; i++)
             {
                 var press = FighterButtons.None;
-                if (next < presses.Length && Player.HasHit && Player.Move.Id == expected.Split(',')[next - 1])
+                if (next < presses.Length && pressedFor < next && Player.HasHit &&
+                    Player.Move.Id == expected.Split(',')[next - 1])
+                {
+                    // Once for each step: every press counts now, so holding it down would be a longer row.
                     press = presses[next];
+                    pressedFor = next;
+                }
+
                 var before = Player.Move;
                 Tick(press, press, landed.Count > 0 ? FighterButtons.Back : FighterButtons.None);
-                if (press != FighterButtons.None && Player.Move != before) next++;
+                if (pressedFor == next && Player.Move != before) next++;
                 landed.AddRange(_fight.Events.Where(e => e.Kind == CombatEventKind.HitLanded).Select(e => e.Move.Id));
                 Assert.That(Happened(CombatEventKind.HitBlocked), Is.False, $"Blocked after {string.Join(",", landed)}.");
             }
@@ -214,10 +221,10 @@ namespace Threnos.Tests
         {
             WalkTo(Close);
             Tick(FighterButtons.Heavy, FighterButtons.Heavy, FighterButtons.None);
-            Tick(default, default, 8);
+            Tick(default, default, 5);
             Tick(FighterButtons.None, FighterButtons.None, FighterButtons.SidestepLeft, FighterButtons.SidestepLeft);
             Tick(default, default, 50);
-            Assert.That(Opponent.Health, Is.EqualTo(200));
+            Assert.That(Opponent.Health, Is.EqualTo(300));
         }
 
         [Test]
@@ -228,7 +235,7 @@ namespace Threnos.Tests
             Until(() => Happened(CombatEventKind.HitLanded), default, default);
 
             Assert.That(_fight.Events, Has.Count.EqualTo(2));
-            Assert.That((Player.Health, Opponent.Health), Is.EqualTo((195, 195)));
+            Assert.That((Player.Health, Opponent.Health), Is.EqualTo((295, 295)));
             Assert.That((Player.Action, Opponent.Action), Is.EqualTo((FighterAction.HitStun, FighterAction.HitStun)));
         }
 
@@ -240,7 +247,7 @@ namespace Threnos.Tests
             Tick(FighterButtons.Special, FighterButtons.Special, FighterButtons.Special, FighterButtons.Special);
             Until(() => _fight.HitStop > 0, default, default);
             Assert.That((Player.Action, Opponent.Action), Is.EqualTo((FighterAction.BlockStun, FighterAction.BlockStun)));
-            Assert.That((Player.Health, Opponent.Health), Is.EqualTo((192, 192)));
+            Assert.That((Player.Health, Opponent.Health), Is.EqualTo((292, 292)));
         }
 
         [Test]
@@ -248,12 +255,14 @@ namespace Threnos.Tests
         {
             WalkTo(Close);
             _fight.FillPower();
-            // Last Chord first hits on frame 13, the low kick too.
-            Tick(FighterButtons.Special, FighterButtons.Special,
+            // Last Chord first hits on frame 13 and the low kick on frame 10, so the kick starts three ticks later.
+            Tick(FighterButtons.Special, FighterButtons.Special, FighterButtons.None);
+            Tick(default, default, 2);
+            Tick(FighterButtons.None, FighterButtons.None,
                 FighterButtons.Heavy | FighterButtons.Down, FighterButtons.Heavy);
             Until(() => _fight.HitStop > 0, default, default);
             Assert.That((Player.Action, Opponent.Action), Is.EqualTo((FighterAction.Finisher, FighterAction.Caught)));
-            Assert.That(Player.Health, Is.EqualTo(200));
+            Assert.That(Player.Health, Is.EqualTo(300));
         }
 
         [TestCase(true)]
@@ -272,10 +281,11 @@ namespace Threnos.Tests
             var place = target.Position;
             Until(() => Happened(CombatEventKind.FinisherBurst), FighterButtons.Back, FighterButtons.Back);
             Assert.That(target.Position, Is.EqualTo(place), "Walking away must not work.");
-            Assert.That(target.Health, Is.EqualTo(140));
+            Assert.That(target.Health, Is.EqualTo(240));
             Assert.That(target.Action, Is.EqualTo(FighterAction.Down));
 
-            Tick(FighterButtons.Back, FighterButtons.Back, attacker.Data.Finisher.Ending);
+            Assert.That(_fight.HitStop, Is.EqualTo(Fight.FinisherHitStop));
+            Tick(FighterButtons.Back, FighterButtons.Back, Fight.FinisherHitStop + attacker.Data.Finisher.Ending);
             Assert.That((attacker.Action, target.Action), Is.EqualTo((FighterAction.Finisher, FighterAction.Down)));
             Tick(FighterButtons.Back, FighterButtons.Back, 2);
             Assert.That((attacker.Action, target.Action), Is.EqualTo((FighterAction.WalkBack, FighterAction.WalkBack)));
@@ -289,7 +299,7 @@ namespace Threnos.Tests
             Tick(FighterButtons.Special, FighterButtons.Special, FighterButtons.Back);
             Until(() => _fight.HitStop > 0, default, FighterButtons.Back);
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.BlockStun));
-            Assert.That(Opponent.Health, Is.EqualTo(192));
+            Assert.That(Opponent.Health, Is.EqualTo(292));
             Assert.That(Player.Power, Is.LessThan(10), "It is spent all the same.");
         }
 
@@ -382,6 +392,14 @@ namespace Threnos.Tests
                     (other.Opponent.Health, other.Fighter.Health, other.Opponent.Action, other.Fighter.Action),
                     Is.EqualTo((Player.Health, Opponent.Health, Player.Action, Opponent.Action)), $"Tick {tick}");
             }
+        }
+
+        /// <summary>A slide covers a quarter of what is left each tick, and ends with the stun.</summary>
+        private static int SlideAfter(int push, int ticks)
+        {
+            var left = push;
+            for (var i = 0; i < ticks; i++) left -= (left + 3) / 4;
+            return push - left;
         }
 
         private static (GroundPosition, int, int, FighterAction, int) Shape(FighterState side) =>

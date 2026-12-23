@@ -47,6 +47,7 @@ namespace Threnos.Game
             Sound = new StepRow(root, "sound");
             Shake = new StepRow(root, "shake");
             Flashes = new StepRow(root, "flashes");
+            Vibration = new StepRow(root, "vibration");
             _announcement = hud.Q("announcement");
             _result = root.Q<Label>("result-title");
             _controlsDone = root.Q<Label>("controls-done-word");
@@ -85,6 +86,7 @@ namespace Threnos.Game
         public StepRow Sound { get; }
         public StepRow Shake { get; }
         public StepRow Flashes { get; }
+        public StepRow Vibration { get; }
 
         /// <summary>What can be pressed now: nothing until the screen has mostly arrived.</summary>
         public VisualElement[] Buttons => IsReady ? _screens[_screen].Buttons : System.Array.Empty<VisualElement>();

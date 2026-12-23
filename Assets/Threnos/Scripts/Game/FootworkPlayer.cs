@@ -11,6 +11,7 @@ namespace Threnos.Game
         private const int StepEaseTicks = 14;
         private const int GuardEaseTicks = 8;
         private const int SidestepEaseTicks = 8;
+        private const int DashEaseTicks = 4;
 
         private readonly Footwork _footwork;
         private AnimationClip _clip;
@@ -34,10 +35,14 @@ namespace Threnos.Game
             switch (fighter.Action)
             {
                 case FighterAction.Sidestep:
-                    _clip = null;
-                    var clip = fighter.SidestepsLeft ? _footwork.SidestepLeft : _footwork.SidestepRight;
-                    var step = clip.length / fighter.Data.Movement.SidestepTicks;
-                    return new ClipMoment(clip, step * fighter.Frame, step, SidestepEaseTicks);
+                    return Once(
+                        fighter.SidestepsLeft ? _footwork.SidestepLeft : _footwork.SidestepRight, fighter.Frame,
+                        fighter.Data.Movement.SidestepTicks, SidestepEaseTicks);
+                case FighterAction.DashForward:
+                    return Once(
+                        _footwork.DashForward, fighter.Frame, fighter.Data.Movement.DashForwardTicks, DashEaseTicks);
+                case FighterAction.DashBack:
+                    return Once(_footwork.DashBack, fighter.Frame, fighter.Data.Movement.DashBackTicks, DashEaseTicks);
                 case FighterAction.Guard:
                     return Loop(_footwork.Guard, TickSeconds, GuardEaseTicks);
                 // Pushing against the dummy goes nowhere, so the feet stay put.
@@ -48,6 +53,13 @@ namespace Threnos.Game
                 default:
                     return Loop(_footwork.Stance, TickSeconds);
             }
+        }
+
+        private ClipMoment Once(AnimationClip clip, int frame, int ticks, int easeTicks)
+        {
+            _clip = null;
+            var step = clip.length / ticks;
+            return new ClipMoment(clip, step * frame, step, easeTicks, frame == 1);
         }
 
         private ClipMoment Loop(AnimationClip clip, float seconds, int easeTicks = StepEaseTicks)

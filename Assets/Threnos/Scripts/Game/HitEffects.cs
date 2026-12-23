@@ -22,6 +22,11 @@ namespace Threnos.Game
 
         /// <summary>A hit must still be seen by someone who turned the flashes off.</summary>
         private const float FaintestBurst = 0.2f;
+
+        /// <summary>From this freeze on a hit is one of the great ones, and shakes the floor as well.</summary>
+        private const int GreatHitStop = 12;
+        private const float LargestBurst = 1.9f;
+        private const float KnockoutBurst = 2.4f;
         private const float RehearsalDistance = 3f;
 
         [SerializeField] private MeshRenderer _quadPrefab;
@@ -97,7 +102,7 @@ namespace Threnos.Game
                 var combatEvent = fight.Events[i];
                 var isPlayers = combatEvent.By == fight.Fighter;
                 React(
-                    combatEvent, isPlayers ? _fighterTraces : _opponentTraces,
+                    fight, combatEvent, isPlayers ? _fighterTraces : _opponentTraces,
                     isPlayers ? fighterStrike : opponentStrike, TowardCamera(combatEvent.By.Opponent, camera));
             }
 
@@ -106,11 +111,13 @@ namespace Threnos.Game
         }
 
         /// <summary>Turns everything to the camera. Call once per rendered frame.</summary>
-        public void ShowFrame(Fight fight, Camera camera)
+        /// <param name="fighter">The body the opponent's marks are on.</param>
+        /// <param name="opponent">The body the player's marks are on. Null for the dummy, which never bends.</param>
+        public void ShowFrame(Fight fight, FighterView fighter, FighterView opponent, Camera camera)
         {
             DrawEffects(camera);
-            ShowMarks(fight.Opponent, _fighterTraces, camera);
-            ShowMarks(fight.Fighter, _opponentTraces, camera);
+            ShowMarks(fight.Opponent, opponent, _fighterTraces, camera);
+            ShowMarks(fight.Fighter, fighter, _opponentTraces, camera);
         }
 
         /// <summary>
@@ -157,7 +164,7 @@ namespace Threnos.Game
             return direction.normalized;
         }
 
-        private void ShowMarks(FighterState target, Traces by, Camera camera)
+        private void ShowMarks(FighterState target, FighterView body, Traces by, Camera camera)
         {
             var facing = camera.transform.rotation;
             var towardCamera = TowardCamera(target, camera);
@@ -173,7 +180,10 @@ namespace Threnos.Game
 
                 // A new mark starts large and settles, as if pressed into the body.
                 var settled = Mathf.SmoothStep(0f, 1f, by.MarkTicks[i] / (float)MarkPopTicks);
-                mark.transform.SetPositionAndRotation(MarkPoints.World(target, i, towardCamera), facing);
+                var place = body == null
+                    ? MarkPoints.World(target, i, towardCamera)
+                    : MarkPoints.On(body, i, towardCamera);
+                mark.transform.SetPositionAndRotation(place, facing);
                 mark.transform.localScale = Vector3.one * (MarkSize * Mathf.Lerp(1f + MarkPop, 1f, settled));
                 var left = Mathf.InverseLerp(MarkShowTicks, MarkFadeStartTicks, by.MarkTicks[i]);
                 Paint(mark, by.Color, Mathf.Lerp(0.3f, 1f, settled) * left, 0f, i);
@@ -183,7 +193,7 @@ namespace Threnos.Game
         private static float AngleOnScreen(Vector3 direction, Transform view) =>
             Mathf.Atan2(Vector3.Dot(direction, view.up), Vector3.Dot(direction, view.right)) * Mathf.Rad2Deg;
 
-        private void React(in CombatEvent combatEvent, Traces by, Vector3 strikePoint, Vector3 towardCamera)
+        private void React(Fight fight, in CombatEvent combatEvent, Traces by, Vector3 strikePoint, Vector3 towardCamera)
         {
             var side = combatEvent.By;
             var target = side.Opponent;
@@ -203,7 +213,8 @@ namespace Threnos.Game
                     AddWave(strikePoint, special, 0.1f, reach * 1.1f, 24);
                     break;
                 case CombatEventKind.HitLanded:
-                    var strength = combatEvent.Move.Hit.HitStop / (float)HeavyHitStop;
+                    // The freeze grows through a combo, and the burst with it.
+                    var strength = fight.HitStop / (float)HeavyHitStop;
                     if (combatEvent.Move.Effect == MoveEffect.PassThrough)
                     {
                         // The streak would stretch right through the target.
@@ -211,8 +222,16 @@ namespace Threnos.Game
                         DrawNeedle(side, by);
                     }
 
-                    Impact(point, through, combatEvent.Move.IsSpecial ? special : _amber, 0.45f + 0.75f * strength);
-                    if (combatEvent.Move.Hit.HitStop >= HeavyHitStop) AddGroundWave(ground, 1.8f, 20);
+                    Impact(point, through, combatEvent.Move.IsSpecial ? special : _amber,
+                        Mathf.Min(LargestBurst, 0.45f + 0.75f * strength));
+                    if (target.Health == 0) ShowKnockout(point, through, ground);
+                    else if (fight.HitStop >= GreatHitStop)
+                    {
+                        AddWave(point, _amber, 0.3f, 2.6f, 24);
+                        AddGroundWave(ground, 3f, 26);
+                    }
+                    else if (fight.HitStop >= HeavyHitStop) AddGroundWave(ground, 1.8f, 20);
+
                     break;
                 case CombatEventKind.HitBlocked:
                     // Pale, flat and without shards behind it: it stopped here.
@@ -222,7 +241,8 @@ namespace Threnos.Game
                     break;
                 case CombatEventKind.MarkBurst:
                     // The mark is already gone from the count, so the count is its place in the row.
-                    BurstMark(MarkPoints.World(target, target.Marks, towardCamera), 0.9f, special);
+                    BurstMark(
+                        MarkPoints.World(target, target.Marks, towardCamera), 0.9f + 0.15f * combatEvent.Index, special);
                     break;
                 case CombatEventKind.FinisherStarted:
                     Impact(point, through, special, 1.5f);
@@ -244,6 +264,14 @@ namespace Threnos.Game
                     AddGroundWave(ground, 5.5f, 44);
                     break;
             }
+        }
+
+        private void ShowKnockout(Vector3 point, Vector3 direction, Vector3 ground)
+        {
+            Add(_burst, point, direction, _amber, KnockoutBurst, KnockoutBurst, 22, false);
+            AddWave(point, _amber, 0.4f, 2.6f, 26);
+            AddWave(point, _amber, 0.4f, 3.5f, 38);
+            AddGroundWave(ground, 4f, 40);
         }
 
         private void Impact(Vector3 point, Vector3 direction, Color color, float size)
@@ -298,7 +326,7 @@ namespace Threnos.Game
                     fight.IsInFinisher ? MarkFadeStartTicks : MarkShowTicks);
             }
 
-            if (side.Action == FighterAction.Down && side.Frame == FallPath.LandTick)
+            if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
                 AddGroundWave(GroundSpace.ToWorld(side.Position), 1.8f, 20);
             ExtendRibbon(fight, side, traces, strikePoint);
         }

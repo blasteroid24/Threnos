@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Threnos.Combat
 {
@@ -11,6 +12,9 @@ namespace Threnos.Combat
         /// <summary>The dummy cannot be stunned, so on it a combo continues while hits land this close together.</summary>
         public const int DummyComboGapTicks = 30;
 
+        /// <summary>What this side has landed in the combo it is doing.</summary>
+        private readonly List<MoveData> _landed;
+
         /// <summary>Power on its way, in 60ths, because a tick charges less than one whole point.</summary>
         private int _charge;
         private int _ticksSinceHit;
@@ -21,6 +25,7 @@ namespace Threnos.Combat
             Data = data;
             IsDummy = isDummy;
             Buffer = new InputBuffer(data);
+            _landed = new List<MoveData>(data.Moves.Count);
         }
 
         public FighterData Data { get; }
@@ -38,7 +43,7 @@ namespace Threnos.Combat
         /// <summary>The move in progress, or null.</summary>
         public MoveData Move { get; private set; }
 
-        /// <summary>The frame of the current attack, sidestep, finisher, stun or fall, counted from 1. A stun and a fall start
+        /// <summary>The frame of the current attack, sidestep, dash, finisher, stun or fall, counted from 1. A stun and a fall start
         /// at 0, on the tick of the hit.</summary>
         public int Frame { get; internal set; }
 
@@ -66,7 +71,14 @@ namespace Threnos.Combat
         /// <summary>Marks left on this side by the opponent.</summary>
         public int Marks { get; private set; }
 
+        /// <summary>Whether the current move has met the opponent, blocked or not.</summary>
         public bool HasHit { get; internal set; }
+
+        /// <summary>Whether it met them without a guard in between.</summary>
+        public bool HasHitCleanly { get; private set; }
+
+        /// <summary>Whether this combo has already gone on with a dash.</summary>
+        internal bool HasDashedInCombo { get; set; }
 
         internal InputBuffer Buffer { get; }
 
@@ -102,6 +114,7 @@ namespace Threnos.Combat
             Buffer.ClearAll();
             ClearMarks();
             Stand();
+            _landed.Clear();
             EndCombo();
         }
 
@@ -111,6 +124,8 @@ namespace Threnos.Combat
             Move = null;
             Frame = 0;
             HasHit = false;
+            HasHitCleanly = false;
+            Buffer.EndStun();
             HitBy = null;
             StunTicks = 0;
             GetsUp = false;
@@ -123,6 +138,7 @@ namespace Threnos.Combat
             Move = move;
             Frame = 1;
             HasHit = false;
+            HasHitCleanly = false;
             FaceOpponent();
         }
 
@@ -133,6 +149,13 @@ namespace Threnos.Combat
             Stand();
             SidestepsLeft = left;
             Action = FighterAction.Sidestep;
+            Frame = 1;
+        }
+
+        internal void StartDash(bool forward)
+        {
+            Stand();
+            Action = forward ? FighterAction.DashForward : FighterAction.DashBack;
             Frame = 1;
         }
 
@@ -151,6 +174,25 @@ namespace Threnos.Combat
             Action = action;
             HitBy = hitBy;
             StunTicks = ticks;
+            Buffer.StartStun();
+        }
+
+        internal bool HasLanded(MoveData move) => _landed.Contains(move);
+
+        /// <returns>Whether the move had landed in this combo before.</returns>
+        internal bool RememberLanded(MoveData move, bool isNewCombo)
+        {
+            HasHitCleanly = true;
+            if (isNewCombo)
+            {
+                _landed.Clear();
+                HasDashedInCombo = false;
+            }
+
+            if (_landed.Contains(move)) return true;
+
+            _landed.Add(move);
+            return false;
         }
 
         /// <param name="getUpAfter">Ticks until the fighter stands again. 0 means never.</param>

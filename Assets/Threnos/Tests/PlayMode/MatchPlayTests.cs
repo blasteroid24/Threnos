@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
@@ -102,16 +103,18 @@ namespace Threnos.Tests
             KickDownTo(20);
             yield return Tap(Key.K);
             yield return Until(MatchPhase.RoundOver);
-            yield return new WaitForSecondsRealtime(1.2f);
+            yield return new WaitForSecondsRealtime(2f);
             Assert.That(Text("announcement-word"), Is.EqualTo("K.O."));
             Assert.That(Text("announcement-detail"), Is.EqualTo("MARROW QUILL WINS"));
             Assert.That(_hud.Q("fighter-rounds").Query(className: "round--won").ToList(), Has.Count.EqualTo(1));
             var opponent = GameObject.Find("Opponent").transform;
-            Assert.That(opponent.up.y, Is.LessThan(0.2f));
+            Assert.That(HeightOf(opponent, "Head"), Is.LessThan(0.35f));
+            Assert.That(HeightOf(opponent, "Hips"), Is.LessThan(0.35f));
 
             yield return Until(MatchPhase.Intro);
             yield return null;
             Assert.That(opponent.up.y, Is.GreaterThan(0.99f));
+            Assert.That(HeightOf(opponent, "Head"), Is.GreaterThan(1.3f));
             Assert.That(Text("announcement-word"), Is.EqualTo("ROUND 2"));
             Assert.That(_hud.Q<FightBar>("opponent-health").Value, Is.EqualTo(1f));
         }
@@ -177,7 +180,7 @@ namespace Threnos.Tests
         public IEnumerator HoldingBack_PutsBothForearmsUpInFrontOfTheFace_BeforeTheStrikeArrives()
         {
             const float LeastRise = 0.17f;
-            const int TicksBeforeTheHit = 17;
+            const int TicksBeforeTheHit = 12;
 
             yield return Until(MatchPhase.Fighting);
             _room.enabled = false;
@@ -236,9 +239,9 @@ namespace Threnos.Tests
             yield return Until(MatchPhase.Fighting);
             _room.Fight.HurtFighter(1000);
             yield return Until(MatchPhase.RoundOver);
-            yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitForSecondsRealtime(2f);
             // Both models are called Marrow too. The slash asks for the fighter at the top of the scene.
-            Assert.That(GameObject.Find("/Marrow").transform.up.y, Is.LessThan(0.2f));
+            Assert.That(HeightOf(GameObject.Find("/Marrow").transform, "Head"), Is.LessThan(0.35f));
             Assert.That(Text("announcement-detail"), Is.EqualTo("ECHO WINS"));
         }
 
@@ -251,6 +254,60 @@ namespace Threnos.Tests
             var before = System.GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 600; i++) _room.Match.Tick(default);
             Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+        }
+
+        /// <summary>Everything one tick shows: bodies, effects, sounds, camera and numbers, with both sides fighting.</summary>
+        [UnityTest]
+        public IEnumerator ShowingTheFight_AllocatesNoMemory()
+        {
+            _room.Match.OpponentRests = false;
+            yield return Until(MatchPhase.Fighting);
+            var tick = (System.Action)System.Delegate.CreateDelegate(
+                typeof(System.Action), _room,
+                typeof(TrainingRoom).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic));
+            for (var i = 0; i < 300; i++) tick();
+            var hits = 0;
+            var before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 600; i++)
+            {
+                tick();
+                if (_room.Fight.HitStop > 0) hits++;
+            }
+
+            Assert.That(System.GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+            Assert.That(hits, Is.Positive, "Nobody was hit, so this showed nothing.");
+        }
+
+        [UnityTest]
+        public IEnumerator ComboCounter_ShowsFromTheSecondHit_AndGoesAway()
+        {
+            yield return Until(MatchPhase.Fighting);
+            WalkIn();
+            var counter = _hud.Q("fighter-combo");
+            yield return Tap(Key.J);
+            yield return UntilHits(1);
+            Assert.That(counter.ClassListContains("combo--shown"), Is.False);
+
+            yield return Tap(Key.J);
+            yield return UntilHits(2);
+            Assert.That(counter.ClassListContains("combo--shown"), Is.True);
+            Assert.That(counter.Q<Label>(className: "combo__hits").text, Is.EqualTo("2"));
+            Assert.That(_hud.Q("opponent-combo").ClassListContains("combo--shown"), Is.False);
+
+            yield return new WaitForSecondsRealtime(2f);
+            Assert.That(counter.ClassListContains("combo--shown"), Is.False);
+        }
+
+        private IEnumerator UntilHits(int hits)
+        {
+            var end = Time.realtimeSinceStartup + 2f;
+            while (_room.Fight.Opponent.ComboHits < hits)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"Hit {hits} never came.");
+                yield return null;
+            }
+
+            yield return null;
         }
 
         private IEnumerator LoseTheMatch()
@@ -281,6 +338,9 @@ namespace Threnos.Tests
             Assert.That(_hud.Q("result").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_hud.Query(className: "round--won").ToList(), Is.Empty);
         }
+
+        private static float HeightOf(Transform fighter, string bone) =>
+            fighter.GetComponentInChildren<SkinnedMeshRenderer>().bones.Single(b => b.name == bone).position.y;
 
         /// <summary>Fights without waiting for real time, straight through the rules.</summary>
         private void KickDownTo(int health)

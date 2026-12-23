@@ -7,7 +7,7 @@ namespace Threnos.Combat
     {
         public MovementData(
             int bodyRadius, int hurtRadius, int height, int walkForward, int walkBack, int sidestepTicks,
-            int sidestepPerTick)
+            int sidestepPerTick, int dashForwardTicks, int dashForwardPerTick, int dashBackTicks, int dashBackPerTick)
         {
             if (bodyRadius < 1) throw new ArgumentOutOfRangeException(nameof(bodyRadius));
             if (hurtRadius < 1) throw new ArgumentOutOfRangeException(nameof(hurtRadius));
@@ -16,6 +16,10 @@ namespace Threnos.Combat
             if (walkBack < 1) throw new ArgumentOutOfRangeException(nameof(walkBack));
             if (sidestepTicks < 1) throw new ArgumentOutOfRangeException(nameof(sidestepTicks));
             if (sidestepPerTick < 1) throw new ArgumentOutOfRangeException(nameof(sidestepPerTick));
+            if (dashForwardTicks < 1) throw new ArgumentOutOfRangeException(nameof(dashForwardTicks));
+            if (dashForwardPerTick < 1) throw new ArgumentOutOfRangeException(nameof(dashForwardPerTick));
+            if (dashBackTicks < 1) throw new ArgumentOutOfRangeException(nameof(dashBackTicks));
+            if (dashBackPerTick < 1) throw new ArgumentOutOfRangeException(nameof(dashBackPerTick));
 
             BodyRadius = bodyRadius;
             HurtRadius = hurtRadius;
@@ -24,6 +28,10 @@ namespace Threnos.Combat
             WalkBack = walkBack;
             SidestepTicks = sidestepTicks;
             SidestepPerTick = sidestepPerTick;
+            DashForwardTicks = dashForwardTicks;
+            DashForwardPerTick = dashForwardPerTick;
+            DashBackTicks = dashBackTicks;
+            DashBackPerTick = dashBackPerTick;
         }
 
         /// <summary>A body that only stands there.</summary>
@@ -46,6 +54,10 @@ namespace Threnos.Combat
         public int WalkBack { get; }
         public int SidestepTicks { get; }
         public int SidestepPerTick { get; }
+        public int DashForwardTicks { get; }
+        public int DashForwardPerTick { get; }
+        public int DashBackTicks { get; }
+        public int DashBackPerTick { get; }
 
         internal static MovementData Still(int hurtRadius, int height) => new MovementData(hurtRadius, height);
     }

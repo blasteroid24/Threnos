@@ -8,7 +8,7 @@ namespace Threnos.Tests
     {
         private const string Template =
             "{\"name\":\"Test\",\"health\":100,\"maxPower\":100,\"bodyRadius\":250,\"hurtRadius\":180,\"height\":1800,\"walkForwardPerTick\":40," +
-            "\"walkBackPerTick\":30,\"sidestepTicks\":18,\"sidestepPerTick\":50,\"moves\":[" +
+            "\"walkBackPerTick\":30,\"sidestepTicks\":18,\"sidestepPerTick\":50,\"dashForwardTicks\":10,\"dashForwardPerTick\":100,\"dashBackTicks\":12,\"dashBackPerTick\":80,\"moves\":[" +
             "{\"id\":\"jab\",\"button\":\"BUTTON\",\"direction\":\"Any\",\"chainsTo\":[CHAIN],\"startup\":9," +
             "\"active\":2,\"recovery\":14,\"damage\":5,\"power\":4,\"hitStop\":2,\"reach\":900,\"advance\":150," +
             "\"hitBottom\":1350,\"hitTop\":1600}]}";

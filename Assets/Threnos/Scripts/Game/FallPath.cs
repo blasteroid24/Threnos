@@ -1,3 +1,4 @@
+using Threnos.Combat;
 using UnityEngine;
 
 namespace Threnos.Game
@@ -8,8 +9,13 @@ namespace Threnos.Game
         public const int LandTick = 24;
         public const int RiseTicks = 34;
 
+        /// <summary>A beaten fighter spins and drops to the knees first.</summary>
+        public const int KnockoutLandTick = 44;
+
         private const int BounceTicks = 10;
         private const float Bounce = 0.05f;
+
+        public static int LandTickOf(FighterState side) => side.GetsUp ? LandTick : KnockoutLandTick;
 
         /// <returns>0 is standing, 1 is flat on the back.</returns>
         /// <param name="stands">The frame of the last tick on the floor. 0 for a fighter who stays down.</param>

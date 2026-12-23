@@ -17,8 +17,13 @@ namespace Threnos.Combat
         Palm = 1 << 7,
         Special = 1 << 8,
 
+        /// <summary>Not buttons to press: the fight reads them out of a direction flicked twice.</summary>
+        DashForward = 1 << 9,
+        DashBack = 1 << 10,
+
         Directions = Forward | Back | Down,
         Attacks = Light | Heavy | Palm | Special,
         Sidesteps = SidestepLeft | SidestepRight,
+        Dashes = DashForward | DashBack,
     }
 }

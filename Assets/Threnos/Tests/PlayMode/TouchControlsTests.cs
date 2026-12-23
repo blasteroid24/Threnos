@@ -76,7 +76,7 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(1f);
 
             Assert.That(Text("hit-move"), Is.EqualTo("Spinning back kick"));
-            Assert.That(Text("hit-frame"), Is.EqualTo("19"));
+            Assert.That(Text("hit-frame"), Is.EqualTo("14"));
         }
 
         [UnityTest]

@@ -1,66 +1,97 @@
 namespace Threnos.Combat
 {
     /// <summary>
-    /// Remembers the latest action press for a few ticks, with the direction held at that moment, so a button
-    /// pressed slightly early still counts.
+    /// Remembers the last presses until the fighter can act on them, oldest first, so fast tapping loses nothing. It also
+    /// knows whether a press ended the row that starts a special.
     /// </summary>
     public sealed class InputBuffer
     {
-        public const int BufferTicks = 8;
+        /// <summary>How long a press waits. Longer than the recovery of any strike that a follow-up can cut short.</summary>
+        public const int BufferTicks = 24;
+
+        /// <summary>More would keep the fighter attacking long after the last tap.</summary>
+        public const int MostPresses = 2;
 
         private readonly CommandReader _commands;
-        private int _age;
+        private readonly FlickReader _flicks = new FlickReader();
+        private readonly WaitingPress[] _waiting = new WaitingPress[MostPresses];
+        private int _count;
+        private bool _keepsOnlyTheNewest;
 
         internal InputBuffer(FighterData data)
         {
             _commands = new CommandReader(data);
         }
 
-        public FighterButtons Button { get; private set; }
-        public FighterButtons Direction { get; private set; }
+        /// <summary>The press whose turn it is.</summary>
+        public FighterButtons Button => _count > 0 ? _waiting[0].Button : FighterButtons.None;
+        public FighterButtons Direction => _count > 0 ? _waiting[0].Direction : FighterButtons.None;
 
         /// <summary>The move whose row of presses ended with this press, or null.</summary>
-        public MoveData Command { get; private set; }
+        public MoveData Command => _count > 0 ? _waiting[0].Command : null;
 
         public void Record(in FighterInput input)
         {
             var pressed = input.Pressed & (FighterButtons.Attacks | FighterButtons.Sidesteps);
+            pressed |= _flicks.Read(input);
             var strongest = pressed == FighterButtons.None ? FighterButtons.None : Strongest(pressed);
             var command = _commands.Read(input, strongest & FighterButtons.Attacks);
+            // Two flicks are a dash, a plan of its own. Without this a jab, a dash and a jab would end in a special.
+            if ((strongest & FighterButtons.Dashes) != 0) _commands.StartAgain(input.Held & FighterButtons.Directions);
             if (pressed == FighterButtons.None) return;
 
-            Button = strongest;
-            Command = command;
-            Direction = input.Held & (FighterButtons.Down | FighterButtons.Forward);
-            _age = 0;
+            // A special, a sidestep and a dash are a new plan, so they do not wait behind strikes.
+            var goesAhead = command != null || (strongest & (FighterButtons.Sidesteps | FighterButtons.Dashes | FighterButtons.Special)) != 0;
+            if (goesAhead || _keepsOnlyTheNewest) _count = 0;
+            if (_count == MostPresses) _count--;
+            _waiting[_count++] = new WaitingPress
+            {
+                Button = strongest,
+                Direction = input.Held & (FighterButtons.Down | FighterButtons.Forward),
+                Command = command,
+            };
         }
 
         public void Age()
         {
             _commands.Age();
-            if (Button == FighterButtons.None) return;
+            _flicks.Age();
+            // A stun can last longer than a press waits, and the victim cannot act before its end.
+            if (_keepsOnlyTheNewest) return;
 
-            _age++;
-            if (_age > BufferTicks) Clear();
+            for (var i = 0; i < _count; i++) _waiting[i].Age++;
+            while (_count > 0 && _waiting[0].Age > BufferTicks) Clear();
         }
 
-        /// <summary>Forgets the press. A row of presses goes on, because the moves its attacks start are part of it.</summary>
+        /// <summary>
+        /// Forgets the press whose turn it was. A row of presses goes on, because the moves its attacks start are part of it.
+        /// </summary>
         public void Clear()
         {
-            Button = FighterButtons.None;
-            Direction = FighterButtons.None;
-            Command = null;
-            _age = 0;
+            if (_count == 0) return;
+
+            _count--;
+            for (var i = 0; i < _count; i++) _waiting[i] = _waiting[i + 1];
         }
 
         public void ClearAll()
         {
-            Clear();
+            _count = 0;
             _commands.Clear();
+            _flicks.Clear();
         }
 
         /// <summary>The press itself still counts.</summary>
-        public void ForgetCommand() => Command = null;
+        public void ForgetCommand() => _waiting[0].Command = null;
+
+        /// <summary>What was planned before a stun is over. During it only the newest press waits, because plans change.</summary>
+        internal void StartStun()
+        {
+            ClearAll();
+            _keepsOnlyTheNewest = true;
+        }
+
+        internal void EndStun() => _keepsOnlyTheNewest = false;
 
         /// <summary>
         /// Two buttons on the same tick: the bigger commitment wins, so the result never depends on read order.
@@ -71,9 +102,17 @@ namespace Threnos.Combat
             if ((pressed & FighterButtons.Heavy) != 0) return FighterButtons.Heavy;
             if ((pressed & FighterButtons.Palm) != 0) return FighterButtons.Palm;
             if ((pressed & FighterButtons.Light) != 0) return FighterButtons.Light;
-            return (pressed & FighterButtons.SidestepLeft) != 0
-                ? FighterButtons.SidestepLeft
-                : FighterButtons.SidestepRight;
+            if ((pressed & FighterButtons.SidestepLeft) != 0) return FighterButtons.SidestepLeft;
+            if ((pressed & FighterButtons.SidestepRight) != 0) return FighterButtons.SidestepRight;
+            return (pressed & FighterButtons.DashForward) != 0 ? FighterButtons.DashForward : FighterButtons.DashBack;
+        }
+
+        private struct WaitingPress
+        {
+            public FighterButtons Button;
+            public FighterButtons Direction;
+            public MoveData Command;
+            public int Age;
         }
     }
 }
