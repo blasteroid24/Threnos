@@ -45,8 +45,18 @@ namespace Threnos.Tests
             },
             new Strike
             {
-                Name = "Twin palm", Keys = new[] { Key.L }, EndsCombo = false, Joint = "Hand.R",
+                Name = "Twin palm", Keys = new[] { Key.D, Key.L }, EndsCombo = false, Joint = "Hand.R",
                 JointToSurface = 0.07f, Range = 1.35f,
+            },
+            new Strike
+            {
+                Name = "Uppercut", Keys = new[] { Key.L }, EndsCombo = false, Joint = "Hand.L",
+                JointToSurface = 0.07f, Range = 1.15f,
+            },
+            new Strike
+            {
+                Name = "Leg sweep", Keys = new[] { Key.S, Key.L }, EndsCombo = false, Joint = "Foot.R",
+                JointToSurface = 0.09f, Range = 1.2f,
             },
         };
 

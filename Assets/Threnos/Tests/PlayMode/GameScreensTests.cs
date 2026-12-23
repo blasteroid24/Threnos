@@ -112,7 +112,7 @@ namespace Threnos.Tests
             yield return Back(GameScreen.Menu);
 
             yield return new WaitForSecondsRealtime(0.5f);
-            yield return Tap("practice");
+            yield return Tap("match");
             yield return Arena.Until(GameScreen.Fight);
             yield return new WaitForSecondsRealtime(0.2f);
             Assert.That(music.IsHeard, Is.False);
@@ -204,10 +204,10 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator Practice_MovesTheCameraIn_ThenRoundOneBegins()
+        public IEnumerator Match_MovesTheCameraIn_ThenRoundOneBegins()
         {
             yield return OpenMenu();
-            yield return Tap("practice");
+            yield return Tap("match");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(_room.StandsBy, Is.True, "The camera is still on its way");
             Assert.That(Opponent(), Is.Not.Empty);
@@ -220,10 +220,43 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
+        public IEnumerator Practice_HasNoRoundsAndNoClock_AndStaysPracticeAfterARestart()
+        {
+            yield return OpenMenu();
+            yield return Tap("practice");
+            yield return Arena.Until(GameScreen.Fight);
+            for (var time = 0; time < 2; time++)
+            {
+                yield return new WaitForSecondsRealtime(0.5f);
+                Assert.That(_room.Match.IsPractice, Is.True);
+                Assert.That(_room.Match.Phase, Is.EqualTo(MatchPhase.Fighting));
+                Assert.That(_panel.Q("clock").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(_panel.Q("announcement").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(_panel.Q("fighter-rounds").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(_panel.Q("practice-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(_panel.Q("opponent-power").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                yield return Back(GameScreen.Pause);
+                yield return Tap("restart");
+                yield return Arena.Until(GameScreen.Fight);
+            }
+
+            yield return Back(GameScreen.Pause);
+            yield return Tap("quit");
+            yield return Arena.Until(GameScreen.Menu);
+            yield return new WaitForSecondsRealtime(Settled);
+            yield return Tap("match");
+            yield return Arena.Until(GameScreen.Fight);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(_room.Match.IsPractice, Is.False);
+            Assert.That(_panel.Q("clock").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(_panel.Q("practice-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+        }
+
+        [UnityTest]
         public IEnumerator TheControls_AreShownOnlyBeforeTheFirstFightEver()
         {
             yield return OpenMenu(knowsControls: false);
-            yield return Tap("practice");
+            yield return Tap("match");
             Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Controls));
             yield return new WaitForSecondsRealtime(Settled);
             Assert.That(_panel.Q<Label>("controls-done-word").text, Is.EqualTo("FIGHT"));
@@ -234,7 +267,7 @@ namespace Threnos.Tests
             Assert.That(new SavedSettings().KnowsControls, Is.True);
             yield return Arena.OpenMenu(_keyboard);
             Find();
-            yield return Tap("practice");
+            yield return Tap("match");
             Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Fight));
         }
 
@@ -296,7 +329,7 @@ namespace Threnos.Tests
         public IEnumerator ACallDuringTheWayIn_PausesTheFightBeforeItBegins()
         {
             yield return OpenMenu();
-            yield return Tap("practice");
+            yield return Tap("match");
             _screens.SendMessage("OnApplicationFocus", false);
             yield return new WaitForSecondsRealtime(2f);
             Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Pause));
@@ -331,7 +364,7 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator QuitToMenu_EndsTheMatch_AndPracticeStartsAnother()
+        public IEnumerator QuitToMenu_EndsTheMatch_AndTheMenuStartsAnother()
         {
             yield return OpenFight();
             while (_room.Match.Phase == MatchPhase.Intro) yield return null;
@@ -343,7 +376,7 @@ namespace Threnos.Tests
             Assert.That(_room.StandsBy, Is.True);
             Assert.That(Hud().resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
 
-            yield return Tap("practice");
+            yield return Tap("match");
             yield return Arena.Until(GameScreen.Fight);
             Assert.That(_room.Match.Round, Is.EqualTo(1));
             Assert.That(_room.Fight.Fighter.Health, Is.EqualTo(_room.Fight.Fighter.Data.Health));
@@ -411,7 +444,7 @@ namespace Threnos.Tests
         public IEnumerator AFingerThatSlipsOffAButton_DoesNotPressIt()
         {
             yield return OpenMenu();
-            Send(Finger, TouchPhase.Began, On("practice"));
+            Send(Finger, TouchPhase.Began, On("match"));
             yield return null;
             Send(Finger, TouchPhase.Moved, new Vector2(Screen.width - 5f, 5f));
             yield return null;

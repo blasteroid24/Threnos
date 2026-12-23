@@ -1,6 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="TrainingHud.uss" />
-    <ui:VisualElement name="damage-numbers" class="layer" picking-mode="Ignore" />
     <ui:VisualElement name="fighter-pips" class="pips pips--by-opponent" picking-mode="Ignore" />
     <ui:VisualElement name="opponent-pips" class="pips" picking-mode="Ignore" />
     <ui:VisualElement name="safe-area" class="layer safe-area" picking-mode="Ignore">
@@ -15,6 +14,7 @@
             </ui:VisualElement>
             <ui:VisualElement class="crest">
                 <ui:VisualElement class="crest__gem practice-only" />
+                <ui:VisualElement class="crest__gem crest__gem--practice match-only" />
                 <ui:Label name="clock" class="clock match-only" />
             </ui:VisualElement>
             <ui:VisualElement class="side side--right">
@@ -27,18 +27,39 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="practice-panel" class="practice match-only" picking-mode="Ignore">
+            <ui:VisualElement class="practice__cell">
+                <ui:Label text="LAST HIT" class="practice__word" />
+                <ui:Label name="practice-last" text="0" class="practice__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="practice__cell">
+                <ui:Label text="COMBO" class="practice__word" />
+                <ui:Label name="practice-combo" text="0" class="practice__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="practice__cell">
+                <ui:Label text="BEST" class="practice__word" />
+                <ui:Label name="practice-best" text="0" class="practice__value" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="fighter-combo" class="combo" picking-mode="Ignore">
             <ui:Label class="combo__hits" picking-mode="Ignore" />
             <ui:VisualElement class="combo__words" picking-mode="Ignore">
                 <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
-                <ui:Label class="combo__damage" picking-mode="Ignore" />
+                <ui:VisualElement class="combo__line" picking-mode="Ignore">
+                    <ui:Label class="combo__damage" picking-mode="Ignore" />
+                    <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="opponent-combo" class="combo combo--right" picking-mode="Ignore">
             <ui:Label class="combo__hits" picking-mode="Ignore" />
             <ui:VisualElement class="combo__words" picking-mode="Ignore">
                 <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
-                <ui:Label class="combo__damage" picking-mode="Ignore" />
+                <ui:VisualElement class="combo__line" picking-mode="Ignore">
+                    <ui:Label class="combo__damage" picking-mode="Ignore" />
+                    <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 

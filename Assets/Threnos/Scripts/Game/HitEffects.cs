@@ -3,36 +3,52 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Impact shards, sound waves, marks, the streak behind a strike and Needle Step's line. Everything is
-    /// made once and reused, and moves on combat ticks.</summary>
+    /// <summary>What a hit throws off: a short flash, sparks and dust. Also the marks, the streak behind a strike and Needle
+    /// Step's line. Everything is made once and reused, and moves on combat ticks.</summary>
     internal sealed class HitEffects : MonoBehaviour
     {
-        private const int PoolSize = 32;
+        private const int PoolSize = 48;
         private const int LineTicks = 24;
         private const int HeavyHitStop = 8;
         private const int StreakTicks = 6;
         private const int MarkPopTicks = 9;
         private const int MarkFadeStartTicks = 30;
         private const int MarkShowTicks = 48;
-        private const float MarkSize = 0.24f;
+        private const float MarkSize = 0.3f;
         private const float MarkPop = 1.4f;
-        private const float WaveSize = 1.6f;
-        private const float GroundHeight = 0.02f;
         private const float TowardView = 0.25f;
 
         /// <summary>A hit must still be seen by someone who turned the flashes off.</summary>
-        private const float FaintestBurst = 0.2f;
+        private const float FaintestFlash = 0.2f;
+        private const float FlashSize = 1.25f;
+        private const float LargestFlash = 2.2f;
+        private const int FlashTicks = 6;
 
-        /// <summary>From this freeze on a hit is one of the great ones, and shakes the floor as well.</summary>
+        /// <summary>From this freeze on a hit is one of the great ones, and raises more dust.</summary>
         private const int GreatHitStop = 12;
-        private const float LargestBurst = 1.9f;
-        private const float KnockoutBurst = 2.4f;
+
+        /// <summary>For a hit with the freeze of a heavy one.</summary>
+        private const int HitSparks = 26;
+        private const int MostSparks = 60;
+        private const float SparkSpeed = 8f;
+        private const float SparkSpread = 0.5f;
+        private const float GuardedSpread = 0.8f;
+        private const float SpecialSpread = 1.2f;
+
+        /// <summary>How much the sparks follow the fist or foot, and not only the line to the target.</summary>
+        private const float FollowsLimb = 0.9f;
+
+        private const int DustTicks = 40;
+        private const float DustHeight = 0.12f;
+        private const float DustDrift = 0.75f;
         private const float RehearsalDistance = 3f;
 
         [SerializeField] private MeshRenderer _quadPrefab;
-        [SerializeField] private Material _burst;
-        [SerializeField] private Material _wave;
+        [SerializeField] private Material _flash;
+        [SerializeField, Tooltip("Specials only.")] private Material _pulse;
         [SerializeField] private Material _mark;
+        [SerializeField] private Material _dust;
+        [SerializeField] private Material _spark;
         [SerializeField] private LineRenderer _trail;
         [SerializeField] private LineRenderer _needleLine;
         [SerializeField] private Color _amber = new Color(1f, 0.6f, 0.12f);
@@ -41,12 +57,12 @@ namespace Threnos.Game
         private Color _ember = new Color(0.95f, 0.24f, 0.08f);
         [SerializeField, Tooltip("A strike that meets the guard.")]
         private Color _guarded = new Color(0.78f, 0.76f, 0.9f);
-        [SerializeField, Tooltip("Waves over a white floor need a darker line than ones in the air.")]
-        private Color _ground = new Color(0.17f, 0.07f, 0.16f);
+        [SerializeField] private Color _dustColor = new Color(0.56f, 0.52f, 0.46f);
 
         private readonly Effect[] _effects = new Effect[PoolSize];
         private Traces _fighterTraces;
         private Traces _opponentTraces;
+        private Sparks _sparks;
         private MaterialPropertyBlock _properties;
         private int _colorId;
         private int _ageId;
@@ -54,7 +70,7 @@ namespace Threnos.Game
         private int _next;
         private int _seed;
 
-        /// <summary>The player's own choice: 0 leaves only a faint burst, 1 is all of it.</summary>
+        /// <summary>The player's own choice: 0 leaves only a faint flash, 1 is all of it.</summary>
         public float FlashShare { get; set; } = 1f;
 
         private void Awake()
@@ -63,12 +79,15 @@ namespace Threnos.Game
             _colorId = Shader.PropertyToID("_BaseColor");
             _ageId = Shader.PropertyToID("_Age");
             _seedId = Shader.PropertyToID("_Seed");
-            for (var i = 0; i < PoolSize; i++) _effects[i].Renderer = MakeQuad(_burst);
+            for (var i = 0; i < PoolSize; i++) _effects[i].Renderer = MakeQuad(_flash);
+            _sparks = new Sparks(transform, _spark);
 
             // The opponent draws with copies of the player's lines.
             _opponentTraces = MakeTraces(Instantiate(_trail, transform), Instantiate(_needleLine, transform), _ember);
             _fighterTraces = MakeTraces(_trail, _needleLine, _teal);
         }
+
+        private void OnDestroy() => _sparks?.Dispose();
 
         public void ResetTo(Fight fight)
         {
@@ -78,6 +97,7 @@ namespace Threnos.Game
                 _effects[i].Renderer.enabled = false;
             }
 
+            _sparks.Clear();
             _fighterTraces.Clear(fight.Fighter);
             _opponentTraces.Clear(fight.Opponent);
         }
@@ -95,6 +115,7 @@ namespace Threnos.Game
                 if (effect.TicksLeft == 0) effect.Renderer.enabled = false;
             }
 
+            _sparks.Tick();
             BeginTick(fight, fight.Fighter, _fighterTraces, fighterStrike);
             BeginTick(fight, fight.Opponent, _opponentTraces, opponentStrike);
             for (var i = 0; i < fight.Events.Count; i++)
@@ -128,9 +149,11 @@ namespace Threnos.Game
         {
             var view = camera.transform;
             var at = view.position + view.forward * RehearsalDistance;
-            Add(_burst, at, Vector3.right, _amber, 1f, 1f, HeavyHitStop, false);
-            AddWave(at, _teal, 1f, 1f, HeavyHitStop);
-            Add(_mark, at, Vector3.right, _teal, MarkSize, MarkSize, HeavyHitStop, false);
+            Add(_flash, at, Vector3.right, _amber, 1f, 1f, HeavyHitStop);
+            AddPulse(at, _teal, 1f, 1f, HeavyHitStop);
+            Add(_mark, at, Vector3.right, _teal, MarkSize, MarkSize, HeavyHitStop);
+            Add(_dust, at, Vector3.right, _dustColor, 1f, 1f, HeavyHitStop);
+            _sparks.Throw(at, Vector3.up, SparkSpread, HitSparks, SparkSpeed, _amber);
             _fighterTraces.Rehearse(at, view.up);
             _opponentTraces.Rehearse(at, view.up);
             DrawEffects(camera);
@@ -146,15 +169,15 @@ namespace Threnos.Game
 
                 var age = 1f - effect.TicksLeft / (float)effect.Life;
                 var grown = 1f - (1f - age) * (1f - age);
-                var turn = effect.IsFlat
-                    ? Quaternion.Euler(90f, 0f, 0f)
-                    : facing * Quaternion.Euler(0f, 0f, AngleOnScreen(effect.Direction, camera.transform));
-                effect.Renderer.transform.SetPositionAndRotation(effect.Position, turn);
+                var turn = facing * Quaternion.Euler(0f, 0f, AngleOnScreen(effect.Direction, camera.transform));
+                effect.Renderer.transform.SetPositionAndRotation(effect.Position + effect.Drift * grown, turn);
                 effect.Renderer.transform.localScale =
                     Vector3.one * Mathf.Lerp(effect.StartSize, effect.EndSize, grown);
-                var strength = effect.IsBurst ? Mathf.Lerp(FaintestBurst, 1f, FlashShare) : 1f;
+                var strength = effect.IsLight ? Mathf.Lerp(FaintestFlash, 1f, FlashShare) : 1f;
                 Paint(effect.Renderer, effect.Color, (1f - age * age) * strength, age, effect.Seed);
             }
+
+            _sparks.Draw(camera);
         }
 
         public static Vector3 TowardCamera(FighterState target, Camera camera)
@@ -206,14 +229,12 @@ namespace Threnos.Game
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded when combatEvent.Move.Effect == MoveEffect.Detonate:
-                    // The snap travels: its waves are just wide enough to reach the target.
-                    var reach = through.magnitude * 2f;
-                    AddWave(strikePoint, special, 0.1f, reach * 0.6f, 14);
-                    AddWave(strikePoint, special, 0.1f, reach * 0.85f, 19);
-                    AddWave(strikePoint, special, 0.1f, reach * 1.1f, 24);
+                    // The snap travels: its swell is just wide enough to reach the target.
+                    AddPulse(strikePoint, special, 0.1f, through.magnitude * 2.2f, 22);
+                    Add(_flash, strikePoint, Vector3.up, special, 0.8f, 0.8f, FlashTicks);
                     break;
                 case CombatEventKind.HitLanded:
-                    // The freeze grows through a combo, and the burst with it.
+                    // The freeze grows through a combo, and the sparks with it.
                     var strength = fight.HitStop / (float)HeavyHitStop;
                     if (combatEvent.Move.Effect == MoveEffect.PassThrough)
                     {
@@ -222,22 +243,20 @@ namespace Threnos.Game
                         DrawNeedle(side, by);
                     }
 
-                    Impact(point, through, combatEvent.Move.IsSpecial ? special : _amber,
-                        Mathf.Min(LargestBurst, 0.45f + 0.75f * strength));
-                    if (target.Health == 0) ShowKnockout(point, through, ground);
-                    else if (fight.HitStop >= GreatHitStop)
-                    {
-                        AddWave(point, _amber, 0.3f, 2.6f, 24);
-                        AddGroundWave(ground, 3f, 26);
-                    }
-                    else if (fight.HitStop >= HeavyHitStop) AddGroundWave(ground, 1.8f, 20);
+                    var way = through.normalized + by.StrikeWay.normalized * FollowsLimb;
+                    Strike(point, way, combatEvent.Move.IsSpecial ? special : _amber, strength);
+                    if (target.Health == 0 && !target.IsDummy) ShowKnockout(point, way, ground);
+                    else if (fight.HitStop >= GreatHitStop) RaiseDust(ground, through, 6, 1.1f);
+                    else if (fight.HitStop >= HeavyHitStop) RaiseDust(ground, through, 3, 0.8f);
 
                     break;
                 case CombatEventKind.HitBlocked:
-                    // Pale, flat and without shards behind it: it stopped here.
+                    // Few, pale and thrown back: it stopped here.
                     var force = combatEvent.Move.Hit.HitStop / (float)HeavyHitStop;
-                    AddWave(point, _guarded, 0.15f, 0.55f + 0.4f * force, 12);
-                    Impact(point, -through, _guarded, 0.3f + 0.25f * force);
+                    Add(_flash, point, through, _guarded, 0.45f + 0.25f * force, 0.45f + 0.25f * force, FlashTicks);
+                    _sparks.Throw(
+                        point, Vector3.up * 0.6f - through.normalized, GuardedSpread, Mathf.RoundToInt(4 + 6 * force),
+                        SparkSpeed * 0.6f, _guarded);
                     break;
                 case CombatEventKind.MarkBurst:
                     // The mark is already gone from the count, so the count is its place in the row.
@@ -245,56 +264,66 @@ namespace Threnos.Game
                         MarkPoints.World(target, target.Marks, towardCamera), 0.9f + 0.15f * combatEvent.Index, special);
                     break;
                 case CombatEventKind.FinisherStarted:
-                    Impact(point, through, special, 1.5f);
-                    AddGroundWave(ground, 3f, 26);
+                    Strike(point, through, special, 1.5f);
+                    RaiseDust(ground, through, 6, 1.1f);
                     break;
                 case CombatEventKind.FinisherStrike:
-                    Impact(point, through, special, 1.15f);
-                    AddWave(
-                        MarkPoints.World(target, combatEvent.Index % FighterState.MostMarks, towardCamera),
-                        special, 0.1f, 0.8f, 26);
+                    Strike(point, through, special, 1f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     for (var i = 0; i < FighterState.MostMarks; i++)
                         BurstMark(MarkPoints.World(target, i, towardCamera), 1.1f, special);
                     var chest = MarkPoints.World(target, 0, towardCamera);
-                    Add(_burst, chest, Vector3.up, special, 2.4f, 2.4f, 20, false);
-                    AddWave(chest, special, 0.4f, 3.4f, 30);
-                    AddWave(chest, special, 0.4f, 5.4f, 46);
-                    AddGroundWave(ground, 5.5f, 44);
+                    Add(_flash, chest, Vector3.right, special, LargestFlash, LargestFlash, 10);
+                    AddPulse(chest, special, 0.4f, 4.6f, 36);
+                    RaiseDust(ground, Vector3.zero, 8, 1.4f);
                     break;
             }
         }
 
-        private void ShowKnockout(Vector3 point, Vector3 direction, Vector3 ground)
+        /// <param name="strength">1 for a hit with the freeze of a heavy one.</param>
+        private void Strike(Vector3 point, Vector3 way, Color color, float strength)
         {
-            Add(_burst, point, direction, _amber, KnockoutBurst, KnockoutBurst, 22, false);
-            AddWave(point, _amber, 0.4f, 2.6f, 26);
-            AddWave(point, _amber, 0.4f, 3.5f, 38);
-            AddGroundWave(ground, 4f, 40);
+            var size = Mathf.Min(LargestFlash, FlashSize * (0.45f + 0.55f * strength));
+            Add(_flash, point, way, color, size, size, FlashTicks);
+            _sparks.Throw(
+                point, way, SparkSpread, Mathf.Min(MostSparks, Mathf.RoundToInt(HitSparks * strength)),
+                SparkSpeed * Mathf.Lerp(0.75f, 1.15f, strength), color);
         }
 
-        private void Impact(Vector3 point, Vector3 direction, Color color, float size)
+        private void ShowKnockout(Vector3 point, Vector3 way, Vector3 ground)
         {
-            Add(_burst, point, direction, color, size, size, 12, false);
-            if (size >= 1f) AddWave(point, color, size * 0.4f, size * WaveSize, 15);
+            Add(_flash, point, way, _amber, LargestFlash, LargestFlash, 10);
+            _sparks.Throw(point, way, SpecialSpread, MostSparks, SparkSpeed * 1.2f, _amber);
+            RaiseDust(ground, way, 8, 1.3f);
         }
 
         private void BurstMark(Vector3 point, float size, Color color)
         {
-            Add(_burst, point, Vector3.up, color, size * 0.6f, size * 0.6f, 14, false);
-            AddWave(point, color, 0.2f, size, 24);
+            Add(_flash, point, Vector3.up, color, size, size, FlashTicks + 2);
+            _sparks.Throw(point, Vector3.up * 0.4f, SpecialSpread, HitSparks / 2, SparkSpeed * 0.7f, color);
         }
 
-        private void AddWave(Vector3 point, Color color, float startSize, float endSize, int life) =>
-            Add(_wave, point, Vector3.right, color, startSize, endSize, life, false);
+        private void AddPulse(Vector3 point, Color color, float startSize, float endSize, int life) =>
+            Add(_pulse, point, Vector3.right, color, startSize, endSize, life);
 
-        private void AddGroundWave(Vector3 point, float size, int life) =>
-            Add(_wave, point + Vector3.up * GroundHeight, Vector3.right, _ground, 0.4f, size, life, true);
+        /// <summary>Puffs in a ring around the feet, pushed along with the blow.</summary>
+        private void RaiseDust(Vector3 ground, Vector3 push, int puffs, float size)
+        {
+            push.y = 0f;
+            push = push.normalized * (DustDrift * 0.6f);
+            for (var i = 0; i < puffs; i++)
+            {
+                var outward = Quaternion.Euler(0f, 360f * i / puffs + _seed * 11f, 0f) * Vector3.forward;
+                Add(
+                    _dust, ground + outward * 0.12f + Vector3.up * DustHeight, Vector3.right, _dustColor, size * 0.3f, size,
+                    DustTicks, outward * (DustDrift * size) + push + Vector3.up * (0.14f * size));
+            }
+        }
 
         private void Add(
             Material material, Vector3 position, Vector3 direction, Color color, float startSize, float endSize,
-            int life, bool isFlat)
+            int life, Vector3 drift = default)
         {
             ref var effect = ref _effects[_next];
             _next = (_next + 1) % PoolSize;
@@ -309,8 +338,8 @@ namespace Threnos.Game
             effect.Life = life;
             effect.TicksLeft = life;
             effect.Seed = _seed;
-            effect.IsFlat = isFlat;
-            effect.IsBurst = material == _burst;
+            effect.Drift = drift;
+            effect.IsLight = material == _flash || material == _pulse;
             effect.Renderer.sharedMaterial = material;
             effect.Renderer.enabled = true;
         }
@@ -327,7 +356,8 @@ namespace Threnos.Game
             }
 
             if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
-                AddGroundWave(GroundSpace.ToWorld(side.Position), 1.8f, 20);
+                RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 5, 1f);
+            traces.FollowLimb(strikePoint, fight.HitStop > 0);
             ExtendRibbon(fight, side, traces, strikePoint);
         }
 
@@ -422,7 +452,12 @@ namespace Threnos.Game
             public readonly MeshRenderer[] Marks = new MeshRenderer[FighterState.MostMarks];
             public readonly int[] MarkTicks = new int[FighterState.MostMarks];
             public Vector3 Before;
+            private Vector3 _limb;
             public int LineTicksLeft;
+
+            /// <summary>How the fist or foot moved on the last tick outside a freeze.</summary>
+            public Vector3 StrikeWay { get; private set; }
+
             private readonly float _lineWidth;
 
             public Traces(LineRenderer trail, LineRenderer line, Color color)
@@ -440,6 +475,12 @@ namespace Threnos.Game
                 LineTicksLeft = 0;
                 Line.enabled = false;
                 Before = GroundSpace.ToWorld(side.Position);
+            }
+
+            public void FollowLimb(Vector3 place, bool isFrozen)
+            {
+                if (!isFrozen || StrikeWay == Vector3.zero) StrikeWay = place - _limb;
+                _limb = place;
             }
 
             public void Rehearse(Vector3 at, Vector3 up)
@@ -465,14 +506,14 @@ namespace Threnos.Game
             public MeshRenderer Renderer;
             public Vector3 Position;
             public Vector3 Direction;
+            public Vector3 Drift;
             public Color Color;
             public float StartSize;
             public float EndSize;
             public float Seed;
             public int Life;
             public int TicksLeft;
-            public bool IsFlat;
-            public bool IsBurst;
+            public bool IsLight;
         }
     }
 }

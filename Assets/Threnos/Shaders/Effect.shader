@@ -1,11 +1,10 @@
-// Fight effects drawn by math instead of pictures: sharp at any size, and each one a little different.
+// Fight effects drawn by math instead of pictures: smooth at any size, and each one a little different.
 Shader "Threnos/Effect"
 {
     Properties
     {
-        [KeywordEnum(Burst, Wave, Mark)] _Shape ("Shape", Float) = 0
+        [KeywordEnum(Flash, Pulse, Mark, Dust)] _Shape ("Shape", Float) = 0
         _BaseColor ("Color", Color) = (1, 0.6, 0.12, 1)
-        _Ink ("Ink", Color) = (0.17, 0.07, 0.16, 1)
         _Age ("Age", Range(0, 1)) = 0
         _Seed ("Seed", Float) = 0
     }
@@ -23,12 +22,11 @@ Shader "Threnos/Effect"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma shader_feature_local_fragment _SHAPE_BURST _SHAPE_WAVE _SHAPE_MARK
+            #pragma shader_feature_local_fragment _SHAPE_FLASH _SHAPE_PULSE _SHAPE_MARK _SHAPE_DUST
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
-                half4 _Ink;
                 float _Age;
                 float _Seed;
                 float _Shape;
@@ -59,72 +57,63 @@ Shader "Threnos/Effect"
                 return frac(sin(n * 127.1 + 11.7) * 43758.5453);
             }
 
-            // 1 inside, 0 outside, one pixel soft.
-            float Inside(float distance, float pixel)
+            // Smooth random bumps, for dust.
+            float Noise(float2 place)
             {
-                return saturate(distance / pixel + 0.5);
+                float2 cell = floor(place);
+                float2 within = place - cell;
+                within *= within * (3 - 2 * within);
+                float n = cell.x + cell.y * 57;
+                return lerp(
+                    lerp(Hash(n), Hash(n + 1), within.x), lerp(Hash(n + 57), Hash(n + 58), within.x), within.y);
             }
 
-            // Shards thrown out from the hit, longest toward +X, which is the way the strike goes.
-            half4 Burst(float radius, float angle, float pixel)
+            // Metal on metal for an instant: a white-hot point, a long glint along +X, which is the way the strike goes,
+            // and a few short rays. No outline and no spikes, or it looks drawn.
+            half4 Flash(float2 uv, float radius, float angle)
             {
-                const float Shards = 13;
-                float cell = (angle / TWO_PI + 0.5) * Shards;
-                float id = floor(cell);
-                float size = Hash(id + _Seed * 17);
-                float off = (Hash(id + _Seed * 31 + 5) - 0.5) * 0.5;
-                float toward = 0.6 + 0.4 * cos((id + 0.5) / Shards * TWO_PI - PI);
-
-                float grown = 1 - pow(1 - _Age, 3);
-                float tip = lerp(0.4, 0.97, size) * toward * lerp(0.6, 1, grown);
-                float tail = tip * 0.96 * pow(_Age, 1.4);
-                float along = (radius - tail) / max(tip - tail, 0.001);
-                float across = abs(frac(cell) - 0.5 - off) * TWO_PI / Shards * radius;
-                float width = 0.1 * toward * (1 - along) * smoothstep(-0.02, 0.25, along) * (1 - 0.5 * _Age);
-
-                float core = 0.13 * (1 - _Age * 2.6);
-                float color = max(Inside(width - across, pixel) * step(0, along), Inside(core - radius, pixel));
-                float ink = max(
-                    Inside(width * 1.3 + 0.018 - across, pixel) * step(0, along) * step(along, 1),
-                    Inside(core + 0.022 - radius, pixel) * step(0.001, core));
-
-                half heat = saturate(1 - _Age * 3.5) * saturate(1.1 - radius * 3);
-                half3 body = lerp(_BaseColor.rgb, half3(1, 0.98, 0.92), heat);
-                return half4(lerp(_Ink.rgb, body, color), max(color, ink));
+                float core = exp(-radius * radius * 30) * 1.5;
+                float glint = exp(-abs(uv.y) * 30) * exp(-abs(uv.x) * 3.4);
+                float rays = pow(abs(cos(angle * 2.5 + _Seed)), 24) * exp(-radius * 6.5) * 0.7;
+                float light = saturate((core + glint + rays) * smoothstep(1, 0.7, radius));
+                return half4(lerp(_BaseColor.rgb, half3(1, 0.98, 0.94), saturate(light * 1.3 - 0.15) * saturate(1.25 - _Age)), light * light);
             }
 
-            // A pressure wave: one sharp front, with thinner ones ringing behind it.
-            half4 Wave(float radius, float angle, float pixel)
+            // Pressure in the air, only for specials: a soft swell without a line.
+            half4 Pulse(float radius)
             {
-                float behind = 0.96 - radius;
-                float front = Inside(behind, pixel) * pow(saturate(1 - behind / lerp(0.34, 0.09, _Age)), 2);
-                float second = Inside(0.012 * (1 - _Age) + pixel * 0.5 - abs(behind - 0.17), pixel) * 0.65;
-                float third = Inside(0.008 * (1 - _Age) + pixel * 0.5 - abs(behind - 0.31), pixel) * 0.4;
-                return half4(_BaseColor.rgb, max(front, max(second, third)));
+                float front = (radius - 0.76) / 0.15;
+                return half4(_BaseColor.rgb, (exp(-front * front) * 0.34 + 0.05) * smoothstep(1, 0.86, radius));
             }
 
-            // The figure sand makes on a ringing plate: a ring around a five-petal line.
-            half4 Mark(float radius, float angle, float pixel)
+            // A puff of dust off the floor: ragged, thin, and wider and thinner with time.
+            half4 Dust(float2 uv, float radius)
             {
-                float ring = abs(radius - 0.8);
-                float petals = abs(radius - 0.43 - 0.17 * cos(angle * 5 + _Seed)) * 0.75;
-                float nearest = min(min(ring - 0.03, petals), radius - 0.05);
-                float color = Inside(0.055 - nearest, pixel);
-                float ink = Inside(0.1 - nearest, pixel);
-                return half4(lerp(_Ink.rgb, _BaseColor.rgb, color), max(color, ink * 0.75));
+                float2 place = uv * 1.7 + _Seed * 3.1;
+                float bumps = Noise(place) * 0.65 + Noise(place * 2.3 + 7) * 0.35;
+                float thick = smoothstep(0.95, 0.15, radius + (bumps - 0.5) * 0.8);
+                return half4(_BaseColor.rgb * lerp(0.8, 1.1, bumps), thick * lerp(0.3, 0.14, _Age) * smoothstep(1, 0.8, radius));
+            }
+
+            // A soft light where the hit landed, white in the middle. No outline, or it looks like a sticker.
+            half4 Mark(float radius)
+            {
+                half core = 1 - smoothstep(0, 0.36, radius);
+                half3 light = lerp(_BaseColor.rgb, half3(1, 1, 1), core * 0.9);
+                return half4(light, 1 - smoothstep(0, 1, radius));
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 float radius = length(input.uv);
-                float angle = atan2(input.uv.y, input.uv.x);
-                float pixel = max(fwidth(input.uv.x), fwidth(input.uv.y));
-                #if defined(_SHAPE_WAVE)
-                    half4 color = Wave(radius, angle, pixel);
+                #if defined(_SHAPE_PULSE)
+                    half4 color = Pulse(radius);
                 #elif defined(_SHAPE_MARK)
-                    half4 color = Mark(radius, angle, pixel);
+                    half4 color = Mark(radius);
+                #elif defined(_SHAPE_DUST)
+                    half4 color = Dust(input.uv, radius);
                 #else
-                    half4 color = Burst(radius, angle, pixel);
+                    half4 color = Flash(input.uv, radius, atan2(input.uv.y, input.uv.x));
                 #endif
                 color.a *= _BaseColor.a;
                 return color;

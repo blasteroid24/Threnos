@@ -3,11 +3,12 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>The clock, the rounds won, the words in the middle of the screen, and who won.</summary>
+    /// <summary>The clock, the rounds won, the words in the middle of the screen, and who won. In practice, none of them.</summary>
     internal sealed class MatchView
     {
         private const string MatchOnlyClass = "match-only";
         private const string PracticeOnlyClass = "practice-only";
+        private const string PractisingClass = "practising";
         private const string WonClass = "round--won";
         private const string HurryClass = "clock--hurry";
         private const string ShownClass = "announcement--shown";
@@ -29,6 +30,7 @@ namespace Threnos.Game
         private readonly string _opponentWins;
         private int _seconds = -1;
         private bool _isOver;
+        private bool _isPractising;
 
         public MatchView(VisualElement root, Match match)
         {
@@ -54,6 +56,12 @@ namespace Threnos.Game
 
         public void Show()
         {
+            if (_match.IsPractice != _isPractising)
+            {
+                _isPractising = _match.IsPractice;
+                _root.EnableInClassList(PractisingClass, _isPractising);
+            }
+
             ShowClock();
             ShowRounds(_fighterRounds, _match.FighterRounds);
             ShowRounds(_opponentRounds, _match.OpponentRounds);
@@ -77,6 +85,8 @@ namespace Threnos.Game
 
         private void Announce()
         {
+            if (_isPractising) return;
+
             switch (_match.Phase)
             {
                 case MatchPhase.Intro:

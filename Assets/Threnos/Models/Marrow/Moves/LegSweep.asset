@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e9bc1d96f4f4f909d11628cc7a17a8, type: 3}
+  m_Name: LegSweep
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
+  _moveId: leg-sweep
+  _clip: {fileID: -623603649343465320, guid: bc656eac100ce4b62ab4d0d57d09dcc5, type: 3}
+  _hitTime: 0.33333334
+  _leaveTime: 0.4
+  _reach: 0.75
+  _mostStepBack: 0.5

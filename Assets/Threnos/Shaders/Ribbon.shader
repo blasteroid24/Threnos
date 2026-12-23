@@ -1,10 +1,10 @@
-// The streak behind a strike: a bright core in a dark edge, thinning out toward its old end.
+// The streak behind a strike: air smeared by speed, brightest in the middle and gone toward its old end. Soft, because a flat
+// band with an edge looks drawn.
 Shader "Threnos/Ribbon"
 {
     Properties
     {
         _BaseColor ("Color", Color) = (1, 0.6, 0.12, 1)
-        _Ink ("Ink", Color) = (0.17, 0.07, 0.16, 1)
     }
     SubShader
     {
@@ -24,7 +24,6 @@ Shader "Threnos/Ribbon"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
-                half4 _Ink;
             CBUFFER_END
 
             struct Attributes
@@ -51,11 +50,11 @@ Shader "Threnos/Ribbon"
             {
                 half fresh = 1 - saturate(input.uv.x);
                 half middle = 1 - abs(input.uv.y * 2 - 1);
-                half core = smoothstep(0.3h, 0.55h, middle) * smoothstep(0.1h, 0.6h, fresh);
+                half core = middle * middle * fresh;
                 // Rounds off the front, which would end in a straight cut.
                 half front = smoothstep(0.0h, 0.12h, input.uv.x * middle);
-                half opacity = smoothstep(0.0h, 0.22h, middle) * fresh * lerp(0.6h, 1.0h, core) * front;
-                return half4(lerp(_Ink.rgb, _BaseColor.rgb, core), opacity * _BaseColor.a);
+                half opacity = middle * middle * fresh * fresh * front * 0.6h;
+                return half4(lerp(_BaseColor.rgb, half3(1, 0.96, 0.9), 0.35h + 0.5h * core), opacity * _BaseColor.a);
             }
             ENDHLSL
         }

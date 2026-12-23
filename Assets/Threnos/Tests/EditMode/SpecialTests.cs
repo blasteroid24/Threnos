@@ -51,7 +51,7 @@ namespace Threnos.Tests
             LandPalm();
             Assert.That(_fight.Opponent.Marks, Is.EqualTo(5));
 
-            Press(FighterButtons.Palm);
+            Press(FighterButtons.Forward | FighterButtons.Palm);
             Wait(15);
             Wait(_fight.HitStop + 359);
             Assert.That(_fight.Opponent.Marks, Is.EqualTo(5));
@@ -188,7 +188,7 @@ namespace Threnos.Tests
         private void LandPalm()
         {
             var before = _fight.Opponent.TotalDamage;
-            Press(FighterButtons.Palm);
+            Press(FighterButtons.Forward | FighterButtons.Palm);
             Wait(60);
             Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(before + 12));
         }

@@ -7,7 +7,7 @@ namespace Threnos.Combat
     {
         public MoveHit(
             HitBox box, int damage, int power, int hitStop, int marks, int hitStun, int blockStun, int pushBack,
-            int blockDamage)
+            int blockDamage, int knockdown = 0)
         {
             if (damage < 0) throw new ArgumentOutOfRangeException(nameof(damage), damage, "Must be 0 or more.");
             if (power < 0) throw new ArgumentOutOfRangeException(nameof(power), power, "Must be 0 or more.");
@@ -19,6 +19,8 @@ namespace Threnos.Combat
             if (blockDamage < 0 || blockDamage > damage)
                 throw new ArgumentOutOfRangeException(nameof(blockDamage), blockDamage, "Must be 0 to the damage.");
 
+            if (knockdown < 0) throw new ArgumentOutOfRangeException(nameof(knockdown), knockdown, "Must be 0 or more.");
+
             Box = box;
             Damage = damage;
             Power = power;
@@ -28,6 +30,7 @@ namespace Threnos.Combat
             BlockStun = blockStun;
             PushBack = pushBack;
             BlockDamage = blockDamage;
+            Knockdown = knockdown;
         }
 
         public HitBox Box { get; }
@@ -53,5 +56,9 @@ namespace Threnos.Combat
 
         /// <summary>What comes through a guard.</summary>
         public int BlockDamage { get; }
+
+        /// <summary>Ticks until the opponent stands again after a clean hit threw them on the floor. 0 leaves them standing. Nobody can be
+        /// hit on the floor, so it also ends a combo.</summary>
+        public int Knockdown { get; }
     }
 }

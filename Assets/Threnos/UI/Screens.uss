@@ -234,10 +234,10 @@
     height: 120px;
 }
 
-.menu__practice {
+.menu__match {
     position: absolute;
     left: 140px;
-    top: 455px;
+    top: 330px;
     width: 760px;
 }
 
@@ -258,16 +258,23 @@
 .menu__line {
     position: absolute;
     left: 150px;
-    top: 640px;
+    top: 498px;
     width: 490px;
     height: 2px;
     --shade: rgb(214, 164, 104);
 }
 
+.menu__practice {
+    position: absolute;
+    left: 140px;
+    top: 510px;
+    width: 760px;
+}
+
 .menu__settings {
     position: absolute;
     left: 140px;
-    top: 648px;
+    top: 666px;
 }
 
 .menu .button__word {
@@ -281,7 +288,7 @@
     color: rgb(255, 255, 255);
 }
 
-.menu .menu__practice .button__word {
+.menu .menu__match .button__word {
     margin-left: 74px;
     font-size: 80px;
     letter-spacing: 6px;
@@ -503,7 +510,7 @@
 .move {
     flex-direction: row;
     align-items: center;
-    height: 98px;
+    height: 78px;
 }
 
 .move--special {
@@ -511,19 +518,20 @@
 }
 
 .move__icon {
-    width: 68px;
-    height: 68px;
+    flex-shrink: 0;
+    width: 60px;
+    height: 60px;
     margin-right: 22px;
     -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
 .move__icon--stick {
-    width: 60px;
-    height: 60px;
-    margin-left: 4px;
-    margin-right: 26px;
+    width: 54px;
+    height: 54px;
+    margin-left: 3px;
+    margin-right: 25px;
     border-width: 4px;
-    border-radius: 30px;
+    border-radius: 27px;
     border-color: rgb(255, 255, 255);
     background-image: url("TouchIcons/up.png");
 }
@@ -538,6 +546,12 @@
 
 .move__icon--palm {
     background-image: url("TouchIcons/palm.png");
+}
+
+/* The double arrow of the dash is the stick's arrow, turned the way it goes. */
+.move__icon--dash {
+    rotate: 90deg;
+    background-image: url("TouchIcons/up.png");
 }
 
 .move__icon--guard {

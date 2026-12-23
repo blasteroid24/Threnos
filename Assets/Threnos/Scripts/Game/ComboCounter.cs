@@ -4,16 +4,14 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>Counts the hits of one side's combo, larger with each one.</summary>
+    /// <summary>Counts the hits of one side's combo and what they took. It gives a small nod with each one.</summary>
     internal sealed class ComboCounter
     {
         private const string ShownClass = "combo--shown";
         private const int FewestHits = 2;
         private const int StayTicks = 50;
         private const int PopTicks = 8;
-        private const float PopSize = 0.45f;
-        private const float SizePerHit = 0.07f;
-        private const float MostSize = 1.5f;
+        private const float PopSize = 0.18f;
 
         private readonly VisualElement _root;
         private readonly Label _hits;
@@ -75,7 +73,7 @@ namespace Threnos.Game
             if (_ticksLeft == 0) return;
 
             var pop = _popTicksLeft / (float)PopTicks;
-            var size = Mathf.Min(MostSize, 1f + SizePerHit * (_shownHits - FewestHits)) * (1f + PopSize * pop * pop);
+            var size = 1f + PopSize * pop * pop;
             _hits.style.scale = new Scale(new Vector3(size, size, 1f));
         }
     }

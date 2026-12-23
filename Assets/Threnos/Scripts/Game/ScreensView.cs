@@ -60,7 +60,7 @@ namespace Threnos.Game
             {
                 [GameScreen.Loading] = new ScreenPanel(root.Q("loading"), Vector2.zero, 0.6f),
                 [GameScreen.Title] = new ScreenPanel(root.Q("title"), Vector2.zero, 0.3f, "begin"),
-                [GameScreen.Menu] = new ScreenPanel(root.Q("menu"), FromLeft, 0.45f, "practice"),
+                [GameScreen.Menu] = new ScreenPanel(root.Q("menu"), FromLeft, 0.45f, "match"),
                 [GameScreen.Controls] = new ScreenPanel(root.Q("controls"), FromBelow, FadeSeconds, "controls-done"),
                 [GameScreen.Fight] = new ScreenPanel(root.Q("fight"), Vector2.zero, FadeSeconds),
                 [GameScreen.Pause] = new ScreenPanel(root.Q("pause"), FromBelow, 0.25f, "resume"),

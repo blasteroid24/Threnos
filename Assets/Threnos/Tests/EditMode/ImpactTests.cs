@@ -69,7 +69,7 @@ namespace Threnos.Tests
             _fight.FillPower();
             for (var palm = 0; palm < 2; palm++)
             {
-                Press(FighterButtons.Palm);
+                Press(FighterButtons.Forward | FighterButtons.Palm);
                 for (var tick = 0; tick < 60; tick++) Tick();
                 while (_fight.Distance > Close) _fight.Tick(new FighterInput(FighterButtons.Forward, None), default);
             }

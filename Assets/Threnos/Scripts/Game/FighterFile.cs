@@ -38,10 +38,13 @@ namespace Threnos.Game
             new MoveFrames(move.startup, move.active, move.recovery),
             new MoveHit(
                 new HitBox(move.reach, move.hitBottom, move.hitTop, move.hitWidth), move.damage, move.power,
-                move.hitStop, move.marks, move.hitStun, move.blockStun, move.pushBack, move.blockDamage),
+                move.hitStop, move.marks, move.hitStun, move.blockStun, move.pushBack, move.blockDamage,
+                move.knockdown),
             move.advance, move.cost,
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
-            move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray());
+            move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray(),
+            // A file without 'hits' means one.
+            Math.Max(1, move.hits), move.hitGap);
 
         private static T ToEnum<T>(string value, string moveId) where T : struct
         {
@@ -110,6 +113,9 @@ namespace Threnos.Game
             public int blockStun;
             public int pushBack;
             public int blockDamage;
+            public int knockdown;
+            public int hits;
+            public int hitGap;
         }
     }
 }

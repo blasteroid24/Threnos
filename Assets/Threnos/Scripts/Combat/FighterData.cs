@@ -78,6 +78,17 @@ namespace Threnos.Combat
             return best;
         }
 
+        /// <summary>The move a button starts out of a dash forward, or null.</summary>
+        public MoveData FindDashAttack(FighterButtons button)
+        {
+            foreach (var move in _moves)
+            {
+                if (move.Button == button && move.Direction == MoveDirection.Dash) return move;
+            }
+
+            return null;
+        }
+
         /// <summary>The move a press continues <paramref name="current"/> with, or null.</summary>
         public MoveData FindFollowUp(MoveData current, FighterButtons button, FighterButtons held)
         {
@@ -99,7 +110,7 @@ namespace Threnos.Combat
         {
             MoveDirection.Down => (held & FighterButtons.Down) != 0 ? 3 : 0,
             MoveDirection.Forward => (held & FighterButtons.Forward) != 0 ? 2 : 0,
-            MoveDirection.Command => 0,
+            MoveDirection.Command or MoveDirection.Dash => 0,
             _ => 1,
         };
 

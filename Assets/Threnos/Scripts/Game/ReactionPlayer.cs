@@ -101,17 +101,26 @@ namespace Threnos.Game
 
         private Reactions.Flinch Pick(FighterState side, int freeze)
         {
-            if (side.Action == FighterAction.Down) return side.GetsUp ? _reactions.Fall : _reactions.Stagger;
+            if (side.Action == FighterAction.Down)
+            {
+                if (!side.GetsUp) return _reactions.Stagger;
+                return side.HitBy != null && HeightOf(side.HitBy) < LegHeight ? _reactions.SweepFall : _reactions.Fall;
+            }
+
             if (side.Action == FighterAction.BlockStun) return freeze > HardFreeze ? _reactions.BlockHard : default;
             if (side.Action != FighterAction.HitStun) return default;
 
-            var box = side.HitBy.Hit.Box;
-            var height = (box.Bottom + box.Top) / 2;
+            if (_reactions.Lifts(side.HitBy.Id)) return _reactions.Lifted;
+            if (_reactions.Staggers(side.HitBy.Id)) return _reactions.Stagger;
+
+            var height = HeightOf(side.HitBy);
             if (height < LegHeight) return _reactions.Leg;
             if (freeze >= StaggerFreeze) return _reactions.Stagger;
             if (height >= HeadHeight) return freeze >= HardFreeze ? _reactions.HeadHard : _reactions.Head;
             return freeze >= HardFreeze ? _reactions.BodyHard : _reactions.Body;
         }
+
+        private static int HeightOf(MoveData move) => (move.Hit.Box.Bottom + move.Hit.Box.Top) / 2;
 
         /// <summary>Bends at once, waits out the freeze and is upright again when the fighter can act.</summary>
         private float FlinchTime(FighterState side)

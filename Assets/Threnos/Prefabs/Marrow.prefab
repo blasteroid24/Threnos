@@ -71,6 +71,7 @@ MonoBehaviour:
     Upper: {fileID: 4226422454376463505}
     Lower: {fileID: 8546937090009443138}
     End: {fileID: 3928465572985566278}
+  _leftToes: {fileID: 333992709584122187}
   _rightToes: {fileID: 6070449304013279488}
   _leftFingers:
   - {fileID: 7725755468511254703}
@@ -174,6 +175,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 00afced33a6ee4882bde7b930d704e3a, type: 2}
   - {fileID: 11400000, guid: d6381006cbac64e8aa86e35fca2ea9e5, type: 2}
   - {fileID: 11400000, guid: dc485909b82984311a351ab08f21f5de, type: 2}
+  - {fileID: 11400000, guid: 15e77296a749e4313a5c644b0d4539b0, type: 2}
+  - {fileID: 11400000, guid: 991e0ed8db9d041d7a838293d652e773, type: 2}
+  - {fileID: 11400000, guid: cda090e3c09054d31bacc5acd90ad200, type: 2}
+  - {fileID: 11400000, guid: 69838a8f56c6f42168d67dddb910c275, type: 2}
+  - {fileID: 11400000, guid: 1bccfcdfac6c54d08baa574dbaee4e1f, type: 2}
+  - {fileID: 11400000, guid: ac53081b82fa3406285386e1f4d1c8fa, type: 2}
+  - {fileID: 11400000, guid: 0b100b503cf6440ea9795838c8b60957, type: 2}
+  - {fileID: 11400000, guid: 0f34e6b2c093b43f7a6ecd1aa82a58d8, type: 2}
   _footwork: {fileID: 11400000, guid: a2b04c5eb605c4f1babd508dd1e3c8db, type: 2}
   _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
   _finisher: {fileID: 11400000, guid: 9232632d69ff947ec97e8de22b4081ac, type: 2}

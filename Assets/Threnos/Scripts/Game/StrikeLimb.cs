@@ -8,5 +8,6 @@ namespace Threnos.Game
         LeftElbow,
         RightKnee,
         RightFoot,
+        LeftFoot,
     }
 }

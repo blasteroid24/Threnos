@@ -26,6 +26,24 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void TheChoiceInTheMenu_LastsUntilTheMenu()
+        {
+            var flow = At(GameScreen.Menu, knowsControls: false);
+            flow.Practice();
+            Assert.That(flow.IsPractice, Is.True);
+            flow.StartFirstFight();
+            Assert.That(flow.PlayMatch(), Is.False, "Not from inside a fight");
+            flow.Pause();
+            flow.Restart();
+            Assert.That(flow.IsPractice, Is.True);
+            flow.Pause();
+            flow.QuitToMenu();
+            Assert.That(flow.PlayMatch(), Is.True);
+            Assert.That(flow.IsPractice, Is.False);
+            Assert.That(flow.Current, Is.EqualTo(GameScreen.Fight));
+        }
+
+        [Test]
         public void TheFirstFight_ShowsTheControlsOnce()
         {
             var flow = At(GameScreen.Menu, knowsControls: false);

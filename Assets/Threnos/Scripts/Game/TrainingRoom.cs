@@ -13,11 +13,11 @@ namespace Threnos.Game
 
         private static readonly (int Slowdown, string Name)[] Speeds = { (1, "Full"), (2, "Half"), (4, "Quarter") };
 
-        [SerializeField, Tooltip("On: rounds, a clock and a winner. Off: endless practice.")] private bool _isMatch;
+        [SerializeField, Tooltip("On: rounds, a clock and a winner. Off: the white room with its dummy.")] private bool _isMatch;
         [SerializeField] private TextAsset _fighterFile;
         [SerializeField] private InputActionAsset _actions;
         [SerializeField] private FighterView _fighterView;
-        [SerializeField, Tooltip("Only in practice.")] private DummyView _dummyView;
+        [SerializeField, Tooltip("Only in the white room.")] private DummyView _dummyView;
         [SerializeField, Tooltip("Only in a match.")] private FighterView _opponentView;
         [SerializeField, Tooltip("Only in a match: how the computer plays.")] private TextAsset _mindFile;
         [SerializeField] private BoxView _boxView;
@@ -37,12 +37,13 @@ namespace Threnos.Game
         private bool _paused;
         private bool _isHeld;
         private bool _devTools;
+        private bool _practises;
 
         internal Fight Fight { get; private set; }
 
         internal Vibration Vibration => _vibration;
 
-        /// <summary>Null in practice.</summary>
+        /// <summary>Null in the white room.</summary>
         internal Match Match { get; private set; }
 
         /// <summary>True behind the title and the menu: the player's fighter only stands there, and there is no fight.</summary>
@@ -92,7 +93,7 @@ namespace Threnos.Game
         {
             _hud.Build(Fight, _touchPad, _devTools, Match);
 
-            // A match waits for the player to choose it. Practice in the white room is only for us, and starts at once.
+            // The arena waits for the player to choose something. The white room is only for us, and starts at once.
             if (_isMatch) StandBy();
             else ResetFight();
         }
@@ -109,9 +110,10 @@ namespace Threnos.Game
         /// <summary>The opponent is not in the title and the menu. Call this while their place is out of the picture.</summary>
         internal void LetOpponentIn() => _opponentView.IsVisible = true;
 
-        /// <summary>Starts a new match.</summary>
-        internal void Begin()
+        /// <summary>Starts a new match, or practice against the same opponent.</summary>
+        internal void Begin(bool asPractice)
         {
+            _practises = asPractice;
             _sounds.Hush();
 
             // Coming from the menu everybody is in place, and placing them again would interrupt how they stand.
@@ -182,7 +184,7 @@ namespace Threnos.Game
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
             _sideCamera.ShowTick(Fight);
-            _hud.ShowTick(Fight, _sideCamera.Camera);
+            _hud.ShowTick(Fight);
         }
 
         private void TickFight(in FighterInput input)
@@ -228,7 +230,7 @@ namespace Threnos.Game
 
         private void StartOver()
         {
-            if (Match != null) Match.Restart();
+            if (Match != null) Match.Restart(_practises);
             else Fight.Reset();
             _timer.Clear();
             _fighterControls.ForgetPresses();

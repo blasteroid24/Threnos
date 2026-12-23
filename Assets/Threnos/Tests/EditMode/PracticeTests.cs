@@ -25,7 +25,9 @@ namespace Threnos.Tests
         [TestCase(FighterButtons.Heavy, FighterButtons.None, "spinning-back-kick", 14, 20, 12)]
         [TestCase(FighterButtons.Heavy, FighterButtons.Down, "low-kick", 10, 9, 6)]
         [TestCase(FighterButtons.Heavy, FighterButtons.Forward, "knee", 11, 14, 9)]
-        [TestCase(FighterButtons.Palm, FighterButtons.None, "palm", 11, 12, 10)]
+        [TestCase(FighterButtons.Palm, FighterButtons.Forward, "palm", 11, 12, 10)]
+        [TestCase(FighterButtons.Palm, FighterButtons.None, "uppercut", 8, 8, 7)]
+        [TestCase(FighterButtons.Palm, FighterButtons.Down, "leg-sweep", 12, 10, 8)]
         public void StarterMove_HitsOnItsExactFrame(
             FighterButtons button, FighterButtons held, string move, int hitTick, int damage, int power)
         {
@@ -101,7 +103,7 @@ namespace Threnos.Tests
             _fight.Reset();
             WalkIntoRange();
             var palm = Play(
-                (0, FighterButtons.Light), (10, FighterButtons.Heavy | FighterButtons.Down), (32, FighterButtons.Palm));
+                (0, FighterButtons.Light), (10, FighterButtons.Heavy | FighterButtons.Down), (32, FighterButtons.Forward | FighterButtons.Palm));
             Assert.That(palm, Is.EqualTo(new[] { "jab", "low-kick", "palm" }));
         }
 

@@ -77,6 +77,16 @@ namespace Threnos.Combat
         /// <summary>Whether it met them without a guard in between.</summary>
         public bool HasHitCleanly { get; private set; }
 
+        /// <summary>How often the current move has hit already, and the first frame on which it can again.</summary>
+        internal int HitsDone { get; private set; }
+        internal int NextHitFrame { get; private set; }
+
+        /// <summary>Whether the current move had landed in this combo before it started.</summary>
+        internal bool IsRepeating { get; private set; }
+
+        /// <summary>For practice: health never falls below 1, so nobody is beaten.</summary>
+        internal bool CannotBeBeaten { get; set; }
+
         /// <summary>Whether this combo has already gone on with a dash.</summary>
         internal bool HasDashedInCombo { get; set; }
 
@@ -125,6 +135,8 @@ namespace Threnos.Combat
             Frame = 0;
             HasHit = false;
             HasHitCleanly = false;
+            HitsDone = 0;
+            NextHitFrame = 0;
             Buffer.EndStun();
             HitBy = null;
             StunTicks = 0;
@@ -139,6 +151,8 @@ namespace Threnos.Combat
             Frame = 1;
             HasHit = false;
             HasHitCleanly = false;
+            HitsDone = 0;
+            NextHitFrame = 0;
             FaceOpponent();
         }
 
@@ -177,11 +191,23 @@ namespace Threnos.Combat
             Buffer.StartStun();
         }
 
+        /// <param name="move">Given, because after a trade the side is already reeling and has no move any more.</param>
+        internal void CountHit(MoveData move)
+        {
+            HasHit = true;
+            HitsDone++;
+            NextHitFrame = Frame + move.HitGap;
+        }
+
+        /// <summary>Whether the move has met the opponent as often as it can.</summary>
+        internal bool HasFinished(MoveData move) => HitsDone >= move.Hits;
+
         internal bool HasLanded(MoveData move) => _landed.Contains(move);
 
-        /// <returns>Whether the move had landed in this combo before.</returns>
+        /// <returns>Whether the move had landed in this combo before. The hits of one move count as one.</returns>
         internal bool RememberLanded(MoveData move, bool isNewCombo)
         {
+            var isFirstHit = !HasHitCleanly;
             HasHitCleanly = true;
             if (isNewCombo)
             {
@@ -189,10 +215,11 @@ namespace Threnos.Combat
                 HasDashedInCombo = false;
             }
 
-            if (_landed.Contains(move)) return true;
+            if (!isFirstHit && !isNewCombo) return IsRepeating;
 
-            _landed.Add(move);
-            return false;
+            IsRepeating = _landed.Contains(move);
+            if (!IsRepeating) _landed.Add(move);
+            return IsRepeating;
         }
 
         /// <param name="getUpAfter">Ticks until the fighter stands again. 0 means never.</param>
@@ -226,7 +253,9 @@ namespace Threnos.Combat
             if (isOver) EndCombo();
         }
 
-        internal void LoseHealth(int amount) => Health = Math.Max(0, Health - amount);
+        internal void LoseHealth(int amount) => Health = Math.Max(CannotBeBeaten ? 1 : 0, Health - amount);
+
+        internal void Heal() => Health = Data.Health;
 
         internal void TakeHit(int damage)
         {

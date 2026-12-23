@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
@@ -88,7 +89,7 @@ namespace Threnos.Tests
                 });
             }
 
-            Assert.That(moves, Has.Count.EqualTo(10), string.Join(", ", moves));
+            Assert.That(moves, Is.EquivalentTo(_marrow.Moves.Select(move => move.Id)), string.Join(", ", moves));
             Assert.That(actions, Is.SupersetOf(new[]
             {
                 FighterAction.WalkForward, FighterAction.WalkBack, FighterAction.Sidestep, FighterAction.Guard,
@@ -202,7 +203,7 @@ namespace Threnos.Tests
             new[]
             {
                 new AttackString(new[] { FighterButtons.Light }, 1200, 1000),
-                new AttackString(new[] { FighterButtons.Palm }, 1450, 1),
+                new AttackString(new[] { FighterButtons.Forward | FighterButtons.Palm }, 1450, 1),
             });
 
         private Match StartFight(OpponentMind mind)

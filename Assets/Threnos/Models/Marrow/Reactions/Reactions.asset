@@ -36,6 +36,17 @@ MonoBehaviour:
   _fall:
     Clip: {fileID: -623603649343465320, guid: 2cee093b13fa74018a34549f235fb836, type: 3}
     Peak: 0.667
+  _sweepFall:
+    Clip: {fileID: -623603649343465320, guid: d4cabfd254cb54f27b053f120188f735, type: 3}
+    Peak: 0.68
+  _lifted:
+    Clip: {fileID: -623603649343465320, guid: 187b72ca0f7584564a2cedfa643a458b, type: 3}
+    Peak: 0.283
+  _staggeringMoves:
+  - uppercut
+  _liftingMoves:
+  - knee
+  - tail-kick
   _getUp: {fileID: -623603649343465320, guid: bc77803d6871f4df5b7d1aa73e90cb43, type: 3}
   _knockout:
     Clip: {fileID: -623603649343465320, guid: 7930228b63dc6485897da2aea5ed6cb5, type: 3}

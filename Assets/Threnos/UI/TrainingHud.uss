@@ -261,31 +261,102 @@
 }
 
 .combo__hits {
-    min-width: 110px;
+    min-width: 64px;
     margin: 0;
     padding: 0;
-    font-size: 120px;
+    font-size: 84px;
     color: var(--ink);
     -unity-font-style: bold-and-italic;
     -unity-text-align: middle-center;
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: var(--number-edge);
 }
 
+/* A thin line of metal between the count and its words */
 .combo__words {
-    margin-left: 26px;
+    margin-left: 14px;
+    padding-left: 16px;
+    border-left-width: 3px;
+    border-left-color: var(--metal);
+}
+
+.combo__line {
+    flex-direction: row;
+    align-items: center;
 }
 
 .combo__word,
-.combo__damage {
+.combo__damage,
+.combo__unit {
     margin: 0;
     padding: 0;
-    font-size: 40px;
-    letter-spacing: 4px;
     color: var(--ink);
-    -unity-font-style: bold-and-italic;
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: var(--number-edge);
+    -unity-font-style: bold;
+}
+
+.combo__word {
+    font-size: 30px;
+    letter-spacing: 6px;
+}
+
+.combo__damage {
+    font-size: 24px;
+}
+
+.combo__unit {
+    margin-left: 8px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--ink-soft);
+}
+
+/* Practice has no clock and no rounds, but it says what a hit did. */
+
+.practice {
+    display: none;
+    position: absolute;
+    left: 216px;
+    top: 196px;
+    flex-direction: row;
+}
+
+.practising .practice {
+    display: flex;
+}
+
+.practice__cell {
+    margin-right: 34px;
+}
+
+.practice__word,
+.practice__value {
+    margin: 0;
+    padding: 0;
+}
+
+.practice__word {
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--ink-soft);
+    -unity-font-style: bold;
+}
+
+.practice__value {
+    font-size: 36px;
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+.crest__gem--practice {
+    display: none;
+}
+
+.practising .crest__gem--practice {
+    display: flex;
+}
+
+.practising .clock,
+.practising .rounds,
+.practising .announcement {
+    display: none;
 }
 
 /* Test panels */
@@ -331,22 +402,6 @@
     margin-left: 7px;
     margin-right: 7px;
     color: var(--ink-soft);
-}
-
-.damage-number {
-    position: absolute;
-    left: -60px;
-    top: -34px;
-    width: 120px;
-    height: 68px;
-    margin: 0;
-    padding: 0;
-    font-size: 58px;
-    color: var(--plum);
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: var(--number-edge);
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
 }
 
 /* Outlined pips are empty, filled ones are marks. */

@@ -135,6 +135,13 @@ namespace Threnos.Combat
             Opponent.ClearMarks();
         }
 
+        /// <summary>For practice: nobody can be beaten.</summary>
+        internal void SetEndless(bool isEndless)
+        {
+            Fighter.CannotBeBeaten = isEndless;
+            Opponent.CannotBeBeaten = isEndless;
+        }
+
         internal void ForgetPresses()
         {
             Fighter.Buffer.ClearAll();
@@ -212,6 +219,8 @@ namespace Threnos.Combat
                 case FighterAction.DashForward:
                 case FighterAction.DashBack:
                     side.Frame++;
+                    if (TryDashAttack(side)) break;
+
                     var isForward = side.Action == FighterAction.DashForward;
                     var movement = side.Data.Movement;
                     if (side.Frame > (isForward ? movement.DashForwardTicks : movement.DashBackTicks)) side.Stand();
@@ -222,7 +231,7 @@ namespace Threnos.Combat
                     switch (side.Move.Frames.PhaseAt(side.Frame))
                     {
                         // A strike that has met its target has done its work, so the next one need not wait.
-                        case MovePhase.Active when side.HasHit:
+                        case MovePhase.Active when side.HasHit && side.HasFinished(side.Move):
                         case MovePhase.Recovery:
                             TryFollowUp(side);
                             break;
@@ -242,6 +251,15 @@ namespace Threnos.Combat
                     if (side.GetsUp && side.Frame > side.StunTicks) side.Stand();
                     break;
             }
+        }
+
+        /// <summary>A dash forward can turn into a strike at any moment. Presses that nothing answers wait for its end.</summary>
+        private bool TryDashAttack(FighterState side)
+        {
+            if (side.Action != FighterAction.DashForward) return false;
+
+            var move = side.Data.FindDashAttack(side.Buffer.Button);
+            return move != null && TryStart(side, move);
         }
 
         /// <summary>
@@ -488,7 +506,7 @@ namespace Threnos.Combat
 
         private static bool Connects(FighterState side)
         {
-            if (side.Action != FighterAction.Attack || side.HasHit) return false;
+            if (side.Action != FighterAction.Attack || side.HasFinished(side.Move) || side.Frame < side.NextHitFrame) return false;
             if (side.Move.Frames.PhaseAt(side.Frame) != MovePhase.Active || !side.Opponent.CanBeHit) return false;
 
             var body = side.Opponent.Data.Movement;
@@ -500,7 +518,7 @@ namespace Threnos.Combat
         {
             var target = side.Opponent;
             var hit = move.Hit;
-            side.HasHit = true;
+            side.CountHit(move);
 
             if (target.IsBlocking || clash)
             {
@@ -534,6 +552,8 @@ namespace Threnos.Combat
             {
                 target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
                 FallIfBeaten(target, move);
+                if (hit.Knockdown > 0 && side.HasFinished(move) && target.Action != FighterAction.Down)
+                    target.FallDown(move, hit.Knockdown);
                 target.PushLeft = hit.PushBack;
             }
 
@@ -553,7 +573,9 @@ namespace Threnos.Combat
 
         private void FallIfBeaten(FighterState side, MoveData hitBy)
         {
-            if (!_isDuel || side.Health > 0 || side.Action == FighterAction.Down || IsInFinisher) return;
+            if (!_isDuel || side.Health > 0 || IsInFinisher) return;
+            // Marks can still burst on someone who was only knocked down.
+            if (side.Action == FighterAction.Down && !side.GetsUp) return;
 
             side.FallDown(hitBy, getUpAfter: 0);
             KnockOut();

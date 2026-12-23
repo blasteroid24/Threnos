@@ -24,7 +24,8 @@ namespace Threnos.Tests
 
         [TestCase(FighterButtons.Light, "jab")]
         [TestCase(FighterButtons.Heavy, "spinning-back-kick")]
-        [TestCase(FighterButtons.Palm, "palm")]
+        [TestCase(FighterButtons.Palm, "uppercut")]
+        [TestCase(FighterButtons.Forward | FighterButtons.Palm, "palm")]
         [TestCase(FighterButtons.Down | FighterButtons.Heavy, "low-kick")]
         [TestCase(FighterButtons.Forward | FighterButtons.Heavy, "knee")]
         public void CleanHit_StunsForExactlyItsTicks_AndPushesBack(FighterButtons press, string id)
@@ -47,7 +48,8 @@ namespace Threnos.Tests
 
         [TestCase(FighterButtons.Light, "jab")]
         [TestCase(FighterButtons.Heavy, "spinning-back-kick")]
-        [TestCase(FighterButtons.Palm, "palm")]
+        [TestCase(FighterButtons.Palm, "uppercut")]
+        [TestCase(FighterButtons.Forward | FighterButtons.Palm, "palm")]
         public void Guard_LetsOnlyTheBlockDamageThrough_AndPushesHalfAsFar(FighterButtons press, string id)
         {
             WalkTo(Close);
@@ -171,9 +173,11 @@ namespace Threnos.Tests
         // The strings the design lists. If the first hit lands, holding back must not save anyone from the rest.
         [TestCase("jab,cross,elbow", FighterButtons.Light, FighterButtons.Light, FighterButtons.Light)]
         [TestCase("jab,cross,spinning-back-kick", FighterButtons.Light, FighterButtons.Light, FighterButtons.Heavy)]
-        [TestCase("jab,palm", FighterButtons.Light, FighterButtons.Palm)]
-        [TestCase("low-kick,palm", FighterButtons.Down | FighterButtons.Heavy, FighterButtons.Palm)]
-        [TestCase("knee,palm", FighterButtons.Forward | FighterButtons.Heavy, FighterButtons.Palm)]
+        [TestCase("jab,palm", FighterButtons.Light, FighterButtons.Forward | FighterButtons.Palm)]
+        [TestCase("low-kick,palm", FighterButtons.Down | FighterButtons.Heavy, FighterButtons.Forward | FighterButtons.Palm)]
+        [TestCase("jab,leg-sweep", FighterButtons.Light, FighterButtons.Down | FighterButtons.Palm)]
+        [TestCase("uppercut,rising-elbow,sky-uppercut", FighterButtons.Palm, FighterButtons.Palm, FighterButtons.Palm)]
+        [TestCase("knee,palm", FighterButtons.Forward | FighterButtons.Heavy, FighterButtons.Forward | FighterButtons.Palm)]
         public void Combo_CannotBeBlockedAfterItsFirstHit(string expected, params FighterButtons[] presses)
         {
             WalkTo(Close);
@@ -203,7 +207,8 @@ namespace Threnos.Tests
         }
 
         [TestCase(FighterButtons.Heavy)]
-        [TestCase(FighterButtons.Palm)]
+        [TestCase(FighterButtons.Forward | FighterButtons.Palm)]
+        [TestCase(FighterButtons.Down | FighterButtons.Palm)]
         public void BlockedHeavyMove_CanBePunished(FighterButtons press)
         {
             WalkTo(Close);
@@ -320,7 +325,7 @@ namespace Threnos.Tests
         {
             WalkTo(Close);
             FillBoth();
-            StartAndLand(FighterButtons.Palm);
+            StartAndLand(FighterButtons.Forward | FighterButtons.Palm);
             Assert.That((Player.Marks, Opponent.Marks), Is.EqualTo((0, 2)));
         }
 

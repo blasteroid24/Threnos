@@ -41,7 +41,7 @@ namespace Threnos.Tests
         [Test]
         public void AHeavierHit_ShakesLongerAndStronger()
         {
-            Hit(FighterButtons.Palm);
+            Hit(FighterButtons.Forward | FighterButtons.Palm);
             Hit(Heavy);
             Assert.That(_motor.Played, Has.Count.EqualTo(2));
             var (palm, kick) = (_motor.Made[_motor.Played[0]], _motor.Made[_motor.Played[1]]);

@@ -480,16 +480,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.HitEffects
   _quadPrefab: {fileID: 6901896230289754475, guid: 7f38f2ed5dfcb46a8a471aa45ca0542f, type: 3}
-  _burst: {fileID: 2100000, guid: 18c1fd49043854b5da2e2420d3923647, type: 2}
-  _wave: {fileID: 2100000, guid: c2b1c8a9481d14dd5b0e5d32a694ae17, type: 2}
+  _flash: {fileID: 2100000, guid: 18c1fd49043854b5da2e2420d3923647, type: 2}
+  _pulse: {fileID: 2100000, guid: c2b1c8a9481d14dd5b0e5d32a694ae17, type: 2}
   _mark: {fileID: 2100000, guid: caa5873d665bd4596951ae61f144a320, type: 2}
+  _dust: {fileID: 2100000, guid: cdfb7a6f2a2e541d18d2d1007ade6c32, type: 2}
+  _spark: {fileID: 2100000, guid: b6da3d65ade6e46f5b1fe92bd74d9640, type: 2}
   _trail: {fileID: 1541661174}
   _needleLine: {fileID: 534439440}
   _amber: {r: 1, g: 0.6, b: 0.12, a: 1}
   _teal: {r: 0.05, g: 0.72, b: 0.68, a: 1}
   _ember: {r: 0.95, g: 0.24, b: 0.08, a: 1}
   _guarded: {r: 0.78, g: 0.76, b: 0.9, a: 1}
-  _ground: {r: 0.17, g: 0.07, b: 0.16, a: 1}
+  _dustColor: {r: 0.56, g: 0.52, b: 0.46, a: 1}
 --- !u!4 &495056757
 Transform:
   m_ObjectHideFlags: 0

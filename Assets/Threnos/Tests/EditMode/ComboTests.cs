@@ -15,12 +15,15 @@ namespace Threnos.Tests
         private const FighterButtons Light = FighterButtons.Light;
         private const FighterButtons Heavy = FighterButtons.Heavy;
         private const FighterButtons Palm = FighterButtons.Palm;
+        private const FighterButtons TwinPalm = FighterButtons.Forward | FighterButtons.Palm;
+        private const FighterButtons Sweep = FighterButtons.Down | FighterButtons.Palm;
         private const FighterButtons LowKick = FighterButtons.Down | FighterButtons.Heavy;
         private const FighterButtons Knee = FighterButtons.Forward | FighterButtons.Heavy;
         private const int Close = 900;
 
-        /// <summary>Marrow has seven strikes, and each can land once in full.</summary>
-        private const int MostHits = 7;
+        /// <summary>Marrow has ten strikes that leave the target standing, and each can land once in full. Then comes one that
+        /// throws it on the floor, and the hurricane kick does that with its third hit.</summary>
+        private const int MostHits = 13;
 
         private Fight _fight;
 
@@ -33,11 +36,12 @@ namespace Threnos.Tests
             WalkIn();
         }
 
-        [TestCase("palm,jab,cross", Palm, Light, Light)]
-        [TestCase("spinning-back-kick,palm", Heavy, Palm)]
-        [TestCase("jab,cross,elbow,palm", Light, Light, Light, Palm)]
+        [TestCase("palm,jab,cross", TwinPalm, Light, Light)]
+        [TestCase("spinning-back-kick,palm", Heavy, TwinPalm)]
+        [TestCase("jab,cross,elbow,palm", Light, Light, Light, TwinPalm)]
         [TestCase("knee,jab,cross,elbow", Knee, Light, Light, Light)]
-        [TestCase("low-kick,knee,palm", LowKick, Knee, Palm)]
+        [TestCase("knee,low-kick,palm", Knee, LowKick, TwinPalm)]
+        [TestCase("uppercut,rising-elbow,palm,spinning-back-kick", Palm, Palm, TwinPalm, Heavy)]
         public void ACleanHit_GoesOnWithAnyStrikeNotUsedYet(string expected, params FighterButtons[] presses)
         {
             Assert.That(string.Join(",", Play(presses, guardAfterFirst: false).Select(e => e.Move.Id)), Is.EqualTo(expected));
@@ -46,9 +50,9 @@ namespace Threnos.Tests
         [Test]
         public void TheSameStrike_DoesNotFollowItself()
         {
-            Press(Heavy);
+            Press(TwinPalm);
             Until(() => _fight.HitStop > 0);
-            Press(Heavy);
+            Press(TwinPalm);
             for (var i = 0; i < 25; i++)
             {
                 Assert.That(_fight.Fighter.Frame == 1 && _fight.Fighter.Action == FighterAction.Attack, Is.False);
@@ -107,7 +111,7 @@ namespace Threnos.Tests
         {
             var longest = 0;
             var random = new System.Random(gap);
-            var strikes = new[] { Light, Heavy, Palm, LowKick, Knee };
+            var strikes = new[] { Light, Heavy, Palm, LowKick, Knee, TwinPalm, Sweep };
             for (var plan = 0; plan < 60; plan++)
             {
                 _fight.Reset();

@@ -19,7 +19,7 @@ namespace Threnos.Game
         private StatusBars _bars;
         private MatchView _match;
         private Readout _readout;
-        private DamageNumbers _damageNumbers;
+        private PracticePanel _practice;
         private ComboCounter _fighterCombo;
         private ComboCounter _opponentCombo;
         private MarkPips _fighterPips;
@@ -35,7 +35,7 @@ namespace Threnos.Game
         public string ResultText => _match.ResultText;
 
         /// <param name="devTools">Without them, everything meant for testing is taken off the screen.</param>
-        /// <param name="match">Null for practice, which has no rounds and no clock.</param>
+        /// <param name="match">Null in the white room, which has no opponent, no rounds and no clock.</param>
         public void Build(Fight fight, TouchPad touchPad, bool devTools, Match match)
         {
             var root = _document.rootVisualElement;
@@ -47,7 +47,7 @@ namespace Threnos.Game
             else MatchView.RemoveFrom(root);
             if (devTools && match == null) _readout = new Readout(root);
             if (!devTools) root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
-            _damageNumbers = new DamageNumbers(root.Q("damage-numbers"));
+            if (match != null) _practice = new PracticePanel(root);
             _fighterCombo = new ComboCounter(root.Q("fighter-combo"));
             _opponentCombo = new ComboCounter(root.Q("opponent-combo"));
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
@@ -60,7 +60,7 @@ namespace Threnos.Game
             _bars.Reset(fight);
             _bars.Show(fight);
             _readout?.Reset();
-            _damageNumbers.Reset();
+            _practice?.Reset();
             _fighterCombo.Reset();
             _opponentCombo.Reset();
             _match?.Reset();
@@ -69,17 +69,16 @@ namespace Threnos.Game
         /// <summary>Shows every letter of a fight once, for the loading screen.</summary>
         public void Rehearse()
         {
-            _damageNumbers.Rehearse();
             _fighterCombo.Rehearse();
             _opponentCombo.Rehearse();
             _match?.Rehearse();
         }
 
-        public void ShowTick(Fight fight, Camera camera)
+        public void ShowTick(Fight fight)
         {
             _bars.Tick(fight);
             _readout?.ShowEvents(fight);
-            _damageNumbers.Tick(fight, camera);
+            _practice?.Tick(fight);
             _fighterCombo.Tick(fight.Opponent);
             _opponentCombo.Tick(fight.Fighter);
         }
@@ -92,7 +91,6 @@ namespace Threnos.Game
             _readout?.Show(fight, speed);
             _readout?.CountFrame(seconds);
             _touchPad.Show(fight.Fighter);
-            _damageNumbers.Place(camera);
             _fighterCombo.Show();
             _opponentCombo.Show();
             _fighterPips.Show(fight, fight.Fighter, camera);

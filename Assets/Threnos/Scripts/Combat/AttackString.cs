@@ -32,7 +32,8 @@ namespace Threnos.Combat
         /// <summary>Null for a row of presses.</summary>
         public string Special { get; }
 
-        /// <summary>One attack button for each step, with the direction held during it. Empty for a special.</summary>
+        /// <summary>One attack button for each step, with the direction held during it. The first one can come out of a dash
+        /// forward. Empty for a special.</summary>
         public IReadOnlyList<FighterButtons> Presses { get; }
 
         /// <summary>It is only tried when the target seems this near, in millimeters.</summary>

@@ -29,6 +29,9 @@ namespace Threnos.Game
         private const float RelaxedFinger = 6f;
         private const float StraightElbowHang = 0.05f;
 
+        /// <summary>Higher than this the left ankle belongs to a kick. Below, it is the front foot of the stance.</summary>
+        private const float RaisedFoot = 0.35f;
+
         [Serializable]
         private struct Limb
         {
@@ -48,6 +51,7 @@ namespace Threnos.Game
         [SerializeField] private Limb _rightArm;
         [SerializeField] private Limb _leftLeg;
         [SerializeField] private Limb _rightLeg;
+        [SerializeField] private Transform _leftToes;
         [SerializeField] private Transform _rightToes;
         [SerializeField, Tooltip("Three bones for each finger, knuckle first.")] private Transform[] _leftFingers;
         [SerializeField] private Transform[] _rightFingers;
@@ -87,6 +91,7 @@ namespace Threnos.Game
             StrikeLimb.RightHand => Beyond(_rightArm, FistReach),
             StrikeLimb.LeftElbow => _leftArm.Lower.position,
             StrikeLimb.RightKnee => _rightLeg.Lower.position,
+            StrikeLimb.LeftFoot => Beyond(_leftLeg, FootReach),
             _ => Beyond(_rightLeg, FootReach),
         };
 
@@ -139,6 +144,8 @@ namespace Threnos.Game
             _posed.BlendIn(1f - captured.FadeOut);
             Ease();
             StopAt(captured.Surface);
+            if (transform.InverseTransformPoint(_leftLeg.End.position).y > RaisedFoot)
+                StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface);
             BendHands(pose.OpenHands);
             SwingBraid();
         }
@@ -185,7 +192,7 @@ namespace Threnos.Game
 
         private void StopAt(float surface)
         {
-            StopFootAt(surface);
+            StopFootAt(_rightLeg, _rightLegRest, _rightToes, surface);
             StopFistAt(_leftArm, Vector3.left, surface);
             StopFistAt(_rightArm, Vector3.right, surface);
         }
@@ -227,19 +234,19 @@ namespace Threnos.Game
         }
 
         /// <summary>Folds the kicking leg when the target is closer than the body could step back.</summary>
-        private void StopFootAt(float surface)
+        private void StopFootAt(in Limb leg, in RestLimb rest, Transform toeBone, float surface)
         {
-            var foot = transform.InverseTransformPoint(_rightLeg.End.position);
-            var toes = transform.InverseTransformPoint(_rightToes.position);
-            var sole = transform.InverseTransformPoint(PointOf(StrikeLimb.RightFoot));
+            var foot = transform.InverseTransformPoint(leg.End.position);
+            var toes = transform.InverseTransformPoint(toeBone.position);
+            var sole = transform.InverseTransformPoint(Beyond(leg, FootReach));
             var past = Mathf.Max(sole.z, toes.z) - surface;
             if (past <= 0f) return;
 
-            var footTurn = _rightLeg.End.rotation;
+            var footTurn = leg.End.rotation;
             var bellyWay = Quaternion.Inverse(transform.rotation) * (_hipsRest.WorldTurn * Vector3.forward);
             foot.z -= past;
-            _rightLegRest.Reach(transform, foot, bellyWay, out _);
-            _rightLeg.End.rotation = footTurn;
+            rest.Reach(transform, foot, bellyWay, out _);
+            leg.End.rotation = footTurn;
         }
 
         /// <summary>Bends the arm when the target is closer than the fist would reach.</summary>

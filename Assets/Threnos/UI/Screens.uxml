@@ -25,10 +25,14 @@
 
         <ui:VisualElement name="menu" class="layer menu">
             <ui:VisualElement name="name-in-menu" class="menu__name" />
-            <ui:VisualElement name="practice" class="button menu__practice">
+            <ui:VisualElement name="match" class="button menu__match">
                 <Threnos.Game.SlantedLight class="menu__light" />
-                <ui:Label text="PRACTICE" class="button__word" />
+                <ui:Label text="MATCH" class="button__word" />
                 <ui:Label text="BEST OF 3" class="menu__detail" />
+            </ui:VisualElement>
+            <ui:VisualElement name="practice" class="button menu__practice">
+                <ui:Label text="PRACTICE" class="button__word" />
+                <ui:Label text="NO CLOCK, FULL POWER" class="menu__detail" />
             </ui:VisualElement>
             <Threnos.Game.SideShade class="menu__line" picking-mode="Ignore" />
             <ui:VisualElement name="open-settings" class="button menu__settings">
@@ -159,7 +163,7 @@
                     <ui:Label text="A game by RequiemStudio" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Stance, steps, guard, falls" class="credit__what" />
+                    <ui:Label text="Kicks, uppercuts, steps, falls" class="credit__what" />
                     <ui:Label text="Animations from Mixamo by Adobe" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
@@ -209,19 +213,19 @@
                         <ui:VisualElement class="move__icon move__icon--light" />
                         <ui:Label text="J" class="move__key" />
                         <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Tap three times for a combo" class="move__text" />
+                        <ui:Label text="Tap three times: jab, cross, elbow" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--heavy" />
                         <ui:Label text="K" class="move__key" />
                         <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="A slow, strong kick" class="move__text" />
+                        <ui:Label text="Spinning kick. Again: hurricane kick" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--heavy" />
                         <ui:Label text="S K" class="move__key" />
                         <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick" class="move__text" />
+                        <ui:Label text="Low kick. Again: tail kick" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--heavy" />
@@ -233,7 +237,25 @@
                         <ui:VisualElement class="move__icon move__icon--palm" />
                         <ui:Label text="L" class="move__key" />
                         <ui:Label text="Palm" class="move__name" />
-                        <ui:Label text="Leaves 2 marks" class="move__text" />
+                        <ui:Label text="Uppercut. Three times: sky uppercut" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--palm" />
+                        <ui:Label text="S L" class="move__key" />
+                        <ui:Label text="Down + Palm" class="move__name" />
+                        <ui:Label text="Leg sweep. Knocks down" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--palm" />
+                        <ui:Label text="D L" class="move__key" />
+                        <ui:Label text="Forward + Palm" class="move__name" />
+                        <ui:Label text="Twin palm. Leaves 2 marks" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--dash" />
+                        <ui:Label text="D D" class="move__key" />
+                        <ui:Label text="Dash, then..." class="move__name" />
+                        <ui:Label text="Heavy: flying kick. Palm: falling bell" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--guard" />

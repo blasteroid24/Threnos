@@ -10,7 +10,7 @@ namespace Threnos.Combat
             string id, string name, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
-            IReadOnlyList<FighterButtons> command = null)
+            IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -20,6 +20,10 @@ namespace Threnos.Combat
             if (cost < 0) throw new ArgumentOutOfRangeException(nameof(cost), cost, $"Move '{id}'.");
             if (damagePerMark < 0)
                 throw new ArgumentOutOfRangeException(nameof(damagePerMark), damagePerMark, $"Move '{id}'.");
+
+            if (hits < 1) throw new ArgumentOutOfRangeException(nameof(hits), hits, $"Move '{id}'.");
+            if (hits > 1 && (hitGap < 1 || (hits - 1) * hitGap >= frames.Active))
+                throw new ArgumentException($"Move '{id}' has no time for {hits} hits.", nameof(hitGap));
 
             Command = command ?? Array.Empty<FighterButtons>();
             if (direction == MoveDirection.Command != IsCommandFor(button))
@@ -38,6 +42,8 @@ namespace Threnos.Combat
             Cost = cost;
             Effect = effect;
             DamagePerMark = damagePerMark;
+            Hits = hits;
+            HitGap = hitGap;
         }
 
         public string Id { get; }
@@ -65,6 +71,12 @@ namespace Threnos.Combat
 
         /// <summary>For <see cref="MoveEffect.Detonate"/>: damage for each mark set off.</summary>
         public int DamagePerMark { get; }
+
+        /// <summary>How often one use of it can hit.</summary>
+        public int Hits { get; }
+
+        /// <summary>Ticks between two of its hits.</summary>
+        public int HitGap { get; }
 
         /// <summary>The step for one startup frame. The steps always add up to exactly <see cref="Advance"/>.</summary>
         public int AdvanceOnFrame(int frame)

@@ -135,6 +135,10 @@ namespace Threnos.Game
                     if (!Flow.Begin()) return;
                     _camera.MoveToMenu(ToMenuSeconds);
                     break;
+                case "match":
+                    if (!Flow.PlayMatch()) return;
+                    if (Flow.Current == GameScreen.Fight) WalkIn();
+                    break;
                 case "practice":
                     if (!Flow.Practice()) return;
                     if (Flow.Current == GameScreen.Fight) WalkIn();
@@ -218,7 +222,7 @@ namespace Threnos.Game
         {
             _camera.Release();
             _room.LetOpponentIn();
-            _room.Begin();
+            _room.Begin(Flow.IsPractice);
         };
 
         private void LeaveInTheDark() => _inTheDark = () =>
@@ -252,7 +256,7 @@ namespace Threnos.Game
 
             _walksIn = false;
             _camera.Release();
-            _room.Begin();
+            _room.Begin(Flow.IsPractice);
         }
 
         private void HoldTheFight()

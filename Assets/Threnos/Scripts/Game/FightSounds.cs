@@ -55,6 +55,7 @@ namespace Threnos.Game
         /// <summary>Call once per tick of a match.</summary>
         public void Announce(Match match)
         {
+            if (match.IsPractice) return;
             if (match.Phase == MatchPhase.Fighting && match.PhaseTick == 0) Play(_fight, 1f);
             if (match.Phase == MatchPhase.RoundOver && !match.EndedByTime && match.PhaseTick == KnockoutWordTick)
                 Play(_knockout, 1f);
@@ -85,7 +86,10 @@ namespace Threnos.Game
             if (move.Effect == MoveEffect.Detonate) return;
 
             var heavy = move.Hit.HitStop >= HeavyHitStop;
-            if (frame != move.Frames.FirstActiveFrame - (heavy ? HeavyWhooshLeadTicks : LightWhooshLeadTicks)) return;
+            var hitsIn = move.Frames.FirstActiveFrame - (heavy ? HeavyWhooshLeadTicks : LightWhooshLeadTicks);
+            var isNextHit = move.Hits > 1 && frame > hitsIn && (frame - hitsIn) % move.HitGap == 0 &&
+                (frame - hitsIn) / move.HitGap < move.Hits;
+            if (frame != hitsIn && !isNextHit) return;
 
             PlayNext(move.Effect == MoveEffect.PassThrough ? _dash : heavy ? _whooshHeavy : _whooshLight, 0.7f);
         }
@@ -146,10 +150,12 @@ namespace Threnos.Game
             if (move.Effect == MoveEffect.PassThrough) Play(_needle, 1f);
 
             var hard = move.Hit.HitStop >= HardHitStop;
-            // The heavy button is the kicks and the knee.
-            if (move.Button == FighterButtons.Heavy) PlayNext(hard ? _kickHeavy : _kickLight, 1f);
+            if (IsKick(move)) PlayNext(hard ? _kickHeavy : _kickLight, 1f);
             else PlayNext(hard ? _punchHeavy : _punchLight, 1f);
         }
+
+        private static bool IsKick(MoveData move) => PlaceholderPoses.StrikeFor(move.Id).Limb is
+            StrikeLimb.LeftFoot or StrikeLimb.RightFoot or StrikeLimb.RightKnee;
 
         private static AudioClip StepAt(AudioClip[] steps, int index) => steps[Mathf.Min(index, steps.Length - 1)];
 

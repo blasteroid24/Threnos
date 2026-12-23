@@ -123,7 +123,7 @@ namespace Threnos.Tests
             fight.Tick(default, new FighterInput(Light, Light));
             fight.Tick(default, new FighterInput(Palm, Palm));
             while (fight.Opponent.Action == FighterAction.HitStun) fight.Tick(default, default);
-            Assert.That(fight.Opponent.Move.Id, Is.EqualTo("palm"));
+            Assert.That(fight.Opponent.Move.Id, Is.EqualTo("uppercut"));
         }
 
         [Test]

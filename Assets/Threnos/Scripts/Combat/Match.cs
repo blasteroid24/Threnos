@@ -5,7 +5,8 @@ namespace Threnos.Combat
     /// <summary>
     /// Rounds between two fighters. The first side to win two rounds wins. A round ends when one side has no health left, or
     /// when the time runs out: then the side with the larger share of its health wins. Equal shares give both the round.
-    /// Every round starts with full health and full power.
+    /// Every round starts with full health and full power. As practice it is one round without end: no clock, the player's power
+    /// stays full, and whoever was hurt is whole again a second later.
     /// </summary>
     public sealed class Match
     {
@@ -13,6 +14,14 @@ namespace Threnos.Combat
         public const int RoundsToWin = 2;
         public const int IntroTicks = 90;
         public const int RoundOverTicks = 150;
+
+        /// <summary>In practice: this long after the last hit, health is full again.</summary>
+        public const int HealTicks = CombatClock.TicksPerSecond;
+
+        private int _fighterCalm;
+        private int _opponentCalm;
+        private int _fighterLost;
+        private int _opponentLost;
 
         /// <param name="mind">Plays the opponent.</param>
         public Match(FighterData fighter, FighterData opponent, OpponentMind mind)
@@ -27,6 +36,8 @@ namespace Threnos.Combat
 
         /// <summary>For tests: the opponent only stands there.</summary>
         public bool OpponentRests { get; set; }
+
+        public bool IsPractice { get; private set; }
 
         public MatchPhase Phase { get; private set; }
 
@@ -52,8 +63,12 @@ namespace Threnos.Combat
         /// <summary>Rounded up, so it shows 0 only when the time is really over.</summary>
         public int SecondsLeft => (TicksLeft + CombatClock.TicksPerSecond - 1) / CombatClock.TicksPerSecond;
 
-        public void Restart()
+        public void Restart() => Restart(IsPractice);
+
+        public void Restart(bool asPractice)
         {
+            IsPractice = asPractice;
+            Fight.SetEndless(asPractice);
             Round = 0;
             FighterRounds = 0;
             OpponentRounds = 0;
@@ -70,6 +85,9 @@ namespace Threnos.Combat
                 case MatchPhase.Intro:
                     if (PhaseTick == IntroTicks) Enter(MatchPhase.Fighting);
                     break;
+                case MatchPhase.Fighting when IsPractice:
+                    RunPractice(input);
+                    break;
                 case MatchPhase.Fighting:
                     RunRound(input);
                     break;
@@ -83,6 +101,23 @@ namespace Threnos.Combat
                     Fight.Tick(default);
                     break;
             }
+        }
+
+        private void RunPractice(in FighterInput input)
+        {
+            Fight.Tick(input, OpponentRests ? default : Mind.Decide(Fight.Opponent));
+            Fight.FillPower();
+            HealAfterCalm(Fight.Fighter, ref _fighterCalm, ref _fighterLost);
+            HealAfterCalm(Fight.Opponent, ref _opponentCalm, ref _opponentLost);
+        }
+
+        private static void HealAfterCalm(FighterState side, ref int calm, ref int lost)
+        {
+            // A hit counts even when it takes nothing, because the last point of health is never lost.
+            var lostNow = side.TotalDamage + side.Data.Health - side.Health;
+            calm = lostNow == lost ? calm + 1 : 0;
+            lost = lostNow;
+            if (calm >= HealTicks && side.Action != FighterAction.Caught) side.Heal();
         }
 
         private void RunRound(in FighterInput input)
@@ -133,7 +168,8 @@ namespace Threnos.Combat
             Fight.Reset();
             Fight.FillPowerOfBoth();
             Mind.Forget(Fight.Opponent);
-            Enter(MatchPhase.Intro);
+            _fighterCalm = _opponentCalm = _fighterLost = _opponentLost = 0;
+            Enter(IsPractice ? MatchPhase.Fighting : MatchPhase.Intro);
         }
 
         private void Enter(MatchPhase phase)

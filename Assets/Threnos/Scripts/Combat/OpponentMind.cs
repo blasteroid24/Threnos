@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Threnos.Combat
 {
@@ -16,8 +17,14 @@ namespace Threnos.Combat
         private const int QuickStartup = 12;
         private const int LeastOpening = 4;
 
+        /// <summary>Added to its chance to guard when it gets up from the floor.</summary>
+        private const int CareWhenRising = 30;
+
         /// <summary>After guarding: any slower, and the player's fastest strike would come out first.</summary>
         private const int FasterThanAStrike = 4;
+
+        /// <summary>A guarded strike this easy to punish is worth it, even if the player could still go on with another one.</summary>
+        private const int WideOpening = 9;
 
         /// <summary>A dash is a direction pressed, let go and pressed again, one tick each.</summary>
         private const int FlickTicks = 3;
@@ -25,6 +32,10 @@ namespace Threnos.Combat
         private readonly MindData _data;
         private readonly SeededRandom _random;
         private readonly Glimpse[] _memory = new Glimpse[MindData.LongestReaction + 1];
+
+        /// <summary>Strikes it guarded and answered in this round, only to run into the next one of the row. It waits those rows out.</summary>
+        private readonly List<MoveData> _traps = new List<MoveData>();
+        private MoveData _answered;
 
         private int _now;
         private int _reaction;
@@ -48,6 +59,9 @@ namespace Threnos.Combat
         /// <summary>The direction it is flicking twice for a dash, and the ticks of that still to come.</summary>
         private FighterButtons _flick;
         private int _flickTicksLeft;
+
+        /// <summary>The strike it wants out of the dash it is starting, or none.</summary>
+        private FighterButtons _dashAttack;
         private bool _decided;
         private bool _hasPressed;
         private int _ticksSinceStrike;
@@ -75,10 +89,13 @@ namespace Threnos.Combat
             _attacksPunished = 0;
             _wasReeling = false;
             _wariness = 0;
+            _traps.Clear();
+            _answered = null;
             _attack = null;
             _special = null;
             _lastMove = null;
             _flickTicksLeft = 0;
+            _dashAttack = FighterButtons.None;
             _ticksSinceStrike = CommandReader.LongestGap;
             var first = Look(self.Opponent);
             for (var i = 0; i < _memory.Length; i++) _memory[i] = first;
@@ -98,7 +115,9 @@ namespace Threnos.Combat
             if (reeling && !_wasReeling)
             {
                 _wariness = Math.Min(_data.MostWariness, _wariness + _data.WarinessPerHit);
-                Keep(_random.Chance(_data.BlockChance + _wariness) ? Intent.Retreat : Intent.Rest);
+                LearnFrom(self.HitBy);
+                var care = self.HitBy.Hit.Knockdown > 0 ? CareWhenRising : 0;
+                Keep(_random.Chance(_data.BlockChance + _wariness + care) ? Intent.Retreat : Intent.Rest);
             }
 
             _wasReeling = reeling;
@@ -106,6 +125,7 @@ namespace Threnos.Combat
             {
                 _special = null;
                 _flickTicksLeft = 0;
+                _dashAttack = FighterButtons.None;
             }
 
             if (reeling) return Hold();
@@ -114,6 +134,13 @@ namespace Threnos.Combat
             if (self.Action == FighterAction.Attack) return Continue(self, seen);
             if (_special != null) return PressOn();
             if (_flickTicksLeft > 0) return Flick();
+            if (_dashAttack != FighterButtons.None)
+            {
+                var press = _dashAttack;
+                _dashAttack = FighterButtons.None;
+                return Press(press);
+            }
+
             _attack = null;
             // An attack was its whole plan. Standing about after it would hand the turn back.
             if (_lastMove != null) _ticksLeft = 0;
@@ -122,10 +149,13 @@ namespace Threnos.Combat
             // Holding back is also the guard. While the row of strikes can go on, it stays up. After its last one is the moment to hit back.
             var isBlocking = self.Action == FighterAction.BlockStun;
             if (isBlocking && _ticksLeft < _data.Pause) Keep(Intent.Retreat);
-            if (isBlocking && self.Frame == self.StunTicks && self.HitBy.ChainsTo.Count == 0 &&
+            if (isBlocking && self.Frame == self.StunTicks && IsOver(self) &&
                 _random.Chance(_data.PunishChance + _wariness) &&
                 TryAttack(self, seen.Distance + FeltPush(self), SafeStartup(self.HitBy)))
+            {
+                _answered = self.HitBy;
                 return StartAttack(self);
+            }
 
             if (seen.Attacks > _attacksSeen && IsDanger(seen))
             {
@@ -184,7 +214,29 @@ namespace Threnos.Combat
 
         /// <summary>The slowest answer to a guarded strike that still lands before the player's next one can.</summary>
         private static int SafeStartup(MoveData guarded) =>
-            guarded.Frames.Active + guarded.Frames.Recovery - guarded.Hit.BlockStun + FasterThanAStrike;
+            guarded.Frames.Active - (guarded.Hits - 1) * guarded.HitGap + guarded.Frames.Recovery - guarded.Hit.BlockStun + FasterThanAStrike;
+
+        /// <summary>Whether it is worth hitting back after this guarded strike.</summary>
+        private bool IsOver(FighterState self)
+        {
+            var guarded = self.HitBy;
+            var player = self.Opponent;
+            if (player.Move == guarded && !player.HasFinished(guarded)) return false;
+            return guarded.ChainsTo.Count == 0 || (SafeStartup(guarded) >= WideOpening && !_traps.Contains(guarded));
+        }
+
+        private void LearnFrom(MoveData hit)
+        {
+            if (_answered != null && !_traps.Contains(_answered))
+            {
+                for (var i = 0; i < _answered.ChainsTo.Count; i++)
+                {
+                    if (_answered.ChainsTo[i] == hit.Id) _traps.Add(_answered);
+                }
+            }
+
+            _answered = null;
+        }
 
         /// <summary>Whether the player is still recovering now, and not only in the late picture of it.</summary>
         private bool IsOpen(in Glimpse seen) => seen.Move != null &&
@@ -262,7 +314,15 @@ namespace Threnos.Combat
 
         private FighterInput StartAttack(FighterState self) => _attack.Special != null
             ? StartSpecial(self.Data.FindMove(_attack.Special))
-            : Press(_attack.Presses[0]);
+            : StartRow(_attack.Presses[0]);
+
+        private FighterInput StartRow(FighterButtons press)
+        {
+            if ((press & FighterButtons.DashForward) == 0) return Press(press);
+
+            _dashAttack = press & FighterButtons.Attacks;
+            return StartDash(FighterButtons.Forward);
+        }
 
         /// <summary>It has to press the same row as a player, with the same strikes on the way.</summary>
         private FighterInput StartSpecial(MoveData special)
@@ -284,12 +344,20 @@ namespace Threnos.Combat
             return new FighterInput(press, press);
         }
 
-        private static MoveData Starter(FighterState self, FighterButtons press) =>
-            self.Data.FindStarter(press & FighterButtons.Attacks, press & ~FighterButtons.Attacks);
+        private static MoveData Starter(FighterState self, FighterButtons press) => (press & FighterButtons.DashForward) != 0
+            ? self.Data.FindDashAttack(press & FighterButtons.Attacks)
+            : self.Data.FindStarter(press & FighterButtons.Attacks, press & ~FighterButtons.Attacks);
 
         private FighterInput Choose(FighterState self, in Glimpse seen)
         {
             NextReaction();
+            if (seen.Action == FighterAction.Down)
+            {
+                // Nobody can be hit on the floor, so it waits for them.
+                Keep(Intent.Rest);
+                return Hold();
+            }
+
             if (seen.Distance <= _data.Ranges[0].Farthest && _random.Chance(_wariness))
             {
                 // It has been caught here before, so it guards first and waits for its turn.
@@ -310,7 +378,9 @@ namespace Threnos.Combat
             if ((roll -= habits.Approach) < 0) Keep(Intent.Approach);
             else if (roll - habits.Retreat < 0) Keep(Intent.Retreat);
             else Keep(Intent.Rest);
-            return DashesNow(seen) ? StartDash() : Hold();
+            return DashesNow(seen)
+                ? StartDash(_intent == Intent.Approach ? FighterButtons.Forward : FighterButtons.Back)
+                : Hold();
         }
 
         /// <summary>From too close, a dash forward would only push.</summary>
@@ -318,9 +388,9 @@ namespace Threnos.Combat
             (_intent == Intent.Retreat || (_intent == Intent.Approach && seen.Distance > _data.Ranges[0].Farthest)) &&
             _random.Chance(_data.DashChance);
 
-        private FighterInput StartDash()
+        private FighterInput StartDash(FighterButtons direction)
         {
-            _flick = _intent == Intent.Approach ? FighterButtons.Forward : FighterButtons.Back;
+            _flick = direction;
             _flickTicksLeft = FlickTicks;
             return Flick();
         }
@@ -373,8 +443,10 @@ namespace Threnos.Combat
         {
             var move = attack.Special != null ? self.Data.FindMove(attack.Special) : Starter(self, attack.Presses[0]);
             if (attack.Special == null && EndsARow(attack.Presses[0])) return false;
-            return distance <= attack.Farthest && move != null && move.Cost <= self.Power &&
-                move.Frames.Startup <= mostStartup;
+            if (move == null) return false;
+
+            var startup = move.Frames.Startup + (move.Direction == MoveDirection.Dash ? FlickTicks : 0);
+            return distance <= attack.Farthest && move.Cost <= self.Power && startup <= mostStartup;
         }
 
         /// <summary>A strike, a step forward and a Light would be a special that it did not mean to pay for.</summary>

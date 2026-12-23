@@ -17,14 +17,14 @@
   "moves": [
     {
       "id": "jab", "name": "Jab", "button": "Light", "direction": "Any",
-      "chainsTo": ["cross", "low-kick", "knee", "spinning-back-kick", "palm"],
+      "chainsTo": ["cross", "low-kick", "knee", "spinning-back-kick", "uppercut", "palm", "leg-sweep"],
       "startup": 5, "active": 2, "recovery": 9, "damage": 5, "power": 4, "hitStop": 3, "marks": 1,
       "reach": 900, "advance": 150, "hitBottom": 1350, "hitTop": 1600,
       "hitWidth": 120, "hitStun": 16, "blockStun": 9, "pushBack": 140, "blockDamage": 0
     },
     {
       "id": "cross", "name": "Cross", "button": "Light", "direction": "ChainOnly",
-      "chainsTo": ["elbow", "low-kick", "knee", "spinning-back-kick", "palm"],
+      "chainsTo": ["elbow", "low-kick", "knee", "spinning-back-kick", "uppercut", "palm", "leg-sweep"],
       "startup": 6, "active": 3, "recovery": 10, "damage": 8, "power": 6, "hitStop": 4, "marks": 1,
       "reach": 950, "advance": 200, "hitBottom": 1300, "hitTop": 1600,
       "hitWidth": 120, "hitStun": 18, "blockStun": 10, "pushBack": 160, "blockDamage": 1
@@ -36,28 +36,82 @@
       "hitWidth": 150, "hitStun": 19, "blockStun": 12, "pushBack": 450, "blockDamage": 1
     },
     {
-      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["palm"],
+      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["tail-kick", "uppercut", "palm", "leg-sweep"],
       "startup": 9, "active": 3, "recovery": 13, "damage": 9, "power": 6, "hitStop": 5, "marks": 1,
       "reach": 900, "advance": 150, "hitBottom": 250, "hitTop": 600,
       "hitWidth": 350, "hitStun": 19, "blockStun": 10, "pushBack": 180, "blockDamage": 1
     },
     {
-      "id": "knee", "name": "Knee", "button": "Heavy", "direction": "Forward", "chainsTo": ["palm"],
+      "id": "knee", "name": "Knee", "button": "Heavy", "direction": "Forward", "chainsTo": ["uppercut", "palm", "leg-sweep"],
       "startup": 10, "active": 3, "recovery": 15, "damage": 14, "power": 9, "hitStop": 7, "marks": 1,
       "reach": 650, "advance": 400, "hitBottom": 850, "hitTop": 1200,
       "hitWidth": 150, "hitStun": 23, "blockStun": 13, "pushBack": 350, "blockDamage": 2
     },
     {
-      "id": "spinning-back-kick", "name": "Spinning back kick", "button": "Heavy", "direction": "Any", "chainsTo": [],
+      "id": "spinning-back-kick", "name": "Spinning back kick", "button": "Heavy", "direction": "Any",
+      "chainsTo": ["hurricane-kick"],
       "startup": 13, "active": 3, "recovery": 19, "damage": 20, "power": 12, "hitStop": 10, "marks": 1,
       "reach": 1100, "advance": 300, "hitBottom": 950, "hitTop": 1300,
       "hitWidth": 200, "hitStun": 28, "blockStun": 12, "pushBack": 480, "blockDamage": 3
     },
     {
-      "id": "palm", "name": "Twin palm", "button": "Palm", "direction": "Any", "chainsTo": [],
+      "id": "palm", "name": "Twin palm", "button": "Palm", "direction": "Forward", "chainsTo": [],
       "startup": 10, "active": 3, "recovery": 17, "damage": 12, "power": 10, "hitStop": 8, "marks": 2,
       "reach": 850, "advance": 350, "hitBottom": 1050, "hitTop": 1450,
       "hitWidth": 220, "hitStun": 25, "blockStun": 10, "pushBack": 420, "blockDamage": 2
+    },
+    {
+      "id": "hurricane-kick", "name": "Hurricane kick", "button": "Heavy", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 13, "active": 20, "recovery": 26, "damage": 5, "power": 4, "hitStop": 4, "marks": 1,
+      "reach": 1000, "advance": 500, "hitBottom": 700, "hitTop": 1200,
+      "hitWidth": 500, "hitStun": 20, "blockStun": 9, "pushBack": 120, "blockDamage": 1,
+      "hits": 3, "hitGap": 9, "knockdown": 64
+    },
+    {
+      "id": "tail-kick", "name": "Tail kick", "button": "Heavy", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 10, "active": 3, "recovery": 21, "damage": 12, "power": 9, "hitStop": 8, "marks": 1,
+      "reach": 1050, "advance": 150, "hitBottom": 500, "hitTop": 1200,
+      "hitWidth": 250, "hitStun": 24, "blockStun": 11, "pushBack": 400, "blockDamage": 2
+    },
+    {
+      "id": "flying-kick", "name": "Flying kick", "button": "Heavy", "direction": "Dash", "chainsTo": [],
+      "startup": 13, "active": 4, "recovery": 24, "damage": 18, "power": 11, "hitStop": 11, "marks": 1,
+      "reach": 950, "advance": 1000, "hitBottom": 950, "hitTop": 1550,
+      "hitWidth": 200, "hitStun": 30, "blockStun": 11, "pushBack": 650, "blockDamage": 3,
+      "knockdown": 64
+    },
+    {
+      "id": "uppercut", "name": "Uppercut", "button": "Palm", "direction": "Any", "chainsTo": ["rising-elbow", "palm", "leg-sweep"],
+      "startup": 7, "active": 3, "recovery": 15, "damage": 8, "power": 7, "hitStop": 6, "marks": 1,
+      "reach": 850, "advance": 300, "hitBottom": 1000, "hitTop": 1700,
+      "hitWidth": 150, "hitStun": 20, "blockStun": 9, "pushBack": 150, "blockDamage": 1
+    },
+    {
+      "id": "rising-elbow", "name": "Rising elbow", "button": "Palm", "direction": "ChainOnly", "chainsTo": ["sky-uppercut", "palm", "leg-sweep"],
+      "startup": 7, "active": 3, "recovery": 15, "damage": 8, "power": 7, "hitStop": 6, "marks": 1,
+      "reach": 700, "advance": 350, "hitBottom": 1200, "hitTop": 1600,
+      "hitWidth": 150, "hitStun": 20, "blockStun": 9, "pushBack": 160, "blockDamage": 1
+    },
+    {
+      "id": "sky-uppercut", "name": "Sky uppercut", "button": "Palm", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 11, "active": 4, "recovery": 27, "damage": 14, "power": 11, "hitStop": 11, "marks": 1,
+      "reach": 800, "advance": 400, "hitBottom": 1000, "hitTop": 1900,
+      "hitWidth": 150, "hitStun": 30, "blockStun": 12, "pushBack": 450, "blockDamage": 3,
+      "knockdown": 64
+    },
+    {
+      "id": "leg-sweep", "name": "Leg sweep", "button": "Palm", "direction": "Down", "chainsTo": [],
+      "startup": 11, "active": 3, "recovery": 21, "damage": 10, "power": 8, "hitStop": 7, "marks": 1,
+      "reach": 900, "advance": 300, "hitBottom": 50, "hitTop": 500,
+      "hitWidth": 450, "hitStun": 26, "blockStun": 10, "pushBack": 150, "blockDamage": 1,
+      "knockdown": 64
+    },
+    {
+      "id": "falling-bell", "name": "Falling bell", "button": "Palm", "direction": "Dash", "chainsTo": [],
+      "startup": 21, "active": 4, "recovery": 24, "damage": 22, "power": 13, "hitStop": 13, "marks": 1,
+      "reach": 900, "advance": 900, "hitBottom": 300, "hitTop": 1700,
+      "hitWidth": 250, "hitStun": 34, "blockStun": 14, "pushBack": 300, "blockDamage": 4,
+      "knockdown": 64
     },
     {
       "id": "needle-step", "name": "Needle Step", "button": "Light", "direction": "Command", "chainsTo": [],

@@ -374,17 +374,36 @@ namespace Threnos.Game
             pose.RightFoot = new Vector3(0.1f, 0.08f, -0.06f);
         });
 
+        /// <summary>These moves are captured, so a body without clips only borrows the closest poses. The limb is their own.</summary>
+        private static readonly Dictionary<string, PlaceholderStrike> Borrowed = new Dictionary<string, PlaceholderStrike>
+        {
+            ["uppercut"] = Borrow("jab", StrikeLimb.LeftHand),
+            ["rising-elbow"] = Borrow("elbow", StrikeLimb.LeftElbow),
+            ["sky-uppercut"] = Borrow("cross", StrikeLimb.RightHand),
+            ["leg-sweep"] = Borrow("low-kick", StrikeLimb.RightFoot),
+            ["tail-kick"] = Borrow("low-kick", StrikeLimb.RightFoot),
+            ["hurricane-kick"] = Borrow("spinning-back-kick", StrikeLimb.LeftFoot),
+            ["flying-kick"] = Borrow("spinning-back-kick", StrikeLimb.LeftFoot),
+            ["falling-bell"] = Borrow("palm", StrikeLimb.RightHand),
+        };
+
         private static readonly string[] FinisherMoves = { "jab", "cross", "elbow", "knee", "palm" };
 
         private delegate void Change(ref PlaceholderPose pose);
 
         /// <summary>A move without poses of its own borrows the jab's, so new data can be tested at once.</summary>
         public static PlaceholderStrike StrikeFor(string moveId) =>
-            Strikes.TryGetValue(moveId, out var strike) ? strike : Strikes["jab"];
+            Strikes.TryGetValue(moveId, out var strike) || Borrowed.TryGetValue(moveId, out strike) ? strike : Strikes["jab"];
 
         /// <summary>The strike poses a finisher goes through, one per strike.</summary>
         public static PlaceholderStrike FinisherStrike(int index) =>
             Strikes[FinisherMoves[index % FinisherMoves.Length]];
+
+        private static PlaceholderStrike Borrow(string moveId, StrikeLimb limb)
+        {
+            var strike = Strikes[moveId];
+            return new PlaceholderStrike(limb, strike.WindUp, strike.Strike, strike.EndTurn);
+        }
 
         private static PlaceholderPose With(PlaceholderPose pose, Change change)
         {
