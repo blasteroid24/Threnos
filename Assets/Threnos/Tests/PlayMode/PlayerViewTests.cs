@@ -59,6 +59,11 @@ namespace Threnos.Tests
         {
             Assert.That(_hud.Query(className: "dev-only").ToList(), Is.Empty);
             Assert.That(_hud.Q("touch-reset"), Is.Null);
+            Assert.That(_hud.Q("touch-fill-power"), Is.Null);
+            Assert.That(_hud.Q("touch-slow-motion"), Is.Null);
+            Assert.That(_hud.Q("touch-show-boxes"), Is.Null);
+            Assert.That(_hud.Q("frames-per-second"), Is.Null);
+            Assert.That(_hud.Query(className: "panel").ToList(), Is.Empty);
             Assert.That(_hud.Query(className: "touch-button").ToList(), Has.Count.EqualTo(7));
         }
 

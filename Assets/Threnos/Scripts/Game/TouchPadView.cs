@@ -11,6 +11,7 @@ namespace Threnos.Game
         private const string TouchClass = "touch";
         private const string PressedClass = "pressed";
         private const string ReadyClass = "touch-button--ready";
+        private const string NameClass = "touch-button__name";
 
         private readonly TouchPad _pad;
         private readonly VisualElement _root;
@@ -50,9 +51,9 @@ namespace Threnos.Game
             {
                 if (!move.IsSpecial) continue;
 
-                var label = root.Q<Label>(SpecialName(move.Button));
-                label.text = move.Name.Replace(' ', '\n');
-                _specials.Add((move.Cost, label));
+                var button = root.Q(ElementOf(move.Button));
+                button.Q<Label>(className: NameClass).text = move.Name;
+                _specials.Add((move.Cost, button));
             }
         }
 
@@ -101,7 +102,7 @@ namespace Threnos.Game
             foreach (var (cost, element) in _specials) element.EnableInClassList(ReadyClass, power >= cost);
         }
 
-        private static string SpecialName(FighterButtons button) => button switch
+        private static string ElementOf(FighterButtons button) => button switch
         {
             FighterButtons.Special1 => "touch-special-1",
             FighterButtons.Special2 => "touch-special-2",

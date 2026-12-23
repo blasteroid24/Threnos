@@ -91,16 +91,44 @@
         <ui:VisualElement name="touch-controls" class="touch-controls" picking-mode="Ignore">
             <ui:VisualElement name="stick-zone" class="stick-zone" />
             <ui:VisualElement name="stick" class="stick">
-                <ui:Label text="sidestep" class="stick__hint" />
+                <ui:VisualElement class="stick__up" />
                 <ui:VisualElement name="stick-knob" class="stick__knob" />
             </ui:VisualElement>
-            <ui:Label name="touch-light" text="Light" class="touch-button touch-button--attack touch-button--light" />
-            <ui:Label name="touch-heavy" text="Heavy" class="touch-button touch-button--attack touch-button--heavy" />
-            <ui:Label name="touch-palm" text="Palm" class="touch-button touch-button--palm" />
-            <ui:Label name="touch-guard" text="Guard" class="touch-button touch-button--guard" />
-            <ui:Label name="touch-special-1" class="touch-button touch-button--special touch-button--special-1" />
-            <ui:Label name="touch-special-2" class="touch-button touch-button--special touch-button--special-2" />
-            <ui:Label name="touch-special-3" class="touch-button touch-button--special touch-button--special-3" />
+            <ui:VisualElement name="touch-light" class="touch-button touch-button--light">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--light" />
+                <ui:Label text="Light" class="touch-button__name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="touch-heavy" class="touch-button touch-button--heavy">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--heavy" />
+                <ui:Label text="Heavy" class="touch-button__name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="touch-palm" class="touch-button touch-button--palm">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--palm" />
+                <ui:Label text="Palm" class="touch-button__name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="touch-guard" class="touch-button touch-button--guard">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--guard" />
+                <ui:Label text="Guard" class="touch-button__name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="touch-special-1" class="touch-button touch-button--special touch-button--special-1">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--needle-step" />
+                <ui:Label class="touch-button__name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="touch-special-2" class="touch-button touch-button--special touch-button--special-2">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--resonance" />
+                <ui:Label class="touch-button__name" />
+            </ui:VisualElement>
+            <ui:VisualElement name="touch-special-3" class="touch-button touch-button--special touch-button--special-3">
+                <ui:VisualElement class="touch-button__halo" />
+                <ui:VisualElement class="touch-button__icon touch-button__icon--last-chord" />
+                <ui:Label class="touch-button__name" />
+            </ui:VisualElement>
             <ui:VisualElement class="test-buttons dev-only" picking-mode="Ignore">
                 <ui:Label name="touch-fill-power" text="Fill&#10;power" class="touch-button touch-button--test" />
                 <ui:Label name="touch-reset" text="Reset" class="touch-button touch-button--test" />

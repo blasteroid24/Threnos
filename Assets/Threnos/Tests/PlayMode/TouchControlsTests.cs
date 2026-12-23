@@ -20,6 +20,13 @@ namespace Threnos.Tests
         private const int Thumb = 1;
         private const int Finger = 2;
 
+        /// <summary>A short wide phone, an older phone and a tablet.</summary>
+        private static readonly Vector2Int[] Shapes = { new(2400, 1080), new(1920, 1080), new(1440, 1080) };
+        private static readonly string[] Actions = { "touch-light", "touch-heavy", "touch-palm", "touch-guard" };
+        private static readonly string[] Specials = { "touch-special-1", "touch-special-2", "touch-special-3" };
+
+        private PanelSettings _panel;
+        private RenderTexture _picture;
         private Touchscreen _screen;
         private VisualElement _hud;
         private bool _devTools;
@@ -50,6 +57,12 @@ namespace Threnos.Tests
         {
             if (_screen.added) InputSystem.RemoveDevice(_screen);
             DevTools.AreOn = _devTools;
+            if (_picture != null)
+            {
+                _panel.targetTexture = null;
+                Object.Destroy(_picture);
+            }
+
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
         }
@@ -119,9 +132,10 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator EveryButton_IsBigEnough_OnTheScreen_AndClearOfTheOthers()
+        public IEnumerator EveryButton_IsBigEnough_OnTheScreen_AndClearOfTheOthers(
+            [ValueSource(nameof(Shapes))] Vector2Int shape)
         {
-            yield return null;
+            yield return DrawAt(shape);
             var area = _hud.Q("safe-area").worldBound;
             var buttons = _hud.Query(className: "touch-button").ToList();
             Assert.That(buttons, Has.Count.EqualTo(11));
@@ -145,19 +159,94 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
+        public IEnumerator LightHeavyPalm_AreARow_WithGuardCenteredOverHeavy([ValueSource(nameof(Shapes))] Vector2Int shape)
+        {
+            yield return DrawAt(shape);
+            var light = Center("touch-light");
+            var heavy = Center("touch-heavy");
+            var palm = Center("touch-palm");
+            var guard = Center("touch-guard");
+
+            Assert.That(light.y, Is.EqualTo(heavy.y).Within(0.5f));
+            Assert.That(palm.y, Is.EqualTo(heavy.y).Within(0.5f));
+            Assert.That(light.x, Is.LessThan(heavy.x));
+            Assert.That(palm.x - heavy.x, Is.EqualTo(heavy.x - light.x).Within(0.5f));
+            Assert.That(guard.x, Is.EqualTo(heavy.x).Within(0.5f));
+            Assert.That(guard.y, Is.LessThan(heavy.y));
+            Assert.That(light.x, Is.GreaterThan(_hud.Q("safe-area").worldBound.center.x), "On the right half");
+        }
+
+        /// <summary>A touch beside a button counts for it, so the groups need more room than the buttons do.</summary>
+        [UnityTest]
+        public IEnumerator Specials_AreAGroupOfTheirOwn_AwayFromTheFourAndTheBars(
+            [ValueSource(nameof(Shapes))] Vector2Int shape)
+        {
+            yield return DrawAt(shape);
+            var gapInTheFour = Gap("touch-light", "touch-heavy");
+            var status = _hud.Q(className: "status").worldBound;
+            foreach (var special in Specials)
+            {
+                foreach (var action in Actions)
+                {
+                    Assert.That(Gap(special, action), Is.GreaterThan(gapInTheFour * 2f), $"{special} and {action}");
+                    Assert.That(Name(special).worldBound.Overlaps(_hud.Q(action).worldBound), Is.False, special);
+                }
+
+                Assert.That(_hud.Q(special).worldBound.yMin, Is.GreaterThan(status.yMax), special);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator NoWord_IsBrokenAcrossLines()
         {
             yield return null;
-            foreach (var label in _hud.Query<Label>(className: "touch-button").ToList())
+            var labels = _hud.Q("touch-controls").Query<Label>().ToList();
+            Assert.That(labels, Has.Count.EqualTo(11), "Every button says what it does");
+            foreach (var label in labels)
             {
+                Assert.That(label.text, Is.Not.Empty, label.parent.name);
                 foreach (var word in label.text.Split(' ', '\n'))
                 {
                     var size = label.MeasureTextSize(
                         word, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
-                    Assert.That(size.x, Is.LessThan(label.contentRect.width), $"{word} on {label.name}");
+                    Assert.That(size.x, Is.LessThan(label.contentRect.width), $"{word} on {label.parent.name}");
                 }
             }
         }
+
+        /// <summary>They are beside the button, where a second line would have no room.</summary>
+        [UnityTest]
+        public IEnumerator NamesOfTheSpecials_FitOnOneLine()
+        {
+            yield return null;
+            foreach (var special in Specials)
+            {
+                var label = Name(special);
+                var size = label.MeasureTextSize(
+                    label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
+                Assert.That(size.x, Is.LessThan(label.contentRect.width), label.text);
+            }
+        }
+
+        /// <summary>Lays the HUD out for another screen, whatever size the Game view has.</summary>
+        private IEnumerator DrawAt(Vector2Int shape)
+        {
+            _picture = new RenderTexture(shape.x, shape.y, 24);
+            _panel = Object.FindAnyObjectByType<UIDocument>().panelSettings;
+            _panel.targetTexture = _picture;
+            for (var i = 0; i < 3; i++) yield return null;
+
+            var layout = _hud.panel.visualTree.layout;
+            Assert.That(layout.width / layout.height, Is.EqualTo((float)shape.x / shape.y).Within(0.01f));
+        }
+
+        private Vector2 Center(string button) => _hud.Q(button).worldBound.center;
+
+        private Label Name(string button) => _hud.Q(button).Q<Label>(className: "touch-button__name");
+
+        private float Gap(string one, string other) =>
+            Vector2.Distance(Center(one), Center(other)) -
+            (_hud.Q(one).worldBound.width + _hud.Q(other).worldBound.width) * 0.5f;
 
         private IEnumerator WalkIn()
         {
