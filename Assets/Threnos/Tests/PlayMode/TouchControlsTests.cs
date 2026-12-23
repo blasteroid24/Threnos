@@ -22,8 +22,7 @@ namespace Threnos.Tests
 
         /// <summary>A short wide phone, an older phone and a tablet.</summary>
         private static readonly Vector2Int[] Shapes = { new(2400, 1080), new(1920, 1080), new(1440, 1080) };
-        private static readonly string[] Actions = { "touch-light", "touch-heavy", "touch-palm", "touch-guard" };
-        private static readonly string[] Specials = { "touch-special-1", "touch-special-2", "touch-special-3" };
+        private static readonly string[] Actions = { "touch-light", "touch-heavy", "touch-palm", "touch-special" };
 
         private PanelSettings _panel;
         private RenderTexture _picture;
@@ -104,20 +103,42 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator FillPower_LightsTheSpecials_AndTheyWork()
+        public IEnumerator FillPower_LightsTheSpecial_AndItWorks()
         {
             yield return WalkIn();
             yield return Tap("touch-fill-power");
             Assert.That(Text("power-value"), Is.EqualTo("100"));
-            Assert.That(_hud.Query(className: "touch-button--ready").ToList(), Has.Count.EqualTo(3));
+            Assert.That(_hud.Query(className: "touch-button--ready").ToList(), Is.EqualTo(new[] { _hud.Q("touch-special") }));
 
-            yield return Tap("touch-special-1");
-            yield return new WaitForSecondsRealtime(0.8f);
-            Assert.That(Text("hit-move"), Is.EqualTo("Needle Step"));
+            yield return Tap("touch-special");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(_hud.Q("safe-area").ClassListContains("safe-area--hidden"), Is.True, "Last Chord hides the HUD.");
+            yield return new WaitForSecondsRealtime(3.5f);
 
             yield return Tap("touch-reset");
             Assert.That(Text("power-value"), Is.EqualTo("0"));
             Assert.That(_hud.Query(className: "touch-button--ready").ToList(), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator FlickingTheStickAndTappingLight_Twice_IsASpecial(
+            [Values("Needle Step", "Resonance")] string special)
+        {
+            var flick = special == "Resonance" ? Vector2.down : Vector2.right;
+            yield return WalkIn();
+            yield return Tap("touch-fill-power");
+            for (var i = 0; i < 2; i++)
+            {
+                Send(Thumb, TouchPhase.Began, On("stick"));
+                Send(Thumb, TouchPhase.Moved, On("stick") + flick * PushDistance());
+                yield return new WaitForSecondsRealtime(0.05f);
+                yield return Tap("touch-light");
+                Send(Thumb, TouchPhase.Ended, On("stick"));
+                yield return new WaitForSecondsRealtime(0.05f);
+            }
+
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(Text("hit-move"), Is.EqualTo(special));
         }
 
         [UnityTest]
@@ -138,7 +159,7 @@ namespace Threnos.Tests
             yield return DrawAt(shape);
             var area = _hud.Q("safe-area").worldBound;
             var buttons = _hud.Query(className: "touch-button").ToList();
-            Assert.That(buttons, Has.Count.EqualTo(11));
+            Assert.That(buttons, Has.Count.EqualTo(8));
 
             foreach (var button in buttons)
             {
@@ -159,41 +180,25 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator LightHeavyPalm_AreARow_WithGuardCenteredOverHeavy([ValueSource(nameof(Shapes))] Vector2Int shape)
+        public IEnumerator TheFourButtons_AreARhombus_ClearOfTheBars([ValueSource(nameof(Shapes))] Vector2Int shape)
         {
             yield return DrawAt(shape);
             var light = Center("touch-light");
             var heavy = Center("touch-heavy");
             var palm = Center("touch-palm");
-            var guard = Center("touch-guard");
+            var special = Center("touch-special");
 
-            Assert.That(light.y, Is.EqualTo(heavy.y).Within(0.5f));
-            Assert.That(palm.y, Is.EqualTo(heavy.y).Within(0.5f));
-            Assert.That(light.x, Is.LessThan(heavy.x));
-            Assert.That(palm.x - heavy.x, Is.EqualTo(heavy.x - light.x).Within(0.5f));
-            Assert.That(guard.x, Is.EqualTo(heavy.x).Within(0.5f));
-            Assert.That(guard.y, Is.LessThan(heavy.y));
+            Assert.That(light.y, Is.EqualTo(palm.y).Within(0.5f), "Light and Palm are the left and right corner");
+            Assert.That(special.x, Is.EqualTo(heavy.x).Within(0.5f), "Special and Heavy are the top and bottom corner");
+            Assert.That(light.x, Is.LessThan(palm.x));
+            Assert.That(special.y, Is.LessThan(heavy.y));
+            var sides = new[] { (light, special), (special, palm), (palm, heavy), (heavy, light) };
+            foreach (var (one, other) in sides)
+                Assert.That(Vector2.Distance(one, other), Is.EqualTo(Vector2.Distance(light, special)).Within(0.5f));
+
             Assert.That(light.x, Is.GreaterThan(_hud.Q("safe-area").worldBound.center.x), "On the right half");
-        }
-
-        /// <summary>A touch beside a button counts for it, so the groups need more room than the buttons do.</summary>
-        [UnityTest]
-        public IEnumerator Specials_AreAGroupOfTheirOwn_AwayFromTheFourAndTheBars(
-            [ValueSource(nameof(Shapes))] Vector2Int shape)
-        {
-            yield return DrawAt(shape);
-            var gapInTheFour = Gap("touch-light", "touch-heavy");
             var status = _hud.Q(className: "status").worldBound;
-            foreach (var special in Specials)
-            {
-                foreach (var action in Actions)
-                {
-                    Assert.That(Gap(special, action), Is.GreaterThan(gapInTheFour * 2f), $"{special} and {action}");
-                    Assert.That(Name(special).worldBound.Overlaps(_hud.Q(action).worldBound), Is.False, special);
-                }
-
-                Assert.That(_hud.Q(special).worldBound.yMin, Is.GreaterThan(status.yMax), special);
-            }
+            foreach (var action in Actions) Assert.That(_hud.Q(action).worldBound.yMin, Is.GreaterThan(status.yMax), action);
         }
 
         [UnityTest]
@@ -201,7 +206,7 @@ namespace Threnos.Tests
         {
             yield return null;
             var labels = _hud.Q("touch-controls").Query<Label>().ToList();
-            Assert.That(labels, Has.Count.EqualTo(11), "Every button says what it does");
+            Assert.That(labels, Has.Count.EqualTo(8), "Every button says what it does");
             foreach (var label in labels)
             {
                 Assert.That(label.text, Is.Not.Empty, label.parent.name);
@@ -211,20 +216,6 @@ namespace Threnos.Tests
                         word, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
                     Assert.That(size.x, Is.LessThan(label.contentRect.width), $"{word} on {label.parent.name}");
                 }
-            }
-        }
-
-        /// <summary>They are beside the button, where a second line would have no room.</summary>
-        [UnityTest]
-        public IEnumerator NamesOfTheSpecials_FitOnOneLine()
-        {
-            yield return null;
-            foreach (var special in Specials)
-            {
-                var label = Name(special);
-                var size = label.MeasureTextSize(
-                    label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
-                Assert.That(size.x, Is.LessThan(label.contentRect.width), label.text);
             }
         }
 
@@ -241,12 +232,6 @@ namespace Threnos.Tests
         }
 
         private Vector2 Center(string button) => _hud.Q(button).worldBound.center;
-
-        private Label Name(string button) => _hud.Q(button).Q<Label>(className: "touch-button__name");
-
-        private float Gap(string one, string other) =>
-            Vector2.Distance(Center(one), Center(other)) -
-            (_hud.Q(one).worldBound.width + _hud.Q(other).worldBound.width) * 0.5f;
 
         private IEnumerator WalkIn()
         {

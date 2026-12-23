@@ -116,8 +116,8 @@ namespace Threnos.Combat
 
         internal void ForgetPresses()
         {
-            Fighter.Buffer.Clear();
-            Opponent.Buffer.Clear();
+            Fighter.Buffer.ClearAll();
+            Opponent.Buffer.ClearAll();
         }
 
         /// <summary>After a round: no more moves, and no marks left over unless they are being set off.</summary>
@@ -155,8 +155,12 @@ namespace Threnos.Combat
             BurstMarks(Opponent);
             Advance(Fighter);
             Advance(Opponent);
-            if (Fighter.IsFree) Obey(Fighter, fighter);
-            if (Opponent.IsFree) Obey(Opponent, opponent);
+
+            // Looked at before either side acts, so neither one sees more than the other.
+            var fighterInDanger = IsInDanger(Fighter);
+            var opponentInDanger = IsInDanger(Opponent);
+            if (Fighter.IsFree) Obey(Fighter, fighter, fighterInDanger);
+            if (Opponent.IsFree) Obey(Opponent, opponent, opponentInDanger);
             StepIn(Fighter);
             StepIn(Opponent);
             Slide();
@@ -202,12 +206,16 @@ namespace Threnos.Combat
         }
 
         /// <summary>
-        /// Recovery can be cut short by a follow-up from the move's own list, or, if the move hit, by a special.
+        /// Recovery can be cut short by a follow-up from the move's own list, or, if the move hit, by a special. A strike that
+        /// is itself part of a special's row of presses does not have to hit, or that row would fail out of reach.
         /// </summary>
         private void TryFollowUp(FighterState side)
         {
             var buffer = side.Buffer;
             if ((buffer.Button & FighterButtons.Attacks) == 0) return;
+
+            if (buffer.Command != null && !side.Move.IsSpecial &&
+                (side.HasHit || buffer.Command.CommandPasses(side.Move)) && TryCommand(side)) return;
 
             var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction);
             if (next == null && side.HasHit && !side.Move.IsSpecial)
@@ -219,7 +227,16 @@ namespace Threnos.Combat
             if (next != null) TryStart(side, next);
         }
 
-        private void Obey(FighterState side, in FighterInput input)
+        /// <summary>Whether a strike is on its way that could reach this side.</summary>
+        private bool IsInDanger(FighterState side)
+        {
+            var other = side.Opponent;
+            return other.Action == FighterAction.Attack && !other.HasHit &&
+                other.Move.Frames.PhaseAt(other.Frame) is MovePhase.Startup or MovePhase.Active &&
+                Distance <= other.Move.Hit.Box.Reach + other.Move.Advance + side.Data.Movement.HurtRadius;
+        }
+
+        private void Obey(FighterState side, in FighterInput input, bool inDanger)
         {
             var buffer = side.Buffer;
             if ((buffer.Button & FighterButtons.Sidesteps) != 0)
@@ -232,15 +249,13 @@ namespace Threnos.Combat
 
             if (buffer.Button != FighterButtons.None)
             {
+                if (buffer.Command != null && TryCommand(side)) return;
+
                 var move = side.Data.FindStarter(buffer.Button, buffer.Direction);
                 if (move != null && TryStart(side, move)) return;
             }
 
-            if (input.IsHeld(FighterButtons.Guard))
-            {
-                side.Action = FighterAction.Guard;
-            }
-            else if (input.IsHeld(FighterButtons.Forward) && !input.IsHeld(FighterButtons.Back))
+            if (input.IsHeld(FighterButtons.Forward) && !input.IsHeld(FighterButtons.Back))
             {
                 side.Action = FighterAction.WalkForward;
                 Walk(side, Math.Max(_closestDistance, Distance - side.Data.Movement.WalkForward));
@@ -248,13 +263,24 @@ namespace Threnos.Combat
             }
             else if (input.IsHeld(FighterButtons.Back) && !input.IsHeld(FighterButtons.Forward))
             {
-                side.Action = FighterAction.WalkBack;
-                Walk(side, Distance + side.Data.Movement.WalkBack);
+                side.Action = inDanger ? FighterAction.Guard : FighterAction.WalkBack;
+                if (!inDanger) Walk(side, Distance + side.Data.Movement.WalkBack);
             }
             else
             {
                 side.Action = FighterAction.Idle;
             }
+        }
+
+        /// <summary>Without enough power the last press of the row still does what it does alone.</summary>
+        private bool TryCommand(FighterState side)
+        {
+            var move = side.Buffer.Command;
+            if (move.Cost <= side.Power) return TryStart(side, move);
+
+            side.Buffer.ForgetCommand();
+            _events.Add(new CombatEvent(CombatEventKind.SpecialRefused, side, move, 0));
+            return false;
         }
 
         private bool TryStart(FighterState side, MoveData move)

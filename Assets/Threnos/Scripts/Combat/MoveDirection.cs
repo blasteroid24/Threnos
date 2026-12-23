@@ -10,5 +10,8 @@ namespace Threnos.Combat
 
         /// <summary>Never starts by itself; only follows the move that chains to it.</summary>
         ChainOnly,
+
+        /// <summary>Started by its own row of presses, for example forward, Light, forward, Light.</summary>
+        Command,
     }
 }

@@ -104,7 +104,7 @@ namespace Threnos.Tests
         {
             Assert.That(_match.Fight.Fighter.Power, Is.EqualTo(100));
             StartFighting();
-            Press(FighterButtons.Special3);
+            Press(FighterButtons.Special);
             Assert.That(_match.Fight.Fighter.Power, Is.Zero);
             Wait(60);
             Assert.That(_match.Fight.Fighter.Power, Is.EqualTo(2));
@@ -117,7 +117,8 @@ namespace Threnos.Tests
         {
             StartFighting();
             LandKick();
-            Press(FighterButtons.Special1);
+            foreach (var press in _match.Fight.Fighter.Data.FindMove("needle-step").Command) Press(press);
+            WaitUntil(() => _match.Fight.Fighter.Move?.Id == "needle-step");
             Assert.That(_match.Fight.Fighter.Power, Is.EqualTo(75));
             _match.Fight.HurtFighter(1000);
             Wait(1);
@@ -190,7 +191,7 @@ namespace Threnos.Tests
             StartFighting();
             for (var i = 0; i < 8; i++) LandKick();
             _match.Fight.FillPower();
-            Press(FighterButtons.Special3);
+            Press(FighterButtons.Special);
             while (_match.Fight.Fighter.Action != FighterAction.Finisher) Wait(1);
             var left = _match.TicksLeft;
 
@@ -213,7 +214,7 @@ namespace Threnos.Tests
             var random = new System.Random(4);
             for (var tick = 0; tick < 20000; tick++)
             {
-                var input = new FighterInput((FighterButtons)random.Next(4096), (FighterButtons)random.Next(4096));
+                var input = new FighterInput((FighterButtons)random.Next(512), (FighterButtons)random.Next(512));
                 _match.Tick(input);
                 other.Tick(input);
                 Assert.That(

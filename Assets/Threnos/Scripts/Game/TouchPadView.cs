@@ -11,7 +11,6 @@ namespace Threnos.Game
         private const string TouchClass = "touch";
         private const string PressedClass = "pressed";
         private const string ReadyClass = "touch-button--ready";
-        private const string NameClass = "touch-button__name";
 
         private readonly TouchPad _pad;
         private readonly VisualElement _root;
@@ -19,7 +18,8 @@ namespace Threnos.Game
         private readonly VisualElement _stick;
         private readonly VisualElement _knob;
         private readonly List<Part> _parts = new List<Part>();
-        private readonly List<(int Cost, VisualElement Element)> _specials = new List<(int, VisualElement)>();
+        private readonly VisualElement _special;
+        private readonly int _specialCost;
         private bool _shown;
         private bool _stickHeld;
         private int _power = -1;
@@ -35,10 +35,7 @@ namespace Threnos.Game
             Add("touch-light", pad.Light);
             Add("touch-heavy", pad.Heavy);
             Add("touch-palm", pad.Palm);
-            Add("touch-guard", pad.Guard);
-            Add("touch-special-1", pad.Special1);
-            Add("touch-special-2", pad.Special2);
-            Add("touch-special-3", pad.Special3);
+            Add("touch-special", pad.Special);
             if (devTools)
             {
                 Add("touch-fill-power", pad.FillPower);
@@ -47,14 +44,8 @@ namespace Threnos.Game
                 Add("touch-reset", pad.Reset);
             }
 
-            foreach (var move in data.Moves)
-            {
-                if (!move.IsSpecial) continue;
-
-                var button = root.Q(ElementOf(move.Button));
-                button.Q<Label>(className: NameClass).text = move.Name;
-                _specials.Add((move.Cost, button));
-            }
+            _special = root.Q("touch-special");
+            _specialCost = data.FindStarter(FighterButtons.Special, FighterButtons.None).Cost;
         }
 
         public void Show(FighterState fighter)
@@ -99,15 +90,8 @@ namespace Threnos.Game
             if (power == _power) return;
 
             _power = power;
-            foreach (var (cost, element) in _specials) element.EnableInClassList(ReadyClass, power >= cost);
+            _special.EnableInClassList(ReadyClass, power >= _specialCost);
         }
-
-        private static string ElementOf(FighterButtons button) => button switch
-        {
-            FighterButtons.Special1 => "touch-special-1",
-            FighterButtons.Special2 => "touch-special-2",
-            _ => "touch-special-3",
-        };
 
         private static void Move(VisualElement element, Vector2 by) =>
             element.style.translate = new Translate(by.x, by.y);

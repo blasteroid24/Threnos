@@ -24,11 +24,14 @@ namespace Threnos.Game
         }
 
         private static RangeHabits ToRange(RangeEntry entry) => new RangeHabits(
-            entry.farthest, entry.approach, entry.retreat, entry.sidestep, entry.guard, entry.rest, entry.attack);
+            entry.farthest, entry.approach, entry.retreat, entry.sidestep, entry.rest, entry.attack);
 
         private static AttackString ToAttack(AttackEntry entry)
         {
-            if (entry.presses == null) throw new FormatException("An attack of the opponent has no 'presses'.");
+            if (!string.IsNullOrEmpty(entry.special))
+                return new AttackString(entry.special, entry.farthest, entry.weight);
+            if (entry.presses == null)
+                throw new FormatException("An attack of the opponent has no 'presses' and no 'special'.");
             return new AttackString(entry.presses.Select(ToPress).ToArray(), entry.farthest, entry.weight);
         }
 
@@ -73,7 +76,6 @@ namespace Threnos.Game
             public int approach;
             public int retreat;
             public int sidestep;
-            public int guard;
             public int rest;
             public int attack;
         }
@@ -82,6 +84,7 @@ namespace Threnos.Game
         private sealed class AttackEntry
         {
             public string[] presses;
+            public string special;
             public int farthest;
             public int weight;
         }

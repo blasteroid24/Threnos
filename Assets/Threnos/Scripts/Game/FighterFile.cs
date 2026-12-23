@@ -40,7 +40,7 @@ namespace Threnos.Game
                 move.hitStop, move.marks, move.hitStun, move.blockStun, move.pushBack, move.blockDamage),
             move.advance, move.cost,
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
-            move.damagePerMark);
+            move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray());
 
         private static T ToEnum<T>(string value, string moveId) where T : struct
         {
@@ -85,6 +85,7 @@ namespace Threnos.Game
             public string button;
             public string direction;
             public string[] chainsTo;
+            public string[] command;
             public int cost;
             public string effect;
             public int damagePerMark;

@@ -39,6 +39,16 @@ namespace Threnos.Tests
                 () => MindFile.Parse(File.Replace("\"dodgeChance\": 12", "\"dodgeChance\": 90")));
 
         [Test]
+        public void EverySpecial_IsOneThatMarrowHas()
+        {
+            var marrow = FighterFile.Parse(
+                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/marrow-quill.json").text);
+            var specials = MindFile.Parse(File).Attacks.Where(attack => attack.Special != null).ToList();
+            Assert.That(specials, Is.Not.Empty);
+            foreach (var attack in specials) Assert.That(marrow.FindMove(attack.Special), Is.Not.Null, attack.Special);
+        }
+
+        [Test]
         public void Parse_RejectsAnEmptyFile() => Assert.Throws<FormatException>(() => MindFile.Parse("{}"));
     }
 }

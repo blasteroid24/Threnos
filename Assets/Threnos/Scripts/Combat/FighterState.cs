@@ -20,6 +20,7 @@ namespace Threnos.Combat
         {
             Data = data;
             IsDummy = isDummy;
+            Buffer = new InputBuffer(data);
         }
 
         public FighterData Data { get; }
@@ -67,7 +68,7 @@ namespace Threnos.Combat
 
         public bool HasHit { get; internal set; }
 
-        internal InputBuffer Buffer { get; } = new InputBuffer();
+        internal InputBuffer Buffer { get; }
 
         /// <summary>Where this tick takes the fighter. Both sides decide before either one moves.</summary>
         internal GroundPosition Next { get; set; }
@@ -98,7 +99,7 @@ namespace Threnos.Combat
             Power = 0;
             _charge = 0;
             TotalDamage = 0;
-            Buffer.Clear();
+            Buffer.ClearAll();
             ClearMarks();
             Stand();
             EndCombo();

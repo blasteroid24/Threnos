@@ -29,6 +29,15 @@ namespace Threnos.Tests
         public void Parse_RejectsAFileWithoutMoves() =>
             Assert.Throws<FormatException>(() => FighterFile.Parse("{\"name\":\"Test\"}"));
 
+        [TestCase("Any", "\"Forward\",\"Light\"")]
+        [TestCase("Command", "")]
+        [TestCase("Command", "\"Light\"")]
+        [TestCase("Command", "\"Forward\",\"Heavy\"")]
+        [TestCase("Command", "\"SidestepLeft\",\"Light\"")]
+        public void Parse_RejectsACommandThatCannotStartItsMove(string direction, string command) =>
+            Assert.Throws<ArgumentException>(() => FighterFile.Parse(File("Light", "")
+                .Replace("\"direction\":\"Any\"", $"\"direction\":\"{direction}\",\"command\":[{command}]")));
+
         private static string File(string button, string chain) =>
             Template.Replace("BUTTON", button).Replace("CHAIN", chain.Length == 0 ? "" : $"\"{chain}\"");
     }

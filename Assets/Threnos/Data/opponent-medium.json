@@ -13,9 +13,9 @@
   "warinessPerHit": 24,
   "mostWariness": 40,
   "ranges": [
-    { "farthest": 1250, "approach": 4, "retreat": 14, "sidestep": 10, "guard": 16, "rest": 16, "attack": 40 },
-    { "farthest": 1700, "approach": 30, "retreat": 10, "sidestep": 12, "guard": 10, "rest": 16, "attack": 22 },
-    { "farthest": 5600, "approach": 60, "retreat": 4, "sidestep": 10, "guard": 4, "rest": 16, "attack": 6 }
+    { "farthest": 1250, "approach": 4, "retreat": 30, "sidestep": 10, "rest": 16, "attack": 40 },
+    { "farthest": 1700, "approach": 30, "retreat": 20, "sidestep": 12, "rest": 16, "attack": 22 },
+    { "farthest": 5600, "approach": 60, "retreat": 8, "sidestep": 10, "rest": 16, "attack": 6 }
   ],
   "attacks": [
     { "presses": ["Light", "Light", "Light"], "farthest": 1250, "weight": 4 },
@@ -25,6 +25,6 @@
     { "presses": ["Forward+Heavy", "Palm"], "farthest": 1250, "weight": 2 },
     { "presses": ["Palm"], "farthest": 1450, "weight": 3 },
     { "presses": ["Heavy"], "farthest": 1550, "weight": 3 },
-    { "presses": ["Special1"], "farthest": 1900, "weight": 1 }
+    { "special": "needle-step", "farthest": 1900, "weight": 1 }
   ]
 }

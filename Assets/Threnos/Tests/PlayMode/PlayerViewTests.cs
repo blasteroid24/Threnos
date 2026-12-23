@@ -66,7 +66,7 @@ namespace Threnos.Tests
             Assert.That(_hud.Q("touch-show-boxes"), Is.Null);
             Assert.That(_hud.Q("frames-per-second"), Is.Null);
             Assert.That(_hud.Query(className: "panel").ToList(), Is.Empty);
-            Assert.That(_hud.Query(className: "touch-button").ToList(), Has.Count.EqualTo(7));
+            Assert.That(_hud.Query(className: "touch-button").ToList(), Has.Count.EqualTo(4));
         }
 
         [UnityTest]
@@ -103,7 +103,7 @@ namespace Threnos.Tests
         /// <summary>Last Chord misses from the starting distance, and its cost is still paid.</summary>
         private IEnumerator SpendAllPower()
         {
-            yield return Tap(Key.C);
+            yield return Tap(Key.I);
             yield return new WaitForSecondsRealtime(1f);
         }
 

@@ -220,7 +220,7 @@ namespace Threnos.Tests
                 // Needle Step goes through the dummy, and from there the same key steps to the other hand.
                 yield return Tap(Key.Digit1);
                 yield return WalkTo(0f);
-                yield return Tap(Key.Z);
+                yield return Enter(Key.D);
                 yield return new WaitForSecondsRealtime(1.5f);
             }
 
@@ -234,25 +234,7 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator Guard_PutsBothForearmsUpInFrontOfTheFace()
-        {
-            const float LeastRise = 0.17f;
-
-            Hold(Key.I);
-            yield return new WaitForSecondsRealtime(0.3f);
-
-            var forward = Bone("Head").root.rotation * Vector3.forward;
-            foreach (var side in new[] { ".L", ".R" })
-            {
-                var hand = Bone("Hand" + side).position;
-                Assert.That(hand.y - Bone("LowerArm" + side).position.y, Is.GreaterThan(LeastRise));
-                Assert.That(hand.y, Is.GreaterThan(Bone("Neck").position.y));
-                Assert.That(Vector3.Dot(hand - Bone("Head").position, forward), Is.GreaterThan(0f));
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator Stance_KeepsTheFistsOutOfTheDummy_WhenCloseUp([Values(Key.None, Key.D, Key.I)] Key held)
+        public IEnumerator Stance_KeepsTheFistsOutOfTheDummy_WhenCloseUp([Values(Key.None, Key.D)] Key held)
         {
             const float DummyRadius = 0.18f;
             const float WristToKnuckles = 0.07f;
@@ -332,7 +314,7 @@ namespace Threnos.Tests
             yield return Tap(Key.Digit1);
             yield return WalkTo(1.35f);
             var closest = 0f;
-            yield return ClosestTo(new[] { "Hand.R" }, Key.Z, 1.2f, gaps => closest = gaps[0]);
+            yield return ClosestTo(new[] { "Hand.R" }, Enter(Key.D), 1.2f, gaps => closest = gaps[0]);
 
             Assert.That(closest, Is.EqualTo(WristToKnuckles).Within(Slack));
         }
@@ -345,7 +327,7 @@ namespace Threnos.Tests
             Assert.That(Afterimages(), Is.Zero);
 
             var most = 0;
-            yield return Tap(Key.C);
+            yield return Tap(Key.I);
             for (var until = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < until;)
             {
                 most = Mathf.Max(most, Afterimages());
@@ -364,8 +346,9 @@ namespace Threnos.Tests
 
             yield return Tap(Key.Digit1);
             var hips = Bone("Hips");
+            yield return Enter(Key.S);
+            yield return new WaitForSecondsRealtime(0.2f);
             var start = hips.position;
-            yield return Tap(Key.X);
             var most = 0f;
             var highest = 0f;
             for (var until = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < until;)
@@ -390,7 +373,7 @@ namespace Threnos.Tests
             yield return WalkTo(0.9f);
             var joints = new[] { "Hand.L", "Hand.R", "LowerArm.L", "LowerLeg.R" };
             var closest = new float[joints.Length];
-            yield return ClosestTo(joints, Key.C, 2.2f, gaps => closest = gaps);
+            yield return ClosestTo(joints, Tap(Key.I), 2.2f, gaps => closest = gaps);
 
             for (var i = 0; i < joints.Length; i++)
                 Assert.That(closest[i], Is.InRange(LeastGap, MostGap), joints[i]);
@@ -441,15 +424,15 @@ namespace Threnos.Tests
                 Vector3.Distance(fighter.InverseTransformPoint(part.position), before[i])).Average());
         }
 
-        /// <summary>Presses a key and reports how near each joint came to the dummy's surface, from any side.</summary>
-        private IEnumerator ClosestTo(string[] joints, Key key, float seconds, System.Action<float[]> report)
+        /// <summary>Makes a move and reports how near each joint came to the dummy's surface, from any side.</summary>
+        private IEnumerator ClosestTo(string[] joints, IEnumerator start, float seconds, System.Action<float[]> report)
         {
             const float DummyRadius = 0.18f;
 
             var bones = joints.Select(Bone).ToArray();
             var dummy = GameObject.Find("Dummy").transform.position;
             var gaps = Enumerable.Repeat(float.MaxValue, joints.Length).ToArray();
-            yield return Tap(key);
+            yield return start;
             for (var until = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < until;)
             {
                 for (var i = 0; i < bones.Length; i++)
@@ -509,6 +492,20 @@ namespace Threnos.Tests
         private float SeamPower() => _marrow.sharedMaterials.Single(m => m.HasFloat("_Power")).GetFloat("_Power");
 
         private Transform Bone(string bone) => _marrow.bones.Single(b => b.name == bone);
+
+        /// <summary>A direction and Light, twice: Needle Step with D, Resonance with S.</summary>
+        private IEnumerator Enter(Key direction)
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                Hold(direction);
+                yield return null;
+                Hold(direction, Key.J);
+                yield return null;
+                Hold();
+                yield return null;
+            }
+        }
 
         private IEnumerator Tap(Key key)
         {

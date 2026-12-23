@@ -104,25 +104,10 @@
                 <ui:VisualElement class="touch-button__icon touch-button__icon--palm" />
                 <ui:Label text="Palm" class="touch-button__name" />
             </ui:VisualElement>
-            <ui:VisualElement name="touch-guard" class="touch-button touch-button--guard">
-                <ui:VisualElement class="touch-button__halo" />
-                <ui:VisualElement class="touch-button__icon touch-button__icon--guard" />
-                <ui:Label text="Guard" class="touch-button__name" />
-            </ui:VisualElement>
-            <ui:VisualElement name="touch-special-1" class="touch-button touch-button--special touch-button--special-1">
-                <ui:VisualElement class="touch-button__halo" />
-                <ui:VisualElement class="touch-button__icon touch-button__icon--needle-step" />
-                <ui:Label class="touch-button__name" />
-            </ui:VisualElement>
-            <ui:VisualElement name="touch-special-2" class="touch-button touch-button--special touch-button--special-2">
-                <ui:VisualElement class="touch-button__halo" />
-                <ui:VisualElement class="touch-button__icon touch-button__icon--resonance" />
-                <ui:Label class="touch-button__name" />
-            </ui:VisualElement>
-            <ui:VisualElement name="touch-special-3" class="touch-button touch-button--special touch-button--special-3">
+            <ui:VisualElement name="touch-special" class="touch-button touch-button--special">
                 <ui:VisualElement class="touch-button__halo" />
                 <ui:VisualElement class="touch-button__icon touch-button__icon--last-chord" />
-                <ui:Label class="touch-button__name" />
+                <ui:Label text="Special" class="touch-button__name" />
             </ui:VisualElement>
             <ui:VisualElement class="test-buttons dev-only" picking-mode="Ignore">
                 <ui:Label name="touch-fill-power" text="Fill&#10;power" class="touch-button touch-button--test" />

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
@@ -86,7 +87,7 @@ namespace Threnos.Tests
             Assert.That(bar.Value, Is.EqualTo(1f));
 
             // From here it misses, so nothing else adds power.
-            yield return Tap(Key.C);
+            yield return Tap(Key.I);
             yield return new WaitForSecondsRealtime(0.7f);
             var spent = bar.Value;
             Assert.That(spent, Is.LessThan(0.03f));
@@ -169,6 +170,44 @@ namespace Threnos.Tests
                 _screen, new TouchState { touchId = 1, phase = TouchPhase.Ended, position = at });
             yield return null;
             yield return ExpectANewMatch();
+        }
+
+        /// <summary>The fight is ticked by hand here, so the kick is always on its way while the picture is looked at.</summary>
+        [UnityTest]
+        public IEnumerator HoldingBack_PutsBothForearmsUpInFrontOfTheFace_BeforeTheStrikeArrives()
+        {
+            const float LeastRise = 0.17f;
+            const int TicksBeforeTheHit = 17;
+
+            yield return Until(MatchPhase.Fighting);
+            _room.enabled = false;
+            var fight = _room.Fight;
+            var view = Object.FindObjectsByType<FighterView>().Single(v => v.name == "Marrow" && v.transform.parent == null);
+            while (fight.Distance > KickRange) fight.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
+
+            for (var i = 0; i < TicksBeforeTheHit; i++)
+            {
+                var kick = i == 0 ? FighterButtons.Heavy : FighterButtons.None;
+                fight.Tick(new FighterInput(FighterButtons.Back, FighterButtons.None), new FighterInput(kick, kick));
+                view.ShowTick(fight, fight.Fighter);
+                yield return null;
+            }
+
+            Assert.That(fight.Fighter.Action, Is.EqualTo(FighterAction.Guard));
+            var bones = view.GetComponentInChildren<SkinnedMeshRenderer>().bones;
+            Vector3 Bone(string name) => bones.Single(bone => bone.name == name).position;
+            var forward = view.transform.rotation * Vector3.forward;
+            foreach (var side in new[] { ".L", ".R" })
+            {
+                var hand = Bone("Hand" + side);
+                Assert.That(hand.y - Bone("LowerArm" + side).y, Is.GreaterThan(LeastRise));
+                Assert.That(hand.y, Is.GreaterThan(Bone("Neck").y));
+                Assert.That(Vector3.Dot(hand - Bone("Head"), forward), Is.GreaterThan(0f));
+            }
+
+            fight.Tick(new FighterInput(FighterButtons.Back, FighterButtons.None), default);
+            fight.Tick(new FighterInput(FighterButtons.Back, FighterButtons.None), default);
+            Assert.That(fight.Fighter.Action, Is.EqualTo(FighterAction.BlockStun));
         }
 
         [UnityTest]

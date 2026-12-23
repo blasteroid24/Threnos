@@ -22,7 +22,7 @@ namespace Threnos.Game
         {
             _buttons = new[]
             {
-                Light, Heavy, Palm, Guard, Special1, Special2, Special3, FillPower, SlowMotion, ShowBoxes, Reset,
+                Light, Heavy, Palm, Special, FillPower, SlowMotion, ShowBoxes, Reset,
             };
         }
 
@@ -30,10 +30,7 @@ namespace Threnos.Game
         public TouchButton Light { get; } = new TouchButton();
         public TouchButton Heavy { get; } = new TouchButton();
         public TouchButton Palm { get; } = new TouchButton();
-        public TouchButton Guard { get; } = new TouchButton();
-        public TouchButton Special1 { get; } = new TouchButton();
-        public TouchButton Special2 { get; } = new TouchButton();
-        public TouchButton Special3 { get; } = new TouchButton();
+        public TouchButton Special { get; } = new TouchButton();
         public TouchButton FillPower { get; } = new TouchButton();
         public TouchButton SlowMotion { get; } = new TouchButton();
         public TouchButton ShowBoxes { get; } = new TouchButton();

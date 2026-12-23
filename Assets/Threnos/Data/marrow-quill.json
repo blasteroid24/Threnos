@@ -56,21 +56,23 @@
       "hitWidth": 220, "hitStun": 30, "blockStun": 16, "pushBack": 420, "blockDamage": 2
     },
     {
-      "id": "needle-step", "name": "Needle Step", "button": "Special1", "direction": "Any", "chainsTo": [],
+      "id": "needle-step", "name": "Needle Step", "button": "Light", "direction": "Command", "chainsTo": [],
+      "command": ["Forward", "Light", "Forward", "Light"],
       "cost": 25, "effect": "PassThrough",
       "startup": 16, "active": 3, "recovery": 24, "damage": 12, "power": 0, "hitStop": 9, "marks": 2,
       "reach": 1300, "advance": 500, "hitBottom": 1000, "hitTop": 1400,
       "hitWidth": 150, "hitStun": 30, "blockStun": 14, "pushBack": 250, "blockDamage": 4
     },
     {
-      "id": "resonance", "name": "Resonance", "button": "Special2", "direction": "Any", "chainsTo": [],
+      "id": "resonance", "name": "Resonance", "button": "Light", "direction": "Command", "chainsTo": [],
+      "command": ["Down", "Light", "Down", "Light"],
       "cost": 50, "effect": "Detonate", "damagePerMark": 9,
       "startup": 22, "active": 1, "recovery": 30, "damage": 10, "power": 0, "hitStop": 6, "marks": 0,
       "reach": 5000, "advance": 0, "hitBottom": 0, "hitTop": 1800,
       "hitWidth": 5000, "hitStun": 36, "blockStun": 16, "pushBack": 200, "blockDamage": 3
     },
     {
-      "id": "last-chord", "name": "Last Chord", "button": "Special3", "direction": "Any", "chainsTo": [],
+      "id": "last-chord", "name": "Last Chord", "button": "Special", "direction": "Any", "chainsTo": [],
       "cost": 100, "effect": "Finisher",
       "startup": 12, "active": 4, "recovery": 30, "damage": 60, "power": 0, "hitStop": 10, "marks": 0,
       "reach": 900, "advance": 400, "hitBottom": 1000, "hitTop": 1500,

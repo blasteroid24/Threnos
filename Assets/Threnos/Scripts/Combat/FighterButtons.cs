@@ -15,12 +15,10 @@ namespace Threnos.Combat
         Light = 1 << 5,
         Heavy = 1 << 6,
         Palm = 1 << 7,
-        Guard = 1 << 8,
-        Special1 = 1 << 9,
-        Special2 = 1 << 10,
-        Special3 = 1 << 11,
+        Special = 1 << 8,
 
-        Attacks = Light | Heavy | Palm | Special1 | Special2 | Special3,
+        Directions = Forward | Back | Down,
+        Attacks = Light | Heavy | Palm | Special,
         Sidesteps = SidestepLeft | SidestepRight,
     }
 }

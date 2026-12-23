@@ -33,6 +33,10 @@ namespace Threnos.Combat
         private int _ticksLeft;
         private AttackString _attack;
         private int _presses;
+
+        /// <summary>The special whose row of presses it is in the middle of, or null.</summary>
+        private MoveData _special;
+        private int _specialPresses;
         private MoveData _lastMove;
         private bool _decided;
         private bool _hasPressed;
@@ -48,7 +52,6 @@ namespace Threnos.Combat
             Rest,
             Approach,
             Retreat,
-            Guard,
         }
 
         public string Name => _data.Name;
@@ -62,6 +65,7 @@ namespace Threnos.Combat
             _wasReeling = false;
             _wariness = 0;
             _attack = null;
+            _special = null;
             _lastMove = null;
             var first = Look(self.Opponent);
             for (var i = 0; i < _memory.Length; i++) _memory[i] = first;
@@ -81,23 +85,25 @@ namespace Threnos.Combat
             if (reeling && !_wasReeling)
             {
                 _wariness = Math.Min(_data.MostWariness, _wariness + _data.WarinessPerHit);
-                Keep(_random.Chance(_data.BlockChance + _wariness) ? Intent.Guard : Intent.Rest);
+                Keep(_random.Chance(_data.BlockChance + _wariness) ? Intent.Retreat : Intent.Rest);
             }
 
             _wasReeling = reeling;
+            if (reeling || self.Action == FighterAction.BlockStun) _special = null;
             if (reeling) return Hold();
 
             if (self.Action == FighterAction.Attack) return Continue(self, seen);
+            if (_special != null) return PressOn();
             _attack = null;
             _lastMove = null;
 
-            // While the row of strikes can go on, the guard stays up. After its last one is the moment to hit back.
+            // Holding back is also the guard. While the row of strikes can go on, it stays up. After its last one is the moment to hit back.
             var isBlocking = self.Action == FighterAction.BlockStun;
-            if (isBlocking && _ticksLeft < _data.Pause) Keep(Intent.Guard);
+            if (isBlocking && _ticksLeft < _data.Pause) Keep(Intent.Retreat);
             if (isBlocking && self.Frame == self.StunTicks && self.HitBy.ChainsTo.Count == 0 &&
                 _random.Chance(_data.PunishChance + _wariness) &&
                 TryAttack(self, seen.Distance, QuickStartup))
-                return Press(_attack.Presses[0]);
+                return StartAttack(self);
 
             if (seen.Attacks > _attacksSeen && IsDanger(seen))
             {
@@ -107,7 +113,7 @@ namespace Threnos.Combat
                 var block = _data.BlockChance + _wariness;
                 if (roll < block)
                 {
-                    _intent = Intent.Guard;
+                    _intent = Intent.Retreat;
                     _ticksLeft = seen.Move.Frames.Total - seen.Frame;
                 }
                 else if (roll < block + _data.DodgeChance)
@@ -121,7 +127,7 @@ namespace Threnos.Combat
             {
                 _attacksPunished = seen.Attacks;
                 if (_random.Chance(_data.PunishChance + _wariness) && TryAttack(self, seen.Distance, QuickStartup))
-                    return Press(_attack.Presses[0]);
+                    return StartAttack(self);
             }
 
             return _ticksLeft > 0 && !(_intent == Intent.Approach && seen.Distance <= _data.Ranges[0].Farthest)
@@ -165,6 +171,14 @@ namespace Threnos.Combat
                 _hasPressed = false;
             }
 
+            // The next press counts from the end of the strike that the last one started.
+            if (_special != null)
+            {
+                return self.Move.Frames.PhaseAt(self.Frame + 1) is MovePhase.Startup or MovePhase.Active
+                    ? default
+                    : PressOn();
+            }
+
             if (!self.HasHit || self.Move.IsSpecial) return default;
 
             if (seen.Action == FighterAction.HitStun && !_decided)
@@ -174,10 +188,10 @@ namespace Threnos.Combat
                 if (_random.Chance(_data.SpecialChance))
                 {
                     var special = PickSpecial(self);
-                    if (special != FighterButtons.None)
+                    if (special != null)
                     {
                         _attack = null;
-                        return Press(special);
+                        return StartSpecial(special);
                     }
                 }
             }
@@ -194,19 +208,50 @@ namespace Threnos.Combat
             return Press(_attack.Presses[_presses++]);
         }
 
-        private FighterButtons PickSpecial(FighterState self)
+        /// <returns>Null when there is no power for one.</returns>
+        private MoveData PickSpecial(FighterState self)
         {
-            if (CanPay(self, FighterButtons.Special3) && _random.Chance(_data.FinisherChance))
-                return FighterButtons.Special3;
-            if (self.Opponent.Marks >= MarksWorthBursting && CanPay(self, FighterButtons.Special2))
-                return FighterButtons.Special2;
-            return CanPay(self, FighterButtons.Special1) ? FighterButtons.Special1 : FighterButtons.None;
+            var finisher = Payable(self, MoveEffect.Finisher);
+            if (finisher != null && _random.Chance(_data.FinisherChance)) return finisher;
+
+            var detonator = Payable(self, MoveEffect.Detonate);
+            if (detonator != null && self.Opponent.Marks >= MarksWorthBursting) return detonator;
+            return Payable(self, MoveEffect.PassThrough);
         }
 
-        private static bool CanPay(FighterState self, FighterButtons press)
+        private static MoveData Payable(FighterState self, MoveEffect effect)
         {
-            var move = Starter(self, press);
-            return move != null && move.Cost <= self.Power;
+            var moves = self.Data.Moves;
+            for (var i = 0; i < moves.Count; i++)
+            {
+                if (moves[i].IsSpecial && moves[i].Effect == effect && moves[i].Cost <= self.Power) return moves[i];
+            }
+
+            return null;
+        }
+
+        private FighterInput StartAttack(FighterState self) => _attack.Special != null
+            ? StartSpecial(self.Data.FindMove(_attack.Special))
+            : Press(_attack.Presses[0]);
+
+        /// <summary>It has to press the same row as a player, with the same strikes on the way.</summary>
+        private FighterInput StartSpecial(MoveData special)
+        {
+            if (special.Command.Count == 0) return Press(special.Button);
+
+            _special = special;
+            _specialPresses = 0;
+            return PressOn();
+        }
+
+        /// <summary>The next attack of the row, together with the direction before it.</summary>
+        private FighterInput PressOn()
+        {
+            var row = _special.Command;
+            var press = FighterButtons.None;
+            while ((press & FighterButtons.Attacks) == 0) press |= row[_specialPresses++];
+            if (_specialPresses == row.Count) _special = null;
+            return new FighterInput(press, press);
         }
 
         private static MoveData Starter(FighterState self, FighterButtons press) =>
@@ -217,7 +262,7 @@ namespace Threnos.Combat
             NextReaction();
             var habits = HabitsAt(seen.Distance);
             var roll = _random.Next(habits.Total);
-            if ((roll -= habits.Attack) < 0 && TryAttack(self, seen.Distance, int.MaxValue)) return Press(_attack.Presses[0]);
+            if ((roll -= habits.Attack) < 0 && TryAttack(self, seen.Distance, int.MaxValue)) return StartAttack(self);
             if (roll < 0)
             {
                 Keep(Intent.Approach);
@@ -226,8 +271,7 @@ namespace Threnos.Combat
 
             if ((roll -= habits.Sidestep) < 0) return Sidestep();
             if ((roll -= habits.Approach) < 0) Keep(Intent.Approach);
-            else if ((roll -= habits.Retreat) < 0) Keep(Intent.Retreat);
-            else if (roll - habits.Guard < 0) Keep(Intent.Guard);
+            else if (roll - habits.Retreat < 0) Keep(Intent.Retreat);
             else Keep(Intent.Rest);
             return Hold();
         }
@@ -272,7 +316,7 @@ namespace Threnos.Combat
 
         private static bool Suits(AttackString attack, FighterState self, int distance, int mostStartup)
         {
-            var move = Starter(self, attack.Presses[0]);
+            var move = attack.Special != null ? self.Data.FindMove(attack.Special) : Starter(self, attack.Presses[0]);
             return distance <= attack.Farthest && move != null && move.Cost <= self.Power &&
                 move.Frames.Startup <= mostStartup;
         }
@@ -296,7 +340,6 @@ namespace Threnos.Combat
             {
                 Intent.Approach => FighterButtons.Forward,
                 Intent.Retreat => FighterButtons.Back,
-                Intent.Guard => FighterButtons.Guard,
                 _ => FighterButtons.None,
             },
             FighterButtons.None);

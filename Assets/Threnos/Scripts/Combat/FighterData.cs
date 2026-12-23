@@ -99,6 +99,7 @@ namespace Threnos.Combat
         {
             MoveDirection.Down => (held & FighterButtons.Down) != 0 ? 3 : 0,
             MoveDirection.Forward => (held & FighterButtons.Forward) != 0 ? 2 : 0,
+            MoveDirection.Command => 0,
             _ => 1,
         };
 
@@ -142,6 +143,7 @@ namespace Threnos.Combat
                 throw new ArgumentException($"The strikes of '{move.Id}' deal more than its total damage.");
         }
 
-        private static bool SameInput(MoveData a, MoveData b) => a.Button == b.Button && a.Direction == b.Direction;
+        private static bool SameInput(MoveData a, MoveData b) =>
+            a.Button == b.Button && a.Direction == b.Direction && a.Command.SequenceEqual(b.Command);
     }
 }

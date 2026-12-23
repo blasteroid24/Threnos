@@ -9,7 +9,8 @@ namespace Threnos.Combat
         public MoveData(
             string id, string name, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
             MoveFrames frames, MoveHit hit, int advance,
-            int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0)
+            int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
+            IReadOnlyList<FighterButtons> command = null)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -19,6 +20,12 @@ namespace Threnos.Combat
             if (cost < 0) throw new ArgumentOutOfRangeException(nameof(cost), cost, $"Move '{id}'.");
             if (damagePerMark < 0)
                 throw new ArgumentOutOfRangeException(nameof(damagePerMark), damagePerMark, $"Move '{id}'.");
+
+            Command = command ?? Array.Empty<FighterButtons>();
+            if (direction == MoveDirection.Command != IsCommandFor(button))
+                throw new ArgumentException(
+                    $"Move '{id}' needs a command of single presses that ends with {button}, if its direction is Command.",
+                    nameof(command));
 
             Id = id;
             Name = name;
@@ -37,6 +44,9 @@ namespace Threnos.Combat
         public string Name { get; }
         public FighterButtons Button { get; }
         public MoveDirection Direction { get; }
+
+        /// <summary>The presses that start this move, one after another. Empty unless its direction is Command.</summary>
+        public IReadOnlyList<FighterButtons> Command { get; }
 
         /// <summary>Ids of the moves that can follow this one early. The next press picks one of them.</summary>
         public IReadOnlyList<string> ChainsTo { get; }
@@ -63,7 +73,30 @@ namespace Threnos.Combat
             return Advance * frame / Frames.Startup - Advance * (frame - 1) / Frames.Startup;
         }
 
-        private static bool IsOneAttack(FighterButtons button) =>
-            (button & FighterButtons.Attacks) == button && button != 0 && (button & (button - 1)) == 0;
+        /// <summary>Whether one of the presses before the last can itself be what started <paramref name="move"/>.</summary>
+        internal bool CommandPasses(MoveData move)
+        {
+            for (var i = 0; i < Command.Count - 1; i++)
+            {
+                if (Command[i] == move.Button) return true;
+            }
+
+            return false;
+        }
+
+        private bool IsCommandFor(FighterButtons button)
+        {
+            foreach (var press in Command)
+            {
+                if (!IsOne(press, FighterButtons.Attacks | FighterButtons.Directions)) return false;
+            }
+
+            return Command.Count > 1 && Command[Command.Count - 1] == button;
+        }
+
+        private static bool IsOneAttack(FighterButtons button) => IsOne(button, FighterButtons.Attacks);
+
+        private static bool IsOne(FighterButtons button, FighterButtons of) =>
+            (button & of) == button && button != 0 && (button & (button - 1)) == 0;
     }
 }

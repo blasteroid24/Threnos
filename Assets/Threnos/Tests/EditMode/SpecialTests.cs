@@ -19,24 +19,22 @@ namespace Threnos.Tests
             for (var i = 0; i < 12; i++) _fight.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
         }
 
-        [TestCase(FighterButtons.Special1, 25)]
-        [TestCase(FighterButtons.Special2, 50)]
-        [TestCase(FighterButtons.Special3, 100)]
-        public void Special_SpendsItsPower_AsItStarts(FighterButtons button, int cost)
+        [TestCase("needle-step", 25)]
+        [TestCase("resonance", 50)]
+        [TestCase("last-chord", 100)]
+        public void Special_SpendsItsPower_AsItStarts(string id, int cost)
         {
             _fight.FillPower();
-            Press(button);
+            Start(id);
 
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Attack));
             Assert.That(_fight.Fighter.Power, Is.EqualTo(100 - cost));
         }
 
-        [TestCase(FighterButtons.Special1)]
-        [TestCase(FighterButtons.Special2)]
-        [TestCase(FighterButtons.Special3)]
-        public void Special_IsRefused_WithoutEnoughPower(FighterButtons button)
+        [Test]
+        public void Special_IsRefused_WithoutEnoughPower()
         {
-            Press(button);
+            Press(FighterButtons.Special);
 
             Assert.That(_fight.Events.Single().Kind, Is.EqualTo(CombatEventKind.SpecialRefused));
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
@@ -66,25 +64,30 @@ namespace Threnos.Tests
         {
             _fight.FillPower();
             Assert.That(_fight.Fighter.Position.X, Is.Negative);
-            Press(FighterButtons.Special1);
+            Start("needle-step");
+            var (damage, marks) = (_fight.Opponent.TotalDamage, _fight.Opponent.Marks);
             Wait(15);
-            Assert.That(_fight.Opponent.TotalDamage, Is.Zero);
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(damage));
             Wait(1);
 
-            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(12));
-            Assert.That(_fight.Opponent.Marks, Is.EqualTo(2));
+            Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(damage + 12));
+            Assert.That(_fight.Opponent.Marks, Is.EqualTo(marks + 2));
             Assert.That(_fight.Fighter.Position.X, Is.Positive);
         }
 
-        [TestCase(0, 10)]
-        [TestCase(1, 28)]
-        [TestCase(3, 55)]
-        public void Resonance_DealsTenPlusNinePerMark(int palms, int expected)
+        // Within reach the jab of its row leaves a mark too.
+        [TestCase(0, false, 10)]
+        [TestCase(0, true, 19)]
+        [TestCase(1, true, 37)]
+        [TestCase(3, true, 55)]
+        public void Resonance_DealsTenPlusNinePerMark(int palms, bool withinReach, int expected)
         {
+            for (var i = 0; i < 30 && !withinReach; i++)
+                _fight.Tick(new FighterInput(FighterButtons.Back, FighterButtons.None));
             for (var i = 0; i < palms; i++) LandPalm();
             _fight.FillPower();
+            Start("resonance");
             var before = _fight.Opponent.TotalDamage;
-            Press(FighterButtons.Special2);
             Wait(80);
 
             Assert.That(_fight.Opponent.TotalDamage - before, Is.EqualTo(expected));
@@ -96,12 +99,12 @@ namespace Threnos.Tests
         {
             LandPalm();
             _fight.FillPower();
-            Press(FighterButtons.Special2);
+            Start("resonance");
             Wait(22);
             Assert.That(_fight.Events.Single().Kind, Is.EqualTo(CombatEventKind.HitLanded));
             Wait(_fight.HitStop);
 
-            for (var index = 0; index < 2; index++)
+            for (var index = 0; index < 3; index++)
             {
                 Wait(2);
                 Assert.That(_fight.Events, Is.Empty);
@@ -117,7 +120,7 @@ namespace Threnos.Tests
             LandPalm();
             _fight.FillPower();
             var before = _fight.Opponent.TotalDamage;
-            Press(FighterButtons.Special3);
+            Press(FighterButtons.Special);
             Wait(12);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Finisher));
             Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(before));
@@ -143,7 +146,7 @@ namespace Threnos.Tests
         {
             for (var i = 0; i < 60; i++) _fight.Tick(new FighterInput(FighterButtons.Back, FighterButtons.None));
             _fight.FillPower();
-            Press(FighterButtons.Special3);
+            Press(FighterButtons.Special);
             Assert.That(_fight.Fighter.Power, Is.Zero);
             Wait(80);
 
@@ -164,7 +167,7 @@ namespace Threnos.Tests
             Wait(21);
             Wait(_fight.HitStop);
             while (_fight.Fighter.Action == FighterAction.Attack && _fight.Fighter.Frame < 22) Wait(1);
-            Press(FighterButtons.Special1);
+            Enter("needle-step");
 
             Assert.That(_fight.Fighter.Move.Id, Is.EqualTo(expected ? "needle-step" : "spinning-back-kick"));
         }
@@ -175,6 +178,24 @@ namespace Threnos.Tests
             Press(FighterButtons.Palm);
             Wait(60);
             Assert.That(_fight.Opponent.TotalDamage, Is.EqualTo(before + 12));
+        }
+
+        /// <summary>Ends on the first tick of the move, which can come after the strikes of its row.</summary>
+        private void Start(string id)
+        {
+            Enter(id);
+            for (var i = 0; _fight.Fighter.Move?.Id != id; i++)
+            {
+                Assert.That(i, Is.LessThan(60), $"{id} never started.");
+                Wait(1);
+            }
+        }
+
+        private void Enter(string id)
+        {
+            var move = _fight.Fighter.Data.FindMove(id);
+            if (move.Command.Count == 0) Press(move.Button);
+            for (var i = 0; i < move.Command.Count; i++) Press(move.Command[i]);
         }
 
         private void Press(FighterButtons button) => _fight.Tick(new FighterInput(button, button));

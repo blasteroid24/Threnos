@@ -66,7 +66,7 @@ namespace Threnos.Tests
             Hold(Key.D);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Tap(Key.Digit1);
-            yield return Tap(Key.C);
+            yield return Tap(Key.I);
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.That(_arena.Select(Brightness), Is.All.LessThan(0.2f));
 

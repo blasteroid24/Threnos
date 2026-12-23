@@ -29,10 +29,7 @@ namespace Threnos.Game
                 (Find("Light"), touch.Light, FighterButtons.Light),
                 (Find("Heavy"), touch.Heavy, FighterButtons.Heavy),
                 (Find("Palm"), touch.Palm, FighterButtons.Palm),
-                (Find("Guard"), touch.Guard, FighterButtons.Guard),
-                (Find("Special1"), touch.Special1, FighterButtons.Special1),
-                (Find("Special2"), touch.Special2, FighterButtons.Special2),
-                (Find("Special3"), touch.Special3, FighterButtons.Special3),
+                (Find("Special"), touch.Special, FighterButtons.Special),
             };
         }
 

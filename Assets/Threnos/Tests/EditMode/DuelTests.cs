@@ -36,12 +36,13 @@ namespace Threnos.Tests
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.HitStun));
             Assert.That(Opponent.Health, Is.EqualTo(200 - hit.Damage));
 
-            // Holding guard the whole time shows the first tick on which the opponent can act.
-            Tick(default, FighterButtons.Guard, hit.HitStop + hit.HitStun);
+            // Holding back the whole time shows the first tick on which the opponent can act.
+            Tick(default, FighterButtons.Back, hit.HitStop + hit.HitStun);
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.HitStun));
-            Tick(default, FighterButtons.Guard, 1);
-            Assert.That(Opponent.Action, Is.EqualTo(FighterAction.Guard));
-            Assert.That(_fight.Distance, Is.EqualTo(before + hit.PushBack).Within(3));
+            Tick(default, FighterButtons.Back, 1);
+            Assert.That(Opponent.Action, Is.EqualTo(FighterAction.WalkBack));
+            var step = Opponent.Data.Movement.WalkBack;
+            Assert.That(_fight.Distance, Is.EqualTo(before + hit.PushBack + step).Within(3));
         }
 
         [TestCase(FighterButtons.Light, "jab")]
@@ -52,8 +53,8 @@ namespace Threnos.Tests
             WalkTo(Close);
             var hit = Player.Data.FindMove(id).Hit;
             var power = Player.Power;
-            Tick(press, press, FighterButtons.Guard);
-            Until(() => Happened(CombatEventKind.HitBlocked), default, FighterButtons.Guard);
+            Tick(press, press, FighterButtons.Back);
+            Until(() => Happened(CombatEventKind.HitBlocked), default, FighterButtons.Back);
             var before = _fight.Distance;
 
             Assert.That(Opponent.Health, Is.EqualTo(200 - hit.BlockDamage));
@@ -67,12 +68,94 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void HoldingBack_WithNoStrikeComing_WalksBack()
+        {
+            WalkTo(Close);
+            Tick(default, FighterButtons.Back, 10);
+            Assert.That(Opponent.Action, Is.EqualTo(FighterAction.WalkBack));
+            Assert.That(_fight.Distance, Is.EqualTo(Close + 10 * Opponent.Data.Movement.WalkBack).Within(Close - Closest));
+        }
+
+        [TestCase(true, FighterButtons.Back)]
+        [TestCase(false, FighterButtons.Back)]
+        [TestCase(true, FighterButtons.Back | FighterButtons.Down)]
+        public void HoldingBack_StandsAndGuards_WhileAStrikeIsOnItsWay_AndWalksOnAfterIt(bool playerAttacks, FighterButtons back)
+        {
+            WalkTo(Close);
+            var target = playerAttacks ? Opponent : Player;
+            var jab = FighterButtons.Light;
+            if (playerAttacks) Tick(jab, jab, FighterButtons.None);
+            else Tick(FighterButtons.None, FighterButtons.None, jab, jab);
+
+            var move = target.Opponent.Move;
+            for (var frame = 2; frame <= move.Frames.Startup; frame++)
+            {
+                Tick(playerAttacks ? default : back, playerAttacks ? back : default, 1);
+                Assert.That(target.Action, Is.EqualTo(FighterAction.Guard), $"Frame {frame}");
+            }
+
+            var untilFree = 1 + move.Hit.HitStop + move.Hit.BlockStun;
+            Tick(playerAttacks ? default : back, playerAttacks ? back : default, untilFree);
+            Assert.That(target.Action, Is.EqualTo(FighterAction.BlockStun));
+            Tick(playerAttacks ? default : back, playerAttacks ? back : default, 1);
+            Assert.That(target.Action, Is.EqualTo(FighterAction.WalkBack));
+        }
+
+        [Test]
+        public void HoldingBack_DoesNotStop_ForAStrikeFromTooFarAway()
+        {
+            Tick(FighterButtons.Light, FighterButtons.Light, FighterButtons.Back);
+            Tick(default, FighterButtons.Back, 3);
+            Assert.That(Opponent.Action, Is.EqualTo(FighterAction.WalkBack));
+        }
+
+        [Test]
+        public void HoldingForwardAndBack_DoesNotGuard()
+        {
+            WalkTo(Close);
+            var both = FighterButtons.Back | FighterButtons.Forward;
+            Tick(FighterButtons.Light, FighterButtons.Light, both);
+            Until(() => _fight.HitStop > 0, default, both);
+            Assert.That(Happened(CombatEventKind.HitLanded), Is.True);
+        }
+
+        /// <summary>The guard comes up by itself, so it must never be a moment late, whatever the move and the distance.</summary>
+        [Test]
+        public void HoldingBack_BlocksEveryStartingMove_FromEveryDistance(
+            [Values("jab", "spinning-back-kick", "palm", "low-kick", "knee", "last-chord")] string id)
+        {
+            var move = Player.Data.FindMove(id);
+            var press = move.Button | (move.Direction switch
+            {
+                MoveDirection.Down => FighterButtons.Down,
+                MoveDirection.Forward => FighterButtons.Forward,
+                _ => FighterButtons.None,
+            });
+            var blocked = 0;
+            for (var distance = Closest; distance < Fight.DuelStartDistance; distance += 20)
+            {
+                _fight.Reset();
+                WalkTo(distance);
+                FillBoth();
+                Tick(press, move.Button, FighterButtons.Back);
+                for (var i = 0; i < move.Frames.Total; i++)
+                {
+                    Assert.That(Opponent.Action, Is.Not.EqualTo(FighterAction.HitStun).And.Not.EqualTo(FighterAction.Caught));
+                    if (Happened(CombatEventKind.HitBlocked)) blocked++;
+                    Tick(default, FighterButtons.Back, 1);
+                }
+            }
+
+            Assert.That(blocked, Is.GreaterThan(3));
+        }
+
+        [Test]
         public void Guard_NeverLosesTheLastPointOfHealth()
         {
             WalkTo(Close);
             _fight.HurtFighter(199);
-            Tick(FighterButtons.Guard, FighterButtons.None, FighterButtons.Heavy, FighterButtons.Heavy);
-            Until(() => Happened(CombatEventKind.HitBlocked), FighterButtons.Guard, default);
+            Tick(FighterButtons.Back, FighterButtons.None, FighterButtons.Heavy, FighterButtons.Heavy);
+            Until(() => Happened(CombatEventKind.HitBlocked), FighterButtons.Back, default);
             Assert.That(Player.Health, Is.EqualTo(1));
         }
 
@@ -81,11 +164,11 @@ namespace Threnos.Tests
         {
             WalkTo(Close);
             StartAndLand(FighterButtons.Light);
-            Tick(default, FighterButtons.Guard, 1);
+            Tick(default, FighterButtons.Back, 1);
             Assert.That(Opponent.Health, Is.EqualTo(195));
         }
 
-        // The strings the design lists. If the first hit lands, holding guard must not save anyone from the rest.
+        // The strings the design lists. If the first hit lands, holding back must not save anyone from the rest.
         [TestCase("jab,cross,elbow", FighterButtons.Light, FighterButtons.Light, FighterButtons.Light)]
         [TestCase("jab,cross,spinning-back-kick", FighterButtons.Light, FighterButtons.Light, FighterButtons.Heavy)]
         [TestCase("jab,palm", FighterButtons.Light, FighterButtons.Palm)]
@@ -103,7 +186,7 @@ namespace Threnos.Tests
                 if (next < presses.Length && Player.HasHit && Player.Move.Id == expected.Split(',')[next - 1])
                     press = presses[next];
                 var before = Player.Move;
-                Tick(press, press, landed.Count > 0 ? FighterButtons.Guard : FighterButtons.None);
+                Tick(press, press, landed.Count > 0 ? FighterButtons.Back : FighterButtons.None);
                 if (press != FighterButtons.None && Player.Move != before) next++;
                 landed.AddRange(_fight.Events.Where(e => e.Kind == CombatEventKind.HitLanded).Select(e => e.Move.Id));
                 Assert.That(Happened(CombatEventKind.HitBlocked), Is.False, $"Blocked after {string.Join(",", landed)}.");
@@ -117,12 +200,12 @@ namespace Threnos.Tests
         public void BlockedHeavyMove_CanBePunished(FighterButtons press)
         {
             WalkTo(Close);
-            Tick(press, press, FighterButtons.Guard);
-            Until(() => Opponent.Action == FighterAction.BlockStun, default, FighterButtons.Guard);
-            Until(() => Opponent.Action != FighterAction.BlockStun, default, FighterButtons.Guard);
-            Tick(FighterButtons.Guard, FighterButtons.None, FighterButtons.Light, FighterButtons.Light);
+            Tick(press, press, FighterButtons.Back);
+            Until(() => Opponent.Action == FighterAction.BlockStun, default, FighterButtons.Back);
+            Until(() => Opponent.Action != FighterAction.BlockStun, default, FighterButtons.Back);
+            Tick(FighterButtons.Back, FighterButtons.None, FighterButtons.Light, FighterButtons.Light);
             Until(() => _fight.Events.Any(e => e.By == Opponent && e.Kind != CombatEventKind.MoveStarted),
-                FighterButtons.Guard, default);
+                FighterButtons.Back, default);
             Assert.That(_fight.Events[0].Kind, Is.EqualTo(CombatEventKind.HitLanded));
         }
 
@@ -154,7 +237,7 @@ namespace Threnos.Tests
         {
             WalkTo(Close);
             FillBoth();
-            Tick(FighterButtons.Special3, FighterButtons.Special3, FighterButtons.Special3, FighterButtons.Special3);
+            Tick(FighterButtons.Special, FighterButtons.Special, FighterButtons.Special, FighterButtons.Special);
             Until(() => _fight.HitStop > 0, default, default);
             Assert.That((Player.Action, Opponent.Action), Is.EqualTo((FighterAction.BlockStun, FighterAction.BlockStun)));
             Assert.That((Player.Health, Opponent.Health), Is.EqualTo((192, 192)));
@@ -166,7 +249,7 @@ namespace Threnos.Tests
             WalkTo(Close);
             _fight.FillPower();
             // Last Chord first hits on frame 13, the low kick too.
-            Tick(FighterButtons.Special3, FighterButtons.Special3,
+            Tick(FighterButtons.Special, FighterButtons.Special,
                 FighterButtons.Heavy | FighterButtons.Down, FighterButtons.Heavy);
             Until(() => _fight.HitStop > 0, default, default);
             Assert.That((Player.Action, Opponent.Action), Is.EqualTo((FighterAction.Finisher, FighterAction.Caught)));
@@ -181,7 +264,7 @@ namespace Threnos.Tests
             FillBoth();
             var attacker = byPlayer ? Player : Opponent;
             var target = attacker.Opponent;
-            var press = FighterButtons.Special3;
+            var press = FighterButtons.Special;
             if (byPlayer) Tick(press, press, FighterButtons.None);
             else Tick(FighterButtons.None, FighterButtons.None, press, press);
             Until(() => attacker.Action == FighterAction.Finisher, default, default);
@@ -192,10 +275,10 @@ namespace Threnos.Tests
             Assert.That(target.Health, Is.EqualTo(140));
             Assert.That(target.Action, Is.EqualTo(FighterAction.Down));
 
-            Tick(FighterButtons.Guard, FighterButtons.Guard, attacker.Data.Finisher.Ending);
+            Tick(FighterButtons.Back, FighterButtons.Back, attacker.Data.Finisher.Ending);
             Assert.That((attacker.Action, target.Action), Is.EqualTo((FighterAction.Finisher, FighterAction.Down)));
-            Tick(FighterButtons.Guard, FighterButtons.Guard, 2);
-            Assert.That((attacker.Action, target.Action), Is.EqualTo((FighterAction.Guard, FighterAction.Guard)));
+            Tick(FighterButtons.Back, FighterButtons.Back, 2);
+            Assert.That((attacker.Action, target.Action), Is.EqualTo((FighterAction.WalkBack, FighterAction.WalkBack)));
         }
 
         [Test]
@@ -203,8 +286,8 @@ namespace Threnos.Tests
         {
             WalkTo(Close);
             _fight.FillPower();
-            Tick(FighterButtons.Special3, FighterButtons.Special3, FighterButtons.Guard);
-            Until(() => _fight.HitStop > 0, default, FighterButtons.Guard);
+            Tick(FighterButtons.Special, FighterButtons.Special, FighterButtons.Back);
+            Until(() => _fight.HitStop > 0, default, FighterButtons.Back);
             Assert.That(Opponent.Action, Is.EqualTo(FighterAction.BlockStun));
             Assert.That(Opponent.Health, Is.EqualTo(192));
             Assert.That(Player.Power, Is.LessThan(10), "It is spent all the same.");
@@ -307,8 +390,8 @@ namespace Threnos.Tests
         private static FighterInput Random(System.Random random)
         {
             // Mostly walking in with now and then a press, or they would never meet.
-            var held = random.Next(3) == 0 ? (FighterButtons)random.Next(4096) : FighterButtons.Forward;
-            return new FighterInput(held, random.Next(12) == 0 ? (FighterButtons)random.Next(4096) : FighterButtons.None);
+            var held = random.Next(3) == 0 ? (FighterButtons)random.Next(512) : FighterButtons.Forward;
+            return new FighterInput(held, random.Next(12) == 0 ? (FighterButtons)random.Next(512) : FighterButtons.None);
         }
 
         private static Fight NewFight()

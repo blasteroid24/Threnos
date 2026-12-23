@@ -220,42 +220,45 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:Label text="Guard" class="move__name" />
-                        <ui:Label text="Hold it to stop any hit" class="move__text" />
+                        <ui:Label text="A" class="move__key" />
+                        <ui:Label text="Hold back" class="move__name" />
+                        <ui:Label text="Blocks any hit" class="move__text" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="column column--specials">
                     <ui:VisualElement class="move move--special">
                         <ui:VisualElement class="move__icon move__icon--needle-step" />
-                        <ui:Label text="Z" class="move__key" />
+                        <ui:Label text="D J&#10;D J" class="move__key" />
                         <ui:VisualElement class="move__words">
                             <ui:VisualElement class="move__line">
                                 <ui:Label name="special-1-name" class="move__name" />
                                 <ui:Label name="special-1-cost" class="move__cost" />
                             </ui:VisualElement>
+                            <ui:Label name="special-1-presses" class="move__presses" />
                             <ui:Label text="Dash through. Leaves 2 marks" class="move__text" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="move move--special">
                         <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="X" class="move__key" />
+                        <ui:Label text="S J&#10;S J" class="move__key" />
                         <ui:VisualElement class="move__words">
                             <ui:VisualElement class="move__line">
                                 <ui:Label name="special-2-name" class="move__name" />
                                 <ui:Label name="special-2-cost" class="move__cost" />
                             </ui:VisualElement>
+                            <ui:Label name="special-2-presses" class="move__presses" />
                             <ui:Label text="Bursts every mark, from anywhere" class="move__text" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="move move--special">
                         <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="C" class="move__key" />
+                        <ui:Label text="I" class="move__key" />
                         <ui:VisualElement class="move__words">
                             <ui:VisualElement class="move__line">
                                 <ui:Label name="special-3-name" class="move__name" />
                                 <ui:Label name="special-3-cost" class="move__cost" />
                             </ui:VisualElement>
+                            <ui:Label name="special-3-presses" class="move__presses" />
                             <ui:Label text="The finisher. Needs full power" class="move__text" />
                         </ui:VisualElement>
                     </ui:VisualElement>

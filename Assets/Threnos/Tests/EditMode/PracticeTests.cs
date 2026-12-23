@@ -213,15 +213,6 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void Guard_StopsWalking()
-        {
-            Hold(FighterButtons.Guard | FighterButtons.Forward, 10);
-
-            Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Guard));
-            Assert.That(_fight.Distance, Is.EqualTo(Fight.StartDistance));
-        }
-
-        [Test]
         public void PowerAndHealth_StayWithinTheirLimits()
         {
             _fight.FillPower();
@@ -260,7 +251,7 @@ namespace Threnos.Tests
 
             for (var tick = 0; tick < 5000; tick++)
             {
-                var input = new FighterInput((FighterButtons)random.Next(4096), (FighterButtons)random.Next(4096));
+                var input = new FighterInput((FighterButtons)random.Next(512), (FighterButtons)random.Next(512));
                 if (tick % 200 == 0)
                 {
                     _fight.FillPower();

@@ -176,6 +176,8 @@ namespace Threnos.Game
                 row++;
                 root.Q<Label>($"special-{row}-name").text = move.Name.ToUpperInvariant();
                 root.Q<Label>($"special-{row}-cost").text = $"{move.Cost} POWER";
+                root.Q<Label>($"special-{row}-presses").text =
+                    move.Command.Count > 0 ? string.Join(", ", move.Command) : $"{move.Button} button";
             }
         }
     }

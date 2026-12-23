@@ -60,15 +60,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Guard",
-                    "type": "Button",
-                    "id": "ee9cbc3f-1aa1-4912-be45-deb1f44728d2",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "Palm",
                     "type": "Button",
                     "id": "0b5ec84c-944a-4af9-b680-692befe8531c",
@@ -78,25 +69,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Special1",
-                    "type": "Button",
-                    "id": "6705dd9a-2839-495b-b6df-ff753a7f5880",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "Special2",
-                    "type": "Button",
-                    "id": "6ddaab53-90f6-43b6-a703-565a6f2fb9ae",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "Special3",
+                    "name": "Special",
                     "type": "Button",
                     "id": "b7cf2709-a211-4850-95a2-28c9185efbfa",
                     "expectedControlType": "Button",
@@ -174,17 +147,6 @@
                 },
                 {
                     "name": "",
-                    "id": "c9c9cbb9-b14d-4c4e-87bc-45a3778ab703",
-                    "path": "<Keyboard>/i",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Guard",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "5eecb1c1-2922-4239-a511-0939f0f93782",
                     "path": "<Keyboard>/l",
                     "interactions": "",
@@ -196,34 +158,12 @@
                 },
                 {
                     "name": "",
-                    "id": "43f2c5cf-08c6-4b97-bdc4-7548f2746986",
-                    "path": "<Keyboard>/z",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Special1",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "cc755891-d085-4b68-b9f1-849d67e178ca",
-                    "path": "<Keyboard>/x",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": ";Keyboard&Mouse",
-                    "action": "Special2",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "7cc1558f-2c4d-4aac-bf8a-5e8c7195cdd7",
-                    "path": "<Keyboard>/c",
+                    "path": "<Keyboard>/i",
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
-                    "action": "Special3",
+                    "action": "Special",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

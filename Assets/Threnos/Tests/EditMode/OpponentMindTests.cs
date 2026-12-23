@@ -113,13 +113,38 @@ namespace Threnos.Tests
             Assert.That(wins, Is.InRange(10, 30));
         }
 
+        /// <summary>It gets no shortcut: the row costs it the same strikes and time as a player.</summary>
+        [Test]
+        public void SpecialWithACommand_ComesOnlyAfterTheStrikesOfItsRow()
+        {
+            var specials = 0;
+            for (var seed = 1; seed <= 12; seed++)
+            {
+                var match = new Match(_marrow, _marrow, new OpponentMind(_medium, seed));
+                string before = null;
+                Play(match, null, () =>
+                {
+                    var move = match.Fight.Opponent.Move;
+                    if (move != null && move.Id != before && move.Command.Count > 0)
+                    {
+                        specials++;
+                        Assert.That(before, Is.Not.Null, $"{move.Id} came from nothing.");
+                    }
+
+                    before = move?.Id;
+                });
+            }
+
+            Assert.That(specials, Is.GreaterThan(10));
+        }
+
         private static string Load(string name) =>
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{name}.json").text;
 
         /// <summary>Stands still and only ever blocks.</summary>
         private static MindData Blocker(int reaction, int blockChance) => new MindData(
             "Blocker", reaction, 0, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0,
-            new[] { new RangeHabits(9000, 0, 0, 0, 0, 1, 0) },
+            new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
             new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
 
         private Match StartFight(OpponentMind mind)
@@ -159,7 +184,7 @@ namespace Threnos.Tests
             var random = new System.Random(2);
             for (var tick = 0; tick < 6000; tick++)
             {
-                match.Tick(new FighterInput((FighterButtons)random.Next(4096), (FighterButtons)random.Next(4096)));
+                match.Tick(new FighterInput((FighterButtons)random.Next(512), (FighterButtons)random.Next(512)));
                 var opponent = match.Fight.Opponent;
                 story.Add((match.Fight.Fighter.Health, opponent.Health, opponent.Position));
             }

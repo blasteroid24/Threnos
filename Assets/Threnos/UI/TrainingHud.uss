@@ -424,10 +424,10 @@
     position: absolute;
     margin: 0;
     padding: 0;
-    width: 164px;
-    height: 164px;
+    width: 180px;
+    height: 180px;
     border-width: 4px;
-    border-radius: 82px;
+    border-radius: 90px;
     border-color: rgba(255, 255, 255, 0.8);
     background-color: var(--smoke);
     align-items: center;
@@ -442,13 +442,13 @@
     top: -6px;
     bottom: -6px;
     border-width: 2px;
-    border-radius: 88px;
+    border-radius: 96px;
     border-color: rgba(16, 12, 20, 0.35);
 }
 
 .touch-button__icon {
-    width: 78px;
-    height: 78px;
+    width: 86px;
+    height: 86px;
     -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
@@ -462,18 +462,6 @@
 
 .touch-button__icon--palm {
     background-image: url("TouchIcons/palm.png");
-}
-
-.touch-button__icon--guard {
-    background-image: url("TouchIcons/guard.png");
-}
-
-.touch-button__icon--needle-step {
-    background-image: url("TouchIcons/needle-step.png");
-}
-
-.touch-button__icon--resonance {
-    background-image: url("TouchIcons/resonance.png");
 }
 
 .touch-button__icon--last-chord {
@@ -490,66 +478,38 @@
     -unity-text-align: middle-center;
 }
 
-/* A triangle like the keys J K L with I above: Light, Heavy, Palm, and Guard centered over Heavy. */
+/*
+ * A rhombus like the keys J K L with I above: Light, Heavy, Palm, and the special on top. Every center is 150 px from the
+ * middle, which leaves 32 px between neighbors.
+ */
 
 .touch-button--light {
-    right: 416px;
-    bottom: 48px;
+    right: 348px;
+    bottom: 198px;
 }
 
 .touch-button--heavy {
-    right: 232px;
+    right: 198px;
     bottom: 48px;
 }
 
 .touch-button--palm {
     right: 48px;
-    bottom: 48px;
+    bottom: 198px;
 }
-
-.touch-button--guard {
-    right: 232px;
-    bottom: 222px;
-}
-
-/*
- * The specials stand apart at the edge of the screen, where they never cover a fighter. The one that costs the most is
- * the furthest away. Their names are beside them, because they do not fit inside.
- */
 
 .touch-button--special {
-    right: 42px;
-    width: 148px;
-    height: 148px;
-    border-radius: 74px;
+    right: 198px;
+    bottom: 348px;
     border-color: rgba(255, 255, 255, 0.45);
 }
 
-.touch-button--special-1 {
-    bottom: 396px;
-}
-
-.touch-button--special-2 {
-    bottom: 566px;
-}
-
-.touch-button--special-3 {
-    bottom: 736px;
-}
-
 .touch-button--special .touch-button__icon {
-    width: 90px;
-    height: 90px;
     -unity-background-image-tint-color: rgba(255, 255, 255, 0.55);
 }
 
 .touch-button--special .touch-button__name {
-    position: absolute;
-    right: 158px;
-    width: 220px;
-    color: var(--ink);
-    opacity: 0.8;
-    -unity-text-align: middle-right;
+    opacity: 0.7;
 }
 
 .touch-button--ready {
@@ -586,7 +546,7 @@
     top: -16px;
     bottom: -16px;
     border-width: 12px;
-    border-radius: 98px;
+    border-radius: 106px;
     border-color: var(--lit-halo);
 }
 
@@ -594,16 +554,11 @@
     -unity-background-image-tint-color: var(--on-lit);
 }
 
-/* The name of a special is beside the button, so it stays as it is. */
-.touch-button--light.pressed .touch-button__name,
-.touch-button--heavy.pressed .touch-button__name,
-.touch-button--palm.pressed .touch-button__name,
-.touch-button--guard.pressed .touch-button__name {
+.touch-button.pressed .touch-button__name {
     color: var(--on-lit);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
-/* Left of the specials and their names. */
 .test-buttons {
     position: absolute;
     top: 180px;

@@ -621,6 +621,11 @@
     -unity-font-style: bold;
 }
 
+.layer .move__presses {
+    margin-bottom: 4px;
+    font-size: 28px;
+}
+
 .marks {
     margin-top: 22px;
     padding: 18px 22px;
