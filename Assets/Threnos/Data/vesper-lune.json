@@ -1,0 +1,118 @@
+{
+  "name": "Vesper Lune",
+  "health": 320,
+  "maxPower": 100,
+  "powerPerSecond": 2,
+  "bodyRadius": 400,
+  "hurtRadius": 180,
+  "height": 1800,
+  "walkForwardPerTick": 50,
+  "walkBackPerTick": 36,
+  "sidestepTicks": 14,
+  "sidestepPerTick": 60,
+  "dashForwardTicks": 11,
+  "dashForwardPerTick": 90,
+  "dashBackTicks": 12,
+  "dashBackPerTick": 75,
+  "store": {
+    "most": 25, "ticks": 300
+  },
+  "moves": [
+    {
+      "id": "lead-jab", "name": "Lead jab", "button": "Light", "direction": "Any", "chainsTo": ["hook", "side-kick", "low-kick", "palm", "answer", "uppercut", "leg-sweep"],
+      "startup": 6, "active": 2, "recovery": 10, "damage": 6, "power": 4, "hitStop": 3, "marks": 0,
+      "reach": 950, "advance": 130, "hitBottom": 1200, "hitTop": 1500,
+      "hitWidth": 120, "hitStun": 16, "blockStun": 9, "pushBack": 150, "blockDamage": 0
+    },
+    {
+      "id": "hook", "name": "Hook", "button": "Light", "direction": "ChainOnly", "chainsTo": ["short-elbow", "side-kick", "low-kick", "palm", "answer", "uppercut", "leg-sweep"],
+      "startup": 8, "active": 3, "recovery": 13, "damage": 9, "power": 6, "hitStop": 5, "marks": 0,
+      "reach": 800, "advance": 250, "hitBottom": 1250, "hitTop": 1600,
+      "hitWidth": 150, "hitStun": 19, "blockStun": 10, "pushBack": 180, "blockDamage": 1
+    },
+    {
+      "id": "short-elbow", "name": "Elbow", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 10, "active": 3, "recovery": 16, "damage": 11, "power": 9, "hitStop": 8, "marks": 0,
+      "reach": 700, "advance": 350, "hitBottom": 1250, "hitTop": 1600,
+      "hitWidth": 150, "hitStun": 22, "blockStun": 12, "pushBack": 250, "blockDamage": 2
+    },
+    {
+      "id": "side-kick", "name": "Side kick", "button": "Heavy", "direction": "Any", "chainsTo": ["crescent-kick"],
+      "startup": 15, "active": 3, "recovery": 21, "damage": 22, "power": 12, "hitStop": 11, "marks": 0,
+      "reach": 1200, "advance": 250, "hitBottom": 950, "hitTop": 1400,
+      "hitWidth": 200, "hitStun": 28, "blockStun": 13, "pushBack": 600, "blockDamage": 3
+    },
+    {
+      "id": "crescent-kick", "name": "Crescent kick", "button": "Heavy", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 14, "active": 3, "recovery": 25, "damage": 14, "power": 9, "hitStop": 9, "marks": 0,
+      "reach": 1050, "advance": 550, "hitBottom": 800, "hitTop": 1400,
+      "hitWidth": 400, "hitStun": 30, "blockStun": 12, "pushBack": 450, "blockDamage": 2,
+      "knockdown": 64
+    },
+    {
+      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["palm", "answer", "uppercut", "leg-sweep"],
+      "startup": 10, "active": 3, "recovery": 14, "damage": 10, "power": 6, "hitStop": 5, "marks": 0,
+      "reach": 900, "advance": 130, "hitBottom": 250, "hitTop": 600,
+      "hitWidth": 350, "hitStun": 19, "blockStun": 10, "pushBack": 180, "blockDamage": 1
+    },
+    {
+      "id": "lunging-kick", "name": "Lunging kick", "button": "Heavy", "direction": "Dash", "chainsTo": [],
+      "startup": 14, "active": 4, "recovery": 25, "damage": 18, "power": 11, "hitStop": 11, "marks": 0,
+      "reach": 1050, "advance": 800, "hitBottom": 1000, "hitTop": 1500,
+      "hitWidth": 200, "hitStun": 30, "blockStun": 12, "pushBack": 600, "blockDamage": 3,
+      "knockdown": 64
+    },
+    {
+      "id": "palm", "name": "Palm", "button": "Palm", "direction": "Any", "chainsTo": [],
+      "startup": 9, "active": 3, "recovery": 17, "damage": 10, "power": 8, "hitStop": 7, "marks": 0,
+      "reach": 850, "advance": 300, "hitBottom": 1050, "hitTop": 1450,
+      "hitWidth": 200, "hitStun": 22, "blockStun": 10, "pushBack": 550, "blockDamage": 1
+    },
+    {
+      "id": "answer", "name": "Answer", "button": "Palm", "direction": "Any", "chainsTo": [],
+      "effect": "Return",
+      "startup": 15, "active": 2, "recovery": 36, "damage": 8, "power": 0, "hitStop": 10, "marks": 0,
+      "reach": 2600, "advance": 0, "hitBottom": 1000, "hitTop": 1400,
+      "hitWidth": 120, "hitStun": 26, "blockStun": 12, "pushBack": 500, "blockDamage": 2
+    },
+    {
+      "id": "uppercut", "name": "Uppercut", "button": "Palm", "direction": "Forward", "chainsTo": [],
+      "startup": 11, "active": 3, "recovery": 26, "damage": 15, "power": 10, "hitStop": 10, "marks": 0,
+      "reach": 800, "advance": 300, "hitBottom": 1000, "hitTop": 1800,
+      "hitWidth": 150, "hitStun": 30, "blockStun": 11, "pushBack": 400, "blockDamage": 2,
+      "knockdown": 64
+    },
+    {
+      "id": "leg-sweep", "name": "Leg sweep", "button": "Palm", "direction": "Down", "chainsTo": [],
+      "startup": 12, "active": 3, "recovery": 22, "damage": 11, "power": 8, "hitStop": 7, "marks": 0,
+      "reach": 900, "advance": 250, "hitBottom": 50, "hitTop": 500,
+      "hitWidth": 450, "hitStun": 26, "blockStun": 10, "pushBack": 150, "blockDamage": 1,
+      "knockdown": 64
+    },
+    {
+      "id": "still-water", "name": "Still Water", "button": "Special", "direction": "Down", "chainsTo": [],
+      "cost": 25, "effect": "Catch", "storeBonus": 10,
+      "startup": 3, "active": 15, "recovery": 22, "damage": 0, "power": 0, "hitStop": 8, "marks": 0,
+      "reach": 1, "advance": 0, "hitBottom": 600, "hitTop": 1800,
+      "hitWidth": 0, "hitStun": 24, "blockStun": 0, "pushBack": 0, "blockDamage": 0
+    },
+    {
+      "id": "ground-toll", "name": "Ground Toll", "button": "Special", "direction": "Forward", "chainsTo": [],
+      "cost": 50,
+      "startup": 9, "active": 3, "recovery": 28, "damage": 20, "power": 0, "hitStop": 12, "marks": 0,
+      "reach": 1200, "advance": 0, "hitBottom": 0, "hitTop": 900,
+      "hitWidth": 1200, "hitStun": 30, "blockStun": 14, "pushBack": 500, "blockDamage": 3,
+      "knockdown": 64
+    },
+    {
+      "id": "full-moon", "name": "Full Moon", "button": "Special", "direction": "Any", "chainsTo": [],
+      "cost": 100, "effect": "Finisher",
+      "startup": 12, "active": 4, "recovery": 30, "damage": 60, "power": 0, "hitStop": 10, "marks": 0,
+      "reach": 900, "advance": 400, "hitBottom": 1000, "hitTop": 1500,
+      "hitWidth": 150, "hitStun": 0, "blockStun": 16, "pushBack": 500, "blockDamage": 8
+    }
+  ],
+  "finisher": {
+    "strikes": 3, "strikeDamage": 8, "firstStrike": 24, "strikeGap": 26, "silence": 60, "ending": 62
+  }
+}

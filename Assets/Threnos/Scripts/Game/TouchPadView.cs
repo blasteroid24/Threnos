@@ -23,6 +23,11 @@ namespace Threnos.Game
         private bool _shown;
         private bool _stickHeld;
         private int _power = -1;
+        private readonly VisualElement _palm;
+        private readonly Label _palmName;
+        private readonly string _palmWord;
+        private readonly string _returnWord;
+        private bool _returns;
 
         public TouchPadView(VisualElement root, FighterData data, TouchPad pad, bool devTools)
         {
@@ -44,6 +49,15 @@ namespace Threnos.Game
                 Add("touch-reset", pad.Reset);
             }
 
+            // While a strike is stored, the palm button gives it back.
+            var press = data.FindStarter(FighterButtons.Palm, FighterButtons.None, hasStored: true);
+            _palm = root.Q("touch-palm");
+            _palmName = _palm.Q<Label>();
+            _palmWord = "Palm";
+            _returnWord = press.Name;
+            _palmName.text = _palmWord;
+            _palm.EnableInClassList(ReadyClass, false);
+
             _special = root.Q("touch-special");
             _specialCost = data.FindStarter(FighterButtons.Special, FighterButtons.None).Cost;
         }
@@ -62,6 +76,7 @@ namespace Threnos.Game
             foreach (var part in _parts) part.Show();
             ShowStick();
             ShowPower(fighter.Power);
+            ShowReturn(fighter.Stored > 0);
         }
 
         private void Add(string name, TouchButton button) => _parts.Add(new Part(_root.Q(name), button));
@@ -91,6 +106,15 @@ namespace Threnos.Game
 
             _power = power;
             _special.EnableInClassList(ReadyClass, power >= _specialCost);
+        }
+
+        private void ShowReturn(bool returns)
+        {
+            if (returns == _returns) return;
+
+            _returns = returns;
+            _palmName.text = returns ? _returnWord : _palmWord;
+            _palm.EnableInClassList(ReadyClass, returns);
         }
 
         private static void Move(VisualElement element, Vector2 by) =>

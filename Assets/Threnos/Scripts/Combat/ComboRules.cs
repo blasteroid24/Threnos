@@ -17,14 +17,16 @@ namespace Threnos.Combat
         public const int MostExtraHitStop = 6;
 
         /// <param name="hitsBefore">Hits this combo has landed already.</param>
-        public static int DamageOf(MoveData move, int hitsBefore)
+        /// <param name="returned">The stored strike it gives back.</param>
+        public static int DamageOf(MoveData move, int hitsBefore, int returned = 0)
         {
             // A special is paid for with power, so it always keeps its full worth.
-            if (move.IsSpecial) return move.Hit.Damage;
+            var full = move.Hit.Damage + returned;
+            if (move.IsSpecial) return full;
 
             var late = Math.Max(0, hitsBefore + 1 - FullDamageHits);
             var percent = Math.Max(LeastDamagePercent, 100 - DamageLossPercent * late);
-            return Math.Max(1, move.Hit.Damage * percent / 100);
+            return Math.Max(1, full * percent / 100);
         }
 
         /// <param name="isRepeated">Whether the same move already landed in this combo.</param>

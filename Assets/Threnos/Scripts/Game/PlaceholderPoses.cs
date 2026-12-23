@@ -385,6 +385,16 @@ namespace Threnos.Game
             ["hurricane-kick"] = Borrow("spinning-back-kick", StrikeLimb.LeftFoot),
             ["flying-kick"] = Borrow("spinning-back-kick", StrikeLimb.LeftFoot),
             ["falling-bell"] = Borrow("palm", StrikeLimb.RightHand),
+            ["lead-jab"] = Borrow("jab", StrikeLimb.LeftHand),
+            ["hook"] = Borrow("cross", StrikeLimb.RightHand),
+            ["short-elbow"] = Borrow("elbow", StrikeLimb.RightElbow),
+            ["side-kick"] = Borrow("low-kick", StrikeLimb.RightFoot),
+            ["crescent-kick"] = Borrow("low-kick", StrikeLimb.RightFoot),
+            ["lunging-kick"] = Borrow("low-kick", StrikeLimb.LeftFoot),
+            ["answer"] = Borrow("palm", StrikeLimb.RightHand),
+            ["still-water"] = Borrow("palm", StrikeLimb.RightHand),
+            ["ground-toll"] = Borrow("palm", StrikeLimb.RightHand),
+            ["full-moon"] = Borrow("palm", StrikeLimb.RightHand),
         };
 
         private static readonly string[] FinisherMoves = { "jab", "cross", "elbow", "knee", "palm" };

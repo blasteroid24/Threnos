@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>Where a fighter is shown during a finisher: a dash around the target before each strike, always the
-    /// same way round. Combat does not know about it.</summary>
+    /// same way round. Slow strikes are like the tolls of a bell, and that fighter only steps up to the target.
+    /// Combat does not know about it.</summary>
     internal static class FinisherPath
     {
         /// <summary>A dash begins this many ticks before its strike lands.</summary>
@@ -16,10 +17,19 @@ namespace Threnos.Game
         private const int ReturnTicks = 12;
         private const float FullTurns = 720f;
 
+        /// <summary>With more ticks than this between its strikes a fighter does not dash.</summary>
+        private const int LongestDashGap = 20;
+        private const int StepBackAfterBurst = 14;
+        private const int StepBackTicks = 34;
+
+        public static bool StaysInFront(FinisherData finisher) => finisher.StrikeGap > LongestDashGap;
+
         /// <param name="startRadius">Meters from the target where the finisher began, and where it ends.</param>
         /// <returns>Degrees around the target from where combat has the fighter, and meters from it.</returns>
         public static (float Angle, float Radius) At(FinisherData finisher, int frame, float startRadius)
         {
+            if (StaysInFront(finisher)) return (0f, SteppedUp(finisher, frame, startRadius));
+
             var toFirst = frame - (finisher.FirstStrike - DashLeadTicks);
             if (toFirst <= 0) return (0f, startRadius);
 
@@ -36,16 +46,23 @@ namespace Threnos.Game
 
         /// <summary>The dash that starts on this frame, counted from 0, or -1.</summary>
         public static int DashStartingAt(FinisherData finisher, int frame) =>
-            finisher.StrikeAt(frame + DashLeadTicks);
+            StaysInFront(finisher) ? -1 : finisher.StrikeAt(frame + DashLeadTicks);
 
         /// <summary>How far into a dash this frame is, from 0 to 1. Exactly 0 outside a dash.</summary>
         public static float DashProgress(FinisherData finisher, int frame)
         {
             var toFirst = frame - (finisher.FirstStrike - DashLeadTicks);
-            if (toFirst <= 0 || frame > finisher.LastStrike) return 0f;
+            if (toFirst <= 0 || frame > finisher.LastStrike || StaysInFront(finisher)) return 0f;
 
             var ticks = toFirst % finisher.StrikeGap;
             return ticks <= DashTicks ? ticks / (float)DashTicks : 0f;
+        }
+
+        private static float SteppedUp(FinisherData finisher, int frame, float startRadius)
+        {
+            var near = Mathf.SmoothStep(0f, 1f, frame / (float)finisher.FirstStrike);
+            var back = Mathf.SmoothStep(0f, 1f, (frame - finisher.BurstFrame - StepBackAfterBurst) / (float)StepBackTicks);
+            return Mathf.Lerp(startRadius, Mathf.Min(startRadius, StrikeRadius), near * (1f - back));
         }
 
         // Each stop is further round than the last, so the fighter passes in front, then behind, then in front.

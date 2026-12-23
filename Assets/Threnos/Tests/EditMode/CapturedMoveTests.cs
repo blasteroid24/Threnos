@@ -9,26 +9,26 @@ using UnityEngine;
 
 namespace Threnos.Tests
 {
-    /// <summary>Checks that every captured move of Marrow plays without a jump.</summary>
+    /// <summary>Checks that every captured move plays without a jump.</summary>
     public sealed class CapturedMoveTests
     {
-        private const string Folder = "Assets/Threnos/Models/Marrow/Moves";
-        private const string Model = "Assets/Threnos/Models/Marrow/Marrow.fbx";
-        private const string Fighter = "Assets/Threnos/Data/marrow-quill.json";
+        private const string Models = "Assets/Threnos/Models";
         private const float LeastMove = 0.01f;
         private static readonly string[] Limbs = { "Hand.L", "Hand.R", "Foot.L", "Foot.R" };
 
-        private static IEnumerable<string> Moves() =>
-            AssetDatabase.FindAssets("t:CapturedMove", new[] { Folder })
-                .Select(id => Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(id)));
+        private static IEnumerable<TestCaseData> Moves() =>
+            from fighter in new[] { ("Marrow", "marrow-quill"), ("Vesper", "vesper-lune") }
+            from id in AssetDatabase.FindAssets("t:CapturedMove", new[] { $"{Models}/{fighter.Item1}/Moves" })
+            select new TestCaseData(
+                fighter.Item1, fighter.Item2, Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(id)));
 
         [TestCaseSource(nameof(Moves))]
-        public void Strike_DoesNotJump_WhenItPullsBack(string move)
+        public void Strike_DoesNotJump_WhenItPullsBack(string fighter, string file, string move)
         {
-            var captured = AssetDatabase.LoadAssetAtPath<CapturedMove>($"{Folder}/{move}.asset");
-            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(Fighter).text;
+            var captured = AssetDatabase.LoadAssetAtPath<CapturedMove>($"{Models}/{fighter}/Moves/{move}.asset");
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{file}.json").text;
             var frames = FighterFile.Parse(json).FindMove(captured.MoveId).Frames;
-            var body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Model));
+            var body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/{fighter}/{fighter}.fbx"));
             try
             {
                 var limbs = body.GetComponentsInChildren<Transform>().Where(t => Limbs.Contains(t.name)).ToArray();

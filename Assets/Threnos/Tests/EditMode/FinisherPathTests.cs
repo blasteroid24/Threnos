@@ -58,6 +58,22 @@ namespace Threnos.Tests
             Assert.That(starts, Is.EqualTo(Enumerable.Range(0, _finisher.Strikes)));
         }
 
+        /// <summary>Strikes far apart are tolls. That fighter steps up to the target and never goes around it.</summary>
+        [Test]
+        public void SlowStrikes_AreStruckFromTheFront()
+        {
+            _finisher = FighterFile.Parse(
+                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/vesper-lune.json").text).Finisher;
+            var frames = Enumerable.Range(1, _finisher.Total).ToArray();
+            Assert.That(frames.Select(frame => FinisherPath.At(_finisher, frame, StartRadius).Angle), Is.All.Zero);
+            Assert.That(frames.Select(frame => FinisherPath.DashStartingAt(_finisher, frame)), Is.All.EqualTo(-1));
+            Assert.That(frames.Select(frame => FinisherPath.DashProgress(_finisher, frame)), Is.All.Zero);
+            Assert.That(frames.Max(frame => Vector3.Distance(Spot(frame), Spot(frame - 1))), Is.LessThan(0.03f));
+            Assert.That(Spot(_finisher.FirstStrike).z, Is.LessThan(StartRadius));
+            Assert.That(Spot(_finisher.BurstFrame), Is.EqualTo(Spot(_finisher.FirstStrike)));
+            Fighter_EndsWhereItBegan();
+        }
+
         private Vector3 Spot(int frame)
         {
             var (angle, radius) = FinisherPath.At(_finisher, frame, StartRadius);

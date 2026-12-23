@@ -129,6 +129,18 @@
     --bar-shine: rgba(255, 255, 255, 0.12);
 }
 
+/* What a counter fighter has stored. It is a shape that grows, so it can be read without its color. */
+.moon {
+    width: 48px;
+    height: 48px;
+    margin-top: -4px;
+    margin-left: 14px;
+    margin-right: auto;
+    --moon-dark: rgba(18, 18, 30, 0.8);
+    --moon-lit: rgb(222, 230, 255);
+    --moon-edge: rgba(190, 200, 230, 0.6);
+}
+
 /* The color of the opponent's specials and of the light in its guards. */
 .bar--opponent {
     --bar-fill: var(--ember);

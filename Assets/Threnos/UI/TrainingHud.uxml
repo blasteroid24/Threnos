@@ -9,6 +9,7 @@
                 <Threnos.Game.FightBar name="fighter-health" class="bar bar--health" />
                 <ui:VisualElement class="under">
                     <Threnos.Game.FightBar name="fighter-power" fills-toward-middle="true" class="bar bar--power" />
+                    <Threnos.Game.StoreMoon class="moon" picking-mode="Ignore" />
                     <ui:VisualElement name="fighter-rounds" class="rounds match-only" />
                 </ui:VisualElement>
             </ui:VisualElement>

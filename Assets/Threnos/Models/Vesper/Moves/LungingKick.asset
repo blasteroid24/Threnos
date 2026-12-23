@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e9bc1d96f4f4f909d11628cc7a17a8, type: 3}
+  m_Name: LungingKick
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
+  _moveId: lunging-kick
+  _clip: {fileID: -623603649343465320, guid: da672e776589a47e49a2d80ba51f6bd3, type: 3}
+  _hitTime: 0.4
+  _leaveTime: 0.5
+  _reach: 0.965
+  _mostStepBack: 0.6
+  _worksFromAfar: 0

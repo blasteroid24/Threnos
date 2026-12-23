@@ -46,6 +46,8 @@ namespace Threnos.Game
             _fighterWins = root.Q<Label>("fighter-name").text + " WINS";
             _opponentWins = root.Q<Label>("opponent-name").text + " WINS";
             Remove(root, PracticeOnlyClass);
+            _root.EnableInClassList(PractisingClass, false);
+            _root.EnableInClassList(MatchOverClass, false);
         }
 
         /// <summary>Who won the match, in words.</summary>
@@ -134,6 +136,7 @@ namespace Threnos.Game
 
         private static VisualElement[] AddRounds(VisualElement row)
         {
+            row.Clear();
             var rounds = new VisualElement[Match.RoundsToWin];
             for (var i = 0; i < rounds.Length; i++)
             {

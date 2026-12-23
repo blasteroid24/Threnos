@@ -319,9 +319,14 @@
 
 .menu__fighter {
     position: absolute;
-    right: 90px;
-    bottom: 46px;
-    width: 340px;
+    right: 190px;
+    bottom: 40px;
+    width: 388px;
+    height: 144px;
+    padding-left: 30px;
+    padding-right: 30px;
+    justify-content: center;
+    background-color: rgba(16, 11, 18, 0.72);
 }
 
 .layer .menu__fighter-word {
@@ -348,6 +353,25 @@
     margin-top: 4px;
     font-size: 26px;
     color: rgb(207, 196, 192);
+}
+
+/* One on each side of the name. 144 px are 48 dp, the least a thumb can hit. */
+.menu__arrow {
+    position: absolute;
+    right: 46px;
+    bottom: 40px;
+    width: 144px;
+    height: 144px;
+}
+
+.menu__arrow--before {
+    right: 578px;
+}
+
+.menu .menu__arrow .button__word {
+    margin-left: 0;
+    font-size: 64px;
+    -unity-text-align: middle-center;
 }
 
 /* Result: the fighters stay in view between the words and the buttons. */
@@ -665,6 +689,14 @@
 .mark--full {
     border-color: rgb(20, 168, 158);
     background-color: rgb(20, 168, 158);
+}
+
+.marks__moon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 10px;
+    border-radius: 22px;
+    background-color: rgb(206, 218, 255);
 }
 
 .layer .marks__text {

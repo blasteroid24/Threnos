@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Threnos.Combat;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -14,11 +16,12 @@ namespace Threnos.Game
         private static readonly (int Slowdown, string Name)[] Speeds = { (1, "Full"), (2, "Half"), (4, "Quarter") };
 
         [SerializeField, Tooltip("On: rounds, a clock and a winner. Off: the white room with its dummy.")] private bool _isMatch;
-        [SerializeField] private TextAsset _fighterFile;
+        [SerializeField, Tooltip("Whom the player can choose. The first one is the default, and the only one in the white room.")]
+        private PlayableFighter[] _fighters;
         [SerializeField] private InputActionAsset _actions;
-        [SerializeField] private FighterView _fighterView;
         [SerializeField, Tooltip("Only in the white room.")] private DummyView _dummyView;
         [SerializeField, Tooltip("Only in a match.")] private FighterView _opponentView;
+        [SerializeField, Tooltip("Only in a match: the opponent's numbers.")] private TextAsset _opponentFile;
         [SerializeField, Tooltip("Only in a match: how the computer plays.")] private TextAsset _mindFile;
         [SerializeField] private BoxView _boxView;
         [SerializeField] private SideCamera _sideCamera;
@@ -33,6 +36,8 @@ namespace Threnos.Game
         private TouchReader _touchReader;
         private FighterControls _fighterControls;
         private TestControls _testControls;
+        private MindData _mind;
+        private FighterView _fighterView;
         private int _speed;
         private bool _paused;
         private bool _isHeld;
@@ -42,6 +47,11 @@ namespace Threnos.Game
         internal Fight Fight { get; private set; }
 
         internal Vibration Vibration => _vibration;
+
+        internal IReadOnlyList<PlayableFighter> Fighters => _fighters;
+
+        /// <summary>The chosen fighter's place in <see cref="Fighters"/>.</summary>
+        internal int Chosen { get; private set; }
 
         /// <summary>Null in the white room.</summary>
         internal Match Match { get; private set; }
@@ -68,19 +78,49 @@ namespace Threnos.Game
         private void Awake()
         {
             _devTools = DevTools.AreOn;
-            var fighter = FighterFile.Parse(_fighterFile.text);
-            if (_isMatch)
-            {
-                // The seed is the only thing that differs between two matches with the same presses.
-                var mind = new OpponentMind(MindFile.Parse(_mindFile.text), System.Environment.TickCount);
-                Match = new Match(fighter, fighter, mind);
-            }
-
-            Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
+            if (_isMatch) _mind = MindFile.Parse(_mindFile.text);
+            SetUp(0);
             _vibration = new Vibration();
             _touchReader = new TouchReader(_touchPad);
             _fighterControls = new FighterControls(_actions, _touchPad);
             _testControls = new TestControls(_actions, _touchPad);
+        }
+
+        /// <summary>Puts another fighter in the player's place. Only while there is no fight.</summary>
+        internal void Choose(int index)
+        {
+            if (!StandsBy) throw new InvalidOperationException("Nobody can be swapped during a fight.");
+
+            SetUp(index);
+            BuildHud();
+            ShowOnlyTheChosen();
+            ResetFight();
+        }
+
+        private void SetUp(int index)
+        {
+            Chosen = index;
+            _fighterView = _fighters[index].View;
+            var fighter = FighterFile.Parse(_fighters[index].File.text);
+            if (_isMatch)
+            {
+                // The seed is the only thing that differs between two matches with the same presses.
+                var mind = new OpponentMind(_mind, Environment.TickCount);
+                Match = new Match(fighter, FighterFile.Parse(_opponentFile.text), mind);
+            }
+
+            Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
+        }
+
+        private void BuildHud()
+        {
+            _hud.Build(Fight, _touchPad, _devTools, Match);
+            _effects.FighterColor = _fighters[Chosen].Light;
+        }
+
+        private void ShowOnlyTheChosen()
+        {
+            foreach (var fighter in _fighters) fighter.View.IsPresent = fighter.View == _fighterView;
         }
 
         private void OnEnable()
@@ -91,7 +131,7 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _hud.Build(Fight, _touchPad, _devTools, Match);
+            BuildHud();
 
             // The arena waits for the player to choose something. The white room is only for us, and starts at once.
             if (_isMatch) StandBy();
@@ -104,6 +144,7 @@ namespace Threnos.Game
             StandsBy = true;
             _opponentView.IsVisible = false;
             _sounds.Hush();
+            ShowOnlyTheChosen();
             ResetFight();
         }
 
@@ -126,7 +167,13 @@ namespace Threnos.Game
         internal void Rehearse()
         {
             _effects.Rehearse(_sideCamera.Camera);
-            _fighterView.Rehearse();
+            foreach (var fighter in _fighters)
+            {
+                fighter.View.IsPresent = true;
+                fighter.View.ResetTo(Fight, Fight.Fighter);
+                fighter.View.Rehearse();
+            }
+
             _opponentView.Rehearse();
             _hud.Rehearse();
         }

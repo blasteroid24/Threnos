@@ -9,7 +9,8 @@ namespace Threnos.Tests
     {
         private static readonly string[] Keys =
         {
-            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey, SavedSettings.KnowsControlsKey,
+            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey, SavedSettings.FighterKey,
+            SavedSettings.KnowsControlsKey,
         };
 
         private readonly int?[] _before = new int?[Keys.Length];
@@ -42,17 +43,19 @@ namespace Threnos.Tests
             var settings = new SavedSettings();
             Assert.That((settings.Sound, settings.Shake, settings.Flashes, settings.Vibration), Is.EqualTo((4, 4, 4, 4)));
             Assert.That(settings.KnowsControls, Is.False);
+            Assert.That(settings.Fighter, Is.Zero);
         }
 
         [Test]
         public void EveryChoice_IsThereTheNextTime()
         {
-            var settings = new SavedSettings { Sound = 1, Shake = 2, Flashes = 0, Vibration = 3, KnowsControls = true };
+            var settings = new SavedSettings { Sound = 1, Shake = 2, Flashes = 0, Vibration = 3, KnowsControls = true, Fighter = 1 };
             Assert.That(settings.Sound, Is.EqualTo(1));
 
             var next = new SavedSettings();
             Assert.That((next.Sound, next.Shake, next.Flashes, next.Vibration), Is.EqualTo((1, 2, 0, 3)));
             Assert.That(next.KnowsControls, Is.True);
+            Assert.That(next.Fighter, Is.EqualTo(1));
         }
 
         [TestCase(-3, 0)]

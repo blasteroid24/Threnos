@@ -90,6 +90,7 @@ namespace Threnos.Game
             StrikeLimb.LeftHand => Beyond(_leftArm, FistReach),
             StrikeLimb.RightHand => Beyond(_rightArm, FistReach),
             StrikeLimb.LeftElbow => _leftArm.Lower.position,
+            StrikeLimb.RightElbow => _rightArm.Lower.position,
             StrikeLimb.RightKnee => _rightLeg.Lower.position,
             StrikeLimb.LeftFoot => Beyond(_leftLeg, FootReach),
             _ => Beyond(_rightLeg, FootReach),

@@ -36,6 +36,7 @@ namespace Threnos.Game
         private Action _inTheDark;
         private bool _walksIn;
         private int _loadedFrames;
+        private bool _choiceWaits;
 
         internal ScreenFlow Flow { get; private set; }
 
@@ -53,7 +54,10 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fight.Fighter.Data);
+            _view = new ScreensView(_document.rootVisualElement, _hud.Root);
+            // An older version of the game may have fewer fighters than the one that saved the choice.
+            _choiceWaits = _settings.Fighter < _room.Fighters.Count && _settings.Fighter != _room.Chosen;
+            ShowFighter();
             _view.Line.Show(LoadingLine.ArenaShare);
             ApplySettings();
             _camera.CutToTitle();
@@ -175,6 +179,12 @@ namespace Threnos.Game
                     if (!Flow.QuitToMenu()) return;
                     LeaveInTheDark();
                     break;
+                case "fighter-before":
+                    Choose(_room.Chosen - 1);
+                    return;
+                case "fighter-next":
+                    Choose(_room.Chosen + 1);
+                    return;
                 case "open-settings":
                 case "pause-settings":
                     if (!Flow.OpenSettings()) return;
@@ -193,6 +203,21 @@ namespace Threnos.Game
             }
 
             ShowScreen();
+        }
+
+        /// <summary>After the last fighter comes the first again.</summary>
+        private void Choose(int index)
+        {
+            var count = _room.Fighters.Count;
+            _room.Choose((index + count) % count);
+            _settings.Fighter = _room.Chosen;
+            ShowFighter();
+        }
+
+        private void ShowFighter()
+        {
+            var chosen = _room.Fighters[_room.Chosen];
+            _view.ShowFighter(_room.Fight.Fighter.Data, chosen.File.name, chosen.Style);
         }
 
         private void GoBack()
@@ -276,6 +301,7 @@ namespace Threnos.Game
             else if (_loadedFrames == 2 + RehearsalFrames)
             {
                 _room.StandBy();
+                if (_choiceWaits) Choose(_settings.Fighter);
                 _camera.CutToTitle();
                 _view.Line.Show(1f);
             }

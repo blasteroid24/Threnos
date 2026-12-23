@@ -46,6 +46,10 @@ namespace Threnos.Game
         private const float TremblePerTick = 0.0015f;
         private const float MostTremble = 0.012f;
 
+        /// <summary>The weakest stored strike must still be seen from the side camera.</summary>
+        private const float FaintestStore = 0.4f;
+        private const float StoreGlidePerTick = 0.07f;
+
         /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
         private const int TrembleSideBit = 2;
 
@@ -77,6 +81,7 @@ namespace Threnos.Game
         private FinisherPlayer _finale;
         private ReactionPlayer _flinches;
         private Renderer[] _renderers;
+        private float _storeLight;
 
         /// <summary>Where one of the marks on this fighter sits now, in the world.</summary>
         public Vector3 MarkPlace(int index) => _body.MarkPlace(index);
@@ -108,6 +113,7 @@ namespace Threnos.Game
             else _body.Apply(_pose);
             _flinches?.Stop();
             PlaceShadow();
+            _storeLight = StoreLightOf(side);
             ShowPower(side);
         }
 
@@ -135,6 +141,16 @@ namespace Threnos.Game
             PlaceShadow();
             ShowAfterimages(fight, side, before);
             ShowPower(side);
+        }
+
+        /// <summary>Takes the whole figure out of the scene, with everything it left behind, or brings it back.</summary>
+        public bool IsPresent
+        {
+            set
+            {
+                if (!value && gameObject.activeSelf && _afterimages != null) _afterimages.Clear();
+                gameObject.SetActive(value);
+            }
         }
 
         /// <summary>Draws an afterimage once, so the first one of a fight comes without a pause.</summary>
@@ -217,8 +233,8 @@ namespace Threnos.Game
             var fadeOut = Mathf.SmoothStep(0f, 1f, (frames.Total - frame) / CaptureFadeOutTicks);
 
             var surface = SurfaceOf(side);
-            // Setting off marks works from anywhere, so nothing has to touch the target.
-            var stepIn = side.Move.Effect == MoveEffect.Detonate
+            // Setting off marks works from anywhere, and sound travels by itself, so nothing has to touch the target.
+            var stepIn = side.Move.Effect == MoveEffect.Detonate || captured.WorksFromAfar
                 ? 0f
                 : Mathf.Max(0f, side.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit - captured.Reach);
             var stepBack = Mathf.Clamp(captured.Reach - surface, -stepIn, captured.MostStepBack);
@@ -254,7 +270,30 @@ namespace Threnos.Game
 
         private void ShowPower(FighterState side)
         {
-            if (_seams != null) _seams.Show(side.Power / (float)side.Data.MaxPower);
+            if (_seams == null) return;
+            if (side.Data.Store == null)
+            {
+                _seams.Show(side.Power / (float)side.Data.MaxPower);
+                return;
+            }
+
+            _storeLight = Mathf.MoveTowards(_storeLight, StoreLightOf(side), StoreGlidePerTick);
+            _seams.Show(_storeLight);
+        }
+
+        /// <summary>A fighter who stores hits wears the stored one as light. In the finisher every toll fills it further,
+        /// and the burst empties it.</summary>
+        private static float StoreLightOf(FighterState side)
+        {
+            var store = side.Data.Store;
+            if (store == null) return 0f;
+            if (side.Action != FighterAction.Finisher)
+                return side.Stored == 0 ? 0f : Mathf.Lerp(FaintestStore, 1f, side.Stored / (float)store.Most);
+
+            var finisher = side.Data.Finisher;
+            if (side.Frame < finisher.FirstStrike || side.Frame >= finisher.BurstFrame) return 0f;
+            var tolls = Mathf.Min(finisher.Strikes, 1 + (side.Frame - finisher.FirstStrike) / finisher.StrikeGap);
+            return Mathf.Lerp(FaintestStore, 1f, tolls / (float)finisher.Strikes);
         }
 
         /// <summary>The way combat has the fighter turned: along an attack's line, or else to the opponent.</summary>
@@ -439,7 +478,9 @@ namespace Threnos.Game
                 if (toFirst < 0) return;
 
                 var strike = Mathf.Min(toFirst / finisher.StrikeGap, finisher.Strikes - 1);
-                var poses = PlaceholderPoses.FinisherStrike(strike);
+                var poses = _finisher != null
+                    ? PlaceholderPoses.StrikeFor(_finisher.StrikeAt(strike).MoveId)
+                    : PlaceholderPoses.FinisherStrike(strike);
                 _limb = poses.Limb;
                 var toStrike = finisher.FirstStrike + strike * finisher.StrikeGap - frame;
                 var gap = Mathf.RoundToInt(SurfaceOnScreen(side) / GroundSpace.MetersPerUnit);

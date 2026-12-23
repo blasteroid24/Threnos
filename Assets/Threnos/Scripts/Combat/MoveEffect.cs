@@ -13,5 +13,12 @@ namespace Threnos.Combat
 
         /// <summary>Starts the fighter's finisher.</summary>
         Finisher,
+
+        /// <summary>Needs a stored strike, spends it, and deals its damage on top of its own. It takes the place of another
+        /// move on the same button.</summary>
+        Return,
+
+        /// <summary>Hits nobody. A strike that meets it while it is active is stored instead, and the attacker reels.</summary>
+        Catch,
     }
 }

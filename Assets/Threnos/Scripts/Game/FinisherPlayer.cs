@@ -57,9 +57,10 @@ namespace Threnos.Game
             }
 
             var ticks = finisher.Total - finisher.LastStrike - finisher.StrikeGap;
-            var now = EndingTime(endingFrame, ticks);
+            var burst = finisher.Silence - finisher.StrikeGap;
+            var now = EndingTime(endingFrame, ticks, burst);
             return new CapturedFrame(
-                new ClipMoment(_clips.Ending, now, now - EndingTime(endingFrame - 1, ticks), EndingEaseTicks),
+                new ClipMoment(_clips.Ending, now, now - EndingTime(endingFrame - 1, ticks, burst), EndingEaseTicks),
                 rest, starts, Mathf.SmoothStep(0f, 1f, (ticks - endingFrame) / (float)FadeOutTicks), 0f, surface);
         }
 
@@ -69,10 +70,16 @@ namespace Threnos.Game
                 new ClipMoment(strike.Clip, time, step, StrikeEaseTicks), rest, starts, 1f,
                 Mathf.Min(strike.Reach - surface, strike.MostStepBack), surface);
 
-        /// <summary>Turns away, stays, then turns back by playing the turn the other way.</summary>
-        private float EndingTime(int frame, int ticks)
+        /// <summary>Turns away, stays, then turns back by playing the turn the other way. Or one last blow, which lands on
+        /// the frame of the burst.</summary>
+        private float EndingTime(int frame, int ticks, int burst)
         {
             var length = _clips.Ending.length;
+            if (_clips.EndsWithBlow)
+                return frame <= burst
+                    ? _clips.RestTime * Mathf.Max(0, frame) / burst
+                    : Mathf.Lerp(_clips.RestTime, length, (frame - burst) / (float)(ticks - burst));
+
             if (frame <= TurnAwayTicks)
                 return _clips.RestTime * Mathf.SmoothStep(0f, 1f, frame / (float)TurnAwayTicks);
 

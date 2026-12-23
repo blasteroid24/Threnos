@@ -10,7 +10,7 @@ namespace Threnos.Combat
             string id, string name, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
-            IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0)
+            IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -21,6 +21,7 @@ namespace Threnos.Combat
             if (damagePerMark < 0)
                 throw new ArgumentOutOfRangeException(nameof(damagePerMark), damagePerMark, $"Move '{id}'.");
 
+            if (storeBonus < 0) throw new ArgumentOutOfRangeException(nameof(storeBonus), storeBonus, $"Move '{id}'.");
             if (hits < 1) throw new ArgumentOutOfRangeException(nameof(hits), hits, $"Move '{id}'.");
             if (hits > 1 && (hitGap < 1 || (hits - 1) * hitGap >= frames.Active))
                 throw new ArgumentException($"Move '{id}' has no time for {hits} hits.", nameof(hitGap));
@@ -44,6 +45,7 @@ namespace Threnos.Combat
             DamagePerMark = damagePerMark;
             Hits = hits;
             HitGap = hitGap;
+            StoreBonus = storeBonus;
         }
 
         public string Id { get; }
@@ -77,6 +79,16 @@ namespace Threnos.Combat
 
         /// <summary>Ticks between two of its hits.</summary>
         public int HitGap { get; }
+
+        /// <summary>For <see cref="MoveEffect.Catch"/>: what it adds to the strike it stores.</summary>
+        public int StoreBonus { get; }
+
+        /// <summary>
+        /// Whether this move, while it is active, catches <paramref name="strike"/>. A strike that stays below its box goes under
+        /// it, and a finisher goes through.
+        /// </summary>
+        public bool Catches(MoveData strike) => Effect == MoveEffect.Catch && strike.Effect != MoveEffect.Finisher &&
+            strike.Hit.Box.Top > Hit.Box.Bottom;
 
         /// <summary>The step for one startup frame. The steps always add up to exactly <see cref="Advance"/>.</summary>
         public int AdvanceOnFrame(int frame)

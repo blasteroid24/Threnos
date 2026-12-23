@@ -20,11 +20,14 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Meters from the fighter to the end of the strike at the hit.")] private float _reach;
         [SerializeField, Tooltip("Meters the body may give way up close. A limb that is still too long folds.")]
         private float _mostStepBack;
+        [SerializeField, Tooltip("On: it works without the limb touching anybody, so the body stays in its place.")]
+        private bool _worksFromAfar;
 
         public string MoveId => _moveId;
         public AnimationClip Clip => _clip;
         public float Reach => _reach;
         public float MostStepBack => _mostStepBack;
+        public bool WorksFromAfar => _worksFromAfar;
 
         /// <summary>The moment to show when a finisher uses the move as one quick strike.</summary>
         /// <param name="ticks">Ticks since the hit, below 0 before it.</param>

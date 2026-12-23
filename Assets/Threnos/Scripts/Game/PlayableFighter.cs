@@ -1,0 +1,20 @@
+using System;
+using UnityEngine;
+
+namespace Threnos.Game
+{
+    /// <summary>Someone the player can choose: the numbers, the body in the scene, and how the menu speaks of them.</summary>
+    [Serializable]
+    internal sealed class PlayableFighter
+    {
+        [SerializeField] private TextAsset _file;
+        [SerializeField] private FighterView _view;
+        [SerializeField, Tooltip("One line for the menu.")] private string _style;
+        [SerializeField, Tooltip("The light of the specials.")] private Color _light = Color.white;
+
+        public TextAsset File => _file;
+        public FighterView View => _view;
+        public string Style => _style;
+        public Color Light => _light;
+    }
+}

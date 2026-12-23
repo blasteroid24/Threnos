@@ -25,6 +25,7 @@ namespace Threnos.Game
         private MarkPips _fighterPips;
         private MarkPips _opponentPips;
         private TouchPadView _touchPad;
+        private StoreMoon _moon;
         private bool _hidden;
 
         public IPanel Panel => _document.rootVisualElement.panel;
@@ -34,6 +35,7 @@ namespace Threnos.Game
         /// <summary>Who won the match, in words.</summary>
         public string ResultText => _match.ResultText;
 
+        /// <summary>Call it again when another fighter is chosen.</summary>
         /// <param name="devTools">Without them, everything meant for testing is taken off the screen.</param>
         /// <param name="match">Null in the white room, which has no opponent, no rounds and no clock.</param>
         public void Build(Fight fight, TouchPad touchPad, bool devTools, Match match)
@@ -53,6 +55,12 @@ namespace Threnos.Game
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
             _opponentPips = new MarkPips(root.Q("opponent-pips"));
             _touchPad = new TouchPadView(root, fight.Fighter.Data, touchPad, devTools);
+
+            // Only a fighter who can store a strike has the moon.
+            var moon = root.Q<StoreMoon>();
+            var stores = fight.Fighter.Data.Store != null;
+            moon.style.display = stores ? DisplayStyle.Flex : DisplayStyle.None;
+            _moon = stores ? moon : null;
         }
 
         public void ResetTo(Fight fight)
@@ -63,6 +71,7 @@ namespace Threnos.Game
             _fighterCombo.Reset();
             _opponentCombo.Reset();
             _match?.Reset();
+            _moon?.Reset();
         }
 
         /// <summary>Shows every letter of a fight once, for the loading screen.</summary>
@@ -76,6 +85,7 @@ namespace Threnos.Game
         public void ShowTick(Fight fight)
         {
             _bars.Tick(fight);
+            _moon?.Tick(fight.Fighter);
             _readout?.ShowEvents(fight);
             _fighterCombo.Tick(fight.Opponent, countsSingleHits: _rounds == null || _rounds.IsPractice);
             _opponentCombo.Tick(fight.Fighter, countsSingleHits: false);

@@ -6,6 +6,7 @@ namespace Threnos.Game
         LeftHand,
         RightHand,
         LeftElbow,
+        RightElbow,
         RightKnee,
         RightFoot,
         LeftFoot,

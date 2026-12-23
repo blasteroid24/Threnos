@@ -43,6 +43,14 @@ namespace Threnos.Game
         private const float DustDrift = 0.75f;
         private const float RehearsalDistance = 3f;
 
+        /// <summary>Rings along the way of a returned strike, so it reads as sound and not as a beam.</summary>
+        private const int AnswerRings = 4;
+
+        /// <summary>Meters above the floor. Whoever is hit there folds over it.</summary>
+        private const float SoundHeight = 1.05f;
+        private const int SwallowTicks = 16;
+        private const int TollTicks = 26;
+
         [SerializeField] private MeshRenderer _quadPrefab;
         [SerializeField] private Material _flash;
         [SerializeField, Tooltip("Specials only.")] private Material _pulse;
@@ -69,6 +77,13 @@ namespace Threnos.Game
         private int _seedId;
         private int _next;
         private int _seed;
+
+        /// <summary>The color of the player's specials.</summary>
+        public Color FighterColor
+        {
+            get => _fighterTraces.Color;
+            set => _fighterTraces.Color = value;
+        }
 
         /// <summary>The player's own choice: 0 leaves only a faint flash, 1 is all of it.</summary>
         public float FlashShare { get; set; } = 1f;
@@ -231,6 +246,27 @@ namespace Threnos.Game
                     AddPulse(strikePoint, special, 0.1f, through.magnitude * 2.2f, 22);
                     Add(_flash, strikePoint, Vector3.up, special, FlashSize, FlashSize, FlashTicks);
                     break;
+                case CombatEventKind.HitLanded when combatEvent.Move.Effect == MoveEffect.Return:
+                    // Whoever is hit on the same tick is reeling already, so nothing has shown the sound going out.
+                    if (side.Action != FighterAction.Attack) LetSoundOut(side, combatEvent.Move, by, strikePoint);
+                    var met = SoundEnd(side, combatEvent.Move) + towardCamera * TowardView;
+                    StrikeSpecial(met, through, special, 1f);
+                    if (target.Health == 0 && !target.IsDummy) ShowKnockout(met, through, ground);
+                    break;
+                case CombatEventKind.HitStored:
+                    // The sound of the blow is drawn in.
+                    AddPulse(MarkPoints.World(side, 0, towardCamera), special, 1.5f, 0.2f, SwallowTicks);
+                    break;
+                case CombatEventKind.HitCaught:
+                    AddPulse(point, special, 2.2f, 0.2f, SwallowTicks);
+                    Glint(point, through, special, 1.4f);
+                    RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 4, 1.1f);
+                    break;
+                case CombatEventKind.StoredHitLost when combatEvent.Move != null:
+                    _sparks.Throw(
+                        MarkPoints.World(side, 0, towardCamera), Vector3.up, SpecialSpread, SpecialSparks / 2,
+                        SparkSpeed * 0.5f, special);
+                    break;
                 case CombatEventKind.HitLanded:
                     // The freeze grows through a combo, and the light with it.
                     var strength = fight.HitStop / (float)HeavyHitStop;
@@ -266,7 +302,8 @@ namespace Threnos.Game
                     StrikeSpecial(point, through, special, 1f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    for (var i = 0; i < FighterState.MostMarks; i++)
+                    // A fighter who stores hits leaves no marks that could burst.
+                    for (var i = 0; side.Data.Store == null && i < FighterState.MostMarks; i++)
                         BurstMark(MarkPoints.World(target, i, towardCamera), 1.1f, special);
                     var chest = MarkPoints.World(target, 0, towardCamera);
                     Add(_flash, chest, Vector3.right, special, BurstFlash, BurstFlash, 10);
@@ -354,6 +391,8 @@ namespace Threnos.Game
             if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
                 RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 3, 1.1f);
             traces.FollowLimb(strikePoint, fight.HitStop > 0);
+            if (fight.HasAdvanced && side.Action == FighterAction.Attack && side.Frame == side.Move.Frames.FirstActiveFrame)
+                LetSoundOut(side, side.Move, traces, strikePoint);
             ExtendRibbon(fight, side, traces, strikePoint);
         }
 
@@ -367,7 +406,8 @@ namespace Threnos.Game
         {
             var swinging = side.Action switch
             {
-                FighterAction.Attack => side.Move.Effect != MoveEffect.Detonate &&
+                FighterAction.Attack =>
+                    side.Move.Effect is not (MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,
                 FighterAction.Finisher => StrikesSoon(side.Data.Finisher, side.Frame),
@@ -400,14 +440,56 @@ namespace Threnos.Game
             return false;
         }
 
+        /// <summary>How far the returned strike gets: to the front of the other's body, or as far as it reaches.</summary>
+        /// <param name="move">Passed in, because whoever is hit on the same tick has no move any more.</param>
+        private static Vector3 SoundEnd(FighterState side, MoveData move)
+        {
+            var box = move.Hit.Box;
+            var radius = side.Opponent.Data.Movement.HurtRadius;
+            var (ahead, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
+            var meets = ahead > 0 && ahead - radius < box.Reach && aside <= radius + box.Width;
+            var length = (meets ? ahead - radius : box.Reach) * GroundSpace.MetersPerUnit;
+            return GroundSpace.ToWorld(side.Position) + GroundSpace.ToWorld(side.Aim).normalized * length +
+                Vector3.up * SoundHeight;
+        }
+
+        private static bool HitsAllAround(HitBox box) => box.Width >= box.Reach;
+
+        /// <summary>What a move of sound looks like on the frame it goes off, whether it hits somebody or not.</summary>
+        private void LetSoundOut(FighterState side, MoveData move, Traces traces, Vector3 hand)
+        {
+            var place = GroundSpace.ToWorld(side.Position);
+            if (move.Effect == MoveEffect.Return)
+            {
+                var from = hand;
+                var end = SoundEnd(side, move);
+                DrawLine(traces, from, end);
+                for (var i = 0; i < AnswerRings; i++)
+                    AddPulse(
+                        Vector3.Lerp(from, end, i / (AnswerRings - 1f)), traces.Color, 0.1f, 0.5f + 0.25f * i, SwallowTicks + 2 * i);
+                Add(_flash, from, end - from, traces.Color, FlashSize, FlashSize, FlashTicks);
+            }
+            else if (HitsAllAround(move.Hit.Box))
+            {
+                AddPulse(place + Vector3.up * DustHeight, traces.Color, 0.4f, 3.4f, TollTicks);
+                Add(_flash, hand, Vector3.up, traces.Color, FlashSize, FlashSize, FlashTicks);
+                RaiseDust(place, Vector3.zero, 6, 1.5f);
+            }
+        }
+
         private void DrawNeedle(FighterState side, Traces traces)
         {
             var height = Vector3.up * 1.2f;
+            DrawLine(traces, GroundSpace.ToWorld(side.Position) + height, traces.Before + height);
+        }
+
+        private void DrawLine(Traces traces, Vector3 from, Vector3 end)
+        {
             _properties.Clear();
             _properties.SetColor(_colorId, traces.Color);
             traces.Line.SetPropertyBlock(_properties);
-            traces.Line.SetPosition(0, GroundSpace.ToWorld(side.Position) + height);
-            traces.Line.SetPosition(1, traces.Before + height);
+            traces.Line.SetPosition(0, from);
+            traces.Line.SetPosition(1, end);
             traces.Line.enabled = true;
             traces.LineTicksLeft = LineTicks;
         }
@@ -444,7 +526,7 @@ namespace Threnos.Game
             public readonly LineRenderer Trail;
             public readonly LineRenderer Line;
             public readonly StrikeRibbon Ribbon;
-            public readonly Color Color;
+            public Color Color;
             public readonly MeshRenderer[] Marks = new MeshRenderer[FighterState.MostMarks];
             public readonly int[] MarkTicks = new int[FighterState.MostMarks];
             public Vector3 Before;

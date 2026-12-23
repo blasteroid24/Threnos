@@ -19,6 +19,7 @@ namespace Threnos.Combat
         private int _charge;
         private int _ticksSinceHit;
         private int _markTicksLeft;
+        private int _storeTicksLeft;
 
         internal FighterState(FighterData data, bool isDummy)
         {
@@ -71,6 +72,12 @@ namespace Threnos.Combat
         /// <summary>Marks left on this side by the opponent.</summary>
         public int Marks { get; private set; }
 
+        /// <summary>The damage of the strike this side keeps to give back. 0 means none.</summary>
+        public int Stored { get; private set; }
+
+        /// <summary>What the current move gives back on top of its own damage.</summary>
+        public int Returned { get; private set; }
+
         /// <summary>Whether the current move has met the opponent, blocked or not.</summary>
         public bool HasHit { get; internal set; }
 
@@ -111,6 +118,10 @@ namespace Threnos.Combat
 
         internal bool IsBlocking => Action is FighterAction.Guard or FighterAction.BlockStun;
 
+        /// <summary>Whether a strike that meets this side now is caught instead.</summary>
+        internal bool Catches(MoveData strike) => Action == FighterAction.Attack &&
+            Move.Frames.PhaseAt(Frame) == MovePhase.Active && Move.Catches(strike);
+
         internal bool CanBeHit => Action is not (FighterAction.Down or FighterAction.Caught);
 
         internal void Reset(GroundPosition position)
@@ -123,6 +134,7 @@ namespace Threnos.Combat
             TotalDamage = 0;
             Buffer.ClearAll();
             ClearMarks();
+            LoseStored();
             Stand();
             _landed.Clear();
             EndCombo();
@@ -137,6 +149,7 @@ namespace Threnos.Combat
             HasHitCleanly = false;
             HitsDone = 0;
             NextHitFrame = 0;
+            Returned = 0;
             Buffer.EndStun();
             HitBy = null;
             StunTicks = 0;
@@ -153,6 +166,13 @@ namespace Threnos.Combat
             HasHitCleanly = false;
             HitsDone = 0;
             NextHitFrame = 0;
+            Returned = 0;
+            if (move.Effect == MoveEffect.Return)
+            {
+                Returned = Stored;
+                LoseStored();
+            }
+
             FaceOpponent();
         }
 
@@ -274,6 +294,31 @@ namespace Threnos.Combat
             TotalDamage += damage;
             LoseHealth(damage);
             return damage;
+        }
+
+        /// <summary>Keeps a strike, unless a stronger one is held already. Either way the time for it starts anew.</summary>
+        internal void Store(int damage)
+        {
+            Stored = Math.Max(Stored, Math.Min(Data.Store.Most, damage));
+            _storeTicksLeft = Data.Store.Ticks;
+        }
+
+        internal void LoseStored()
+        {
+            Stored = 0;
+            _storeTicksLeft = 0;
+        }
+
+        /// <returns>Whether a stored strike has faded on this tick.</returns>
+        internal bool FadeStored()
+        {
+            if (_storeTicksLeft == 0) return false;
+
+            _storeTicksLeft--;
+            if (_storeTicksLeft > 0) return false;
+
+            Stored = 0;
+            return true;
         }
 
         internal void AddMarks(int amount)

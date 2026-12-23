@@ -20,6 +20,9 @@ namespace Threnos.Game
         private const int ThudFromHitStop = 4;
         private const int LoudestThudHitStop = 14;
         private const float DashVolume = 0.45f;
+        private const float HumVolume = 0.32f;
+        private const float QuietestHum = 0.45f;
+        private const float HumPerTick = 0.05f;
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
@@ -40,6 +43,14 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Low to high: marks bursting.")] private AudioClip[] _bursts;
         [SerializeField, Tooltip("Low to high: the finisher's strikes.")] private AudioClip[] _strikes;
         [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _finalBlow;
+        [SerializeField, Tooltip("A guarded strike is stored.")] private AudioClip _store;
+        [SerializeField, Tooltip("Plays the hum as long as a strike is stored.")] private AudioSource _humSource;
+        [SerializeField, Tooltip("The stored strike is knocked out.")] private AudioClip _lost;
+        [SerializeField, Tooltip("A strike is caught out of the air.")] private AudioClip _catch;
+        [SerializeField, Tooltip("The stored strike goes back.")] private AudioClip _answer;
+        [SerializeField, Tooltip("The palm on the floor.")] private AudioClip _groundToll;
+        [SerializeField, Tooltip("Low to high: the strikes of the finisher that tolls.")] private AudioClip[] _tolls;
+        [SerializeField, Tooltip("The end of the finisher that tolls.")] private AudioClip _moonburst;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
@@ -50,6 +61,7 @@ namespace Threnos.Game
             PlayMotion(fight, fight.Fighter);
             PlayMotion(fight, fight.Opponent);
             for (var i = 0; i < fight.Events.Count; i++) React(fight, fight.Events[i]);
+            Hum(fight.Fighter);
         }
 
         /// <summary>Call once per tick of a match.</summary>
@@ -62,13 +74,49 @@ namespace Threnos.Game
         }
 
         /// <summary>Ends what is still ringing, when the fight is left or starts over.</summary>
-        public void Hush() => _source.Stop();
+        public void Hush()
+        {
+            _source.Stop();
+            _humSource.Stop();
+        }
+
+        /// <summary>The player hears that something is stored without looking for the light.</summary>
+        private void Hum(FighterState side)
+        {
+            if (side.Data.Store == null) return;
+
+            var wanted = side.Stored == 0 || side.Health == 0
+                ? 0f
+                : HumVolume * _volume * Mathf.Lerp(QuietestHum, 1f, side.Stored / (float)side.Data.Store.Most);
+            if (wanted > 0f && !_humSource.isPlaying)
+            {
+                _humSource.volume = 0f;
+                _humSource.Play();
+            }
+
+            if (!_humSource.isPlaying) return;
+
+            _humSource.volume = Mathf.MoveTowards(_humSource.volume, wanted, HumPerTick);
+            if (_humSource.volume == 0f) _humSource.Stop();
+        }
 
         private void PlayMotion(Fight fight, FighterState side)
         {
             if (!fight.HasAdvanced) return;
 
-            if (fight.HitStop == 0 && side.Action == FighterAction.Attack) PlaySwing(side.Move, side.Frame);
+            if (side.Action == FighterAction.Attack)
+            {
+                if (SoundOf(side.Move) is { } sound)
+                {
+                    // Heard when it goes off, whether it meets somebody or not.
+                    if (side.Frame == side.Move.Frames.FirstActiveFrame) Play(sound, 1f);
+                }
+                else if (fight.HitStop == 0)
+                {
+                    PlaySwing(side.Move, side.Frame);
+                }
+            }
+
             if (side.Action == FighterAction.Finisher &&
                 FinisherPath.DashStartingAt(side.Data.Finisher, side.Frame) >= 0)
                 PlayNext(_dash, 0.8f);
@@ -83,7 +131,7 @@ namespace Threnos.Game
 
         private void PlaySwing(MoveData move, int frame)
         {
-            if (move.Effect == MoveEffect.Detonate) return;
+            if (move.Effect is MoveEffect.Detonate or MoveEffect.Catch) return;
 
             var heavy = move.Hit.HitStop >= HeavyHitStop;
             var hitsIn = move.Frames.FirstActiveFrame - (heavy ? HeavyWhooshLeadTicks : LightWhooshLeadTicks);
@@ -105,6 +153,16 @@ namespace Threnos.Game
                 case CombatEventKind.HitBlocked:
                     PlayNext(_block, combatEvent.Move.Hit.HitStop >= HardHitStop ? 1f : 0.75f);
                     break;
+                case CombatEventKind.HitStored:
+                    Play(_store, 0.8f);
+                    break;
+                case CombatEventKind.HitCaught:
+                    PlayNext(_block, 0.7f);
+                    Play(_catch, 1f);
+                    break;
+                case CombatEventKind.StoredHitLost when combatEvent.Move != null:
+                    Play(_lost, 0.8f);
+                    break;
                 // Only the player needs to hear that a press did nothing.
                 case CombatEventKind.SpecialRefused when combatEvent.By == fight.Fighter:
                     Play(_refused, 0.6f);
@@ -121,11 +179,11 @@ namespace Threnos.Game
                     // The last strikes, the knee and the palms, have the whole body behind them.
                     PlayNext(
                         combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy, 0.8f);
-                    Play(StepAt(_strikes, combatEvent.Index), 0.9f);
+                    Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     PlayNext(_kickHeavy, 0.8f);
-                    Play(_finalBlow, 1f);
+                    Play(Tolls(combatEvent.By) ? _moonburst : _finalBlow, 1f);
                     PlayWeight(fight, combatEvent.By.Opponent);
                     break;
             }
@@ -156,6 +214,14 @@ namespace Threnos.Game
 
         private static bool IsKick(MoveData move) => PlaceholderPoses.StrikeFor(move.Id).Limb is
             StrikeLimb.LeftFoot or StrikeLimb.RightFoot or StrikeLimb.RightKnee;
+
+        /// <summary>The sound of a move that is made of sound, or null.</summary>
+        private AudioClip SoundOf(MoveData move) =>
+            move.Effect == MoveEffect.Return ? _answer : HitsAllAround(move.Hit.Box) ? _groundToll : null;
+
+        private static bool HitsAllAround(HitBox box) => box.Width >= box.Reach;
+
+        private static bool Tolls(FighterState side) => FinisherPath.StaysInFront(side.Data.Finisher);
 
         private static AudioClip StepAt(AudioClip[] steps, int index) => steps[Mathf.Min(index, steps.Length - 1)];
 

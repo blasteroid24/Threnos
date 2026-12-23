@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Threnos.Combat;
 using UnityEngine;
@@ -10,6 +11,8 @@ namespace Threnos.Game
     {
         private const string TouchClass = "touch";
         private const string LearningClass = "learning";
+        private const string MovesClass = "columns";
+        private const string MovesPrefix = "moves-";
         private const float FadeSeconds = 0.35f;
         private const float CoverSeconds = 0.22f;
         private const float BylineAfterSeconds = 1.1f;
@@ -35,11 +38,14 @@ namespace Threnos.Game
         private readonly VisualElement _announcement;
         private readonly Label _result;
         private readonly Label _controlsDone;
+        private readonly Label _fighterName;
+        private readonly Label _fighterStyle;
+        private readonly List<VisualElement> _moveLists;
         private GameScreen _screen = GameScreen.Loading;
         private float _titleSeconds;
 
         /// <param name="hud">The fight's own bars and buttons, which fade like a screen.</param>
-        public ScreensView(VisualElement root, VisualElement hud, FighterData fighter)
+        public ScreensView(VisualElement root, VisualElement hud)
         {
             _root = root;
             _safeArea = new SafeArea(root.Q("screens-safe-area"));
@@ -76,7 +82,9 @@ namespace Threnos.Game
             _hud = new ScreenPanel(hud, Vector2.zero, FadeSeconds);
             _all = new List<ScreenPanel>(_screens.Values) { _byline, _begin, _shade, _dim, _cover, _hud }.ToArray();
 
-            NameSpecials(root, fighter);
+            _fighterName = root.Q<Label>("menu-fighter-name");
+            _fighterStyle = root.Q<Label>("menu-fighter-style");
+            _moveLists = root.Query(className: MovesClass).ToList();
             Show(GameScreen.Loading, false);
             _screens[GameScreen.Loading].SkipToEnd();
         }
@@ -89,7 +97,7 @@ namespace Threnos.Game
         public StepRow Vibration { get; }
 
         /// <summary>What can be pressed now: nothing until the screen has mostly arrived.</summary>
-        public VisualElement[] Buttons => IsReady ? _screens[_screen].Buttons : System.Array.Empty<VisualElement>();
+        public VisualElement[] Buttons => IsReady ? _screens[_screen].Buttons : Array.Empty<VisualElement>();
 
         /// <summary>What Enter presses now, or null.</summary>
         public VisualElement MainButton => IsReady ? _screens[_screen].MainButton : null;
@@ -168,6 +176,20 @@ namespace Threnos.Game
             _name.Advance(seconds);
         }
 
+        /// <param name="file">The name of the fighter's file. The controls page has a part for each.</param>
+        /// <param name="style">One line about how the fighter fights.</param>
+        public void ShowFighter(FighterData fighter, string file, string style)
+        {
+            _fighterName.text = fighter.Name.ToUpperInvariant();
+            _fighterStyle.text = style;
+            foreach (var moves in _moveLists)
+                moves.style.display = moves.name == MovesPrefix + file ? DisplayStyle.Flex : DisplayStyle.None;
+
+            var shown = _moveLists.Find(moves => moves.name == MovesPrefix + file) ??
+                throw new InvalidOperationException($"The controls page has no \"{MovesPrefix + file}\".");
+            NameSpecials(shown, fighter);
+        }
+
         private static void NameSpecials(VisualElement root, FighterData fighter)
         {
             var row = 0;
@@ -178,9 +200,15 @@ namespace Threnos.Game
                 row++;
                 root.Q<Label>($"special-{row}-name").text = move.Name.ToUpperInvariant();
                 root.Q<Label>($"special-{row}-cost").text = $"{move.Cost} POWER";
-                root.Q<Label>($"special-{row}-presses").text =
-                    move.Command.Count > 0 ? string.Join(", ", move.Command) : $"{move.Button} button";
+                root.Q<Label>($"special-{row}-presses").text = PressesOf(move);
             }
         }
+
+        private static string PressesOf(MoveData move) => move.Direction switch
+        {
+            MoveDirection.Command => string.Join(", ", move.Command),
+            MoveDirection.Any => $"{move.Button} button",
+            _ => $"{move.Direction} + {move.Button}",
+        };
     }
 }

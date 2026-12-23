@@ -182,6 +182,8 @@ namespace Threnos.Combat
 
             Fighter.PassTime();
             Opponent.PassTime();
+            FadeStored(Fighter);
+            FadeStored(Opponent);
             BurstMarks(Fighter);
             BurstMarks(Opponent);
             Advance(Fighter);
@@ -287,10 +289,10 @@ namespace Threnos.Combat
             if (buffer.Command != null && !side.Move.IsSpecial &&
                 (side.HasHit || buffer.Command.CommandPasses(side.Move)) && TryCommand(side)) return;
 
-            var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction);
+            var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction, side.Stored > 0);
             if (next == null && side.HasHit && !side.Move.IsSpecial)
             {
-                next = side.Data.FindStarter(buffer.Button, buffer.Direction);
+                next = side.Data.FindStarter(buffer.Button, buffer.Direction, side.Stored > 0);
                 if (next != null && !next.IsSpecial && !side.HasHitCleanly) next = null;
             }
 
@@ -311,7 +313,7 @@ namespace Threnos.Combat
         private bool IsInDanger(FighterState side)
         {
             var other = side.Opponent;
-            return other.Action == FighterAction.Attack && !other.HasHit &&
+            return other.Action == FighterAction.Attack && !other.HasHit && other.Move.Effect != MoveEffect.Catch &&
                 other.Move.Frames.PhaseAt(other.Frame) is MovePhase.Startup or MovePhase.Active &&
                 Distance <= other.Move.Hit.Box.Reach + other.Move.Advance + side.Data.Movement.HurtRadius;
         }
@@ -337,7 +339,7 @@ namespace Threnos.Combat
             {
                 if (buffer.Command != null && TryCommand(side)) return;
 
-                var move = side.Data.FindStarter(buffer.Button, buffer.Direction);
+                var move = side.Data.FindStarter(buffer.Button, buffer.Direction, side.Stored > 0);
                 if (move != null && TryStart(side, move)) return;
             }
 
@@ -491,6 +493,9 @@ namespace Threnos.Combat
         {
             var fighterMove = Connects(Fighter) ? Fighter.Move : null;
             var opponentMove = Connects(Opponent) ? Opponent.Move : null;
+            // A catching move has no strike of its own, so never more than one of these happens.
+            if (TryCatch(Opponent, fighterMove) || TryCatch(Fighter, opponentMove)) return;
+
             var clash = false;
             if (fighterMove != null && opponentMove != null)
             {
@@ -505,13 +510,51 @@ namespace Threnos.Combat
             var isTrade = fighterMove != null && opponentMove != null;
             var fighterFrame = Fighter.Frame;
             var opponentFrame = Opponent.Frame;
-            if (fighterMove != null) Land(Fighter, fighterMove, fighterFrame, isTrade, clash);
-            if (opponentMove != null) Land(Opponent, opponentMove, opponentFrame, isTrade, clash);
+            var fighterReturns = Fighter.Returned;
+            var opponentReturns = Opponent.Returned;
+            if (fighterMove != null) Land(Fighter, fighterMove, fighterFrame, fighterReturns, isTrade, clash);
+            if (opponentMove != null) Land(Opponent, opponentMove, opponentFrame, opponentReturns, isTrade, clash);
+        }
+
+        /// <summary>Keeps the strike and leaves the attacker reeling, while the one who caught it can act again at once.</summary>
+        private bool TryCatch(FighterState side, MoveData strike)
+        {
+            if (strike == null || !side.Catches(strike)) return false;
+
+            var catching = side.Move;
+            var frame = side.Frame;
+            Freeze(catching.Hit.HitStop);
+            side.Stand();
+            Keep(side, strike, strike.Hit.Damage + catching.StoreBonus);
+            side.Opponent.StartReaction(FighterAction.HitStun, catching, catching.Hit.HitStun);
+            side.Opponent.PushLeft = catching.Hit.PushBack;
+            _events.Add(new CombatEvent(CombatEventKind.HitCaught, side, catching, frame, side.Stored));
+            return true;
+        }
+
+        private void Keep(FighterState side, MoveData strike, int damage)
+        {
+            side.Store(damage);
+            _events.Add(new CombatEvent(CombatEventKind.HitStored, side, strike, 0, side.Stored));
+        }
+
+        private void FadeStored(FighterState side)
+        {
+            if (side.FadeStored()) _events.Add(new CombatEvent(CombatEventKind.StoredHitLost, side, null, 0));
+        }
+
+        private void KnockOutStored(FighterState side, MoveData strike)
+        {
+            if (side.Stored == 0) return;
+
+            side.LoseStored();
+            _events.Add(new CombatEvent(CombatEventKind.StoredHitLost, side, strike, 0));
         }
 
         private static bool Connects(FighterState side)
         {
-            if (side.Action != FighterAction.Attack || side.HasFinished(side.Move) || side.Frame < side.NextHitFrame) return false;
+            if (side.Action != FighterAction.Attack || side.Move.Effect == MoveEffect.Catch) return false;
+            if (side.HasFinished(side.Move) || side.Frame < side.NextHitFrame) return false;
             if (side.Move.Frames.PhaseAt(side.Frame) != MovePhase.Active || !side.Opponent.CanBeHit) return false;
 
             var body = side.Opponent.Data.Movement;
@@ -519,13 +562,14 @@ namespace Threnos.Combat
             return side.Move.Hit.Box.Touches(ahead, aside, body.HurtRadius, body.Height);
         }
 
-        private void Land(FighterState side, MoveData move, int frame, bool isTrade, bool clash)
+        private void Land(FighterState side, MoveData move, int frame, int returned, bool isTrade, bool clash)
         {
             var target = side.Opponent;
             var hit = move.Hit;
             side.CountHit(move);
 
-            if (target.IsBlocking || clash)
+            var isGuarded = target.IsBlocking;
+            if (isGuarded || clash)
             {
                 Freeze(hit.HitStop);
                 side.AddPower(hit.Power / 2);
@@ -533,8 +577,11 @@ namespace Threnos.Combat
                 target.StartReaction(FighterAction.BlockStun, move, hit.BlockStun);
                 target.PushLeft = hit.PushBack / BlockedPushShare;
                 _events.Add(new CombatEvent(CombatEventKind.HitBlocked, side, move, frame, through));
+                if (isGuarded && target.Data.Store != null) Keep(target, move, hit.Damage);
                 return;
             }
+
+            KnockOutStored(target, move);
 
             if (move.Effect == MoveEffect.Finisher)
             {
@@ -550,7 +597,7 @@ namespace Threnos.Combat
             var hitsBefore = target.ComboHits;
             Freeze(ComboRules.HitStopOf(move, hitsBefore));
             var isRepeated = side.RememberLanded(move, isNewCombo: hitsBefore == 0);
-            var damage = ComboRules.DamageOf(move, hitsBefore);
+            var damage = ComboRules.DamageOf(move, hitsBefore, returned);
             target.TakeHit(damage);
             _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, damage));
             if (!target.IsDummy)

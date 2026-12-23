@@ -925,11 +925,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.TrainingRoom
   _isMatch: 1
-  _fighterFile: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
+  _fighters:
+  - _file: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
+    _view: {fileID: 128696347}
+    _style: Close-range striker
+    _light: {r: 0.05, g: 0.72, b: 0.68, a: 1}
+  - _file: {fileID: 4900000, guid: fa026ed4b5a1d46e4a9e70a6e564f035, type: 3}
+    _view: {fileID: 1269002096}
+    _style: Counter fighter
+    _light: {r: 0.62, g: 0.72, b: 1, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  _fighterView: {fileID: 128696347}
   _dummyView: {fileID: 0}
   _opponentView: {fileID: 202719947}
+  _opponentFile: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
   _mindFile: {fileID: 4900000, guid: 37bd118490ec4dea9d7a6da958265cfc, type: 3}
   _boxView: {fileID: 1183876672}
   _sideCamera: {fileID: 2037351000}
@@ -1050,6 +1058,7 @@ GameObject:
   - component: {fileID: 1078830836}
   - component: {fileID: 1078830835}
   - component: {fileID: 1078830834}
+  - component: {fileID: 1078830837}
   m_Layer: 0
   m_Name: Sounds
   m_TagString: Untagged
@@ -1125,6 +1134,17 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 0dee07fa8e78c47c4a637d3d4c682c1b, type: 3}
   - {fileID: 8300000, guid: 66168c63dd9074595a81e220b0e48f34, type: 3}
   _finalBlow: {fileID: 8300000, guid: 49112f4527377441ba200926168decf3, type: 3}
+  _store: {fileID: 8300000, guid: 143c4d4c4274942629ec88f23d54389c, type: 3}
+  _humSource: {fileID: 1078830837}
+  _lost: {fileID: 8300000, guid: 551e994647960403987a57d91919478d, type: 3}
+  _catch: {fileID: 8300000, guid: 645d47053c1544782b21a139db86497a, type: 3}
+  _answer: {fileID: 8300000, guid: bbe58d980c8304525a027d4bb226d85c, type: 3}
+  _groundToll: {fileID: 8300000, guid: 1911f897e3068468e962cae397c03811, type: 3}
+  _tolls:
+  - {fileID: 8300000, guid: 5c99756480d714d6580faab7f082b130, type: 3}
+  - {fileID: 8300000, guid: d17e59f278bcc4c919b6d036e445af37, type: 3}
+  - {fileID: 8300000, guid: 2840b436c2c9d499b841b111d998be37, type: 3}
+  _moonburst: {fileID: 8300000, guid: ae0660d368e8948dda3b890e1cbd1455, type: 3}
   _fight: {fileID: 8300000, guid: 60c0f782a9349436ab161351a04d80ff, type: 3}
   _knockout: {fileID: 8300000, guid: f82d9fbe975c74e2a927832af2ddf292, type: 3}
 --- !u!82 &1078830835
@@ -1239,6 +1259,103 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &1078830837
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078830833}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 76ff63162345f43228804dbbdb2b6c17, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 0
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1183876671
 GameObject:
   m_ObjectHideFlags: 0
@@ -1289,6 +1406,82 @@ Transform:
   - {fileID: 1737969860}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1269002095
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3490902229070639369, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b9d3987d5bd440dda2c5ed217f114c8, type: 2}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6958448643087942437, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7981110755964978050, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_Name
+      value: Vesper
+      objectReference: {fileID: 0}
+    - target: {fileID: 7981110755964978050, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+--- !u!114 &1269002096 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7701847723572267127, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
+  m_PrefabInstance: {fileID: 1269002095}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd687007afe514b70ab8a2494eff2680, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FighterView
 --- !u!1 &1279747793
 GameObject:
   m_ObjectHideFlags: 0
@@ -2109,6 +2302,7 @@ SceneRoots:
   - {fileID: 686186015}
   - {fileID: 2037351003}
   - {fileID: 128696346}
+  - {fileID: 1269002095}
   - {fileID: 202719946}
   - {fileID: 1183876673}
   - {fileID: 1787263999}

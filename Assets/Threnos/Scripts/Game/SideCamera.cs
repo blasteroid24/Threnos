@@ -62,7 +62,8 @@ namespace Threnos.Game
             {
                 // A guard takes the force out of a hit, so the view stays calm.
                 var kind = fight.Events[i].Kind;
-                if (kind is CombatEventKind.MoveStarted or CombatEventKind.SpecialRefused or CombatEventKind.HitBlocked)
+                if (kind is CombatEventKind.MoveStarted or CombatEventKind.SpecialRefused or CombatEventKind.HitBlocked or
+                    CombatEventKind.HitStored or CombatEventKind.StoredHitLost)
                     continue;
 
                 // The freeze says how hard a hit was, combo and all. Only the finisher's own strikes have none.

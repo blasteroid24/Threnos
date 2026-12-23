@@ -54,7 +54,8 @@ namespace Threnos.Game
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var hit = fight.Events[i];
-                if (hit.Kind is CombatEventKind.MoveStarted or CombatEventKind.SpecialRefused or CombatEventKind.HitBlocked)
+                if (hit.Kind is CombatEventKind.MoveStarted or CombatEventKind.SpecialRefused or CombatEventKind.HitBlocked or
+                    CombatEventKind.HitStored or CombatEventKind.StoredHitLost)
                     continue;
 
                 var freeze = hit.Kind == CombatEventKind.FinisherStrike ? hit.Move.Hit.HitStop : fight.HitStop;

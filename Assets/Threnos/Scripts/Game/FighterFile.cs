@@ -20,7 +20,7 @@ namespace Threnos.Game
                 file.dashBackTicks, file.dashBackPerTick);
             return new FighterData(
                 file.name, file.health, file.maxPower, file.powerPerSecond, movement,
-                file.moves.Select(ToMove), ToFinisher(file.finisher));
+                file.moves.Select(ToMove), ToFinisher(file.finisher), ToStore(file.store));
         }
 
         private static FinisherData ToFinisher(FinisherEntry entry)
@@ -30,6 +30,9 @@ namespace Threnos.Game
             return new FinisherData(
                 entry.strikes, entry.strikeDamage, entry.firstStrike, entry.strikeGap, entry.silence, entry.ending);
         }
+
+        private static StoreData ToStore(StoreEntry entry) =>
+            entry == null || entry.most == 0 ? null : new StoreData(entry.most, entry.ticks);
 
         private static MoveData ToMove(MoveEntry move) => new MoveData(
             move.id, move.name,
@@ -44,7 +47,7 @@ namespace Threnos.Game
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
             move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray(),
             // A file without 'hits' means one.
-            Math.Max(1, move.hits), move.hitGap);
+            Math.Max(1, move.hits), move.hitGap, move.storeBonus);
 
         private static T ToEnum<T>(string value, string moveId) where T : struct
         {
@@ -72,6 +75,14 @@ namespace Threnos.Game
             public int dashBackPerTick;
             public MoveEntry[] moves;
             public FinisherEntry finisher;
+            public StoreEntry store;
+        }
+
+        [Serializable]
+        private sealed class StoreEntry
+        {
+            public int most;
+            public int ticks;
         }
 
         [Serializable]
@@ -116,6 +127,7 @@ namespace Threnos.Game
             public int knockdown;
             public int hits;
             public int hitGap;
+            public int storeBonus;
         }
     }
 }

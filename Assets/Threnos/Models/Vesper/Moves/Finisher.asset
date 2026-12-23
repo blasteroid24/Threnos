@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 918bf3b14a7744b7da37a8f6c60a045e, type: 3}
+  m_Name: Finisher
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedFinisher
+  _strikes:
+  - {fileID: 11400000, guid: 083438811c89b4255b216a0cbe72012f, type: 2}
+  - {fileID: 11400000, guid: 1d3824bf7d7d3498390aa52093e3d8f0, type: 2}
+  - {fileID: 11400000, guid: 6b641c38da1b446eda9ec6b4efbec36c, type: 2}
+  _ending: {fileID: -623603649343465320, guid: c5fb210616ea04508b3014ab2f04ccb5, type: 3}
+  _restTime: 1.3
+  _endsWithBlow: 1

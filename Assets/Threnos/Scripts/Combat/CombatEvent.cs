@@ -19,6 +19,7 @@ namespace Threnos.Combat
         /// <summary>Who did it. What it hits is their opponent.</summary>
         public FighterState By { get; }
 
+        /// <summary>Null when a stored strike fades by itself.</summary>
         public MoveData Move { get; }
         public int Frame { get; }
         public int Damage { get; }
