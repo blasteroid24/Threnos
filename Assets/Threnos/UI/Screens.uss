@@ -1,0 +1,663 @@
+/*
+ * The screens around the fight: dark slanted plates with a thin copper line, and teal for the one thing most players want
+ * next. On the shortest phones 48 dp is 144 px here, so nothing that can be pressed is smaller.
+ */
+
+/* The Advanced text generator draws corrupted letters from the second Play session on (Unity 6000.7.0f1). */
+.layer {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.layer Label {
+    margin: 0;
+    padding: 0;
+    color: rgb(250, 246, 240);
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+.shade {
+    right: 25%;
+    --shade: rgba(14, 9, 18, 0.88);
+}
+
+.dim {
+    background-color: rgba(14, 9, 18, 0.86);
+}
+
+.cover,
+.loading {
+    background-color: rgb(18, 13, 22);
+}
+
+.name {
+    position: absolute;
+}
+
+.name-picture {
+    background-image: url("Name.png");
+    background-size: contain;
+    background-position: left center;
+    background-repeat: no-repeat;
+}
+
+/* Loading */
+
+.loading {
+    align-items: center;
+    justify-content: center;
+}
+
+.loading__name {
+    width: 850px;
+    height: 160px;
+}
+
+.loading__line {
+    width: 850px;
+    height: 4px;
+    margin-top: 46px;
+    background-color: rgba(214, 164, 104, 0.25);
+}
+
+.loading__fill {
+    width: 0;
+    height: 4px;
+    background-color: rgb(43, 224, 207);
+}
+
+/* Buttons */
+
+.button {
+    width: 480px;
+    height: 150px;
+    justify-content: center;
+    transition-property: scale;
+    transition-duration: 0.08s;
+}
+
+.button.pressed {
+    scale: 0.96 0.96;
+}
+
+.button__plate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    --plate-fill: rgba(22, 17, 27, 0.86);
+    --plate-edge: rgb(214, 164, 104);
+    --plate-line: 3;
+}
+
+.button--main .button__plate {
+    --plate-fill: rgba(14, 48, 52, 0.94);
+    --plate-edge: rgb(43, 224, 207);
+}
+
+.button.pressed .button__plate {
+    --plate-fill: rgb(92, 66, 44);
+}
+
+.button--main.pressed .button__plate {
+    --plate-fill: rgb(14, 120, 114);
+}
+
+.layer .button__word,
+.layer .page__title,
+.layer .title__begin {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.layer .button__word {
+    font-size: 42px;
+    letter-spacing: 4px;
+    -unity-text-align: middle-center;
+}
+
+.button--wide {
+    width: 560px;
+}
+
+.row {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.row > .button {
+    margin-left: 8px;
+    margin-right: 8px;
+}
+
+/* The button in the fight. What can be pressed is larger than what is drawn. */
+
+.pause-button {
+    position: absolute;
+    left: 40px;
+    top: 168px;
+    width: 160px;
+    height: 152px;
+    align-items: center;
+}
+
+.pause-button__plate {
+    width: 116px;
+    height: 100px;
+    --plate-fill: rgba(22, 17, 27, 0.55);
+    --plate-edge: rgba(255, 255, 255, 0.8);
+    --plate-line: 3;
+}
+
+.pause-button.pressed .pause-button__plate {
+    --plate-fill: rgb(14, 120, 114);
+}
+
+.pause-button__bars {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.pause-button__bar {
+    width: 25px;
+    height: 48px;
+    margin-left: 1px;
+    margin-right: 1px;
+    --plate-fill: rgb(255, 255, 255);
+    --plate-line: 0;
+}
+
+/* Title */
+
+.title__anywhere {
+    position: absolute;
+    left: -400px;
+    right: -400px;
+    top: -200px;
+    bottom: -200px;
+    width: auto;
+    height: auto;
+}
+
+.title__anywhere.pressed {
+    scale: 1 1;
+}
+
+.title__words {
+    position: absolute;
+    left: 110px;
+    bottom: 150px;
+    width: 47%;
+    max-width: 1120px;
+}
+
+.title__name {
+    width: 100%;
+    height: 210px;
+}
+
+.layer .title__byline {
+    margin-top: 16px;
+    margin-left: 26px;
+    font-size: 36px;
+    letter-spacing: 7px;
+    color: rgb(233, 220, 203);
+    -unity-font-style: bold;
+}
+
+.layer .title__begin {
+    margin-top: 56px;
+    margin-left: 26px;
+    font-size: 46px;
+    letter-spacing: 6px;
+    color: rgb(143, 255, 242);
+}
+
+/* Menu: words, not boxes. What can be pressed is larger than what is drawn. */
+
+.menu__name {
+    position: absolute;
+    left: 130px;
+    top: 90px;
+    width: 640px;
+    height: 120px;
+}
+
+.menu__practice {
+    position: absolute;
+    left: 140px;
+    top: 455px;
+    width: 760px;
+}
+
+.menu__light {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 15px;
+    bottom: 15px;
+    --light: rgba(43, 224, 207, 0.32);
+    --bar: rgb(43, 224, 207);
+}
+
+.pressed .menu__light {
+    --light: rgba(43, 224, 207, 0.8);
+}
+
+.menu__line {
+    position: absolute;
+    left: 150px;
+    top: 640px;
+    width: 490px;
+    height: 2px;
+    --shade: rgb(214, 164, 104);
+}
+
+.menu__settings {
+    position: absolute;
+    left: 140px;
+    top: 648px;
+}
+
+.menu .button__word {
+    margin-left: 56px;
+    font-size: 46px;
+    -unity-text-align: middle-left;
+    color: rgb(215, 205, 201);
+}
+
+.menu .pressed .button__word {
+    color: rgb(255, 255, 255);
+}
+
+.menu .menu__practice .button__word {
+    margin-left: 74px;
+    font-size: 80px;
+    letter-spacing: 6px;
+    color: rgb(250, 246, 240);
+}
+
+.layer .menu__detail {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    font-size: 24px;
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    color: rgb(43, 224, 207);
+}
+
+.layer .menu__studio {
+    position: absolute;
+    left: 150px;
+    bottom: 50px;
+    font-size: 20px;
+    letter-spacing: 5px;
+    -unity-font-style: bold;
+    color: rgb(167, 157, 156);
+}
+
+.menu__fighter {
+    position: absolute;
+    right: 90px;
+    bottom: 46px;
+    width: 340px;
+}
+
+.layer .menu__fighter-word {
+    font-size: 22px;
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    color: rgb(214, 164, 104);
+}
+
+.menu__fighter-line {
+    height: 3px;
+    margin-top: 10px;
+    margin-bottom: 12px;
+    --shade: rgb(214, 164, 104);
+}
+
+.layer .menu__fighter-name {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    font-size: 38px;
+    letter-spacing: 2px;
+}
+
+.layer .menu__fighter-style {
+    margin-top: 4px;
+    font-size: 26px;
+    color: rgb(207, 196, 192);
+}
+
+/* Result: the fighters stay in view between the words and the buttons. */
+
+.result {
+    top: 17%;
+    bottom: 5%;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.result .result__title {
+    font-size: 104px;
+    letter-spacing: 6px;
+    -unity-font-style: bold-and-italic;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(30, 14, 28);
+}
+
+/* Pages */
+
+.page {
+    align-items: center;
+    justify-content: center;
+}
+
+.layer .page__title {
+    margin-bottom: 34px;
+    font-size: 80px;
+    letter-spacing: 8px;
+}
+
+.layer .page__title--large {
+    font-size: 110px;
+    letter-spacing: 11px;
+}
+
+.layer .page__title--small {
+    margin-bottom: 14px;
+    font-size: 60px;
+}
+
+.page__buttons {
+    margin-top: 40px;
+}
+
+.page__buttons--close {
+    margin-top: 18px;
+}
+
+/* Each row starts a little further left, along the slant of the plates. */
+
+.pause__resume {
+    width: 976px;
+    height: 170px;
+    margin-left: 40px;
+}
+
+.layer .pause__resume .button__word {
+    font-size: 58px;
+}
+
+.pause__row {
+    margin-top: 24px;
+    margin-right: 10px;
+}
+
+.pause__row--low {
+    margin-right: 58px;
+}
+
+/* Settings */
+
+.setting {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.layer .setting__name {
+    width: 390px;
+    font-size: 40px;
+    letter-spacing: 3px;
+    -unity-font-style: bold-and-italic;
+}
+
+.setting__button {
+    width: 176px;
+    height: 144px;
+}
+
+.layer .setting__button .button__word {
+    font-size: 72px;
+    letter-spacing: 0;
+}
+
+.steps {
+    flex-direction: row;
+    width: 384px;
+    justify-content: center;
+}
+
+.step {
+    width: 92px;
+    height: 58px;
+    margin-left: -3px;
+    margin-right: -3px;
+    --plate-fill: rgba(16, 12, 20, 0.72);
+    --plate-edge: rgb(214, 164, 104);
+    --plate-line: 3;
+}
+
+.step--full {
+    --plate-fill: rgb(20, 168, 158);
+}
+
+.layer .setting__word {
+    width: 120px;
+    margin-left: 22px;
+    font-size: 40px;
+    -unity-font-style: bold;
+}
+
+/* Credits */
+
+.credit {
+    flex-direction: row;
+    margin-bottom: 22px;
+}
+
+.layer .credit__what,
+.layer .credit__who {
+    width: 600px;
+    font-size: 32px;
+    white-space: normal;
+}
+
+.layer .credit__what {
+    margin-right: 40px;
+    color: rgb(222, 184, 138);
+    -unity-text-align: upper-right;
+}
+
+/* Controls */
+
+.columns {
+    flex-direction: row;
+}
+
+.column {
+    width: 700px;
+}
+
+.column--specials {
+    width: 620px;
+    margin-left: 30px;
+}
+
+.move {
+    flex-direction: row;
+    align-items: center;
+    height: 98px;
+}
+
+.move--special {
+    height: 134px;
+}
+
+.move__icon {
+    width: 68px;
+    height: 68px;
+    margin-right: 22px;
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.move__icon--stick {
+    width: 60px;
+    height: 60px;
+    margin-left: 4px;
+    margin-right: 26px;
+    border-width: 4px;
+    border-radius: 30px;
+    border-color: rgb(255, 255, 255);
+    background-image: url("TouchIcons/up.png");
+}
+
+.move__icon--light {
+    background-image: url("TouchIcons/light.png");
+}
+
+.move__icon--heavy {
+    background-image: url("TouchIcons/heavy.png");
+}
+
+.move__icon--palm {
+    background-image: url("TouchIcons/palm.png");
+}
+
+.move__icon--guard {
+    background-image: url("TouchIcons/guard.png");
+}
+
+.move--special .move__icon {
+    width: 84px;
+    height: 84px;
+    -unity-background-image-tint-color: rgb(143, 255, 242);
+}
+
+.move__icon--needle-step {
+    background-image: url("TouchIcons/needle-step.png");
+}
+
+.move__icon--resonance {
+    background-image: url("TouchIcons/resonance.png");
+}
+
+.move__icon--last-chord {
+    background-image: url("TouchIcons/last-chord.png");
+}
+
+/* Without a touch screen the pictures are nowhere to press, so the key is shown instead. */
+
+.layer .move__key {
+    width: 68px;
+    margin-right: 22px;
+    font-size: 30px;
+    color: rgb(143, 255, 242);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.touch .move__key {
+    display: none;
+}
+
+.move__icon {
+    display: none;
+}
+
+.touch .move__icon {
+    display: flex;
+}
+
+.layer .move__name {
+    width: 300px;
+    flex-shrink: 0;
+    font-size: 32px;
+    -unity-font-style: bold;
+}
+
+.move--special .move__name {
+    width: auto;
+}
+
+.layer .move__text {
+    flex-shrink: 1;
+    font-size: 28px;
+    color: rgb(214, 210, 214);
+    white-space: normal;
+}
+
+.move__words {
+    flex-shrink: 1;
+}
+
+.move__line {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.layer .move__cost {
+    margin-left: 22px;
+    font-size: 28px;
+    color: rgb(143, 255, 242);
+    -unity-font-style: bold;
+}
+
+.marks {
+    margin-top: 22px;
+    padding: 18px 22px;
+    border-width: 2px;
+    border-color: rgb(214, 164, 104);
+    background-color: rgba(22, 17, 27, 0.7);
+}
+
+.marks__pips {
+    flex-direction: row;
+    margin-bottom: 10px;
+}
+
+.mark {
+    width: 26px;
+    height: 26px;
+    margin-right: 12px;
+    border-width: 4px;
+    border-radius: 13px;
+    border-color: rgb(214, 210, 214);
+}
+
+.mark--full {
+    border-color: rgb(20, 168, 158);
+    background-color: rgb(20, 168, 158);
+}
+
+.layer .marks__text {
+    font-size: 30px;
+    white-space: normal;
+}
+
+/* Before the first fight the page leads into it, and can still be left. */
+
+.only-learning {
+    display: none;
+}
+
+.learning .only-learning {
+    display: flex;
+}

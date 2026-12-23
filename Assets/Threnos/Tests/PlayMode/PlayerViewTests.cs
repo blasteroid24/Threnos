@@ -18,6 +18,7 @@ namespace Threnos.Tests
         private Touchscreen _screen;
         private VisualElement _hud;
         private bool _devTools;
+        private KeptSettings _settings;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
@@ -36,9 +37,9 @@ namespace Threnos.Tests
 
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _screen = InputSystem.AddDevice<Touchscreen>();
-            yield return SceneManager.LoadSceneAsync("BellFoundry");
-            for (var i = 0; i < 3; i++) yield return null;
-            _hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            _settings = new KeptSettings(knowsControls: true);
+            yield return Arena.OpenFight(_keyboard);
+            _hud = Object.FindAnyObjectByType<TrainingHud>().Root;
             var room = Object.FindAnyObjectByType<TrainingRoom>();
             room.Match.OpponentRests = true;
             while (room.Match.Phase == MatchPhase.Intro) yield return null;
@@ -48,6 +49,7 @@ namespace Threnos.Tests
         public void RestoreInput()
         {
             DevTools.AreOn = _devTools;
+            _settings.PutBack();
             InputSystem.RemoveDevice(_keyboard);
             InputSystem.RemoveDevice(_screen);
             InputSystem.settings.backgroundBehavior = _background;

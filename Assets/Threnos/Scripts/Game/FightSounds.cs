@@ -56,6 +56,9 @@ namespace Threnos.Game
                 Play(_knockout, 1f);
         }
 
+        /// <summary>Ends what is still ringing, when the fight is left or starts over.</summary>
+        public void Hush() => _source.Stop();
+
         private void PlayMotion(Fight fight, FighterState side)
         {
             if (fight.HitStop == 0 && side.Action == FighterAction.Attack) PlaySwing(side.Move, side.Frame);

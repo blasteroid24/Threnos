@@ -32,15 +32,34 @@ namespace Threnos.Game
         private TouchReader _touchReader;
         private FighterControls _fighterControls;
         private TestControls _testControls;
-        private MatchControls _matchControls;
         private int _speed;
         private bool _paused;
+        private bool _isHeld;
         private bool _devTools;
 
         internal Fight Fight { get; private set; }
 
         /// <summary>Null in practice.</summary>
         internal Match Match { get; private set; }
+
+        /// <summary>True behind the title and the menu: the player's fighter only stands there, and there is no fight.</summary>
+        internal bool StandsBy { get; private set; }
+
+        /// <summary>
+        /// While true the fight stands still and hears no button. Nothing in it changes, so it goes on exactly where it was.
+        /// </summary>
+        internal bool IsHeld
+        {
+            get => _isHeld;
+            set
+            {
+                if (value == _isHeld) return;
+
+                _isHeld = value;
+                _timer.Clear();
+                _touchReader.Skip();
+            }
+        }
 
         private void Awake()
         {
@@ -57,20 +76,53 @@ namespace Threnos.Game
             _touchReader = new TouchReader(_touchPad);
             _fighterControls = new FighterControls(_actions, _touchPad);
             _testControls = new TestControls(_actions, _touchPad);
-            _matchControls = new MatchControls(_actions);
         }
 
         private void OnEnable()
         {
             _fighterControls.Enable();
             _testControls.Enable();
-            _matchControls.Enable();
         }
 
         private void Start()
         {
             _hud.Build(Fight, _touchPad, _devTools, Match);
+
+            // A match waits for the player to choose it. Practice in the white room is only for us, and starts at once.
+            if (_isMatch) StandBy();
+            else ResetFight();
+        }
+
+        /// <summary>Ends whatever is going on and puts the fighters in their places.</summary>
+        internal void StandBy()
+        {
+            StandsBy = true;
+            _opponentView.IsVisible = false;
+            _sounds.Hush();
             ResetFight();
+        }
+
+        /// <summary>The opponent is not in the title and the menu. Call this while their place is out of the picture.</summary>
+        internal void LetOpponentIn() => _opponentView.IsVisible = true;
+
+        /// <summary>Starts a new match.</summary>
+        internal void Begin()
+        {
+            _sounds.Hush();
+
+            // Coming from the menu everybody is in place, and placing them again would interrupt how they stand.
+            if (StandsBy) StartOver();
+            else ResetFight();
+            StandsBy = false;
+        }
+
+        /// <summary>Draws everything a fight can show once, for the loading screen. <see cref="StandBy"/> clears it.</summary>
+        internal void Rehearse()
+        {
+            _effects.Rehearse(_sideCamera.Camera);
+            _fighterView.Rehearse();
+            _opponentView.Rehearse();
+            _hud.Rehearse();
         }
 
         private void OnDisable()
@@ -82,10 +134,17 @@ namespace Threnos.Game
 
         private void Update()
         {
+            if (StandsBy)
+            {
+                Stand();
+                return;
+            }
+
+            if (_isHeld) return;
+
             _touchReader.Read(_hud.Panel);
             _fighterControls.Collect(_sideCamera.SeesFighterFacingLeft(Fight));
             var ticks = _devTools && ObeyTestControls() ? 1 : 0;
-            if (Match?.Phase == MatchPhase.MatchOver && _matchControls.Presses(_hud.RematchButton)) ResetFight();
             if (!_paused) ticks = _timer.Advance(Time.unscaledDeltaTime, Speeds[_speed].Slowdown);
             for (var i = 0; i < ticks; i++) Tick();
 
@@ -93,6 +152,16 @@ namespace Threnos.Game
             _sideCamera.Follow(Fight, Time.unscaledDeltaTime);
             _effects.ShowFrame(Fight, _sideCamera.Camera);
             _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name, Time.unscaledDeltaTime);
+        }
+
+        private void Stand()
+        {
+            var ticks = _timer.Advance(Time.unscaledDeltaTime, 1);
+            for (var i = 0; i < ticks; i++)
+            {
+                _fighterView.ShowTick(Fight, Fight.Fighter);
+                _opponentView.ShowTick(Fight, Fight.Opponent);
+            }
         }
 
         private void Tick()
@@ -146,11 +215,16 @@ namespace Threnos.Game
 
         private void ResetFight()
         {
+            StartOver();
+            ResetViews();
+        }
+
+        private void StartOver()
+        {
             if (Match != null) Match.Restart();
             else Fight.Reset();
             _timer.Clear();
             _fighterControls.ForgetPresses();
-            ResetViews();
         }
 
         private void ResetViews()

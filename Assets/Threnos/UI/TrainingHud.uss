@@ -238,56 +238,6 @@
     -unity-font-style: bold;
 }
 
-.result {
-    display: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 17%;
-    bottom: 7%;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.match-over .result {
-    display: flex;
-}
-
-.result__title {
-    margin: 0;
-    padding: 0;
-    font-size: 104px;
-    letter-spacing: 6px;
-    color: var(--ink);
-    -unity-font-style: bold-and-italic;
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: var(--number-edge);
-}
-
-.rematch {
-    width: 420px;
-    height: 144px;
-    margin: 0;
-    padding: 0;
-    border-width: 4px;
-    border-radius: 6px;
-    border-color: var(--metal);
-    background-color: var(--glass);
-    color: var(--ink);
-    font-size: 46px;
-    letter-spacing: 6px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-}
-
-.rematch:hover {
-    background-color: var(--track);
-}
-
-.rematch:active {
-    scale: 0.96 0.96;
-}
-
 /* Test panels */
 
 .panel {
@@ -297,10 +247,6 @@
 
 .panel--left {
     left: 40px;
-}
-
-.panel--right {
-    right: 40px;
 }
 
 .line {
@@ -335,17 +281,6 @@
     margin-left: 7px;
     margin-right: 7px;
     color: var(--ink-soft);
-}
-
-.keys {
-    margin: 0;
-    padding: 0;
-    font-size: 22px;
-    color: var(--ink-soft);
-}
-
-.keys--gap {
-    margin-top: 14px;
 }
 
 .damage-number {
@@ -425,7 +360,6 @@
     display: flex;
 }
 
-.touch .panel--right,
 .match-over .touch-controls {
     display: none;
 }

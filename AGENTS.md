@@ -3,7 +3,8 @@
 Threnos is an original 3D fighting game for Android and iOS, built in Unity. A Roblox version comes later.
 Current goal: **one finished fighter (Marrow Quill) against an opponent that fights back in one arena, the bell foundry, plus a
 plain white training room with a dummy that never moves.** The opponent is Marrow in other colors, at one difficulty. Do not
-build other fighters, other arenas, other difficulties, menus or online play until that is done.
+build other fighters, other arenas, other difficulties or online play until that is done. The screens around the fight
+(loading, title, menu, pause, result, settings, credits, controls) are part of it.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.
@@ -25,7 +26,7 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
     Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py and
                                     cut_announcer.sh
-    Assets/Threnos/UI               HUD layout and style (UI Toolkit)
+    Assets/Threnos/UI               Layout and style of the HUD and the screens (UI Toolkit)
     Assets/Threnos/Tests            Tests
     Assets/Settings                   URP settings
     tools/                            Command-line scripts

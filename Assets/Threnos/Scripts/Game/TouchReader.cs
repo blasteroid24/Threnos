@@ -6,24 +6,24 @@ using UnityEngine.UIElements;
 namespace Threnos.Game
 {
     /// <summary>
-    /// Passes the fingers on the touch screen to the pad. A new touch is one with a new id or start time, because a tap
+    /// Passes the fingers on the touch screen to what they can press. A new touch is one with a new id or start time, because a tap
     /// that starts and ends within one slow frame never shows up as pressed.
     /// </summary>
     internal sealed class TouchReader
     {
-        private readonly TouchPad _pad;
+        private readonly ITouchTarget _target;
         private readonly (int Id, double Start)[] _seen = new (int, double)[TouchPad.MostFingers];
         private Touchscreen _screen;
 
-        public TouchReader(TouchPad pad)
+        public TouchReader(ITouchTarget target)
         {
-            _pad = pad;
+            _target = target;
         }
 
         /// <summary>Call once per rendered frame.</summary>
         public void Read(IPanel panel)
         {
-            _pad.StartFrame();
+            _target.StartFrame();
             if (Touchscreen.current != _screen) SwitchTo(Touchscreen.current);
             if (_screen == null) return;
 
@@ -35,26 +35,29 @@ namespace Threnos.Game
                 if (identity != _seen[i])
                 {
                     _seen[i] = identity;
-                    _pad.Press(i, ToPanel(panel, touch.startPosition.ReadValue()));
+                    _target.Press(i, ToPanel(panel, touch.startPosition.ReadValue()));
                 }
 
-                if (touch.isInProgress) _pad.Move(i, ToPanel(panel, touch.position.ReadValue()));
-                else _pad.Release(i);
+                if (touch.isInProgress) _target.Move(i, ToPanel(panel, touch.position.ReadValue()));
+                else _target.Release(i);
             }
         }
 
         /// <summary>Touches that are already over are remembered, or they would count as new ones.</summary>
         public void Forget()
         {
-            _pad.ReleaseAll();
+            _target.ReleaseAll();
             SwitchTo(null);
         }
+
+        /// <summary>For after a time without reading: what was touched meanwhile no longer counts.</summary>
+        public void Skip() => SwitchTo(Touchscreen.current);
 
         private void SwitchTo(Touchscreen screen)
         {
             _screen = screen;
-            _pad.IsShown = screen != null;
-            _pad.ReleaseAll();
+            _target.IsShown = screen != null;
+            _target.ReleaseAll();
             if (screen == null) return;
 
             var count = Mathf.Min(screen.touches.Count, TouchPad.MostFingers);

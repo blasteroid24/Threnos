@@ -27,7 +27,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement class="panel panel--left dev-only">
+        <ui:VisualElement class="panel panel--left dev-only practice-only">
             <ui:VisualElement class="line">
                 <ui:Label text="Health" class="line__name" />
                 <ui:Label name="health-value" class="line__value" />
@@ -83,11 +83,6 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement class="panel panel--right dev-only">
-            <ui:Label class="keys" text="&lt;b&gt;A D&lt;/b&gt;  walk&#10;&lt;b&gt;W&lt;/b&gt;  sidestep&#10;&lt;b&gt;J J J&lt;/b&gt;  jab, cross, elbow&#10;&lt;b&gt;K&lt;/b&gt;  spinning back kick&#10;&lt;b&gt;S + K&lt;/b&gt;  low kick&#10;&lt;b&gt;D + K&lt;/b&gt;  knee&#10;&lt;b&gt;L&lt;/b&gt;  twin palm&#10;&lt;b&gt;I&lt;/b&gt;  guard&#10;&lt;b&gt;Z X C&lt;/b&gt;  specials" />
-            <ui:Label class="keys keys--gap" text="&lt;b&gt;1&lt;/b&gt;  fill power&#10;&lt;b&gt;2&lt;/b&gt;  lose 20 health&#10;&lt;b&gt;3&lt;/b&gt;  clear marks&#10;&lt;b&gt;4&lt;/b&gt;  slow motion&#10;&lt;b&gt;P&lt;/b&gt;  pause&#10;&lt;b&gt;5&lt;/b&gt;  step one frame&#10;&lt;b&gt;6&lt;/b&gt;  show boxes&#10;&lt;b&gt;R&lt;/b&gt;  reset" />
-        </ui:VisualElement>
-
         <ui:VisualElement name="touch-controls" class="touch-controls" picking-mode="Ignore">
             <ui:VisualElement name="stick-zone" class="stick-zone" />
             <ui:VisualElement name="stick" class="stick">
@@ -140,10 +135,6 @@
         <ui:VisualElement name="announcement" class="announcement match-only" picking-mode="Ignore">
             <ui:Label name="announcement-word" class="announcement__word" picking-mode="Ignore" />
             <ui:Label name="announcement-detail" class="announcement__detail" picking-mode="Ignore" />
-        </ui:VisualElement>
-        <ui:VisualElement name="result" class="result match-only">
-            <ui:Label name="result-title" class="result__title" />
-            <ui:Label name="rematch" text="REMATCH" class="rematch" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

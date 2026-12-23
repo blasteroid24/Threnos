@@ -33,6 +33,13 @@ namespace Threnos.Game
             for (var i = 0; i < PoolSize; i++) Hide(ref _entries[i]);
         }
 
+        /// <summary>Shows every digit once, because each letter is prepared the first time it is drawn.</summary>
+        public void Rehearse()
+        {
+            _entries[0].Label.text = "0123456789";
+            _entries[0].Label.style.display = DisplayStyle.Flex;
+        }
+
         public void Tick(Fight fight, Camera camera)
         {
             for (var i = 0; i < PoolSize; i++)

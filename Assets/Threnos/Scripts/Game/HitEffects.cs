@@ -20,6 +20,10 @@ namespace Threnos.Game
         private const float GroundHeight = 0.02f;
         private const float TowardView = 0.25f;
 
+        /// <summary>A hit must still be seen by someone who turned the flashes off.</summary>
+        private const float FaintestBurst = 0.2f;
+        private const float RehearsalDistance = 3f;
+
         [SerializeField] private MeshRenderer _quadPrefab;
         [SerializeField] private Material _burst;
         [SerializeField] private Material _wave;
@@ -44,6 +48,9 @@ namespace Threnos.Game
         private int _seedId;
         private int _next;
         private int _seed;
+
+        /// <summary>The player's own choice: 0 leaves only a faint burst, 1 is all of it.</summary>
+        public float FlashShare { get; set; } = 1f;
 
         private void Awake()
         {
@@ -101,8 +108,30 @@ namespace Threnos.Game
         /// <summary>Turns everything to the camera. Call once per rendered frame.</summary>
         public void ShowFrame(Fight fight, Camera camera)
         {
-            var facing = camera.transform.rotation;
+            DrawEffects(camera);
+            ShowMarks(fight.Opponent, _fighterTraces, camera);
+            ShowMarks(fight.Fighter, _opponentTraces, camera);
+        }
 
+        /// <summary>
+        /// Draws every look once in front of the camera, for the loading screen. The graphics driver prepares each one the
+        /// first time it is drawn, which would otherwise hold up the first hit of a fight. <see cref="ResetTo"/> takes them away.
+        /// </summary>
+        public void Rehearse(Camera camera)
+        {
+            var view = camera.transform;
+            var at = view.position + view.forward * RehearsalDistance;
+            Add(_burst, at, Vector3.right, _amber, 1f, 1f, HeavyHitStop, false);
+            AddWave(at, _teal, 1f, 1f, HeavyHitStop);
+            Add(_mark, at, Vector3.right, _teal, MarkSize, MarkSize, HeavyHitStop, false);
+            _fighterTraces.Rehearse(at, view.up);
+            _opponentTraces.Rehearse(at, view.up);
+            DrawEffects(camera);
+        }
+
+        private void DrawEffects(Camera camera)
+        {
+            var facing = camera.transform.rotation;
             for (var i = 0; i < PoolSize; i++)
             {
                 ref var effect = ref _effects[i];
@@ -116,11 +145,9 @@ namespace Threnos.Game
                 effect.Renderer.transform.SetPositionAndRotation(effect.Position, turn);
                 effect.Renderer.transform.localScale =
                     Vector3.one * Mathf.Lerp(effect.StartSize, effect.EndSize, grown);
-                Paint(effect.Renderer, effect.Color, 1f - age * age, age, effect.Seed);
+                var strength = effect.IsBurst ? Mathf.Lerp(FaintestBurst, 1f, FlashShare) : 1f;
+                Paint(effect.Renderer, effect.Color, (1f - age * age) * strength, age, effect.Seed);
             }
-
-            ShowMarks(fight.Opponent, _fighterTraces, camera);
-            ShowMarks(fight.Fighter, _opponentTraces, camera);
         }
 
         public static Vector3 TowardCamera(FighterState target, Camera camera)
@@ -255,6 +282,7 @@ namespace Threnos.Game
             effect.TicksLeft = life;
             effect.Seed = _seed;
             effect.IsFlat = isFlat;
+            effect.IsBurst = material == _burst;
             effect.Renderer.sharedMaterial = material;
             effect.Renderer.enabled = true;
         }
@@ -386,6 +414,14 @@ namespace Threnos.Game
                 Before = GroundSpace.ToWorld(side.Position);
             }
 
+            public void Rehearse(Vector3 at, Vector3 up)
+            {
+                for (var i = 0; i < 3; i++) Ribbon.Add(at + up * (0.2f * i));
+                Line.SetPosition(0, at);
+                Line.SetPosition(1, at + up);
+                Line.enabled = true;
+            }
+
             public void FadeLine()
             {
                 if (LineTicksLeft == 0) return;
@@ -408,6 +444,7 @@ namespace Threnos.Game
             public int Life;
             public int TicksLeft;
             public bool IsFlat;
+            public bool IsBurst;
         }
     }
 }

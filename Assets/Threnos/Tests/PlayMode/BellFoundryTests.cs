@@ -20,6 +20,7 @@ namespace Threnos.Tests
         private Keyboard _keyboard;
         private Renderer[] _arena;
         private bool _devTools;
+        private KeptSettings _settings;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
@@ -37,8 +38,8 @@ namespace Threnos.Tests
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 
             _keyboard = InputSystem.AddDevice<Keyboard>();
-            yield return SceneManager.LoadSceneAsync("BellFoundry");
-            yield return null;
+            _settings = new KeptSettings(knowsControls: true);
+            yield return Arena.OpenFight(_keyboard);
             _arena = SceneManager.GetActiveScene().GetRootGameObjects().Single(root => root.name == "BellFoundry")
                 .GetComponentsInChildren<Renderer>();
             var room = Object.FindAnyObjectByType<TrainingRoom>();
@@ -51,6 +52,7 @@ namespace Threnos.Tests
         {
             InputSystem.RemoveDevice(_keyboard);
             DevTools.AreOn = _devTools;
+            _settings.PutBack();
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
         }
@@ -93,8 +95,18 @@ namespace Threnos.Tests
         [Test]
         public void Hud_UsesItsLightTextOverTheDarkArena()
         {
-            var name = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("fighter-name");
+            var name = Object.FindAnyObjectByType<TrainingHud>().Root.Q<Label>("fighter-name");
             Assert.That(name.resolvedStyle.color.grayscale, Is.GreaterThan(0.8f));
+        }
+
+        /// <summary>The readout belongs to the white training room. Here it would lie over the fight.</summary>
+        [Test]
+        public void NoPanelLiesOverTheFight_EvenWithTheDevTools()
+        {
+            var hud = Object.FindAnyObjectByType<TrainingHud>().Root;
+            Assert.That(DevTools.AreOn, Is.True);
+            Assert.That(hud.Query(className: "panel").ToList(), Is.Empty);
+            Assert.That(hud.Q("frames-per-second"), Is.Null);
         }
 
         private static float Brightness(Renderer surface)

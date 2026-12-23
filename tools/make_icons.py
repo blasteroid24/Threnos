@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draws the icons on the touch controls and the app icon, so every one of them is ours.
+"""Draws the icons on the touch controls, the app icon and the name THRENOS, so every one of them is ours.
 
 Usage: python3 tools/make_icons.py <headless Chrome or Chromium>
-Writes PNG files to Assets/Threnos/UI/TouchIcons and Assets/Threnos/Icons. The browser only turns our shapes into pixels.
+Writes PNG files to Assets/Threnos/UI and Assets/Threnos/Icons. The browser only turns our shapes into pixels.
 """
 import subprocess
 import sys
@@ -88,16 +88,57 @@ APP = {
 }
 
 
-def draw(browser, path, size, view, shapes):
+# The name, in letters of our own: each is one line on a grid 100 high, with its width. No font is used.
+LETTERS = {
+    "T": ("M0 11H78M39 11V100", 78),
+    "H": ("M11 0V100M67 0V100M11 50H67", 78),
+    "R": ("M11 100V11H52L67 24V44L52 57H11M38 57L70 104", 80),
+    "E": ("M70 11H11V89H70M11 50H60", 74),
+    "N": ("M11 100V0M67 100V0M11 -4L67 104", 78),
+    "O": ("M28 11H56L73 28V72L56 89H28L11 72V28Z", 84),
+    "S": ("M70 11H26L11 24V38L24 50H56L69 62V76L54 89H8", 80),
+}
+LETTER_GAP = 17
+NAME_HEIGHT = 360
+
+
+def name_picture():
+    """The crack of the bell runs through the O."""
+    letters, x, crack = "", 0, ""
+    for letter in "THRENOS":
+        line, width = LETTERS[letter]
+        letters += f"<path transform='translate({x} 0)' d='{line}'/>"
+        if letter == "O":
+            crack = f"M{x + 58} -14L{x + 36} 22L{x + 53} 45L{x + 31} 70L{x + 42} 114"
+        x += width + LETTER_GAP
+    width = x - LETTER_GAP
+    everywhere = f"x='-60' y='-40' width='{width + 140}' height='200'"
+    shapes = f"""<defs><linearGradient id='ivory' x1='0' y1='0' x2='0' y2='100' gradientUnits='userSpaceOnUse'>
+            <stop offset='0' stop-color='#fffaf0'/><stop offset='.4' stop-color='#f4e6d2'/>
+            <stop offset='1' stop-color='#c98545'/></linearGradient>
+        <mask id='cut' maskUnits='userSpaceOnUse' {everywhere}><rect {everywhere} fill='#fff'/>
+            <path d='{crack}' fill='none' stroke='#000' stroke-width='13'/></mask>
+        <clipPath id='line'><rect x='-5' y='0' width='{width + 10}' height='100'/></clipPath>
+        <filter id='shadow' x='-10%' y='-20%' width='120%' height='150%'>
+            <feDropShadow dx='0' dy='3' stdDeviation='3' flood-color='#0a060c' flood-opacity='.9'/></filter>
+        <filter id='light' x='-300%' y='-20%' width='700%' height='140%'><feGaussianBlur stdDeviation='5'/></filter></defs>
+    <g transform='skewX(-12) translate(10 0)'><g filter='url(#shadow)'><g mask='url(#cut)' clip-path='url(#line)' fill='none'
+        stroke='url(#ivory)' stroke-width='21' stroke-miterlimit='3'>{letters}</g></g>
+    <g fill='none'><path d='{crack}' stroke='#2be0cf' stroke-width='9' opacity='.8' filter='url(#light)'/>
+        <path d='{crack}' stroke='#8ffff2' stroke-width='4.5'/></g></g>"""
+    return shapes, width + 40
+
+
+def draw(browser, path, size, view, shapes, height=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
         page = Path(folder) / "icon.html"
         page.write_text(
             f"<style>*{{margin:0}}svg{{display:block}}</style><svg xmlns='http://www.w3.org/2000/svg' width='{size}' "
-            f"height='{size}' viewBox='{view}'>{shapes}</svg>")
+            f"height='{height or size}' viewBox='{view}'>{shapes}</svg>")
         subprocess.run(
             [browser, "--headless", "--hide-scrollbars", "--force-device-scale-factor=1",
-             "--default-background-color=00000000", f"--window-size={size},{size}", f"--screenshot={path}",
+             "--default-background-color=00000000", f"--window-size={size},{height or size}", f"--screenshot={path}",
              page.as_uri()],
             check=True, capture_output=True)
     print(path.relative_to(ASSETS.parent.parent))
@@ -106,10 +147,13 @@ def draw(browser, path, size, view, shapes):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    for name, shapes in TOUCH.items():
-        draw(sys.argv[1], ASSETS / f"UI/TouchIcons/{name}.png", TOUCH_SIZE, "0 0 64 64", shapes)
-    for name, (size, view, shapes) in APP.items():
-        draw(sys.argv[1], ASSETS / f"Icons/{name}.png", size, view, shapes)
+    shapes, width = name_picture()
+    draw(sys.argv[1], ASSETS / "UI/Name.png", round(width * NAME_HEIGHT / 130), f"-26 -15 {width} 130", shapes,
+         NAME_HEIGHT)
+    for icon, shapes in TOUCH.items():
+        draw(sys.argv[1], ASSETS / f"UI/TouchIcons/{icon}.png", TOUCH_SIZE, "0 0 64 64", shapes)
+    for icon, (size, view, shapes) in APP.items():
+        draw(sys.argv[1], ASSETS / f"Icons/{icon}.png", size, view, shapes)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,73 @@
+using NUnit.Framework;
+using Threnos.Game;
+using UnityEngine;
+
+namespace Threnos.Tests
+{
+    /// <summary>Checks that choices outlive the app. Leaves the settings of the person at this computer as they were.</summary>
+    public sealed class SavedSettingsTests
+    {
+        private static readonly string[] Keys =
+        {
+            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.KnowsControlsKey,
+        };
+
+        private readonly int?[] _before = new int?[Keys.Length];
+
+        [SetUp]
+        public void StartWithNothingSaved()
+        {
+            for (var i = 0; i < Keys.Length; i++)
+            {
+                _before[i] = PlayerPrefs.HasKey(Keys[i]) ? PlayerPrefs.GetInt(Keys[i]) : null;
+                PlayerPrefs.DeleteKey(Keys[i]);
+            }
+        }
+
+        [TearDown]
+        public void PutBack()
+        {
+            for (var i = 0; i < Keys.Length; i++)
+            {
+                if (_before[i].HasValue) PlayerPrefs.SetInt(Keys[i], _before[i].Value);
+                else PlayerPrefs.DeleteKey(Keys[i]);
+            }
+
+            PlayerPrefs.Save();
+        }
+
+        [Test]
+        public void ANewPlayer_HasEverythingOn_AndHasNotSeenTheControls()
+        {
+            var settings = new SavedSettings();
+            Assert.That((settings.Sound, settings.Shake, settings.Flashes), Is.EqualTo((4, 4, 4)));
+            Assert.That(settings.KnowsControls, Is.False);
+        }
+
+        [Test]
+        public void EveryChoice_IsThereTheNextTime()
+        {
+            var settings = new SavedSettings { Sound = 1, Shake = 2, Flashes = 0, KnowsControls = true };
+            Assert.That(settings.Sound, Is.EqualTo(1));
+
+            var next = new SavedSettings();
+            Assert.That((next.Sound, next.Shake, next.Flashes), Is.EqualTo((1, 2, 0)));
+            Assert.That(next.KnowsControls, Is.True);
+        }
+
+        [TestCase(-3, 0)]
+        [TestCase(99, 4)]
+        public void AStepOutsideTheRow_IsMovedToItsEnd(int saved, int used)
+        {
+            PlayerPrefs.SetInt(SavedSettings.SoundKey, saved);
+            Assert.That(new SavedSettings { Shake = saved }.Sound, Is.EqualTo(used));
+            Assert.That(new SavedSettings().Shake, Is.EqualTo(used));
+        }
+
+        [TestCase(0, 0f)]
+        [TestCase(2, 0.5f)]
+        [TestCase(4, 1f)]
+        public void ShareOf_TurnsStepsIntoAPart(int steps, float share) =>
+            Assert.That(SavedSettings.ShareOf(steps), Is.EqualTo(share));
+    }
+}

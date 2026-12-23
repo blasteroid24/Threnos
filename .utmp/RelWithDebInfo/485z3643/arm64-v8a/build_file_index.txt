@@ -1,0 +1,2 @@
+/tmp/claude-501/s/385428632142/scratchpad/work/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/CMakeLists.txt
+/tmp/claude-501/s/385428632142/scratchpad/work/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/GameActivity/CMakeLists.txt

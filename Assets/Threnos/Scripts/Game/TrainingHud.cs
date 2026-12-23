@@ -14,9 +14,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Light text and dark panels, for a scene that is not white.")]
         private bool _overDark;
 
-        private VisualElement _safeArea;
-        private Rect _shownSafeArea;
-        private Vector2Int _shownScreen;
+        private VisualElement _content;
+        private SafeArea _safeArea;
         private StatusBars _bars;
         private MatchView _match;
         private Readout _readout;
@@ -28,8 +27,10 @@ namespace Threnos.Game
 
         public IPanel Panel => _document.rootVisualElement.panel;
 
-        /// <summary>Null in practice.</summary>
-        public VisualElement RematchButton => _match?.RematchButton;
+        public VisualElement Root => _document.rootVisualElement;
+
+        /// <summary>Who won the match, in words.</summary>
+        public string ResultText => _match.ResultText;
 
         /// <param name="devTools">Without them, everything meant for testing is taken off the screen.</param>
         /// <param name="match">Null for practice, which has no rounds and no clock.</param>
@@ -37,12 +38,13 @@ namespace Threnos.Game
         {
             var root = _document.rootVisualElement;
             root.EnableInClassList(OverDarkClass, _overDark);
-            _safeArea = root.Q("safe-area");
+            _content = root.Q("safe-area");
+            _safeArea = new SafeArea(_content);
             _bars = new StatusBars(root, fight);
             if (match != null) _match = new MatchView(root, match);
             else MatchView.RemoveFrom(root);
-            if (devTools) _readout = new Readout(root);
-            else root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
+            if (devTools && match == null) _readout = new Readout(root);
+            if (!devTools) root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
             _damageNumbers = new DamageNumbers(root.Q("damage-numbers"));
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
             _opponentPips = new MarkPips(root.Q("opponent-pips"));
@@ -55,6 +57,14 @@ namespace Threnos.Game
             _bars.Show(fight);
             _readout?.Reset();
             _damageNumbers.Reset();
+            _match?.Reset();
+        }
+
+        /// <summary>Shows every letter of a fight once, for the loading screen.</summary>
+        public void Rehearse()
+        {
+            _damageNumbers.Rehearse();
+            _match?.Rehearse();
         }
 
         public void ShowTick(Fight fight, Camera camera)
@@ -66,7 +76,7 @@ namespace Threnos.Game
 
         public void ShowFrame(Fight fight, Camera camera, string speed, float seconds)
         {
-            KeepInsideSafeArea();
+            _safeArea.Keep();
             _bars.Show(fight);
             _match?.Show();
             _readout?.Show(fight, speed);
@@ -83,21 +93,7 @@ namespace Threnos.Game
             if (hide == _hidden) return;
 
             _hidden = hide;
-            _safeArea.EnableInClassList("safe-area--hidden", hide);
-        }
-
-        private void KeepInsideSafeArea()
-        {
-            var area = Screen.safeArea;
-            var screen = new Vector2Int(Screen.width, Screen.height);
-            if (area == _shownSafeArea && screen == _shownScreen) return;
-
-            _shownSafeArea = area;
-            _shownScreen = screen;
-            _safeArea.style.left = Length.Percent(100f * area.xMin / screen.x);
-            _safeArea.style.right = Length.Percent(100f * (screen.x - area.xMax) / screen.x);
-            _safeArea.style.top = Length.Percent(100f * (screen.y - area.yMax) / screen.y);
-            _safeArea.style.bottom = Length.Percent(100f * area.yMin / screen.y);
+            _content.EnableInClassList("safe-area--hidden", hide);
         }
     }
 }

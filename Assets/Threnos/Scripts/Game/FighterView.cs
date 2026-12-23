@@ -62,9 +62,19 @@ namespace Threnos.Game
         private StrikeLimb _limb;
         private FootworkPlayer _feet;
         private FinisherPlayer _finale;
+        private Renderer[] _renderers;
 
         /// <summary>The fist, foot, elbow or knee of the current strike.</summary>
         public Vector3 StrikePoint => _body.PointOf(_limb);
+
+        /// <summary>Whether it can be seen. It keeps moving either way.</summary>
+        public bool IsVisible
+        {
+            set
+            {
+                foreach (var part in _renderers) part.enabled = value;
+            }
+        }
 
         public void ResetTo(Fight fight, FighterState side)
         {
@@ -101,8 +111,15 @@ namespace Threnos.Game
             ShowPower(side);
         }
 
+        /// <summary>Draws an afterimage once, so the first one of a fight comes without a pause.</summary>
+        public void Rehearse()
+        {
+            if (_afterimages != null) _afterimages.Leave();
+        }
+
         private void Awake()
         {
+            _renderers = GetComponentsInChildren<Renderer>(true);
             if (_shadow != null)
             {
                 _shadowFlat = _shadow.rotation;

@@ -34,6 +34,9 @@ namespace Threnos.Game
 
         public Camera Camera => _camera;
 
+        /// <summary>The player's own choice: 0 is a still camera, 1 is all of it.</summary>
+        public float ShakeShare { get; set; } = 1f;
+
         /// <summary>Whether the fighter looks toward the left of the screen, as after passing the opponent.</summary>
         public bool SeesFighterFacingLeft(Fight fight) =>
             Vector3.Dot(_camera.transform.right, ToOpponent(fight)) < 0f;
@@ -54,10 +57,10 @@ namespace Threnos.Game
             {
                 var kind = fight.Events[i].Kind;
                 if (kind == CombatEventKind.HitBlocked)
-                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * BlockedShare * _shakeAmount;
+                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * BlockedShare * _shakeAmount * ShakeShare;
                 else if (kind == CombatEventKind.HitLanded || kind == CombatEventKind.FinisherStarted ||
                     kind == CombatEventKind.FinisherStrike || kind == CombatEventKind.FinisherBurst)
-                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * _shakeAmount;
+                    _shake = fight.Events[i].Move.Hit.HitStop * ShakeMetersPerHitStop * _shakeAmount * ShakeShare;
             }
         }
 

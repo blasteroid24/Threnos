@@ -6,7 +6,7 @@ namespace Threnos.Game
     /// <summary>
     /// Decides what each finger on the screen holds. A finger keeps what it landed on until it lifts.
     /// </summary>
-    internal sealed class TouchPad
+    internal sealed class TouchPad : ITouchTarget
     {
         public const int MostFingers = 10;
 

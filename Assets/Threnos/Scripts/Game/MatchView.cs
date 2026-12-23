@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>The clock, the rounds won, the words in the middle of the screen, and the result with its rematch button.</summary>
+    /// <summary>The clock, the rounds won, the words in the middle of the screen, and who won.</summary>
     internal sealed class MatchView
     {
         private const string MatchOnlyClass = "match-only";
@@ -23,7 +23,6 @@ namespace Threnos.Game
         private readonly VisualElement _announcement;
         private readonly Label _word;
         private readonly Label _detail;
-        private readonly Label _result;
         private readonly VisualElement[] _fighterRounds;
         private readonly VisualElement[] _opponentRounds;
         private readonly string _fighterWins;
@@ -39,8 +38,6 @@ namespace Threnos.Game
             _announcement = root.Q("announcement");
             _word = root.Q<Label>("announcement-word");
             _detail = root.Q<Label>("announcement-detail");
-            _result = root.Q<Label>("result-title");
-            RematchButton = root.Q("rematch");
             _fighterRounds = AddRounds(root.Q("fighter-rounds"));
             _opponentRounds = AddRounds(root.Q("opponent-rounds"));
             root.Q<Label>("opponent-name").text = match.Mind.Name.ToUpperInvariant();
@@ -49,7 +46,8 @@ namespace Threnos.Game
             Remove(root, PracticeOnlyClass);
         }
 
-        public VisualElement RematchButton { get; }
+        /// <summary>Who won the match, in words.</summary>
+        public string ResultText => NameOf(_match.Outcome);
 
         /// <summary>Takes everything about rounds off the screen, for a fight without them.</summary>
         public static void RemoveFrom(VisualElement root) => Remove(root, MatchOnlyClass);
@@ -60,8 +58,13 @@ namespace Threnos.Game
             ShowRounds(_fighterRounds, _match.FighterRounds);
             ShowRounds(_opponentRounds, _match.OpponentRounds);
             Announce();
-            ShowResult(_match.Phase == MatchPhase.MatchOver);
+            MarkOver(_match.Phase == MatchPhase.MatchOver);
         }
+
+        public void Reset() => _announcement.EnableInClassList(ShownClass, false);
+
+        /// <summary>Shows every letter of the announcements once. <see cref="Reset"/> takes them away.</summary>
+        public void Rehearse() => Say("ROUND FIGHT K.O. TIME 123", _fighterWins + _opponentWins);
 
         private void ShowClock()
         {
@@ -99,13 +102,12 @@ namespace Threnos.Game
             _announcement.EnableInClassList(ShownClass, true);
         }
 
-        private void ShowResult(bool isOver)
+        private void MarkOver(bool isOver)
         {
             if (isOver == _isOver) return;
 
             _isOver = isOver;
             _root.EnableInClassList(MatchOverClass, isOver);
-            if (isOver) _result.text = NameOf(_match.Outcome);
         }
 
         private string NameOf(MatchOutcome outcome) => outcome switch

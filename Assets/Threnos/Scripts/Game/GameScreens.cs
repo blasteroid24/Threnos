@@ -1,0 +1,311 @@
+using System;
+using Threnos.Combat;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Threnos.Game
+{
+    /// <summary>
+    /// The screens around the fight: loading, title, menu, pause, result and their pages. <see cref="ScreenFlow"/>
+    /// decides what leads where; this passes presses to it and carries out what follows.
+    /// It runs before the fight, so a pause already counts in the frame it was asked for.
+    /// </summary>
+    [DefaultExecutionOrder(-10)]
+    internal sealed class GameScreens : MonoBehaviour
+    {
+        private const float ToMenuSeconds = 1.2f;
+        private const float ToFightSeconds = 1.3f;
+
+        /// <summary>The effects are on screen for a few frames, because a driver may prepare them one frame late.</summary>
+        private const int RehearsalFrames = 3;
+
+        [SerializeField] private UIDocument _document;
+        [SerializeField] private InputActionAsset _actions;
+        [SerializeField] private TrainingRoom _room;
+        [SerializeField] private TrainingHud _hud;
+        [SerializeField] private ScreenCamera _camera;
+        [SerializeField] private SideCamera _sideCamera;
+        [SerializeField] private HitEffects _effects;
+        [SerializeField] private ScreenMusic _music;
+
+        private ScreensView _view;
+        private ScreenControls _controls;
+        private SavedSettings _settings;
+        private VisualElement[] _usedButtons;
+        private Action _inTheDark;
+        private bool _walksIn;
+        private int _loadedFrames;
+
+        internal ScreenFlow Flow { get; private set; }
+
+        /// <summary>Whether the change to the current screen is still going on behind it.</summary>
+        internal bool IsChanging => _inTheDark != null || _walksIn;
+
+        private void Awake()
+        {
+            _settings = new SavedSettings();
+            _controls = new ScreenControls(_actions);
+            Flow = new ScreenFlow(_settings.KnowsControls);
+        }
+
+        private void OnEnable() => _controls.Enable();
+
+        private void Start()
+        {
+            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fight.Fighter.Data);
+            _view.Line.Show(LoadingLine.ArenaShare);
+            ApplySettings();
+            _camera.CutToTitle();
+        }
+
+        private void OnDisable()
+        {
+            _controls.Disable();
+
+            // Both belong to the whole app and would outlive this scene.
+            AudioListener.pause = false;
+            AudioListener.volume = 1f;
+        }
+
+        private void OnApplicationPause(bool isAway)
+        {
+            if (isAway) LeaveApp();
+        }
+
+        private void OnApplicationFocus(bool isInFront)
+        {
+            if (!isInFront) LeaveApp();
+        }
+
+        /// <summary>The player went to another app, or a call came in. Coming back never starts the fight again by itself.</summary>
+        internal void LeaveApp()
+        {
+            if (Flow.Pause()) ShowScreen();
+        }
+
+        private void Update()
+        {
+            var seconds = Time.unscaledDeltaTime;
+            if (Flow.Current == GameScreen.Loading) Rehearse();
+            else HandlePresses();
+
+            if (IsFighting && _room.Match.Phase == MatchPhase.MatchOver && Flow.EndMatch())
+            {
+                _view.ShowResult(_hud.ResultText);
+                ShowScreen();
+            }
+
+            MoveOn(seconds);
+            // A page to read covers the fight. Pause leaves its bars in view.
+            _view.HudIsShown = Flow.Current == GameScreen.Loading || (!_room.StandsBy &&
+                Flow.Current is not (GameScreen.Controls or GameScreen.Settings or GameScreen.Credits));
+            _view.Advance(seconds, _controls.HasTouch);
+            HoldTheFight();
+            _music.IsWanted = _room.StandsBy && !_walksIn && Flow.Current != GameScreen.Loading;
+            _music.Advance(seconds);
+        }
+
+        private bool IsFighting => Flow.Current == GameScreen.Fight && !IsChanging;
+
+        private void HandlePresses()
+        {
+            if (_view.Buttons != _usedButtons)
+            {
+                _usedButtons = _view.Buttons;
+                _controls.Use(_usedButtons);
+            }
+
+            _controls.Read(_view.Panel);
+            if (_controls.GoesBack)
+            {
+                GoBack();
+                return;
+            }
+
+            var pressed = _controls.Confirms ? _view.MainButton : _controls.Pressed;
+            if (pressed != null) Press(pressed.name);
+        }
+
+        private void Press(string button)
+        {
+            switch (button)
+            {
+                case "begin":
+                    if (!Flow.Begin()) return;
+                    _camera.MoveToMenu(ToMenuSeconds);
+                    break;
+                case "practice":
+                    if (!Flow.Practice()) return;
+                    if (Flow.Current == GameScreen.Fight) WalkIn();
+                    break;
+                case "controls-done":
+                    if (!Flow.StartFirstFight())
+                    {
+                        GoBack();
+                        return;
+                    }
+
+                    _settings.KnowsControls = true;
+                    WalkIn();
+                    break;
+                case "pause-button":
+                    if (!Flow.Pause()) return;
+                    break;
+                case "resume":
+                    if (!Flow.Resume()) return;
+                    break;
+                case "restart":
+                    if (!Flow.Restart()) return;
+                    StartInTheDark();
+                    break;
+                case "rematch":
+                    if (!Flow.Rematch()) return;
+                    StartInTheDark();
+                    break;
+                case "show-controls":
+                    if (!Flow.ShowControls()) return;
+                    break;
+                case "quit":
+                case "to-menu":
+                    if (!Flow.QuitToMenu()) return;
+                    LeaveInTheDark();
+                    break;
+                case "open-settings":
+                case "pause-settings":
+                    if (!Flow.OpenSettings()) return;
+                    break;
+                case "open-credits":
+                    if (!Flow.OpenCredits()) return;
+                    break;
+                case "settings-back":
+                case "credits-back":
+                case "controls-back":
+                    GoBack();
+                    return;
+                default:
+                    ChangeSetting(button);
+                    return;
+            }
+
+            ShowScreen();
+        }
+
+        private void GoBack()
+        {
+            var from = Flow.Current;
+            if (!Flow.Back())
+            {
+                AppExit.GoHome();
+                return;
+            }
+
+            if (from == GameScreen.Result) LeaveInTheDark();
+            ShowScreen();
+        }
+
+        private void ShowScreen() => _view.Show(Flow.Current, Flow.IsLearning);
+
+        /// <summary>From the menu into the fight: the camera moves to its place, then the first round begins.</summary>
+        private void WalkIn()
+        {
+            _walksIn = true;
+            _room.LetOpponentIn();
+            _camera.MoveToFight(_sideCamera, _room.Fight, ToFightSeconds);
+        }
+
+        private void StartInTheDark() => _inTheDark = () =>
+        {
+            _camera.Release();
+            _room.LetOpponentIn();
+            _room.Begin();
+        };
+
+        private void LeaveInTheDark() => _inTheDark = () =>
+        {
+            _room.StandBy();
+            _camera.CutToMenu();
+        };
+
+        /// <summary>Carries out the change that belongs to the current screen.</summary>
+        private void MoveOn(float seconds)
+        {
+            _view.Covers = _inTheDark != null;
+            if (_inTheDark != null)
+            {
+                if (_view.IsDark)
+                {
+                    _walksIn = false;
+                    _inTheDark();
+                    _inTheDark = null;
+                    _view.Covers = false;
+                }
+
+                if (_walksIn) return;
+            }
+
+            // Pausing on the way in stops the camera too.
+            if (_walksIn && Flow.Current != GameScreen.Fight) return;
+
+            _camera.Advance(seconds);
+            if (!_walksIn || _camera.IsMoving) return;
+
+            _walksIn = false;
+            _camera.Release();
+            _room.Begin();
+        }
+
+        private void HoldTheFight()
+        {
+            _room.IsHeld = !_room.StandsBy && !IsFighting && Flow.Current != GameScreen.Result;
+            AudioListener.pause = _room.IsHeld;
+        }
+
+        /// <summary>Behind the loading screen, draws everything once that a fight draws for the first time.</summary>
+        private void Rehearse()
+        {
+            _loadedFrames++;
+            if (_loadedFrames == 2)
+            {
+                _room.Rehearse();
+            }
+            else if (_loadedFrames == 2 + RehearsalFrames)
+            {
+                _room.StandBy();
+                _camera.CutToTitle();
+                _view.Line.Show(1f);
+            }
+            else if (_loadedFrames > 2 + RehearsalFrames)
+            {
+                Flow.FinishLoading();
+                ShowScreen();
+            }
+        }
+
+        private void ChangeSetting(string button)
+        {
+            switch (button)
+            {
+                case "sound-less": _settings.Sound--; break;
+                case "sound-more": _settings.Sound++; break;
+                case "shake-less": _settings.Shake--; break;
+                case "shake-more": _settings.Shake++; break;
+                case "flashes-less": _settings.Flashes--; break;
+                case "flashes-more": _settings.Flashes++; break;
+                default: throw new InvalidOperationException($"Nothing belongs to the button \"{button}\".");
+            }
+
+            ApplySettings();
+        }
+
+        private void ApplySettings()
+        {
+            AudioListener.volume = SavedSettings.ShareOf(_settings.Sound);
+            _sideCamera.ShakeShare = SavedSettings.ShareOf(_settings.Shake);
+            _effects.FlashShare = SavedSettings.ShareOf(_settings.Flashes);
+            _view.Sound.Show(_settings.Sound);
+            _view.Shake.Show(_settings.Shake);
+            _view.Flashes.Show(_settings.Flashes);
+        }
+    }
+}

@@ -24,6 +24,7 @@ namespace Threnos.Tests
         private TrainingRoom _room;
         private VisualElement _hud;
         private bool _devTools;
+        private KeptSettings _settings;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
@@ -43,17 +44,18 @@ namespace Threnos.Tests
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _mouse = InputSystem.AddDevice<Mouse>();
             _screen = InputSystem.AddDevice<Touchscreen>();
-            yield return SceneManager.LoadSceneAsync("BellFoundry");
-            yield return null;
+            _settings = new KeptSettings(knowsControls: true);
+            yield return Arena.OpenFight(_keyboard);
             _room = Object.FindAnyObjectByType<TrainingRoom>();
             _room.Match.OpponentRests = true;
-            _hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            _hud = Object.FindAnyObjectByType<TrainingHud>().Root.panel.visualTree;
         }
 
         [TearDown]
         public void RestoreInput()
         {
             DevTools.AreOn = _devTools;
+            _settings.PutBack();
             InputSystem.RemoveDevice(_keyboard);
             InputSystem.RemoveDevice(_mouse);
             InputSystem.RemoveDevice(_screen);
@@ -196,7 +198,8 @@ namespace Threnos.Tests
             _room.Fight.HurtFighter(1000);
             yield return Until(MatchPhase.RoundOver);
             yield return new WaitForSecondsRealtime(1f);
-            Assert.That(GameObject.Find("Marrow").transform.up.y, Is.LessThan(0.2f));
+            // Both models are called Marrow too. The slash asks for the fighter at the top of the scene.
+            Assert.That(GameObject.Find("/Marrow").transform.up.y, Is.LessThan(0.2f));
             Assert.That(Text("announcement-detail"), Is.EqualTo("ECHO WINS"));
         }
 
@@ -224,14 +227,17 @@ namespace Threnos.Tests
             yield return null;
             yield return null;
             Assert.That(Text("result-title"), Is.EqualTo("ECHO WINS"));
+
+            // The buttons can be pressed once they have faded in.
+            yield return new WaitForSecondsRealtime(0.4f);
             Assert.That(_hud.Q("touch-controls").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
         }
 
         private IEnumerator ExpectANewMatch()
         {
-            yield return null;
-            yield return null;
-            Assert.That(_room.Match.Phase, Is.EqualTo(MatchPhase.Intro));
+            // The old match fades out first.
+            yield return Until(MatchPhase.Intro);
+            yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(_room.Match.OpponentRounds, Is.Zero);
             Assert.That(_hud.Q("result").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_hud.Query(className: "round--won").ToList(), Is.Empty);
