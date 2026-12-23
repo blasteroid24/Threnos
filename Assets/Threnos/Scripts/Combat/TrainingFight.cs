@@ -24,12 +24,13 @@ namespace Threnos.Combat
         private int _marksBurst;
         private int _nextBurst;
 
-        public TrainingFight(FighterData fighter)
+        /// <param name="dummyRefills">For practice. In a match, empty health means the dummy lost.</param>
+        public TrainingFight(FighterData fighter, bool dummyRefills = true)
         {
             if (fighter == null) throw new ArgumentNullException(nameof(fighter));
 
             Fighter = new FighterState(fighter);
-            Dummy = new DummyState(new GroundPosition(0, 0));
+            Dummy = new DummyState(new GroundPosition(0, 0), dummyRefills);
             _closestDistance = fighter.Movement.BodyRadius + DummyState.BodyRadius;
             Reset();
         }
@@ -70,6 +71,15 @@ namespace Threnos.Combat
             Dummy.ClearMarks();
         }
 
+        internal void ForgetPresses() => _buffer.Clear();
+
+        /// <summary>After a round: no more moves, and no marks left over unless they are being set off.</summary>
+        internal void Settle()
+        {
+            _buffer.Clear();
+            if (_detonator == null) Dummy.ClearMarks();
+        }
+
         public void Tick(in FighterInput input)
         {
             _events.Clear();
@@ -88,6 +98,7 @@ namespace Threnos.Combat
                 return;
             }
 
+            Fighter.ChargePower();
             Dummy.Tick();
             BurstMarks();
             Advance();

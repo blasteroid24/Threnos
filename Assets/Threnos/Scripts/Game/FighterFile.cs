@@ -18,7 +18,7 @@ namespace Threnos.Game
                 file.bodyRadius, file.walkForwardPerTick, file.walkBackPerTick, file.sidestepTicks,
                 file.sidestepPerTick);
             return new FighterData(
-                file.name, file.health, file.maxPower, movement,
+                file.name, file.health, file.maxPower, file.powerPerSecond, movement,
                 file.moves.Select(ToMove), ToFinisher(file.finisher));
         }
 
@@ -54,6 +54,7 @@ namespace Threnos.Game
             public string name;
             public int health;
             public int maxPower;
+            public int powerPerSecond;
             public int bodyRadius;
             public int walkForwardPerTick;
             public int walkBackPerTick;

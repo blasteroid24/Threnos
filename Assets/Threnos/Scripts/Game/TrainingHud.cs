@@ -1,4 +1,3 @@
-using System;
 using Threnos.Combat;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,12 +7,18 @@ namespace Threnos.Game
     /// <summary>Everything drawn on top of the training room.</summary>
     internal sealed class TrainingHud : MonoBehaviour
     {
+        private const string OverDarkClass = "over-dark";
+        private const string DevOnlyClass = "dev-only";
+
         [SerializeField] private UIDocument _document;
+        [SerializeField, Tooltip("Light text and dark panels, for a scene that is not white.")]
+        private bool _overDark;
 
         private VisualElement _safeArea;
         private Rect _shownSafeArea;
         private Vector2Int _shownScreen;
         private StatusBars _bars;
+        private MatchView _match;
         private Readout _readout;
         private DamageNumbers _damageNumbers;
         private MarkPips _markPips;
@@ -22,38 +27,48 @@ namespace Threnos.Game
 
         public IPanel Panel => _document.rootVisualElement.panel;
 
-        public void Build(FighterData data, Func<FighterButtons, string> keyFor, TouchPad touchPad)
+        /// <summary>Null in practice.</summary>
+        public VisualElement RematchButton => _match?.RematchButton;
+
+        /// <param name="devTools">Without them, everything meant for testing is taken off the screen.</param>
+        /// <param name="match">Null for practice, which has no rounds and no clock.</param>
+        public void Build(FighterData data, TouchPad touchPad, bool devTools, Match match)
         {
             var root = _document.rootVisualElement;
+            root.EnableInClassList(OverDarkClass, _overDark);
             _safeArea = root.Q("safe-area");
-            _bars = new StatusBars(root, data, keyFor);
-            _readout = new Readout(root);
+            _bars = new StatusBars(root, data);
+            if (match != null) _match = new MatchView(root, match);
+            else MatchView.RemoveFrom(root);
+            if (devTools) _readout = new Readout(root);
+            else root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
             _damageNumbers = new DamageNumbers(root.Q("damage-numbers"));
             _markPips = new MarkPips(root.Q("mark-pips"));
-            _touchPad = new TouchPadView(root, data, touchPad);
+            _touchPad = new TouchPadView(root, data, touchPad, devTools);
         }
 
         public void ResetTo(TrainingFight fight)
         {
-            _bars.Show(fight.Fighter);
-            _bars.Reset();
-            _readout.Reset();
+            _bars.Reset(fight);
+            _bars.Show(fight);
+            _readout?.Reset();
             _damageNumbers.Reset();
         }
 
         public void ShowTick(TrainingFight fight, Camera camera)
         {
             _bars.Tick(fight);
-            _readout.ShowEvents(fight);
+            _readout?.ShowEvents(fight);
             _damageNumbers.Tick(fight, camera);
         }
 
         public void ShowFrame(TrainingFight fight, Camera camera, string speed, float seconds)
         {
             KeepInsideSafeArea();
-            _bars.Show(fight.Fighter);
-            _readout.Show(fight, speed);
-            _readout.CountFrame(seconds);
+            _bars.Show(fight);
+            _match?.Show();
+            _readout?.Show(fight, speed);
+            _readout?.CountFrame(seconds);
             _touchPad.Show(fight.Fighter);
             _damageNumbers.Place(camera);
             _markPips.Show(fight, camera);

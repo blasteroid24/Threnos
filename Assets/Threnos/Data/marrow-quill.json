@@ -2,6 +2,7 @@
   "name": "Marrow Quill",
   "health": 200,
   "maxPower": 100,
+  "powerPerSecond": 2,
   "bodyRadius": 400,
   "walkForwardPerTick": 43,
   "walkBackPerTick": 33,

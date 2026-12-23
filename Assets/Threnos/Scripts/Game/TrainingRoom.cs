@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace Threnos.Game
 {
-    /// <summary>Runs the training fight: reads input, ticks combat, then lets the views show the result.</summary>
+    /// <summary>Runs a practice fight or a match: reads input, ticks combat, then lets the views show the result.</summary>
     [NoAutoStaticsCleanup]
     internal sealed class TrainingRoom : MonoBehaviour
     {
@@ -13,6 +13,7 @@ namespace Threnos.Game
 
         private static readonly (int Slowdown, string Name)[] Speeds = { (1, "Full"), (2, "Half"), (4, "Quarter") };
 
+        [SerializeField, Tooltip("On: rounds, a clock and a winner. Off: endless practice.")] private bool _isMatch;
         [SerializeField] private TextAsset _fighterFile;
         [SerializeField] private InputActionAsset _actions;
         [SerializeField] private FighterView _fighterView;
@@ -29,28 +30,38 @@ namespace Threnos.Game
         private TouchReader _touchReader;
         private FighterControls _fighterControls;
         private TestControls _testControls;
+        private MatchControls _matchControls;
         private int _speed;
         private bool _paused;
+        private bool _devTools;
 
         internal TrainingFight Fight { get; private set; }
 
+        /// <summary>Null in practice.</summary>
+        internal Match Match { get; private set; }
+
         private void Awake()
         {
-            Fight = new TrainingFight(FighterFile.Parse(_fighterFile.text));
+            _devTools = DevTools.AreOn;
+            var fighter = FighterFile.Parse(_fighterFile.text);
+            if (_isMatch) Match = new Match(fighter);
+            Fight = _isMatch ? Match.Fight : new TrainingFight(fighter);
             _touchReader = new TouchReader(_touchPad);
             _fighterControls = new FighterControls(_actions, _touchPad);
             _testControls = new TestControls(_actions, _touchPad);
+            _matchControls = new MatchControls(_actions);
         }
 
         private void OnEnable()
         {
             _fighterControls.Enable();
             _testControls.Enable();
+            _matchControls.Enable();
         }
 
         private void Start()
         {
-            _hud.Build(Fight.Fighter.Data, KeyFor, _touchPad);
+            _hud.Build(Fight.Fighter.Data, _touchPad, _devTools, Match);
             ResetFight();
         }
 
@@ -65,7 +76,8 @@ namespace Threnos.Game
         {
             _touchReader.Read(_hud.Panel);
             _fighterControls.Collect(_sideCamera.SeesFighterFacingLeft(Fight));
-            var ticks = ObeyTestControls() ? 1 : 0;
+            var ticks = _devTools && ObeyTestControls() ? 1 : 0;
+            if (Match?.Phase == MatchPhase.MatchOver && _matchControls.Presses(_hud.RematchButton)) ResetFight();
             if (!_paused) ticks = _timer.Advance(Time.unscaledDeltaTime, Speeds[_speed].Slowdown);
             for (var i = 0; i < ticks; i++) Tick();
 
@@ -77,7 +89,7 @@ namespace Threnos.Game
 
         private void Tick()
         {
-            Fight.Tick(_fighterControls.Take());
+            TickFight(_fighterControls.Take());
             _fighterView.ShowTick(Fight);
             _dummyView.ShowTick(Fight);
             _effects.ShowTick(
@@ -86,6 +98,19 @@ namespace Threnos.Game
             _roomLight.ShowTick(Fight);
             _sideCamera.ShowTick(Fight);
             _hud.ShowTick(Fight, _sideCamera.Camera);
+        }
+
+        private void TickFight(in FighterInput input)
+        {
+            if (Match == null)
+            {
+                Fight.Tick(input);
+                return;
+            }
+
+            Match.Tick(input);
+            _sounds.Announce(Match);
+            if (Match.RoundBegins) ResetViews();
         }
 
         /// <returns>True when a single tick was asked for.</returns>
@@ -104,9 +129,6 @@ namespace Threnos.Game
             return true;
         }
 
-        private string KeyFor(FighterButtons button) =>
-            _actions.FindAction($"Fighter/{button}", throwIfNotFound: true).GetBindingDisplayString();
-
         private void SetPaused(bool paused)
         {
             _paused = paused;
@@ -115,9 +137,15 @@ namespace Threnos.Game
 
         private void ResetFight()
         {
-            Fight.Reset();
+            if (Match != null) Match.Restart();
+            else Fight.Reset();
             _timer.Clear();
             _fighterControls.ForgetPresses();
+            ResetViews();
+        }
+
+        private void ResetViews()
+        {
             _fighterView.ResetTo(Fight);
             _dummyView.ResetTo(Fight);
             _effects.ResetTo(Fight);

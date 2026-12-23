@@ -514,8 +514,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.RoomLight
   _camera: {fileID: 2037350999}
-  _floor: {fileID: 1808259635}
+  _surfaces:
+  - {fileID: 1808259635}
   _bright: {r: 1, g: 1, b: 1, a: 1}
+  _background: {r: 1, g: 1, b: 1, a: 1}
   _dark: {r: 0.075, g: 0.05, b: 0.09, a: 1}
 --- !u!108 &686186014
 Light:
@@ -1327,6 +1329,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.TrainingHud
   _document: {fileID: 1787263998}
+  _overDark: 0
 --- !u!114 &1787263998
 MonoBehaviour:
   m_ObjectHideFlags: 0

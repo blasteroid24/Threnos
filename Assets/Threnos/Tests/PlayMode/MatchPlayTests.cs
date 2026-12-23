@@ -1,0 +1,236 @@
+using System.Collections;
+using NUnit.Framework;
+using Threnos.Combat;
+using Threnos.Game;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace Threnos.Tests
+{
+    /// <summary>Plays matches in the arena, as a player sees them.</summary>
+    public sealed class MatchPlayTests
+    {
+        private Keyboard _keyboard;
+        private Mouse _mouse;
+        private Touchscreen _screen;
+        private TrainingRoom _room;
+        private VisualElement _hud;
+        private bool _devTools;
+        private InputSettings.BackgroundBehavior _background;
+        private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
+
+        [UnitySetUp]
+        public IEnumerator OpenTheArena()
+        {
+            _devTools = DevTools.AreOn;
+            DevTools.AreOn = false;
+
+            // Without a focused window, as in tools/test.sh, the Input System would ignore the keyboard.
+            _background = InputSystem.settings.backgroundBehavior;
+            _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _mouse = InputSystem.AddDevice<Mouse>();
+            _screen = InputSystem.AddDevice<Touchscreen>();
+            yield return SceneManager.LoadSceneAsync("BellFoundry");
+            yield return null;
+            _room = Object.FindAnyObjectByType<TrainingRoom>();
+            _hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+        }
+
+        [TearDown]
+        public void RestoreInput()
+        {
+            DevTools.AreOn = _devTools;
+            InputSystem.RemoveDevice(_keyboard);
+            InputSystem.RemoveDevice(_mouse);
+            InputSystem.RemoveDevice(_screen);
+            InputSystem.settings.backgroundBehavior = _background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
+        }
+
+        [UnityTest]
+        public IEnumerator Round_IsAnnounced_ThenTheClockRuns()
+        {
+            Assert.That(Text("announcement-word"), Is.EqualTo("ROUND 1"));
+            Assert.That(Text("clock"), Is.EqualTo("60"));
+            Assert.That(_hud.Query(className: "practice-only").ToList(), Is.Empty);
+
+            yield return Until(MatchPhase.Fighting);
+            yield return null;
+            Assert.That(Text("announcement-word"), Is.EqualTo("FIGHT"));
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.That(Text("clock"), Is.EqualTo("59"));
+            Assert.That(_hud.Q("announcement").ClassListContains("announcement--shown"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator PowerBar_StartsFull_DropsWithASpecial_AndFillsByItself()
+        {
+            yield return Until(MatchPhase.Fighting);
+            var bar = _hud.Q<FightBar>("power-bar");
+            Assert.That(bar.Value, Is.EqualTo(1f));
+
+            // From here it misses, so nothing else adds power.
+            yield return Tap(Key.C);
+            yield return new WaitForSecondsRealtime(0.7f);
+            var spent = bar.Value;
+            Assert.That(spent, Is.LessThan(0.03f));
+            yield return new WaitForSecondsRealtime(2f);
+            Assert.That(bar.Value - spent, Is.EqualTo(0.04f).Within(0.015f));
+        }
+
+        [UnityTest]
+        public IEnumerator Knockout_TipsTheDummyOver_AndTheNextRoundStandsItUp()
+        {
+            yield return Until(MatchPhase.Fighting);
+            KickDownTo(20);
+            yield return Tap(Key.K);
+            yield return Until(MatchPhase.RoundOver);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.That(Text("announcement-word"), Is.EqualTo("K.O."));
+            Assert.That(Text("announcement-detail"), Is.EqualTo("MARROW QUILL WINS"));
+            Assert.That(_hud.Q("fighter-rounds").Query(className: "round--won").ToList(), Has.Count.EqualTo(1));
+            var dummy = Object.FindAnyObjectByType<DummyView>().transform;
+            Assert.That(dummy.up.y, Is.LessThan(0.2f));
+
+            yield return Until(MatchPhase.Intro);
+            yield return null;
+            Assert.That(dummy.up.y, Is.GreaterThan(0.99f));
+            Assert.That(Text("announcement-word"), Is.EqualTo("ROUND 2"));
+            Assert.That(_hud.Q<FightBar>("dummy-health").Value, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator Announcer_SpeaksAtTheStart_AndAtAKnockout()
+        {
+            var voice = Object.FindAnyObjectByType<FightSounds>().GetComponentInChildren<AudioSource>();
+            Assert.That(voice.isPlaying, Is.False);
+            yield return Until(MatchPhase.Fighting);
+            yield return null;
+            Assert.That(voice.isPlaying, Is.True);
+
+            yield return new WaitForSecondsRealtime(2f);
+            Assert.That(voice.isPlaying, Is.False);
+            _room.Fight.HurtFighter(1000);
+            yield return Until(MatchPhase.RoundOver);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That(voice.isPlaying, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Rematch_WorksWithEnter()
+        {
+            yield return LoseTheMatch();
+            yield return Tap(Key.Enter);
+            yield return ExpectANewMatch();
+        }
+
+        [UnityTest]
+        public IEnumerator Rematch_WorksWithTheMouse()
+        {
+            yield return LoseTheMatch();
+            var at = OnRematch();
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = at });
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = at }.WithButton(MouseButton.Left));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = at });
+            yield return null;
+            yield return ExpectANewMatch();
+        }
+
+        [UnityTest]
+        public IEnumerator Rematch_WorksWithAFinger()
+        {
+            yield return LoseTheMatch();
+            var at = OnRematch();
+            InputSystem.QueueStateEvent(
+                _screen, new TouchState { touchId = 1, phase = TouchPhase.Began, position = at });
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(
+                _screen, new TouchState { touchId = 1, phase = TouchPhase.Ended, position = at });
+            yield return null;
+            yield return ExpectANewMatch();
+        }
+
+        private IEnumerator LoseTheMatch()
+        {
+            for (var round = 0; round < Match.RoundsToWin; round++)
+            {
+                yield return Until(MatchPhase.Fighting);
+                _room.Fight.HurtFighter(1000);
+                yield return Until(MatchPhase.RoundOver);
+            }
+
+            yield return Until(MatchPhase.MatchOver);
+            yield return null;
+            yield return null;
+            Assert.That(Text("result-title"), Is.EqualTo("TRAINING DUMMY WINS"));
+            Assert.That(_hud.Q("touch-controls").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+        }
+
+        private IEnumerator ExpectANewMatch()
+        {
+            yield return null;
+            yield return null;
+            Assert.That(_room.Match.Phase, Is.EqualTo(MatchPhase.Intro));
+            Assert.That(_room.Match.DummyRounds, Is.Zero);
+            Assert.That(_hud.Q("result").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_hud.Query(className: "round--won").ToList(), Is.Empty);
+        }
+
+        /// <summary>Fights without waiting for real time, straight through the rules.</summary>
+        private void KickDownTo(int health)
+        {
+            for (var i = 0; i < 12; i++)
+                _room.Match.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
+            while (_room.Fight.Dummy.Health > health)
+            {
+                _room.Match.Tick(new FighterInput(FighterButtons.Heavy, FighterButtons.Heavy));
+                for (var i = 0; i < 70; i++) _room.Match.Tick(default);
+            }
+        }
+
+        private IEnumerator Until(MatchPhase phase)
+        {
+            var end = Time.realtimeSinceStartup + 10f;
+            while (_room.Match.Phase != phase)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"{phase} never came.");
+                yield return null;
+            }
+        }
+
+        private IEnumerator Tap(Key key)
+        {
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(key));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            yield return null;
+        }
+
+        /// <summary>In screen pixels from the bottom left.</summary>
+        private Vector2 OnRematch()
+        {
+            var center = _hud.Q("rematch").worldBound.center;
+            var pixelsPerUnit = Screen.height / _hud.panel.visualTree.layout.height;
+            return new Vector2(center.x * pixelsPerUnit, Screen.height - center.y * pixelsPerUnit);
+        }
+
+        private string Text(string label) => _hud.Q<Label>(label).text;
+    }
+}

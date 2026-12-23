@@ -1,95 +1,66 @@
-using System;
-using System.Collections.Generic;
 using Threnos.Combat;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>The health and power bars at the top center.</summary>
+    /// <summary>The top of the screen: the fighter's health and power on the left, the dummy's health on the right.</summary>
     internal sealed class StatusBars
     {
-        private const string ReadyClass = "special--ready";
         private const string RefusedClass = "bar--refused";
         private const int RefusedTicks = 14;
-        private const float TrailPerTick = 0.6f;
-        private const int TrailDelayTicks = 25;
+        private const float PowerEasePerTick = 0.2f;
+        private const float PowerSnap = 0.05f;
 
-        private readonly VisualElement _healthFill;
-        private readonly VisualElement _healthTrail;
-        private readonly VisualElement _powerFill;
-        private readonly VisualElement _powerBar;
-        private readonly Label _healthValue;
-        private readonly Label _powerValue;
-        private readonly List<(int Cost, VisualElement Marker)> _specials = new List<(int, VisualElement)>();
-        private readonly FighterData _data;
+        private readonly HealthBar _fighterHealth;
+        private readonly HealthBar _dummyHealth;
+        private readonly FightBar _powerBar;
+        private readonly int _mostPower;
 
-        private int _health = -1;
-        private int _power = -1;
-        private float _trail;
-        private int _trailDelay;
+        private float _shownPower;
         private int _refusedTicksLeft;
 
-        public StatusBars(VisualElement root, FighterData data, Func<FighterButtons, string> keyFor)
+        public StatusBars(VisualElement root, FighterData data)
         {
-            _data = data;
-            _healthFill = root.Q("health-fill");
-            _healthTrail = root.Q("health-trail");
-            _powerFill = root.Q("power-fill");
-            _healthValue = root.Q<Label>("health-value");
-            _powerValue = root.Q<Label>("power-value");
-            root.Q<Label>("fighter-name").text = data.Name;
-
-            _powerBar = root.Q("power-bar");
-            var specials = root.Q("specials");
-            foreach (var move in data.Moves)
-            {
-                if (move.IsSpecial) AddSpecial(specials, move, keyFor(move.Button));
-            }
+            _fighterHealth = new HealthBar(root.Q<FightBar>("fighter-health"), data.Health);
+            _dummyHealth = new HealthBar(root.Q<FightBar>("dummy-health"), DummyState.MostHealth);
+            _powerBar = root.Q<FightBar>("power-bar");
+            _mostPower = data.MaxPower;
+            root.Q<Label>("fighter-name").text = data.Name.ToUpperInvariant();
         }
 
-        public void Reset()
+        public void Reset(TrainingFight fight)
         {
-            _trail = _data.Health;
-            _trailDelay = 0;
-            SetWidth(_healthTrail, _trail / _data.Health);
+            _fighterHealth.Reset();
+            _dummyHealth.Reset();
             _refusedTicksLeft = 0;
             _powerBar.RemoveFromClassList(RefusedClass);
+            ShowPower(fight.Fighter.Power);
         }
 
-        /// <summary>The bar itself drops at once; the paler part behind it waits, then follows.</summary>
         public void Tick(TrainingFight fight)
         {
             ShowRefusals(fight);
+            _fighterHealth.Tick();
+            _dummyHealth.Tick();
 
-            var health = fight.Fighter.Health;
-            if (_trail <= health) return;
-            if (_trailDelay > 0)
-            {
-                _trailDelay--;
-                return;
-            }
-
-            _trail = Mathf.Max(health, _trail - TrailPerTick);
-            SetWidth(_healthTrail, _trail / _data.Health);
+            // Glides to its new length, so charging looks like a flow and a hit like a surge.
+            var power = fight.Fighter.Power;
+            if (_shownPower == power) return;
+            var next = Mathf.Lerp(_shownPower, power, PowerEasePerTick);
+            ShowPower(Mathf.Abs(power - next) < PowerSnap ? power : next);
         }
 
-        public void Show(FighterState fighter)
+        public void Show(TrainingFight fight)
         {
-            if (fighter.Health != _health)
-            {
-                if (fighter.Health < _health) _trailDelay = TrailDelayTicks;
-                _health = fighter.Health;
-                _healthValue.text = NumberText.For(_health);
-                SetWidth(_healthFill, _health / (float)_data.Health);
-            }
+            _fighterHealth.Show(fight.Fighter.Health);
+            _dummyHealth.Show(fight.Dummy.Health);
+        }
 
-            if (fighter.Power == _power) return;
-
-            _power = fighter.Power;
-            _powerValue.text = NumberText.For(_power);
-            SetWidth(_powerFill, _power / (float)_data.MaxPower);
-            foreach (var (cost, marker) in _specials) marker.EnableInClassList(ReadyClass, _power >= cost);
+        private void ShowPower(float power)
+        {
+            _shownPower = power;
+            _powerBar.Value = power / _mostPower;
         }
 
         /// <summary>Outlines the power bar for a moment when there was not enough power.</summary>
@@ -109,40 +80,5 @@ namespace Threnos.Game
                 _powerBar.AddToClassList(RefusedClass);
             }
         }
-
-        private void AddSpecial(VisualElement specials, MoveData special, string key)
-        {
-            var position = Length.Percent(100f * special.Cost / _data.MaxPower);
-
-            if (special.Cost < _data.MaxPower)
-            {
-                var notch = new VisualElement();
-                notch.AddToClassList("notch");
-                notch.style.left = position;
-                _powerBar.Add(notch);
-            }
-
-            var marker = new VisualElement();
-            marker.AddToClassList("special");
-            marker.style.left = position;
-            var icon = new VisualElement();
-            icon.AddToClassList("special__icon");
-            marker.Add(icon);
-            var label = new VisualElement();
-            label.AddToClassList("special__label");
-            var keyName = new Label(key);
-            keyName.AddToClassList("special__name");
-            keyName.AddToClassList("special__key");
-            label.Add(keyName);
-            var name = new Label(special.Name);
-            name.AddToClassList("special__name");
-            label.Add(name);
-            marker.Add(label);
-            specials.Add(marker);
-            _specials.Add((special.Cost, marker));
-        }
-
-        private static void SetWidth(VisualElement element, float share) =>
-            element.style.width = Length.Percent(share * 100f);
     }
 }

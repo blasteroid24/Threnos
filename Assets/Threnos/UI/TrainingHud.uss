@@ -5,6 +5,38 @@
     --plum: rgb(112, 44, 92);
     --plum-pale: rgb(205, 160, 190);
     --teal: rgb(14, 140, 134);
+    --glass: rgba(255, 255, 255, 0.7);
+    --on-ink: rgb(255, 255, 255);
+    --number-edge: rgb(255, 255, 255);
+    --metal: rgb(128, 92, 58);
+    --plate: rgb(240, 237, 241);
+    --hurry: rgb(176, 60, 20);
+}
+
+/* For arenas: the same layout, readable on a dark and busy picture. */
+.over-dark {
+    --ink: rgb(250, 246, 240);
+    --ink-soft: rgb(214, 210, 214);
+    --track: rgba(16, 12, 20, 0.72);
+    --plum: rgb(196, 84, 160);
+    --plum-pale: rgb(240, 200, 226);
+    --teal: rgb(20, 168, 158);
+    --glass: rgba(16, 12, 20, 0.6);
+    --on-ink: rgb(38, 30, 42);
+    --number-edge: rgb(30, 14, 28);
+    --metal: rgb(214, 164, 104);
+    --plate: rgb(24, 18, 28);
+    --hurry: rgb(255, 156, 72);
+}
+
+.over-dark Label {
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+.over-dark .panel {
+    padding: 14px 20px;
+    border-radius: 10px;
+    background-color: rgba(16, 12, 20, 0.5);
 }
 
 /* The Advanced text generator draws corrupted letters from the second Play session on (Unity 6000.7.0f1). */
@@ -17,159 +49,227 @@
     bottom: 0;
 }
 
-.row {
-    flex-direction: row;
-    align-items: flex-end;
-}
-
-/* Bars at the top center */
+/* The top bar: one side for each fighter, meeting in the middle. */
 
 .status {
-    align-self: center;
-    width: 820px;
-    margin-top: 28px;
-}
-
-.status__header {
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: center;
+    margin: 26px 40px 0 40px;
+}
+
+.side {
+    flex-grow: 1;
+    flex-basis: 0;
+    max-width: 960px;
+}
+
+.side--right {
     align-items: flex-end;
-    margin-bottom: 6px;
 }
 
-.status__name,
-.status__value,
-.status__unit {
-    margin: 0;
+.side__name {
+    margin: 0 4px 6px 4px;
     padding: 0;
+    font-size: 30px;
+    letter-spacing: 3px;
     color: var(--ink);
-}
-
-.status__name {
-    font-size: 34px;
-    -unity-font-style: bold;
-}
-
-.status__value {
-    font-size: 28px;
-    -unity-font-style: bold;
-}
-
-.status__unit {
-    font-size: 22px;
-    margin-left: 6px;
-    margin-bottom: 2px;
-    color: var(--ink-soft);
+    -unity-font-style: bold-and-italic;
 }
 
 .bar {
-    background-color: var(--track);
-    overflow: hidden;
+    --bar-track: var(--track);
+    --bar-edge: var(--metal);
+    --bar-shine: rgba(255, 255, 255, 0.2);
 }
 
 .bar--health {
-    height: 34px;
-    border-radius: 6px;
+    width: 100%;
+    height: 38px;
+    --bar-fill: var(--plum);
+    --bar-trail: var(--plum-pale);
+}
+
+/* The row under the health bar. It starts further in, where the slant above it ends. */
+.under {
+    align-self: stretch;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 26px;
+    margin-top: 8px;
+    margin-left: 24px;
+}
+
+.under--right {
+    margin-left: 0;
+    margin-right: 24px;
 }
 
 .bar--power {
-    height: 18px;
-    margin-top: 8px;
-    border-radius: 5px;
+    width: 62%;
+    height: 16px;
+    --bar-fill: var(--teal);
+    --bar-shine: rgba(255, 255, 255, 0.12);
 }
 
-.fill {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
+.bar--refused {
+    --bar-edge: var(--ink);
 }
 
-.fill--health {
-    background-color: var(--plum);
-}
-
-.fill--trail {
-    background-color: var(--plum-pale);
-}
-
-.fill--power {
-    background-color: var(--teal);
-}
-
-.notch {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    margin-left: -2px;
-    background-color: rgb(255, 255, 255);
-}
-
-/* Specials sit under the notch they cost. Ready is shown by a filled icon and bold name, not only by color. */
-
-.specials {
-    height: 60px;
-    margin-top: 8px;
-}
-
-.power-value {
-    position: absolute;
-    left: 0;
-    top: 0;
-    flex-direction: row;
-    align-items: flex-end;
-}
-
-.power-value .status__value {
-    font-size: 22px;
-}
-
-.power-value .status__unit {
-    font-size: 20px;
-    margin-bottom: 0;
-}
-
-.special {
-    position: absolute;
-    width: 240px;
-    margin-left: -120px;
+.crest {
+    width: 84px;
+    height: 38px;
+    margin-top: 41px;
     align-items: center;
+    justify-content: center;
 }
 
-.special__icon {
-    width: 18px;
-    height: 18px;
+.crest__gem {
+    width: 34px;
+    height: 34px;
     rotate: 45deg;
+    border-width: 4px;
+    border-color: var(--metal);
+    background-color: var(--track);
+}
+
+/* The last ten seconds are larger, not only another color. */
+
+.clock {
+    position: absolute;
+    left: -10px;
+    right: -10px;
+    top: -32px;
+    height: 72px;
     border-width: 3px;
-    border-color: var(--ink-soft);
-}
-
-.special__label {
-    flex-direction: row;
-}
-
-.special__key {
-    margin-right: 10px;
-    -unity-font-style: bold;
-}
-
-.special__name {
-    margin-top: 4px;
+    border-color: var(--metal);
+    background-color: var(--plate);
+    margin: 0;
     padding: 0;
-    font-size: 20px;
-    color: var(--ink-soft);
-}
-
-.special--ready .special__icon {
-    background-color: var(--teal);
-    border-color: var(--teal);
-    scale: 1.25 1.25;
-}
-
-.special--ready .special__name {
+    font-size: 58px;
     color: var(--ink);
     -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.clock--hurry {
+    font-size: 72px;
+    color: var(--hurry);
+}
+
+/* One diamond for each round needed. Won ones are filled. */
+
+.rounds {
+    flex-direction: row;
+    margin-right: 6px;
+}
+
+.rounds--right {
+    flex-direction: row-reverse;
+    margin-left: 6px;
+    margin-right: 0;
+}
+
+.round {
+    width: 20px;
+    height: 20px;
+    margin-left: 8px;
+    margin-right: 8px;
+    rotate: 45deg;
+    border-width: 3px;
+    border-color: var(--metal);
+    background-color: var(--track);
+}
+
+.round--won {
+    background-color: var(--ink);
+}
+
+.announcement {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 26%;
+    align-items: center;
+    opacity: 0;
+    scale: 1.25 1.25;
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+}
+
+.announcement--shown {
+    opacity: 1;
+    scale: 1 1;
+}
+
+.announcement__word {
+    margin: 0;
+    padding: 0;
+    font-size: 150px;
+    letter-spacing: 10px;
+    color: var(--ink);
+    -unity-font-style: bold-and-italic;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--number-edge);
+}
+
+.announcement__detail {
+    margin: 0;
+    padding: 0;
+    font-size: 44px;
+    letter-spacing: 6px;
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+.result {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 17%;
+    bottom: 7%;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.match-over .result {
+    display: flex;
+}
+
+.result__title {
+    margin: 0;
+    padding: 0;
+    font-size: 104px;
+    letter-spacing: 6px;
+    color: var(--ink);
+    -unity-font-style: bold-and-italic;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--number-edge);
+}
+
+.rematch {
+    width: 420px;
+    height: 144px;
+    margin: 0;
+    padding: 0;
+    border-width: 4px;
+    border-radius: 6px;
+    border-color: var(--metal);
+    background-color: var(--glass);
+    color: var(--ink);
+    font-size: 46px;
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.rematch:hover {
+    background-color: var(--track);
+}
+
+.rematch:active {
+    scale: 0.96 0.96;
 }
 
 /* Test panels */
@@ -243,7 +343,7 @@
     font-size: 58px;
     color: var(--plum);
     -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgb(255, 255, 255);
+    -unity-text-outline-color: var(--number-edge);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
@@ -276,11 +376,6 @@
     border-color: var(--teal);
 }
 
-.bar--refused {
-    border-width: 3px;
-    border-color: var(--ink);
-}
-
 .safe-area {
     transition-property: opacity;
     transition-duration: 0.25s;
@@ -309,12 +404,12 @@
 }
 
 .touch .panel--right,
-.touch .special__key {
+.match-over .touch-controls {
     display: none;
 }
 
 .touch .panel--left {
-    top: 28px;
+    top: 180px;
     bottom: auto;
 }
 
@@ -374,7 +469,7 @@
     border-width: 4px;
     border-radius: 100px;
     border-color: var(--ink);
-    background-color: rgba(255, 255, 255, 0.7);
+    background-color: var(--glass);
     color: var(--ink);
     font-size: 34px;
     white-space: normal;
@@ -445,11 +540,10 @@
 
 .test-buttons {
     position: absolute;
-    top: 28px;
+    top: 180px;
     right: 40px;
-    width: 304px;
+    width: 614px;
     flex-direction: row;
-    flex-wrap: wrap;
     justify-content: space-between;
 }
 
@@ -457,7 +551,6 @@
     position: relative;
     width: 146px;
     height: 146px;
-    margin-bottom: 12px;
     border-width: 3px;
     border-color: var(--ink-soft);
     color: var(--ink-soft);
@@ -467,6 +560,20 @@
 .touch-button.pressed {
     border-color: var(--ink);
     background-color: var(--ink);
-    color: rgb(255, 255, 255);
+    color: var(--on-ink);
     scale: 0.93 0.93;
+}
+
+/* After the button rules above, which would win otherwise. */
+.over-dark .touch-button--attack,
+.over-dark .touch-button--palm {
+    color: var(--ink);
+}
+
+.over-dark .stick {
+    background-color: var(--glass);
+}
+
+.over-dark .touch-button.pressed {
+    color: var(--on-ink);
 }

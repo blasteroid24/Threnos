@@ -12,6 +12,8 @@ namespace Threnos.Tests
     {
         private const string FighterPath = "Assets/Threnos/Data/marrow-quill.json";
 
+        private const int StepsIn = 12;
+
         private static readonly FighterInput Nothing = default;
 
         private TrainingFight _fight;
@@ -36,7 +38,7 @@ namespace Threnos.Tests
 
             Wait(1);
             Assert.That(_fight.Dummy.TotalDamage, Is.EqualTo(damage));
-            Assert.That(_fight.Fighter.Power, Is.EqualTo(power));
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(power + ChargeAfter(StepsIn + hitTick)));
             Assert.That(_fight.Events.Single(e => e.Kind == CombatEventKind.HitLanded).Frame, Is.EqualTo(hitTick));
         }
 
@@ -59,7 +61,23 @@ namespace Threnos.Tests
             Wait(60);
 
             Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(ChargeAfter(122)), "A miss must give nothing extra.");
+        }
+
+        [Test]
+        public void Power_GrowsByTwoEverySecond_AndStopsWhenFull()
+        {
+            Wait(29);
             Assert.That(_fight.Fighter.Power, Is.Zero);
+            Wait(1);
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(1));
+            Wait(30);
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(2));
+
+            Wait(48 * 60);
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(98));
+            Wait(5 * 60);
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(100));
         }
 
         [Test]
@@ -101,6 +119,39 @@ namespace Threnos.Tests
             Assert.That(_fight.Dummy.ComboHits, Is.EqualTo(2));
             Wait(1);
             Assert.That(_fight.Dummy.ComboHits, Is.Zero);
+        }
+
+        [Test]
+        public void DummyHealth_FallsWithEachHit_AndStaysDown_WhileSomeIsLeft()
+        {
+            WalkIntoRange();
+            Press(FighterButtons.Heavy);
+            Wait(120);
+            Assert.That(_fight.Dummy.Health, Is.EqualTo(DummyState.MostHealth - 20));
+
+            _fight.Reset();
+            Assert.That(_fight.Dummy.Health, Is.EqualTo(DummyState.MostHealth));
+        }
+
+        [Test]
+        public void DummyHealth_StopsAtZero_AndFillsUpWhenTheComboEnds()
+        {
+            WalkIntoRange();
+            for (var kick = 0; kick < 9; kick++)
+            {
+                Press(FighterButtons.Heavy);
+                Wait(120);
+            }
+
+            Assert.That(_fight.Dummy.Health, Is.EqualTo(20));
+            Press(FighterButtons.Heavy);
+            while (_fight.Dummy.ComboHits == 0) Wait(1);
+            Assert.That(_fight.Dummy.Health, Is.Zero);
+
+            Wait(_fight.HitStop + DummyState.ComboGapTicks);
+            Assert.That(_fight.Dummy.Health, Is.Zero);
+            Wait(1);
+            Assert.That(_fight.Dummy.Health, Is.EqualTo(DummyState.MostHealth));
         }
 
         // An unchained sidestep takes 18 ticks, so tick 19 is the first one a buffered press can use.
@@ -230,7 +281,10 @@ namespace Threnos.Tests
         private static FighterData LoadMarrow() =>
             FighterFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(FighterPath).text);
 
-        private void WalkIntoRange() => Hold(FighterButtons.Forward, 12);
+        private void WalkIntoRange() => Hold(FighterButtons.Forward, StepsIn);
+
+        /// <summary>Two a second, in whole points.</summary>
+        private static int ChargeAfter(int ticks) => ticks * 2 / 60;
 
         private void Press(FighterButtons button) => _fight.Tick(new FighterInput(button, button));
 

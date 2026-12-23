@@ -3,11 +3,13 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>The small panel that proves what combat is doing: move, phase, frame and damage.</summary>
+    /// <summary>The small panel that proves what combat is doing: health, move, phase, frame and damage.</summary>
     internal sealed class Readout
     {
         private const string None = "–";
 
+        private readonly Label _health;
+        private readonly Label _power;
         private readonly Label _move;
         private readonly Label _phase;
         private readonly Label _frame;
@@ -25,6 +27,8 @@ namespace Threnos.Game
 
         public Readout(VisualElement root)
         {
+            _health = root.Q<Label>("health-value");
+            _power = root.Q<Label>("power-value");
             _move = root.Q<Label>("move");
             _phase = root.Q<Label>("phase");
             _frame = root.Q<Label>("frame");
@@ -74,6 +78,8 @@ namespace Threnos.Game
         {
             var fighter = fight.Fighter;
             var move = fighter.Action == FighterAction.Attack ? fighter.Move : null;
+            _health.text = NumberText.For(fighter.Health);
+            _power.text = NumberText.For(fighter.Power);
             _move.text = move != null ? move.Name : NameOf(fighter.Action);
             _phase.text = move != null ? NameOf(move.Frames.PhaseAt(fighter.Frame)) : None;
             _frame.text = move != null ? NumberText.For(fighter.Frame) : None;

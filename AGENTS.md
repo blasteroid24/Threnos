@@ -1,8 +1,8 @@
 # Threnos: rules for every contributor, human or AI
 
 Threnos is an original 3D fighting game for Android and iOS, built in Unity. A Roblox version comes later.
-Current goal: **one finished fighter (Marrow Quill) in a plain white training room with a dummy that never moves.**
-Do not build other fighters, arenas, menus or online play until that is done.
+Current goal: **one finished fighter (Marrow Quill) with a dummy that never moves, in the plain white training room and in
+one arena, the bell foundry.** Do not build other fighters, other arenas, menus or online play until that is done.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.
@@ -22,7 +22,8 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Threnos/Scripts/Game     Unity side: input, animation, camera, UI, effects, sound
     Assets/Threnos/Scripts/Editor   Editor tools
     Assets/Threnos/Data             Fighter numbers, as JSON
-    Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py and make_specials.py
+    Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py and
+                                    cut_announcer.sh
     Assets/Threnos/UI               HUD layout and style (UI Toolkit)
     Assets/Threnos/Tests            Tests
     Assets/Settings                   URP settings
@@ -70,6 +71,8 @@ These keep the game fair, testable and ready for online play. Do not break them 
 - Commit every asset together with its `.meta` file. Move or rename assets in Unity, or move the `.meta` with them.
 - Never hand-edit a scene or prefab file if the Editor can do it. Never edit `Library/`.
 - Anything used twice is a prefab. Keep scenes thin.
+- Test keys, buttons and readouts are for us, not players: check `DevTools.AreOn`, and give HUD elements the class
+  `dev-only`. Normal builds never have them.
 - Reuse one Humanoid skeleton for every fighter. Extra bones (hair, cloth) sit on top of it.
 - Some calls only work inside the Editor, like `AnimationClip.SampleAnimation`. After changing how something is animated,
   drawn or loaded, check it in a real build.

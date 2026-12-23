@@ -1,0 +1,116 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using Threnos.Combat;
+using Threnos.Game;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Threnos.Tests
+{
+    /// <summary>Plays the arena's scene, to catch broken references and surfaces the finisher forgets to darken.</summary>
+    public sealed class BellFoundryTests
+    {
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        private Keyboard _keyboard;
+        private Renderer[] _arena;
+        private bool _devTools;
+        private InputSettings.BackgroundBehavior _background;
+        private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
+
+        [UnitySetUp]
+        public IEnumerator OpenTheArena()
+        {
+            _devTools = DevTools.AreOn;
+            DevTools.AreOn = true;
+
+            // Without a focused window, as in tools/test.sh, the Input System would ignore the keyboard.
+            _background = InputSystem.settings.backgroundBehavior;
+            _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return SceneManager.LoadSceneAsync("BellFoundry");
+            yield return null;
+            _arena = SceneManager.GetActiveScene().GetRootGameObjects().Single(root => root.name == "BellFoundry")
+                .GetComponentsInChildren<Renderer>();
+            var room = Object.FindAnyObjectByType<TrainingRoom>();
+            while (room.Match.Phase == MatchPhase.Intro) yield return null;
+        }
+
+        [TearDown]
+        public void RestoreInput()
+        {
+            InputSystem.RemoveDevice(_keyboard);
+            DevTools.AreOn = _devTools;
+            InputSystem.settings.backgroundBehavior = _background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
+        }
+
+        [UnityTest]
+        public IEnumerator LastChord_DarkensEveryPartOfTheArena_AndBringsTheLightBack()
+        {
+            Assert.That(_arena, Is.Not.Empty);
+            Assert.That(_arena.Select(Brightness), Is.All.GreaterThan(0.9f));
+
+            Hold(Key.D);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Tap(Key.Digit1);
+            yield return Tap(Key.C);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.That(_arena.Select(Brightness), Is.All.LessThan(0.2f));
+
+            yield return new WaitForSecondsRealtime(4f);
+            Assert.That(_arena.Select(Brightness), Is.All.GreaterThan(0.9f));
+        }
+
+        [UnityTest]
+        public IEnumerator Light_StaysOnTheFightersFronts_WhenTheCameraTurns()
+        {
+            var camera = Object.FindAnyObjectByType<Camera>().transform;
+            var light = Object.FindAnyObjectByType<Light>().transform;
+            var startView = camera.forward;
+            var startLight = camera.InverseTransformDirection(light.forward);
+
+            for (var i = 0; i < 3; i++)
+            {
+                yield return Tap(Key.W);
+                yield return new WaitForSecondsRealtime(0.75f);
+            }
+
+            Assert.That(Vector3.Angle(startView, camera.forward), Is.GreaterThan(45f));
+            Assert.That(Vector3.Angle(startLight, camera.InverseTransformDirection(light.forward)), Is.LessThan(2f));
+        }
+
+        [Test]
+        public void Hud_UsesItsLightTextOverTheDarkArena()
+        {
+            var name = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.Q<Label>("fighter-name");
+            Assert.That(name.resolvedStyle.color.grayscale, Is.GreaterThan(0.8f));
+        }
+
+        private static float Brightness(Renderer surface)
+        {
+            var properties = new MaterialPropertyBlock();
+            surface.GetPropertyBlock(properties);
+            return properties.GetColor(BaseColor).maxColorComponent;
+        }
+
+        private IEnumerator Tap(Key key)
+        {
+            Hold(key);
+            yield return null;
+            Hold();
+            yield return null;
+        }
+
+        private void Hold(params Key[] keys) => InputSystem.QueueStateEvent(_keyboard, new KeyboardState(keys));
+    }
+}

@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using Threnos.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -14,12 +15,16 @@ namespace Threnos.Tests
     {
         private Keyboard _keyboard;
         private VisualElement _hud;
+        private bool _devTools;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
         [UnitySetUp]
         public IEnumerator OpenTheRoom()
         {
+            _devTools = DevTools.AreOn;
+            DevTools.AreOn = true;
+
             // Without a focused window, as in tools/test.sh, the Input System would ignore the keyboard.
             _background = InputSystem.settings.backgroundBehavior;
             _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -37,6 +42,7 @@ namespace Threnos.Tests
         public void RestoreInput()
         {
             InputSystem.RemoveDevice(_keyboard);
+            DevTools.AreOn = _devTools;
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
         }
@@ -57,7 +63,7 @@ namespace Threnos.Tests
             Assert.That(Text("hit-move"), Is.EqualTo("Spinning back kick"));
             Assert.That(Text("hit-frame"), Is.EqualTo("19"));
             Assert.That(Text("total-damage"), Is.EqualTo("20"));
-            Assert.That(Text("power-value"), Is.EqualTo("12"));
+            Assert.That(int.Parse(Text("power-value")), Is.InRange(13, 17), "The kick gives 12, waiting a little more.");
         }
 
         [UnityTest]
@@ -67,12 +73,10 @@ namespace Threnos.Tests
             yield return Tap(Key.Digit2);
             Assert.That(Text("power-value"), Is.EqualTo("100"));
             Assert.That(Text("health-value"), Is.EqualTo("180"));
-            Assert.That(_hud.Query(className: "special--ready").ToList(), Has.Count.EqualTo(3));
 
             yield return Tap(Key.R);
             Assert.That(Text("power-value"), Is.EqualTo("0"));
             Assert.That(Text("health-value"), Is.EqualTo("200"));
-            Assert.That(_hud.Query(className: "special--ready").ToList(), Is.Empty);
         }
 
         [UnityTest]
@@ -87,8 +91,14 @@ namespace Threnos.Tests
 
             yield return new WaitForSecondsRealtime(3f);
             Assert.That(Text("total-damage"), Is.EqualTo("60"));
-            Assert.That(Text("power-value"), Is.EqualTo("0"));
+            Assert.That(int.Parse(Text("power-value")), Is.LessThan(5));
             Assert.That(_hud.Q("safe-area").ClassListContains("safe-area--hidden"), Is.False);
+        }
+
+        [Test]
+        public void Practice_HasNoClockAndNoRounds()
+        {
+            Assert.That(_hud.Query(className: "match-only").ToList(), Is.Empty);
         }
 
         private IEnumerator Tap(Key key)

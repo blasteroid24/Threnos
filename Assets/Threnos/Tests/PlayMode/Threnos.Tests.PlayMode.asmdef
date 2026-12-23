@@ -2,6 +2,8 @@
   "name": "Threnos.Tests.PlayMode",
   "rootNamespace": "Threnos.Tests",
   "references": [
+    "Threnos.Combat",
+    "Threnos.Game",
     "Unity.InputSystem",
     "UnityEngine.TestRunner"
   ],

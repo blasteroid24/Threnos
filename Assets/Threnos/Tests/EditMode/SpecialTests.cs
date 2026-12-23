@@ -144,9 +144,10 @@ namespace Threnos.Tests
             for (var i = 0; i < 60; i++) _fight.Tick(new FighterInput(FighterButtons.Back, FighterButtons.None));
             _fight.FillPower();
             Press(FighterButtons.Special3);
+            Assert.That(_fight.Fighter.Power, Is.Zero);
             Wait(80);
 
-            Assert.That(_fight.Fighter.Power, Is.Zero);
+            Assert.That(_fight.Fighter.Power, Is.EqualTo(2), "Only what 80 ticks charge.");
             Assert.That(_fight.Dummy.TotalDamage, Is.Zero);
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.Idle));
         }

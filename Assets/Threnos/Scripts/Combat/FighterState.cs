@@ -5,6 +5,9 @@ namespace Threnos.Combat
     /// <summary>A fighter's condition at the current tick. Only the fight itself changes it.</summary>
     public sealed class FighterState
     {
+        /// <summary>Power on its way, in 60ths, because a tick charges less than one whole point.</summary>
+        private int _charge;
+
         internal FighterState(FighterData data)
         {
             Data = data;
@@ -32,6 +35,7 @@ namespace Threnos.Combat
             Position = position;
             Health = Data.Health;
             Power = 0;
+            _charge = 0;
             Stand();
         }
 
@@ -69,6 +73,14 @@ namespace Threnos.Combat
         internal void SpendPower(int amount) => Power -= amount;
 
         internal void AddPower(int amount) => Power = Math.Min(Data.MaxPower, Power + amount);
+
+        /// <summary>One tick of the power that comes with time.</summary>
+        internal void ChargePower()
+        {
+            _charge = Power < Data.MaxPower ? _charge + Data.PowerPerSecond : 0;
+            AddPower(_charge / CombatClock.TicksPerSecond);
+            _charge %= CombatClock.TicksPerSecond;
+        }
 
         internal void LoseHealth(int amount) => Health = Math.Max(0, Health - amount);
     }

@@ -65,7 +65,7 @@ namespace Threnos.Game
         private static (int Id, double Start) IdentityOf(TouchControl touch) =>
             (touch.touchId.ReadValue(), touch.startTime.ReadValue());
 
-        private static Vector2 ToPanel(IPanel panel, Vector2 screenPoint) =>
+        public static Vector2 ToPanel(IPanel panel, Vector2 screenPoint) =>
             RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPoint.x, Screen.height - screenPoint.y));
     }
 }

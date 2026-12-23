@@ -23,7 +23,7 @@ namespace Threnos.Game
         private bool _stickHeld;
         private int _power = -1;
 
-        public TouchPadView(VisualElement root, FighterData data, TouchPad pad)
+        public TouchPadView(VisualElement root, FighterData data, TouchPad pad, bool devTools)
         {
             _pad = pad;
             _root = root.Q("safe-area");
@@ -38,10 +38,13 @@ namespace Threnos.Game
             Add("touch-special-1", pad.Special1);
             Add("touch-special-2", pad.Special2);
             Add("touch-special-3", pad.Special3);
-            Add("touch-fill-power", pad.FillPower);
-            Add("touch-slow-motion", pad.SlowMotion);
-            Add("touch-show-boxes", pad.ShowBoxes);
-            Add("touch-reset", pad.Reset);
+            if (devTools)
+            {
+                Add("touch-fill-power", pad.FillPower);
+                Add("touch-slow-motion", pad.SlowMotion);
+                Add("touch-show-boxes", pad.ShowBoxes);
+                Add("touch-reset", pad.Reset);
+            }
 
             foreach (var move in data.Moves)
             {

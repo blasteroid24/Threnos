@@ -10,6 +10,8 @@ namespace Threnos.Game
         private const int HardHitStop = 6;
         private const int HeavyHitStop = 8;
         private const int WholeBodyStrikes = 2;
+        /// <summary>Lets the last hit be heard before the announcer speaks.</summary>
+        private const int KnockoutWordTick = 12;
         // The loudest part of a whoosh is in its middle, and should meet the hit.
         private const int LightWhooshLeadTicks = 6;
         private const int HeavyWhooshLeadTicks = 10;
@@ -30,6 +32,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Low to high: marks bursting.")] private AudioClip[] _bursts;
         [SerializeField, Tooltip("Low to high: the finisher's strikes.")] private AudioClip[] _strikes;
         [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _finalBlow;
+        [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
+        [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
         private int _turn;
 
@@ -42,6 +46,14 @@ namespace Threnos.Game
                 PlayNext(_dash, 0.8f);
 
             for (var i = 0; i < fight.Events.Count; i++) React(fight.Fighter.Data.Finisher, fight.Events[i]);
+        }
+
+        /// <summary>Call once per tick of a match.</summary>
+        public void Announce(Match match)
+        {
+            if (match.Phase == MatchPhase.Fighting && match.PhaseTick == 0) Play(_fight, 1f);
+            if (match.Phase == MatchPhase.RoundOver && !match.EndedByTime && match.PhaseTick == KnockoutWordTick)
+                Play(_knockout, 1f);
         }
 
         private void PlaySwing(MoveData move, int frame)

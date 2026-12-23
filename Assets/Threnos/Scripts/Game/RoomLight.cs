@@ -3,15 +3,19 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Darkens the white room during a finisher, slowly enough to never be a flash.</summary>
+    /// <summary>Darkens the room or arena during a finisher, slowly enough to never be a flash.</summary>
     internal sealed class RoomLight : MonoBehaviour
     {
         private const float DarkenPerTick = 1f / 24f;
         private const float BrightenPerTick = 1f / 40f;
 
         [SerializeField] private Camera _camera;
-        [SerializeField] private Renderer _floor;
-        [SerializeField] private Color _bright = Color.white;
+        [SerializeField, Tooltip("Everything around the fighters. Their shaders need a _BaseColor.")]
+        private Renderer[] _surfaces;
+        [SerializeField, Tooltip("The color multiplied into the surfaces while nothing is dark.")]
+        private Color _bright = Color.white;
+        [SerializeField, Tooltip("What shows where there is no surface.")]
+        private Color _background = Color.white;
         [SerializeField] private Color _dark = new Color(0.075f, 0.05f, 0.09f);
 
         private MaterialPropertyBlock _properties;
@@ -39,11 +43,12 @@ namespace Threnos.Game
         private void Show(float darkness)
         {
             _darkness = darkness;
-            var color = Color.Lerp(_bright, _dark, Mathf.SmoothStep(0f, 1f, darkness));
-            _camera.backgroundColor = color;
-            RenderSettings.fogColor = color;
-            _properties.SetColor(_colorId, color);
-            _floor.SetPropertyBlock(_properties);
+            var amount = Mathf.SmoothStep(0f, 1f, darkness);
+            var background = Color.Lerp(_background, _dark, amount);
+            _camera.backgroundColor = background;
+            RenderSettings.fogColor = background;
+            _properties.SetColor(_colorId, Color.Lerp(_bright, _dark, amount));
+            for (var i = 0; i < _surfaces.Length; i++) _surfaces[i].SetPropertyBlock(_properties);
         }
     }
 }

@@ -10,15 +10,18 @@ namespace Threnos.Combat
         private readonly MoveData[] _moves;
 
         public FighterData(
-            string name, int health, int maxPower, MovementData movement, IEnumerable<MoveData> moves,
-            FinisherData finisher)
+            string name, int health, int maxPower, int powerPerSecond, MovementData movement,
+            IEnumerable<MoveData> moves, FinisherData finisher)
         {
             if (health < 1) throw new ArgumentOutOfRangeException(nameof(health), health, "Must be 1 or more.");
             if (maxPower < 1) throw new ArgumentOutOfRangeException(nameof(maxPower), maxPower, "Must be 1 or more.");
+            if (powerPerSecond < 0)
+                throw new ArgumentOutOfRangeException(nameof(powerPerSecond), powerPerSecond, "Must be 0 or more.");
 
             Name = name;
             Health = health;
             MaxPower = maxPower;
+            PowerPerSecond = powerPerSecond;
             Movement = movement;
             Finisher = finisher;
             _moves = moves.ToArray();
@@ -29,6 +32,10 @@ namespace Threnos.Combat
         public string Name { get; }
         public int Health { get; }
         public int MaxPower { get; }
+
+        /// <summary>Power gained by waiting, besides what each hit gives.</summary>
+        public int PowerPerSecond { get; }
+
         public MovementData Movement { get; }
 
         /// <summary>Null when the fighter has no finisher.</summary>

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using Threnos.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -21,12 +22,16 @@ namespace Threnos.Tests
 
         private Touchscreen _screen;
         private VisualElement _hud;
+        private bool _devTools;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
         [UnitySetUp]
         public IEnumerator OpenTheRoom()
         {
+            _devTools = DevTools.AreOn;
+            DevTools.AreOn = true;
+
             // Without a focused window, as in tools/test.sh, the Input System would ignore the touches.
             _background = InputSystem.settings.backgroundBehavior;
             _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -44,6 +49,7 @@ namespace Threnos.Tests
         public void RestoreInput()
         {
             if (_screen.added) InputSystem.RemoveDevice(_screen);
+            DevTools.AreOn = _devTools;
             InputSystem.settings.backgroundBehavior = _background;
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
         }

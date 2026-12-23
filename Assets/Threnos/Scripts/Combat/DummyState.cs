@@ -2,7 +2,8 @@ using System;
 
 namespace Threnos.Combat
 {
-    /// <summary>The training dummy: never moves, never dies, and counts what hits it.</summary>
+    /// <summary>The training dummy: never moves, and counts what hits it. In practice, empty
+    /// health fills up again when the combo ends, so there is always something to hit.</summary>
     public sealed class DummyState
     {
         public const int BodyRadius = 180;
@@ -14,18 +15,26 @@ namespace Threnos.Combat
         /// </summary>
         public const int ComboGapTicks = 30;
 
+        public const int MostHealth = 200;
         public const int MostMarks = 5;
         public const int MarkTicks = 6 * CombatClock.TicksPerSecond;
 
+        private readonly bool _refills;
         private int _ticksSinceHit;
         private int _markTicksLeft;
 
-        internal DummyState(GroundPosition position)
+        internal DummyState(GroundPosition position, bool refills)
         {
+            _refills = refills;
             Position = position;
         }
 
         public GroundPosition Position { get; }
+        public int Health { get; private set; }
+
+        /// <summary>Beaten, and not about to fill up again.</summary>
+        public bool IsDown => Health == 0 && !_refills;
+
         public int TotalDamage { get; private set; }
         public int ComboHits { get; private set; }
         public int ComboDamage { get; private set; }
@@ -34,6 +43,7 @@ namespace Threnos.Combat
         internal void Reset()
         {
             TotalDamage = 0;
+            Health = MostHealth;
             ClearMarks();
             EndCombo();
         }
@@ -55,6 +65,7 @@ namespace Threnos.Combat
         internal void TakeHit(int damage)
         {
             TotalDamage += damage;
+            Health = Math.Max(0, Health - damage);
             ComboDamage += damage;
             ComboHits++;
             _ticksSinceHit = 0;
@@ -88,6 +99,7 @@ namespace Threnos.Combat
             ComboHits = 0;
             ComboDamage = 0;
             _ticksSinceHit = 0;
+            if (_refills && Health == 0) Health = MostHealth;
         }
     }
 }

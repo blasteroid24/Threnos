@@ -4,29 +4,34 @@
     <ui:VisualElement name="mark-pips" class="pips" picking-mode="Ignore" />
     <ui:VisualElement name="safe-area" class="layer safe-area" picking-mode="Ignore">
         <ui:VisualElement class="status">
-            <ui:VisualElement class="status__header">
-                <ui:Label name="fighter-name" class="status__name" />
-                <ui:VisualElement class="row">
-                    <ui:Label name="health-value" class="status__value" />
-                    <ui:Label text="health" class="status__unit" />
+            <ui:VisualElement class="side">
+                <ui:Label name="fighter-name" class="side__name" />
+                <Threnos.Game.FightBar name="fighter-health" class="bar bar--health" />
+                <ui:VisualElement class="under">
+                    <Threnos.Game.FightBar name="power-bar" fills-toward-middle="true" class="bar bar--power" />
+                    <ui:VisualElement name="fighter-rounds" class="rounds match-only" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="bar bar--health">
-                <ui:VisualElement name="health-trail" class="fill fill--trail" />
-                <ui:VisualElement name="health-fill" class="fill fill--health" />
+            <ui:VisualElement class="crest">
+                <ui:VisualElement class="crest__gem practice-only" />
+                <ui:Label name="clock" class="clock match-only" />
             </ui:VisualElement>
-            <ui:VisualElement name="power-bar" class="bar bar--power">
-                <ui:VisualElement name="power-fill" class="fill fill--power" />
-            </ui:VisualElement>
-            <ui:VisualElement name="specials" class="specials">
-                <ui:VisualElement class="power-value">
-                    <ui:Label name="power-value" class="status__value" />
-                    <ui:Label text="power" class="status__unit" />
+            <ui:VisualElement class="side side--right">
+                <ui:Label name="dummy-name" text="TRAINING DUMMY" class="side__name" />
+                <Threnos.Game.FightBar name="dummy-health" mirrored="true" class="bar bar--health" />
+                <ui:VisualElement class="under under--right">
+                    <ui:VisualElement name="dummy-rounds" class="rounds rounds--right match-only" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement class="panel panel--left">
+        <ui:VisualElement class="panel panel--left dev-only">
+            <ui:VisualElement class="line">
+                <ui:Label text="Health" class="line__name" />
+                <ui:Label name="health-value" class="line__value" />
+                <ui:Label text="power" class="line__word" />
+                <ui:Label name="power-value" class="line__value" />
+            </ui:VisualElement>
             <ui:VisualElement class="line">
                 <ui:Label text="Now" class="line__name" />
                 <ui:Label name="move" class="line__value" />
@@ -76,7 +81,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement class="panel panel--right">
+        <ui:VisualElement class="panel panel--right dev-only">
             <ui:Label class="keys" text="&lt;b&gt;A D&lt;/b&gt;  walk&#10;&lt;b&gt;W&lt;/b&gt;  sidestep&#10;&lt;b&gt;J J J&lt;/b&gt;  jab, cross, elbow&#10;&lt;b&gt;K&lt;/b&gt;  spinning back kick&#10;&lt;b&gt;S + K&lt;/b&gt;  low kick&#10;&lt;b&gt;D + K&lt;/b&gt;  knee&#10;&lt;b&gt;L&lt;/b&gt;  twin palm&#10;&lt;b&gt;I&lt;/b&gt;  guard&#10;&lt;b&gt;Z X C&lt;/b&gt;  specials" />
             <ui:Label class="keys keys--gap" text="&lt;b&gt;1&lt;/b&gt;  fill power&#10;&lt;b&gt;2&lt;/b&gt;  lose 20 health&#10;&lt;b&gt;3&lt;/b&gt;  clear marks&#10;&lt;b&gt;4&lt;/b&gt;  slow motion&#10;&lt;b&gt;P&lt;/b&gt;  pause&#10;&lt;b&gt;5&lt;/b&gt;  step one frame&#10;&lt;b&gt;6&lt;/b&gt;  show boxes&#10;&lt;b&gt;R&lt;/b&gt;  reset" />
         </ui:VisualElement>
@@ -94,12 +99,21 @@
             <ui:Label name="touch-special-1" class="touch-button touch-button--special touch-button--special-1" />
             <ui:Label name="touch-special-2" class="touch-button touch-button--special touch-button--special-2" />
             <ui:Label name="touch-special-3" class="touch-button touch-button--special touch-button--special-3" />
-            <ui:VisualElement class="test-buttons" picking-mode="Ignore">
+            <ui:VisualElement class="test-buttons dev-only" picking-mode="Ignore">
                 <ui:Label name="touch-fill-power" text="Fill&#10;power" class="touch-button touch-button--test" />
                 <ui:Label name="touch-reset" text="Reset" class="touch-button touch-button--test" />
                 <ui:Label name="touch-slow-motion" text="Slow" class="touch-button touch-button--test" />
                 <ui:Label name="touch-show-boxes" text="Boxes" class="touch-button touch-button--test" />
             </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="announcement" class="announcement match-only" picking-mode="Ignore">
+            <ui:Label name="announcement-word" class="announcement__word" picking-mode="Ignore" />
+            <ui:Label name="announcement-detail" class="announcement__detail" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="result" class="result match-only">
+            <ui:Label name="result-title" class="result__title" />
+            <ui:Label name="rematch" text="REMATCH" class="rematch" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
