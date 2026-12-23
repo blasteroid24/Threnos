@@ -146,8 +146,16 @@
                     <ui:Label text="A game by RequiemStudio" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Stance, walking, sidestep and guard animations" class="credit__what" />
-                    <ui:Label text="Mixamo by Adobe" class="credit__who" />
+                    <ui:Label text="Stance, steps and guard" class="credit__what" />
+                    <ui:Label text="Animations from Mixamo by Adobe" class="credit__who" />
+                </ui:VisualElement>
+                <ui:VisualElement class="credit">
+                    <ui:Label text="Menu music" class="credit__what" />
+                    <ui:Label text="“Earth Is All We Have” written and produced by Ove Melaa (Omsofware@hotmail.com). CC BY 3.0, creativecommons.org/licenses/by/3.0" class="credit__who" />
+                </ui:VisualElement>
+                <ui:VisualElement class="credit">
+                    <ui:Label text="Loading sound" class="credit__what" />
+                    <ui:Label text="“Loading screen loop” by Brandon Morris, opengameart.org, CC0" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
                     <ui:Label text="Punch sounds" class="credit__what" />
@@ -158,12 +166,8 @@
                     <ui:Label text="“punch” by hamzasolom20, freesound.org, CC0" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Letters" class="credit__what" />
-                    <ui:Label text="Liberation Sans, © 2012 Red Hat, Inc.,&#10;with Reserved Font Name Liberation.&#10;SIL Open Font License 1.1, openfontlicense.org" class="credit__who" />
-                </ui:VisualElement>
-                <ui:VisualElement class="credit">
-                    <ui:Label text="Button letters" class="credit__what" />
-                    <ui:Label text="Chakra Petch, © 2018 The Chakra Petch Project Authors.&#10;SIL Open Font License 1.1, openfontlicense.org" class="credit__who" />
+                    <ui:Label text="Fonts" class="credit__what" />
+                    <ui:Label text="Liberation Sans, © 2012 Red Hat, Inc., with Reserved Font Name Liberation. Chakra Petch, © 2018 The Chakra Petch Project Authors. Both: SIL Open Font License 1.1, openfontlicense.org" class="credit__who" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="row page__buttons">

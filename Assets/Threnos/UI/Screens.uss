@@ -468,17 +468,18 @@
 
 .credit {
     flex-direction: row;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
 }
 
 .layer .credit__what,
 .layer .credit__who {
-    width: 600px;
+    width: 820px;
     font-size: 32px;
     white-space: normal;
 }
 
 .layer .credit__what {
+    width: 400px;
     margin-right: 40px;
     color: rgb(222, 184, 138);
     -unity-text-align: upper-right;
