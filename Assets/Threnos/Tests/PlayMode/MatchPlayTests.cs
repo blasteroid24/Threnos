@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -117,6 +118,36 @@ namespace Threnos.Tests
             Assert.That(HeightOf(opponent, "Head"), Is.GreaterThan(1.3f));
             Assert.That(Text("announcement-word"), Is.EqualTo("ROUND 2"));
             Assert.That(_hud.Q<FightBar>("opponent-health").Value, Is.EqualTo(1f));
+        }
+
+        /// <summary>Slow motion holds combat still on every other tick. The body has to glide through those ticks, or the
+        /// fall is seen at half the frame rate.</summary>
+        [UnityTest]
+        public IEnumerator KnockoutInSlowMotion_MovesTheBodyOnEveryTick()
+        {
+            yield return Until(MatchPhase.Fighting);
+            KickDownTo(20);
+            _room.enabled = false;
+            var tick = TickOf(_room);
+            var fight = _room.Fight;
+            _room.Match.Tick(new FighterInput(FighterButtons.Heavy, FighterButtons.Heavy));
+            while (fight.Opponent.Action != FighterAction.Down) tick();
+            while (fight.HitStop > 0) tick();
+
+            var bones = GameObject.Find("Opponent").GetComponentInChildren<SkinnedMeshRenderer>().bones
+                .Where(bone => !bone.name.StartsWith("Braid")).ToArray();
+            var before = bones.Select(bone => bone.position).ToArray();
+            var moved = new List<float>();
+            for (var i = 0; i < 2 * Fight.KnockoutSlowTicks; i++)
+            {
+                tick();
+                moved.Add(bones.Select((bone, b) => Vector3.Distance(bone.position, before[b])).Average());
+                for (var b = 0; b < bones.Length; b++) before[b] = bones[b].position;
+            }
+
+            // The first ticks still ease out of the stagger.
+            for (var i = 12; i < moved.Count; i++)
+                Assert.That(moved[i], Is.GreaterThan(moved[i - 1] * 0.4f), $"The body stood still on slow tick {i}.");
         }
 
         [UnityTest]
@@ -262,9 +293,7 @@ namespace Threnos.Tests
         {
             _room.Match.OpponentRests = false;
             yield return Until(MatchPhase.Fighting);
-            var tick = (System.Action)System.Delegate.CreateDelegate(
-                typeof(System.Action), _room,
-                typeof(TrainingRoom).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic));
+            var tick = TickOf(_room);
             for (var i = 0; i < 300; i++) tick();
             var hits = 0;
             var before = System.GC.GetAllocatedBytesForCurrentThread();
@@ -341,6 +370,11 @@ namespace Threnos.Tests
             Assert.That(_hud.Q("result").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_hud.Query(className: "round--won").ToList(), Is.Empty);
         }
+
+        /// <summary>One whole tick, fight and picture, without waiting for a frame.</summary>
+        private static System.Action TickOf(TrainingRoom room) => (System.Action)System.Delegate.CreateDelegate(
+            typeof(System.Action), room,
+            typeof(TrainingRoom).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic));
 
         private static float HeightOf(Transform fighter, string bone) =>
             fighter.GetComponentInChildren<SkinnedMeshRenderer>().bones.Single(b => b.name == bone).position.y;

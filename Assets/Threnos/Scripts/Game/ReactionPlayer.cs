@@ -46,9 +46,10 @@ namespace Threnos.Game
         public void Stop() => _action = FighterAction.Idle;
 
         /// <param name="freeze">Ticks left in the freeze. On the tick of a hit that is how hard it was.</param>
+        /// <param name="frame">The frame to show, which in slow motion can lie between two.</param>
         /// <param name="moment">What to show.</param>
         /// <returns>False when there is no clip for this, and a pose has to do.</returns>
-        public bool TryTick(FighterState side, int freeze, out ClipMoment moment)
+        public bool TryTick(FighterState side, int freeze, float frame, out ClipMoment moment)
         {
             var starts = side.Action != _action || side.Frame < _lastFrame;
             _action = side.Action;
@@ -68,7 +69,7 @@ namespace Threnos.Game
             var before = _time;
             var clip = _flinch.Clip;
             var easeTicks = EaseTicks;
-            if (_reels && side.Frame > 0)
+            if (_reels && frame > 0f)
             {
                 _reels = false;
                 _flinch = _reactions.Knockout;
@@ -88,7 +89,7 @@ namespace Threnos.Game
                     return true;
                 }
 
-                _time = FallTime(side);
+                _time = FallTime(side, frame);
             }
             else
             {
@@ -134,14 +135,14 @@ namespace Threnos.Game
         }
 
         /// <summary>Meets the floor on the tick the sound and the wave wait for.</summary>
-        private float FallTime(FighterState side)
+        private float FallTime(FighterState side, float frame)
         {
             var land = FallPath.LandTickOf(side);
             var from = side.GetsUp ? ThrowSnapSeconds * Mathf.Min(1f, _ticks / (float)ThrowSnapTicks) : KnockoutFrom;
             var speed = side.GetsUp ? 1f : KnockoutSettleSpeed;
-            return side.Frame <= land
-                ? Mathf.Lerp(from, _flinch.Peak, side.Frame / (float)land)
-                : Mathf.Min(_flinch.Clip.length, _flinch.Peak + (side.Frame - land) * TickSeconds * speed);
+            return frame <= land
+                ? Mathf.Lerp(from, _flinch.Peak, frame / land)
+                : Mathf.Min(_flinch.Clip.length, _flinch.Peak + (frame - land) * TickSeconds * speed);
         }
     }
 }

@@ -7,6 +7,7 @@ Shader "Threnos/Effect"
         _BaseColor ("Color", Color) = (1, 0.6, 0.12, 1)
         _Age ("Age", Range(0, 1)) = 0
         _Seed ("Seed", Float) = 0
+        [NoScaleOffset] _Noise ("Smooth random bumps", 2D) = "gray" {}
     }
     SubShader
     {
@@ -24,6 +25,9 @@ Shader "Threnos/Effect"
             #pragma fragment Frag
             #pragma shader_feature_local_fragment _SHAPE_FLASH _SHAPE_PULSE _SHAPE_MARK _SHAPE_DUST
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURE2D(_Noise);
+            SAMPLER(sampler_Noise);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -52,20 +56,11 @@ Shader "Threnos/Effect"
                 return output;
             }
 
-            float Hash(float n)
+            // Smooth random bumps, from a small picture. Made by math, a few puffs of dust on top of each other were so much
+            // work that a phone could drop frames exactly when a body hit the floor.
+            half Noise(float2 place)
             {
-                return frac(sin(n * 127.1 + 11.7) * 43758.5453);
-            }
-
-            // Smooth random bumps, for dust.
-            float Noise(float2 place)
-            {
-                float2 cell = floor(place);
-                float2 within = place - cell;
-                within *= within * (3 - 2 * within);
-                float n = cell.x + cell.y * 57;
-                return lerp(
-                    lerp(Hash(n), Hash(n + 1), within.x), lerp(Hash(n + 57), Hash(n + 58), within.x), within.y);
+                return SAMPLE_TEXTURE2D(_Noise, sampler_Noise, place * 0.09).r;
             }
 
             // Where a blow lands: a small soft point of light, and air torn thin along +X, which is the way the strike goes.

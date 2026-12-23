@@ -74,6 +74,9 @@ namespace Threnos.Combat
         /// <summary>Whether the last tick took the fight on, instead of being part of a freeze or of slow motion.</summary>
         public bool HasAdvanced { get; private set; }
 
+        /// <summary>Whether the last tick was one of slow motion: every second one takes the fight on, the others wait.</summary>
+        public bool IsSlow { get; private set; }
+
         /// <summary>
         /// What happened on the last tick. The list is reused, so read it before the next tick. Read it by index:
         /// <c>foreach</c> over this interface allocates memory every tick.
@@ -101,6 +104,7 @@ namespace Threnos.Combat
             _events.Clear();
             HitStop = 0;
             HasAdvanced = false;
+            IsSlow = false;
             _slowTicksLeft = 0;
             _waits = false;
             if (_isDuel)
@@ -165,6 +169,7 @@ namespace Threnos.Combat
             Opponent.Buffer.Record(opponent);
 
             // The freeze stops the buffers' clocks too, so a press during it is never lost.
+            IsSlow = HitStop == 0 && _slowTicksLeft > 0;
             HasAdvanced = HitStop == 0 && !WaitsInSlowMotion();
             if (HitStop > 0) HitStop--;
             if (!HasAdvanced) return;

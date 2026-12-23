@@ -5,7 +5,8 @@
     "Threnos.Combat",
     "Unity.InputSystem",
     "Unity.Cinemachine",
-    "Unity.Timeline"
+    "Unity.Timeline",
+    "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

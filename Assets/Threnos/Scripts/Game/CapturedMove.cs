@@ -39,9 +39,10 @@ namespace Threnos.Game
         }
 
         /// <summary>Which moment of the clip belongs to a combat frame. The first active frame is always the hit.</summary>
-        public float TimeAt(in MoveFrames frames, int frame)
+        /// <param name="frame">Slow motion also shows the moments between two frames.</param>
+        public float TimeAt(in MoveFrames frames, float frame)
         {
-            switch (frames.PhaseAt(frame))
+            switch (frames.PhaseAt(Mathf.Max(1, Mathf.FloorToInt(frame))))
             {
                 case MovePhase.Startup:
                     // Starts a little slower and ends a little faster, so the strike snaps out.

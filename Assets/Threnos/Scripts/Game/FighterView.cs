@@ -63,6 +63,9 @@ namespace Threnos.Game
         private PlaceholderPose _poseBeforeMove = PlaceholderPoses.Stance;
         private MoveData _move;
         private int _lastFrame;
+        private Vector3 _place;
+        private float _shownFrame;
+        private float _pace;
         private Quaternion _facing;
         private Quaternion _shadowFlat;
         private float _shadowHeight;
@@ -97,6 +100,7 @@ namespace Threnos.Game
             _lastFrame = 0;
             _stride = 0f;
             _facing = FacingOf(side);
+            _place = GroundSpace.ToWorld(side.Position);
             Place(fight, side);
             if (_afterimages != null) _afterimages.Clear();
             _body.Forget();
@@ -110,6 +114,10 @@ namespace Threnos.Game
         public void ShowTick(Fight fight, FighterState side)
         {
             var before = transform.position;
+            // In slow motion combat moves on every second tick only. The view goes half the way on that tick and the rest
+            // on the next, or a fall would be seen at half the frame rate.
+            _pace = fight.IsSlow ? 0.5f : 1f;
+            _shownFrame = fight.IsSlow && fight.HasAdvanced ? side.Frame - 0.5f : side.Frame;
             if (side.Action == FighterAction.Finisher)
             {
                 ShowFinisher(side);
@@ -162,7 +170,7 @@ namespace Threnos.Game
             {
                 _feet?.Settle();
                 _finale?.Stop();
-                if (_flinches != null && _flinches.TryTick(side, fight.HitStop, out var moment))
+                if (_flinches != null && _flinches.TryTick(side, fight.HitStop, _shownFrame, out var moment))
                     _body.Apply(_pose, moment, side.Action == FighterAction.Down ? NothingNear : SurfaceOf(side));
                 else _body.Apply(_pose, ReactionEaseTicks);
                 return;
@@ -203,10 +211,10 @@ namespace Threnos.Game
         private CapturedFrame FrameOf(CapturedMove captured, in ClipMoment rest, FighterState side)
         {
             var frames = side.Move.Frames;
-            var frame = side.Frame;
+            var frame = _shownFrame;
             var time = captured.TimeAt(frames, frame);
-            var step = frame > 1 ? time - captured.TimeAt(frames, frame - 1) : time;
-            var fadeOut = Mathf.SmoothStep(0f, 1f, (frames.Total - frame) / (float)CaptureFadeOutTicks);
+            var step = frame > 1f ? time - captured.TimeAt(frames, frame - _pace) : time;
+            var fadeOut = Mathf.SmoothStep(0f, 1f, (frames.Total - frame) / CaptureFadeOutTicks);
 
             var surface = SurfaceOf(side);
             // Setting off marks works from anywhere, so nothing has to touch the target.
@@ -215,7 +223,7 @@ namespace Threnos.Game
                 : Mathf.Max(0f, side.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit - captured.Reach);
             var stepBack = Mathf.Clamp(captured.Reach - surface, -stepIn, captured.MostStepBack);
             var gone = frame <= frames.FirstActiveFrame
-                ? frame / (float)frames.FirstActiveFrame
+                ? frame / frames.FirstActiveFrame
                 // Stays there until the limb is folded away, then returns.
                 : Mathf.Min(1f, (frames.Total - frame) / (frames.Recovery * ReturnShare));
             return new CapturedFrame(
@@ -282,7 +290,9 @@ namespace Threnos.Game
 
         private void Place(Fight fight, FighterState side)
         {
-            var position = GroundSpace.ToWorld(side.Position);
+            var last = _place;
+            _place = GroundSpace.ToWorld(side.Position);
+            var position = fight.IsSlow && fight.HasAdvanced ? Vector3.Lerp(last, _place, 0.5f) : _place;
             var facing = _facing;
             // A clip of a fall already lies down by itself.
             if (side.Action == FighterAction.Down && _reactions == null)
@@ -464,6 +474,7 @@ namespace Threnos.Game
             }
 
             transform.SetPositionAndRotation(position, facing);
+            _place = GroundSpace.ToWorld(side.Position);
             _facing = FacingOf(side);
         }
 

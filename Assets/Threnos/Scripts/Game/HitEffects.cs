@@ -245,7 +245,7 @@ namespace Threnos.Game
                     if (combatEvent.Move.IsSpecial) StrikeSpecial(point, way, special, strength);
                     else Glint(point, way, _glint, strength);
                     if (target.Health == 0 && !target.IsDummy) ShowKnockout(point, way, ground);
-                    else if (fight.HitStop >= GreatHitStop) RaiseDust(ground, through, 6, 1.1f);
+                    else if (fight.HitStop >= GreatHitStop) RaiseDust(ground, through, 4, 1.2f);
                     else if (fight.HitStop >= HeavyHitStop) RaiseDust(ground, through, 3, 0.8f);
 
                     break;
@@ -260,7 +260,7 @@ namespace Threnos.Game
                     break;
                 case CombatEventKind.FinisherStarted:
                     StrikeSpecial(point, through, special, 1.5f);
-                    RaiseDust(ground, through, 6, 1.1f);
+                    RaiseDust(ground, through, 4, 1.2f);
                     break;
                 case CombatEventKind.FinisherStrike:
                     StrikeSpecial(point, through, special, 1f);
@@ -271,7 +271,7 @@ namespace Threnos.Game
                     var chest = MarkPoints.World(target, 0, towardCamera);
                     Add(_flash, chest, Vector3.right, special, BurstFlash, BurstFlash, 10);
                     AddPulse(chest, special, 0.4f, 4.6f, 36);
-                    RaiseDust(ground, Vector3.zero, 8, 1.4f);
+                    RaiseDust(ground, Vector3.zero, 5, 1.5f);
                     break;
             }
         }
@@ -294,7 +294,7 @@ namespace Threnos.Game
         {
             Add(_flash, point, way, _glint, KnockoutFlash, KnockoutFlash, 10);
             _sparks.Throw(point, way, SpecialSpread, KnockoutSparks, SparkSpeed * 1.2f, _amber);
-            RaiseDust(ground, way, 8, 1.3f);
+            RaiseDust(ground, way, 5, 1.4f);
         }
 
         private void BurstMark(Vector3 point, float size, Color color)
@@ -352,7 +352,7 @@ namespace Threnos.Game
             }
 
             if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
-                RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 5, 1f);
+                RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 3, 1.1f);
             traces.FollowLimb(strikePoint, fight.HitStop > 0);
             ExtendRibbon(fight, side, traces, strikePoint);
         }
