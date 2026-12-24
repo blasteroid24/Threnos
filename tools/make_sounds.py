@@ -4,7 +4,8 @@
 Usage: python3 tools/make_sounds.py [output folder]
 Writes WAV files to Assets/Threnos/Audio. The same code always gives the same files.
 
-Punches and kicks are recordings: see tools/cut_hits.py. The specials are in tools/make_specials.py.
+Punches and kicks are recordings: see tools/cut_hits.py and tools/make_blows.py. The specials are in
+tools/make_specials.py.
 """
 import math
 import random
@@ -128,9 +129,11 @@ def dash(seed):
 
 def block(seed):
     """A strike stopped by padded forearms: a dull slap with no ring, and a low push behind it."""
-    slap = level([x * math.exp(-75 * i / RATE) for i, x in enumerate(band(noise(0.09, seed), 350, 2300))])
+    slap = fade(level(band(noise(0.09, seed), 350, 2300)), 75)
+    # What a phone can play of it. Without this, a guard almost vanishes there.
+    edge = fade(level(band(band(noise(0.09, seed), 1000, 2400), 1000, 2400)), 60)
     push = drop(150 + 6 * (seed % 10), 82, 0.13, 30, 30)
-    return room(drive(mix((slap, 0.9, 0), (push, 1.0, 0.002)), 1.8), 0.12, 0.1, 2200)
+    return room(drive(mix((slap, 0.9, 0), (edge, 0.6, 0), (push, 0.63, 0.002)), 1.8), 0.12, 0.1, 2200)
 
 
 def refused():
@@ -147,6 +150,8 @@ def lights_out():
 
 
 SOUNDS = {
+    # Loudest just before a jab lands, 83 ms after it starts.
+    **{f"whoosh-quick-{i}": (whoosh, (60 + i, 0.115, 700, 4600 + 300 * i, 0.62), 0.42) for i in (1, 2, 3)},
     **{f"whoosh-light-{i}": (whoosh, (20 + i, 0.17, 500, 4200 + 300 * i, 0.6), 0.42) for i in (1, 2, 3)},
     **{f"whoosh-heavy-{i}": (whoosh, (30 + i, 0.27, 240, 2600 + 250 * i, 0.62), 0.6) for i in (1, 2, 3)},
     **{f"dash-{i}": (dash, (40 + i,), 0.5) for i in (1, 2, 3)},

@@ -697,6 +697,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FightSounds
   _source: {fileID: 1078830835}
   _volume: 0.8
+  _whooshQuick:
+  - {fileID: 8300000, guid: 264ea6d7ba532449bbcc7ac4a92fd4a4, type: 3}
+  - {fileID: 8300000, guid: b1d7cee0cdfd2434bb443f8a906e5167, type: 3}
+  - {fileID: 8300000, guid: d48d3fd0c9e324c65aec00a05b1662e6, type: 3}
   _whooshLight:
   - {fileID: 8300000, guid: 175b06e4fc78d4313b994310ad0a0dc8, type: 3}
   - {fileID: 8300000, guid: 089f6ebb29b1e4c1483135457edcdf0b, type: 3}

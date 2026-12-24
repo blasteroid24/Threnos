@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Cuts the punch and kick sounds from the recordings in Assets/ThirdParty/Freesound.
+"""Cuts the punch sounds from the recording in Assets/ThirdParty/Freesound. The kicks are in tools/make_blows.py.
 
 Usage: python3 tools/cut_hits.py        (needs ffmpeg)
-Each recording is trimmed to the moment of contact, so the sound lands on the hit, and saved at three pitches, so a
-combo does not repeat itself. The recordings are not changed.
+The recording is trimmed to the moment of contact, so the sound lands on the hit, and saved at three pitches, so a
+combo does not repeat itself. The recording is not changed.
 """
 import array
 import math
@@ -17,17 +17,15 @@ SOURCE = ROOT / "ThirdParty/Freesound"
 OUT = ROOT / "Threnos/Audio"
 
 PUNCH = ("799658__katzuyitsu__light-punch.wav", 0.044)
-KICK = ("685863__hamzasolom20__punch.mp3", 0.370)
 MOST_PEAK = 0.95
 FADE_IN = 0.001
 WINDOW = 0.05
 
-# Name: recording and its contact in seconds, three pitches, length in seconds, loudness in dB.
+# Name: recording and its contact in seconds, three pitches, length in seconds, loudness in dB, channels.
+# Unity plays a file with one channel 3 dB quieter, so the hard hits have two.
 SOUNDS = {
-    "punch-light": (PUNCH, (1.08, 1.02, 1.14), 0.24, -13.0),
-    "punch-heavy": (PUNCH, (0.90, 0.86, 0.94), 0.34, -9.5),
-    "kick-light": (KICK, (1.16, 1.10, 1.22), 0.32, -10.5),
-    "kick-heavy": (KICK, (1.00, 0.95, 1.05), 0.52, -8.0),
+    "punch-light": (PUNCH, (1.08, 1.02, 1.14), 0.24, -13.0, 1),
+    "punch-heavy": (PUNCH, (0.90, 0.86, 0.94), 0.34, -9.5, 2),
 }
 
 
@@ -49,7 +47,7 @@ def loudest(sound):
     return 10 * math.log10(best / size)
 
 
-def cut(name, recording, pitch, seconds, loudness):
+def cut(name, recording, pitch, seconds, loudness, channels):
     sound = read(*recording, pitch)[:int(seconds * RATE)]
     fade_from = len(sound) // 2
     for i in range(len(sound)):
@@ -57,9 +55,9 @@ def cut(name, recording, pitch, seconds, loudness):
         sound[i] *= min(1.0, i / (FADE_IN * RATE)) * fade
     gain = 10 ** ((loudness - loudest(sound)) / 20)
     gain = min(gain, MOST_PEAK / max(abs(x) for x in sound))
-    data = array.array("h", (int(32767 * gain * x) for x in sound))
+    data = array.array("h", (int(32767 * gain * x) for x in sound for _ in range(channels)))
     with wave.open(str(OUT / f"{name}.wav"), "wb") as file:
-        file.setnchannels(1)
+        file.setnchannels(channels)
         file.setsampwidth(2)
         file.setframerate(RATE)
         file.writeframes(data.tobytes())
@@ -68,9 +66,9 @@ def cut(name, recording, pitch, seconds, loudness):
 
 
 def main():
-    for name, (recording, pitches, seconds, loudness) in SOUNDS.items():
+    for name, (recording, pitches, seconds, loudness, channels) in SOUNDS.items():
         for number, pitch in enumerate(pitches, start=1):
-            cut(f"{name}-{number}", recording, pitch, seconds, loudness)
+            cut(f"{name}-{number}", recording, pitch, seconds, loudness, channels)
 
 
 if __name__ == "__main__":

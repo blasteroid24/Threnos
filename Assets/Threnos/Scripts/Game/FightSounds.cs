@@ -15,10 +15,16 @@ namespace Threnos.Game
         // The loudest part of a whoosh is in its middle, and should meet the hit.
         private const int LightWhooshLeadTicks = 6;
         private const int HeavyWhooshLeadTicks = 10;
+        private const int QuickWhooshLeadTicks = 5;
 
         /// <summary>A hit with a longer freeze than this gets a deep thud under it, louder and louder up to the last one.</summary>
         private const int ThudFromHitStop = 4;
         private const int LoudestThudHitStop = 14;
+        private const float QuietestHardHit = 0.6f;
+        private const float UnderOwnSound = 0.5f;
+        // Quieter than in a normal hit, because the strikes of the finisher have their own sound on top.
+        private const float FinisherHitVolume = 0.5f;
+        private const float LastBlowVolume = 0.8f;
         private const float DashVolume = 0.45f;
         private const float HumVolume = 0.32f;
         private const float QuietestHum = 0.45f;
@@ -26,6 +32,7 @@ namespace Threnos.Game
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
+        [SerializeField, Tooltip("For a strike that lands almost at once.")] private AudioClip[] _whooshQuick;
         [SerializeField] private AudioClip[] _whooshLight;
         [SerializeField] private AudioClip[] _whooshHeavy;
         [SerializeField] private AudioClip[] _dash;
@@ -54,7 +61,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
-        private int _turn;
+        private readonly SoundVersions _versions = new();
 
         public void ShowTick(Fight fight)
         {
@@ -133,14 +140,28 @@ namespace Threnos.Game
         {
             if (move.Effect is MoveEffect.Detonate or MoveEffect.Catch) return;
 
-            var heavy = move.Hit.HitStop >= HeavyHitStop;
-            var hitsIn = move.Frames.FirstActiveFrame - (heavy ? HeavyWhooshLeadTicks : LightWhooshLeadTicks);
+            var hitsIn = SwingTickOf(move);
             var isNextHit = move.Hits > 1 && frame > hitsIn && (frame - hitsIn) % move.HitGap == 0 &&
                 (frame - hitsIn) / move.HitGap < move.Hits;
             if (frame != hitsIn && !isNextHit) return;
 
-            PlayNext(move.Effect == MoveEffect.PassThrough ? _dash : heavy ? _whooshHeavy : _whooshLight, 0.7f);
+            PlayNext(WhooshOf(move), 0.7f);
         }
+
+        private AudioClip[] WhooshOf(MoveData move) =>
+            move.Effect == MoveEffect.PassThrough ? _dash
+            : IsQuick(move) ? _whooshQuick
+            : IsHeavy(move) ? _whooshHeavy : _whooshLight;
+
+        /// <summary>The tick of the move on which its whoosh starts.</summary>
+        internal static int SwingTickOf(MoveData move) =>
+            move.Frames.FirstActiveFrame - (IsQuick(move) ? QuickWhooshLeadTicks
+                : IsHeavy(move) ? HeavyWhooshLeadTicks : LightWhooshLeadTicks);
+
+        /// <summary>Hits before the crest of a normal whoosh could be heard.</summary>
+        private static bool IsQuick(MoveData move) => move.Frames.FirstActiveFrame <= LightWhooshLeadTicks;
+
+        private static bool IsHeavy(MoveData move) => move.Hit.HitStop >= HeavyHitStop;
 
         private void React(Fight fight, in CombatEvent combatEvent)
         {
@@ -172,18 +193,19 @@ namespace Threnos.Game
                     if (combatEvent.By.Opponent.Health == 0) PlayWeight(fight, combatEvent.By.Opponent);
                     break;
                 case CombatEventKind.FinisherStarted:
-                    PlayNext(_kickHeavy, 0.8f);
+                    PlayNext(_kickHeavy, FinisherHitVolume);
                     Play(_lightsOut, 0.6f);
                     break;
                 case CombatEventKind.FinisherStrike:
                     // The last strikes, the knee and the palms, have the whole body behind them.
                     PlayNext(
-                        combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy, 0.8f);
+                        combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy,
+                        FinisherHitVolume);
                     Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    PlayNext(_kickHeavy, 0.8f);
-                    Play(Tolls(combatEvent.By) ? _moonburst : _finalBlow, 1f);
+                    PlayNext(_kickHeavy, FinisherHitVolume);
+                    Play(Tolls(combatEvent.By) ? _moonburst : _finalBlow, LastBlowVolume);
                     PlayWeight(fight, combatEvent.By.Opponent);
                     break;
             }
@@ -208,18 +230,28 @@ namespace Threnos.Game
             if (move.Effect == MoveEffect.PassThrough) Play(_needle, 1f);
 
             var hard = move.Hit.HitStop >= HardHitStop;
-            if (IsKick(move)) PlayNext(hard ? _kickHeavy : _kickLight, 1f);
-            else PlayNext(hard ? _punchHeavy : _punchLight, 1f);
+            var volume = HitVolumeOf(move);
+            // Its own sound already has a blow in it.
+            if (SoundOf(move) != null) volume *= UnderOwnSound;
+            if (IsKick(move)) PlayNext(hard ? _kickHeavy : _kickLight, volume);
+            else PlayNext(hard ? _punchHeavy : _punchLight, volume);
         }
+
+        /// <summary>How loud the hit itself is. The thud under it comes on top.</summary>
+        internal static float HitVolumeOf(MoveData move) =>
+            move.Hit.HitStop < HardHitStop ? 1f
+            : Mathf.Lerp(QuietestHardHit, 1f, Mathf.InverseLerp(HardHitStop, LoudestThudHitStop, move.Hit.HitStop));
 
         private static bool IsKick(MoveData move) => PlaceholderPoses.StrikeFor(move.Id).Limb is
             StrikeLimb.LeftFoot or StrikeLimb.RightFoot or StrikeLimb.RightKnee;
 
         /// <summary>The sound of a move that is made of sound, or null.</summary>
         private AudioClip SoundOf(MoveData move) =>
-            move.Effect == MoveEffect.Return ? _answer : HitsAllAround(move.Hit.Box) ? _groundToll : null;
+            move.Effect == MoveEffect.Return ? _answer : StrikesTheFloor(move) ? _groundToll : null;
 
-        private static bool HitsAllAround(HitBox box) => box.Width >= box.Reach;
+        /// <summary>A blow that hits all around. Resonance also reaches everybody, but by setting off marks.</summary>
+        internal static bool StrikesTheFloor(MoveData move) =>
+            move.Effect == MoveEffect.None && move.Hit.Box.Width >= move.Hit.Box.Reach;
 
         private static bool Tolls(FighterState side) => FinisherPath.StaysInFront(side.Data.Finisher);
 
@@ -227,8 +259,7 @@ namespace Threnos.Game
 
         private void PlayNext(AudioClip[] versions, float volume)
         {
-            _turn = (_turn + 1) % versions.Length;
-            Play(versions[_turn], volume);
+            Play(_versions.Next(versions), volume);
         }
 
         private void Play(AudioClip clip, float volume) => _source.PlayOneShot(clip, volume * _volume);
