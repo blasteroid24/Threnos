@@ -5,7 +5,7 @@ Current goal: **two finished fighters, Marrow Quill and Vesper Lune, against an 
 foundry, the drowned amphitheater and the night market train, plus a plain white training room with a dummy that never moves.** The
 opponent has one difficulty. The user has also started four more fighters: Tamsin Rook, Bako Thorne, Oriel Dace and
 Isolde Kray (D123, D125). Do not build a seventh fighter, a fourth arena, other difficulties or online play until that is done. The
-screens around the fight (loading, title, menu, pause, result, settings, credits, controls) are part of it.
+screens around the fight (intro, menu, pause, result, settings, credits, controls) are part of it.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.

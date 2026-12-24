@@ -1,7 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:Template name="Loading" src="Loading.uxml" />
     <Style src="Screens.uss" />
-    <Threnos.Game.SideShade name="shade" class="layer shade" picking-mode="Ignore" />
+    <ui:VisualElement name="shade" class="layer" picking-mode="Ignore">
+        <Threnos.Game.SideShade class="layer shade__side" picking-mode="Ignore" />
+        <Threnos.Game.SideShade from-below="true" class="layer shade__floor" picking-mode="Ignore" />
+    </ui:VisualElement>
     <ui:VisualElement name="dim" class="layer dim" picking-mode="Ignore" />
     <ui:VisualElement name="screens-safe-area" class="layer" picking-mode="Ignore">
         <ui:VisualElement name="fight" class="layer">
@@ -14,60 +16,37 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="title" class="layer">
-            <ui:VisualElement name="begin" class="button title__anywhere" />
-            <ui:VisualElement class="title__words">
-                <ui:VisualElement name="name-on-title" class="title__name" />
-                <ui:Label name="byline" text="A GAME BY REQUIEMSTUDIO" class="title__byline" />
-                <ui:Label name="begin-word" text="TAP TO BEGIN" class="title__begin" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
         <ui:VisualElement name="menu" class="layer menu">
-            <ui:VisualElement name="name-in-menu" class="menu__name" />
+            <ui:VisualElement class="menu__name name-picture" />
             <ui:VisualElement name="match" class="button menu__match">
-                <Threnos.Game.SlantedLight class="menu__light" />
+                <Threnos.Game.SideShade class="menu__light" picking-mode="Ignore" />
+                <ui:VisualElement class="menu__bar" picking-mode="Ignore" />
                 <ui:Label text="MATCH" class="button__word" />
                 <ui:Label text="BEST OF 3" class="menu__detail" />
             </ui:VisualElement>
             <ui:VisualElement name="practice" class="button menu__practice">
                 <ui:Label text="PRACTICE" class="button__word" />
-                <ui:Label text="NO CLOCK, FULL POWER" class="menu__detail" />
             </ui:VisualElement>
-            <Threnos.Game.SideShade class="menu__line" picking-mode="Ignore" />
             <ui:VisualElement name="open-settings" class="button menu__settings">
                 <ui:Label text="SETTINGS" class="button__word" />
             </ui:VisualElement>
-            <ui:Label text="A GAME BY REQUIEMSTUDIO" class="menu__studio" />
+            <ui:VisualElement class="menu__choices" picking-mode="Ignore">
+                <ui:VisualElement picking-mode="Ignore">
+                    <ui:Label text="FIGHTER" class="menu__choice-word" />
+                    <ui:VisualElement name="menu-fighters" class="menu__tiles" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
+                    <ui:VisualElement class="menu__words" picking-mode="Ignore">
+                        <ui:Label text="MAP" class="menu__choice-word" />
+                        <ui:Label name="menu-arena-name" class="menu__choice-word menu__arena-name" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="menu-arenas" class="menu__tiles" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="A GAME BY REQUIEM STUDIO" class="menu__studio" />
             <ui:VisualElement class="menu__fighter" picking-mode="Ignore">
-                <ui:Label text="FIGHTER" class="menu__fighter-word" />
-                <Threnos.Game.SideShade class="menu__fighter-line" picking-mode="Ignore" />
                 <ui:Label name="menu-fighter-name" class="menu__fighter-name" />
                 <ui:Label name="menu-fighter-style" class="menu__fighter-style" />
-            </ui:VisualElement>
-            <ui:VisualElement class="menu__arena" picking-mode="Ignore">
-                <ui:VisualElement name="arena-before" class="button menu__arena-arrow">
-                    <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="&lt;" class="button__word" />
-                </ui:VisualElement>
-                <ui:VisualElement class="menu__arena-words" picking-mode="Ignore">
-                    <ui:Label text="MAP" class="menu__fighter-word" />
-                    <Threnos.Game.SideShade class="menu__fighter-line" picking-mode="Ignore" />
-                    <ui:Label name="menu-arena-name" class="menu__fighter-name" />
-                    <ui:Label name="menu-arena-style" class="menu__fighter-style" />
-                </ui:VisualElement>
-                <ui:VisualElement name="arena-next" class="button menu__arena-arrow">
-                    <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="&gt;" class="button__word" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="fighter-before" class="button menu__arrow menu__arrow--before">
-                <Threnos.Game.SlantedPlate class="button__plate" />
-                <ui:Label text="&lt;" class="button__word" />
-            </ui:VisualElement>
-            <ui:VisualElement name="fighter-next" class="button menu__arrow">
-                <Threnos.Game.SlantedPlate class="button__plate" />
-                <ui:Label text="&gt;" class="button__word" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -184,7 +163,7 @@
             <ui:VisualElement class="credits">
                 <ui:VisualElement class="credit">
                     <ui:Label text="Threnos" class="credit__what" />
-                    <ui:Label text="A game by RequiemStudio" class="credit__who" />
+                    <ui:Label text="A game by Requiem Studio" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
                     <ui:Label text="Kicks, uppercuts, steps, falls" class="credit__what" />
@@ -449,11 +428,15 @@
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:Instance template="Loading" class="layer" picking-mode="Ignore" />
-    <ui:VisualElement name="name" class="name name-picture" picking-mode="Ignore" />
+    <ui:VisualElement name="loading" class="layer loading" picking-mode="Ignore">
+        <ui:VisualElement name="loading-line" class="loading__line">
+            <ui:VisualElement name="loading-fill" class="loading__fill" />
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="cover" class="layer cover" picking-mode="Ignore">
         <ui:VisualElement name="travel" class="layer travel" picking-mode="Ignore">
             <ui:Label name="travel-name" class="travel__name" />
+            <ui:Label name="travel-style" class="travel__style" />
             <ui:VisualElement class="loading__line">
                 <ui:VisualElement name="travel-fill" class="loading__fill" />
             </ui:VisualElement>

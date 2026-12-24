@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Darkens the room or arena during a finisher, slowly enough to never be a flash.</summary>
+    /// <summary>Darkens the room or arena behind the menu and during a finisher, slowly enough to never be a flash.</summary>
     internal sealed class RoomLight : MonoBehaviour
     {
         private const float DarkenPerTick = 1f / 24f;
@@ -18,9 +18,13 @@ namespace Threnos.Game
         private Color _background = Color.white;
         [SerializeField] private Color _dark = new Color(0.075f, 0.05f, 0.09f);
 
+        [SerializeField, Range(0f, 1f), Tooltip("How dark it is behind the menu, so the fighter and the words stand out.")]
+        private float _menuDarkness = 0.45f;
+
         private MaterialPropertyBlock _properties;
         private int _colorId;
         private float _darkness;
+        private float _rest;
 
         private void Awake()
         {
@@ -28,7 +32,13 @@ namespace Threnos.Game
             _colorId = Shader.PropertyToID("_BaseColor");
         }
 
-        public void ResetTo() => Show(0f);
+        /// <summary>Whether this is the arena behind the menu. Without <see cref="ResetTo"/> it changes slowly.</summary>
+        public bool IsBehindMenu
+        {
+            set => _rest = value ? _menuDarkness : 0f;
+        }
+
+        public void ResetTo() => Show(_rest);
 
         /// <summary>Another arena stands around the fighters now.</summary>
         public void Surround(Renderer[] surfaces, Color background)
@@ -41,10 +51,17 @@ namespace Threnos.Game
         public void ShowTick(Fight fight)
         {
             var dark = IsDarkFor(fight.Fighter) || IsDarkFor(fight.Opponent);
-            var darkness = dark
-                ? Mathf.Min(1f, _darkness + DarkenPerTick)
-                : Mathf.Max(0f, _darkness - BrightenPerTick);
-            if (darkness != _darkness) Show(darkness);
+            if (dark) MoveTo(1f, DarkenPerTick);
+            else Rest();
+        }
+
+        /// <summary>One tick on the way back to how the arena is when nothing darkens it.</summary>
+        public void Rest() => MoveTo(_rest, BrightenPerTick);
+
+        private void MoveTo(float darkness, float most)
+        {
+            var next = Mathf.MoveTowards(_darkness, darkness, most);
+            if (next != _darkness) Show(next);
         }
 
         private static bool IsDarkFor(FighterState side) =>

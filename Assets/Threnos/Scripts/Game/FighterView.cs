@@ -28,6 +28,8 @@ namespace Threnos.Game
         private const float ReturnShare = 0.5f;
 
         private const float MostTurnPerTick = 12f;
+        private const float LeastTurnBackPerTick = 0.6f;
+        private const float TurnBackShare = 0.09f;
         private const float LyingAngle = 88f;
         private const float LyingHeight = 0.13f;
         private const int ReactionEaseTicks = 3;
@@ -71,6 +73,8 @@ namespace Threnos.Game
         private float _shownFrame;
         private float _pace;
         private Quaternion _facing;
+        private float _aside;
+        private bool _turnsBack;
         private Quaternion _shadowFlat;
         private float _shadowHeight;
         private bool _moveStarts;
@@ -98,13 +102,25 @@ namespace Threnos.Game
             }
         }
 
+        /// <summary>Stands turned away from the opponent, as in the menu. Counts from the next <see cref="ResetTo"/> on.</summary>
+        /// <param name="degrees">Clockwise, seen from above.</param>
+        public void StandAside(float degrees)
+        {
+            _aside = degrees;
+            _turnsBack = false;
+        }
+
+        /// <summary>Turns to the opponent, over the next moments.</summary>
+        public void TurnBack() => _turnsBack = true;
+
         public void ResetTo(Fight fight, FighterState side)
         {
             _pose = PlaceholderPoses.Stance;
             _move = null;
             _lastFrame = 0;
             _stride = 0f;
-            _facing = FacingOf(side);
+            if (_turnsBack) _aside = 0f;
+            _facing = Aside(FacingOf(side));
             _place = GroundSpace.ToWorld(side.Position);
             Place(fight, side);
             if (_afterimages != null) _afterimages.Clear();
@@ -311,9 +327,16 @@ namespace Threnos.Game
             if (side.Action == FighterAction.Caught) return;
             if (side.Action == FighterAction.Down && FallPath.RiseAt(side.Frame, side.StunTicks) == 0f) return;
 
+            if (_turnsBack)
+                _aside = Mathf.MoveTowards(_aside, 0f, LeastTurnBackPerTick + TurnBackShare * Mathf.Abs(_aside));
+
             var most = PassesOpponent(fight, side) ? 180f : MostTurnPerTick;
-            _facing = Quaternion.RotateTowards(_facing, FacingOf(side), most);
+            _facing = Quaternion.RotateTowards(_facing, Aside(FacingOf(side)), most);
         }
+
+        /// <summary>In a fight this changes nothing, not even the last digit.</summary>
+        private Quaternion Aside(Quaternion facing) =>
+            _aside == 0f ? facing : Quaternion.AngleAxis(_aside, Vector3.up) * facing;
 
         private static bool PassesOpponent(Fight fight, FighterState side)
         {

@@ -7,13 +7,11 @@ namespace Threnos.Tests
     public sealed class ScreenFlowTests
     {
         [Test]
-        public void TheApp_OpensOnLoading_ThenTitle_ThenMenu()
+        public void TheApp_OpensOnLoading_ThenMenu()
         {
             var flow = new ScreenFlow(knowsControls: true);
             Assert.That(flow.Current, Is.EqualTo(GameScreen.Loading));
             Assert.That(flow.FinishLoading(), Is.True);
-            Assert.That(flow.Current, Is.EqualTo(GameScreen.Title));
-            Assert.That(flow.Begin(), Is.True);
             Assert.That(flow.Current, Is.EqualTo(GameScreen.Menu));
         }
 
@@ -126,7 +124,6 @@ namespace Threnos.Tests
         }
 
         [TestCase(GameScreen.Loading)]
-        [TestCase(GameScreen.Title)]
         [TestCase(GameScreen.Menu)]
         public void Back_LeavesTheApp_WhereNothingIsBehind(GameScreen screen)
         {
@@ -152,7 +149,6 @@ namespace Threnos.Tests
         {
             var flow = At(screen);
             if (screen != GameScreen.Loading) Assert.That(flow.FinishLoading(), Is.False);
-            if (screen != GameScreen.Title) Assert.That(flow.Begin(), Is.False);
             if (screen != GameScreen.Menu) Assert.That(flow.Practice(), Is.False);
             if (screen != GameScreen.Fight) Assert.That(flow.Pause(), Is.False);
             if (screen != GameScreen.Fight) Assert.That(flow.EndMatch(), Is.False);
@@ -173,9 +169,6 @@ namespace Threnos.Tests
             if (screen == GameScreen.Loading) return flow;
 
             flow.FinishLoading();
-            if (screen == GameScreen.Title) return flow;
-
-            flow.Begin();
             if (screen == GameScreen.Menu) return flow;
 
             flow.Practice();

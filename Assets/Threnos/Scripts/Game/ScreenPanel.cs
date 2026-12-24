@@ -16,7 +16,6 @@ namespace Threnos.Game
         private readonly Vector2 _from;
         private readonly float _seconds;
         private float _amount;
-        private bool _keepsPlace;
 
         /// <param name="from">Where it slides in from, in panel units.</param>
         /// <param name="mainButton">The one Enter presses. Null for a layer without buttons.</param>
@@ -33,18 +32,6 @@ namespace Threnos.Game
         public VisualElement[] Buttons { get; }
         public VisualElement MainButton { get; }
         public bool IsShown { get; set; }
-
-        /// <summary>Takes up its space while it is still invisible, for something that is on its way there.</summary>
-        public bool KeepsPlace
-        {
-            set
-            {
-                if (_keepsPlace == value) return;
-
-                _keepsPlace = value;
-                Draw();
-            }
-        }
 
         public bool IsReady => IsShown && _amount >= ReadyAmount;
 
@@ -69,7 +56,7 @@ namespace Threnos.Game
 
         private void Draw()
         {
-            _element.style.display = _amount > 0f || _keepsPlace ? DisplayStyle.Flex : DisplayStyle.None;
+            _element.style.display = _amount > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             var eased = Mathf.SmoothStep(0f, 1f, _amount);
             _element.style.opacity = eased;
             _element.style.translate = new Translate(_from.x * (1f - eased), _from.y * (1f - eased));

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>
-    /// Films the arena behind the title and the menu, drifting slowly, and moves between those places and the fight.
+    /// Films the arena behind the menu, drifting slowly, and moves from there into the fight.
     /// During the fight it leaves the camera to <see cref="SideCamera"/>.
     /// </summary>
     internal sealed class ScreenCamera : MonoBehaviour
@@ -12,9 +12,10 @@ namespace Threnos.Game
         private const float DriftSeconds = 16f;
 
         [SerializeField] private Camera _camera;
-        [SerializeField] private CameraSpot _title;
+        [SerializeField, Tooltip("From here it moves to the menu when the app opens.")] private CameraSpot _opening;
         [SerializeField] private CameraSpot _menu;
 
+        private CameraSpot _spot;
         private Vector3 _fromPosition;
         private Quaternion _fromRotation;
         private Vector3 _toPosition;
@@ -28,7 +29,7 @@ namespace Threnos.Game
         public Camera Camera => _camera;
         public bool IsMoving => _moved < _moveSeconds;
 
-        public void CutToTitle() => Head(_title, 0f);
+        public void CutToOpening() => Head(_opening, 0f);
         public void CutToMenu() => Head(_menu, 0f);
         public void MoveToMenu(float seconds) => Head(_menu, seconds);
 
@@ -61,6 +62,9 @@ namespace Threnos.Game
             _moved = Mathf.Min(_moved + seconds, _moveSeconds);
             var share = _moveSeconds > 0f ? _moved / _moveSeconds : 1f;
             var eased = share * share * share * (share * (share * 6f - 15f) + 10f);
+
+            // The shape of the screen can change while the menu is open.
+            if (_drifts) _toPosition = _spot.PositionFor(_camera);
             var position = Vector3.Lerp(_fromPosition, _toPosition, eased);
             var rotation = Quaternion.Slerp(_fromRotation, _toRotation, eased);
             if (_drifts)
@@ -76,7 +80,8 @@ namespace Threnos.Game
 
         private void Head(in CameraSpot spot, float seconds)
         {
-            Head(spot.Position, Quaternion.LookRotation(spot.LookAt - spot.Position, Vector3.up), seconds);
+            Head(spot.PositionFor(_camera), spot.Rotation, seconds);
+            _spot = spot;
 
             // The drift starts from its middle, or the start of a move would jump.
             _drift = 0f;

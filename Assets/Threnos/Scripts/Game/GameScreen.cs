@@ -4,7 +4,6 @@ namespace Threnos.Game
     public enum GameScreen
     {
         Loading,
-        Title,
         Menu,
         Controls,
         Fight,

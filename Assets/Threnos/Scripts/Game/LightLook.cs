@@ -18,6 +18,8 @@ namespace Threnos.Game
             _shadowStrength = shadowStrength;
         }
 
+        public Color Color => _color;
+
         public void ApplyTo(Light light)
         {
             light.color = _color;

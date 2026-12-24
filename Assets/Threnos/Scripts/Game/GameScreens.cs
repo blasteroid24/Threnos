@@ -7,14 +7,14 @@ using UnityEngine.UIElements;
 namespace Threnos.Game
 {
     /// <summary>
-    /// The screens around the fight: loading, title, menu, pause, result and their pages. <see cref="ScreenFlow"/>
+    /// The screens around the fight: loading, menu, pause, result and their pages. <see cref="ScreenFlow"/>
     /// decides what leads where; this passes presses to it and carries out what follows.
     /// It runs before the fight, so a pause already counts in the frame it was asked for.
     /// </summary>
     [DefaultExecutionOrder(-10)]
     internal sealed class GameScreens : MonoBehaviour
     {
-        private const float ToMenuSeconds = 1.2f;
+        private const float ToMenuSeconds = 2.4f;
         private const float ToFightSeconds = 1.3f;
 
         /// <summary>The effects are on screen for a few frames, because a driver may prepare them one frame late.</summary>
@@ -29,6 +29,7 @@ namespace Threnos.Game
         [SerializeField] private HitEffects _effects;
         [SerializeField] private ScreenMusic _music;
         [SerializeField] private ArenaStage _stage;
+        [SerializeField] private MenuEmbers _embers;
 
         private ScreensView _view;
         private ScreenControls _controls;
@@ -38,6 +39,15 @@ namespace Threnos.Game
         private bool _walksIn;
         private int _loadedFrames;
         private bool _choiceWaits;
+
+        /// <summary>While true the menu waits, because the opening of the app is not over yet.</summary>
+        internal bool WaitsForIntro { private get; set; }
+
+        /// <summary>Whether everything is loaded, so the menu could be shown.</summary>
+        internal bool IsLoaded { get; private set; }
+
+        /// <summary>How much of the game is loaded, from 0 to 1.</summary>
+        internal float LoadedShare { get; private set; }
 
         internal ScreenFlow Flow { get; private set; }
 
@@ -55,15 +65,16 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _view = new ScreensView(_document.rootVisualElement, _hud.Root);
+            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fighters, _stage.Arenas);
             // An older version of the game may have fewer fighters than the one that saved the choice.
             _choiceWaits = _settings.Fighter < _room.Fighters.Count && _settings.Fighter != _room.Chosen;
+            _view.LoadingLineIsShown = !WaitsForIntro;
             ShowFighter();
             _stage.Open(_settings.Arena < _stage.Arenas.Count ? _settings.Arena : 0);
             ShowArena(_stage.Chosen);
-            _view.Line.Show(LoadingLine.FightShare);
+            ShowLoaded(LoadingLine.FightShare);
             ApplySettings();
-            _camera.CutToTitle();
+            _camera.CutToOpening();
         }
 
         private void OnDisable()
@@ -111,6 +122,7 @@ namespace Threnos.Game
             HoldTheFight();
             _music.IsWanted = _room.StandsBy && !_walksIn && Flow.Current != GameScreen.Loading;
             _music.Advance(seconds);
+            _embers.AreWanted = _room.StandsBy && !_walksIn;
         }
 
         private bool IsFighting => Flow.Current == GameScreen.Fight && !IsChanging;
@@ -138,10 +150,6 @@ namespace Threnos.Game
         {
             switch (button)
             {
-                case "begin":
-                    if (!Flow.Begin()) return;
-                    _camera.MoveToMenu(ToMenuSeconds);
-                    break;
                 case "match":
                     if (!Flow.PlayMatch()) return;
                     if (Flow.Current == GameScreen.Fight) WalkIn();
@@ -182,18 +190,6 @@ namespace Threnos.Game
                     if (!Flow.QuitToMenu()) return;
                     LeaveInTheDark();
                     break;
-                case "fighter-before":
-                    Choose(_room.Chosen - 1);
-                    return;
-                case "fighter-next":
-                    Choose(_room.Chosen + 1);
-                    return;
-                case "arena-before":
-                    ChooseArena(_stage.Chosen - 1);
-                    return;
-                case "arena-next":
-                    ChooseArena(_stage.Chosen + 1);
-                    return;
                 case "open-settings":
                 case "pause-settings":
                     if (!Flow.OpenSettings()) return;
@@ -207,42 +203,51 @@ namespace Threnos.Game
                     GoBack();
                     return;
                 default:
-                    ChangeSetting(button);
+                    if (!ChoosePicture(button)) ChangeSetting(button);
                     return;
             }
 
             ShowScreen();
         }
 
-        /// <summary>After the last fighter comes the first again.</summary>
+        /// <returns>Whether the button was a picture of a fighter or an arena.</returns>
+        private bool ChoosePicture(string button)
+        {
+            var fighter = _view.Fighters.IndexOf(button);
+            var arena = _view.Arenas.IndexOf(button);
+            if (fighter >= 0 && fighter != _room.Chosen) Choose(fighter);
+            if (arena >= 0 && arena != _stage.Chosen) ChooseArena(arena);
+            return fighter >= 0 || arena >= 0;
+        }
+
         private void Choose(int index)
         {
-            var count = _room.Fighters.Count;
-            _room.Choose((index + count) % count);
-            _settings.Fighter = _room.Chosen;
+            _room.Choose(index);
+            _settings.Fighter = index;
             ShowFighter();
         }
 
         /// <summary>The menu shows the place itself, so it changes at once, in the dark.</summary>
         private void ChooseArena(int index)
         {
-            var count = _stage.Arenas.Count;
-            _settings.Arena = (index + count) % count;
-            ShowArena(_settings.Arena);
+            _settings.Arena = index;
+            ShowArena(index);
             _view.TravelLine.Show(0f);
-            ChangeInTheDark(travels: true, () => _stage.Open(_settings.Arena));
+            ChangeInTheDark(travels: true, () => _stage.Open(index));
         }
 
         private void ShowArena(int index)
         {
             var arena = _stage.Arenas[index];
             _view.ShowArena(arena.Name, arena.Style);
+            _view.Arenas.Choose(index);
         }
 
         private void ShowFighter()
         {
             var chosen = _room.Fighters[_room.Chosen];
             _view.ShowFighter(_room.Fight.Fighter.Data, chosen.File.name, chosen.Style);
+            _view.Fighters.Choose(_room.Chosen);
         }
 
         private void GoBack()
@@ -330,7 +335,7 @@ namespace Threnos.Game
         {
             if (_stage.IsChanging)
             {
-                _view.Line.Show(Mathf.Lerp(LoadingLine.FightShare, LoadingLine.ArenaShare, _stage.LoadedShare));
+                ShowLoaded(Mathf.Lerp(LoadingLine.FightShare, LoadingLine.ArenaShare, _stage.LoadedShare));
                 return;
             }
 
@@ -343,14 +348,24 @@ namespace Threnos.Game
             {
                 _room.StandBy();
                 if (_choiceWaits) Choose(_settings.Fighter);
-                _camera.CutToTitle();
-                _view.Line.Show(1f);
+                _camera.CutToOpening();
+                ShowLoaded(1f);
             }
             else if (_loadedFrames > 2 + RehearsalFrames)
             {
+                IsLoaded = true;
+                if (WaitsForIntro) return;
+
                 Flow.FinishLoading();
+                _camera.MoveToMenu(ToMenuSeconds);
                 ShowScreen();
             }
+        }
+
+        private void ShowLoaded(float share)
+        {
+            LoadedShare = share;
+            _view.Line.Show(share);
         }
 
         private void ChangeSetting(string button)

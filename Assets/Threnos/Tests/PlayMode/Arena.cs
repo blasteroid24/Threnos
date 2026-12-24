@@ -24,12 +24,9 @@ namespace Threnos.Tests
         public static IEnumerator OpenMenu(Keyboard keyboard)
         {
             yield return SceneManager.LoadSceneAsync("Fight");
-            yield return Until(GameScreen.Title);
-            yield return new WaitForSecondsRealtime(0.4f);
-            yield return Press(keyboard, Key.Enter);
             yield return Until(GameScreen.Menu);
 
-            // The name glides up first, then the buttons come in.
+            // The buttons come in, and the camera arrives.
             yield return new WaitForSecondsRealtime(1f);
         }
 

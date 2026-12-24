@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Threnos.Game
 {
@@ -18,16 +17,15 @@ namespace Threnos.Game
         private float _level;
         private bool _ends;
 
+        /// <summary>Makes room for the menu's music, then takes itself away.</summary>
+        public void FadeOut() => _ends = true;
+
         private void Awake()
         {
             _source.volume = 0f;
             AudioListener.volume = SavedSettings.ShareOf(new SavedSettings().Sound);
             DontDestroyOnLoad(gameObject);
         }
-
-        private void OnEnable() => SceneManager.sceneLoaded += EndWithLoading;
-
-        private void OnDisable() => SceneManager.sceneLoaded -= EndWithLoading;
 
         private void Start() => _source.Play();
 
@@ -37,12 +35,6 @@ namespace Threnos.Game
             _level = Mathf.MoveTowards(_level, _ends ? 0f : 1f, seconds / (_ends ? FadeOutSeconds : FadeInSeconds));
             _source.volume = _volume * _level;
             if (_ends && _level == 0f) Destroy(gameObject);
-        }
-
-        private void EndWithLoading(Scene scene, LoadSceneMode mode)
-        {
-            // The fight's scene takes the place of the loading scene. The arena joins it, and comes last.
-            if (mode == LoadSceneMode.Additive) _ends = true;
         }
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -64,39 +63,92 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheApp_LoadsTheArena_AndShowsTheTitle_ThenATapOpensTheMenu()
+        public IEnumerator TheApp_ShowsItsName_ThenItsMaker_WhileItLoads_ThenTheMenu()
         {
             _settings = new KeptSettings(knowsControls: true);
             yield return SceneManager.LoadSceneAsync("Loading");
-            while (Object.FindAnyObjectByType<GameScreens>() == null) yield return null;
-            Find();
-            Assert.That(Shown("loading"), Is.True);
-            yield return Arena.Until(GameScreen.Title);
-            yield return new WaitForSecondsRealtime(Settled);
-            Assert.That(Shown("loading"), Is.False);
-            Assert.That(Shown("title"), Is.True);
-            Assert.That(Shown("begin-word"), Is.False, "The name comes first");
+            var intro = Object.FindAnyObjectByType<Intro>();
+            _panel = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.panel.visualTree;
+            yield return new WaitForSecondsRealtime(2.4f);
+            Assert.That(intro.Step, Is.EqualTo(IntroStep.Name));
+            Assert.That((Shown("intro-name"), Shown("intro-bell"), Shown("intro-studio")), Is.EqualTo((true, true, false)));
+            CheckTheCrackMeetsTheName();
 
-            // A tap does not have to wait for the words.
-            yield return Tap("begin");
-            Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Menu));
-            yield return new WaitForSecondsRealtime(Settled);
-            Assert.That(Shown("title"), Is.False);
+            yield return UntilStep(intro, IntroStep.Studio);
+            Find();
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That((Shown("intro-name"), Shown("intro-studio")), Is.EqualTo((false, true)));
+            Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Loading), "The menu waits for the words");
+            Assert.That(
+                _panel.Q("loading-line").resolvedStyle.display, Is.EqualTo(DisplayStyle.None),
+                "It would shine through as the dark lifts");
+
+            yield return Arena.Until(GameScreen.Menu);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.That(intro == null, Is.True, "It takes itself away");
+            Assert.That(_panel.Q("intro"), Is.Null);
             Assert.That(Shown("menu"), Is.True);
+            yield return Tap("open-settings");
+            Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Settings));
         }
 
         [UnityTest]
-        public IEnumerator TheTitle_ShowsItsWordsOneAfterTheOther()
+        public IEnumerator Taps_ShortenTheIntro_ButTheMenuStillWaitsForTheGame()
         {
             _settings = new KeptSettings(knowsControls: true);
-            yield return SceneManager.LoadSceneAsync("Fight");
+            yield return SceneManager.LoadSceneAsync("Loading");
+            var intro = Object.FindAnyObjectByType<Intro>();
+            var start = Time.realtimeSinceStartup;
+            while (Object.FindAnyObjectByType<GameScreens>() == null)
+            {
+                yield return Arena.Press(_keyboard, Key.Enter);
+                Assert.That(Time.realtimeSinceStartup - start, Is.LessThan(5f));
+            }
+
             Find();
-            yield return Arena.Until(GameScreen.Title);
-            yield return new WaitForSecondsRealtime(1.5f);
-            Assert.That(Shown("byline"), Is.True);
-            Assert.That(Shown("begin-word"), Is.False);
-            yield return new WaitForSecondsRealtime(1.2f);
-            Assert.That(Shown("begin-word"), Is.True);
+            while (_screens.Flow.Current != GameScreen.Menu)
+            {
+                yield return Arena.Press(_keyboard, Key.Enter);
+                Assert.That(Time.realtimeSinceStartup - start, Is.LessThan(10f));
+            }
+
+            Assert.That(_screens.IsLoaded, Is.True);
+            Assert.That(intro.Step, Is.EqualTo(IntroStep.Lifting));
+
+            // It outlives its scene, so the next test could mistake it for its own.
+            while (intro != null)
+            {
+                Assert.That(Time.realtimeSinceStartup - start, Is.LessThan(15f), "It takes itself away");
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheFighter_LooksAsideInTheMenu_AndFacesTheOpponentWhenTheFightBegins()
+        {
+            yield return OpenMenu();
+            var body = _room.Fighters[_room.Chosen].View.transform;
+            Assert.That(Vector3.Dot(body.forward, Vector3.right), Is.LessThan(-0.4f));
+            yield return Tap("match");
+            yield return Arena.Until(GameScreen.Fight);
+            Assert.That(Vector3.Dot(body.forward, Vector3.right), Is.GreaterThan(0.9999f));
+            yield return Back(GameScreen.Pause);
+            yield return Tap("quit");
+            yield return Arena.Until(GameScreen.Menu);
+            Assert.That(Vector3.Dot(body.forward, Vector3.right), Is.LessThan(-0.4f));
+        }
+
+        [UnityTest]
+        public IEnumerator APicture_ChoosesTheFighter_AndIsMarked()
+        {
+            yield return OpenMenu();
+            Assert.That(_panel.Q("fighter-0").ClassListContains("tile--chosen"), Is.True);
+            yield return Tap("fighter-1");
+            Assert.That(_room.Chosen, Is.EqualTo(1));
+            Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo("VESPER LUNE"));
+            Assert.That(_panel.Q("fighter-0").ClassListContains("tile--chosen"), Is.False);
+            Assert.That(_panel.Q("fighter-1").ClassListContains("tile--chosen"), Is.True);
+            Assert.That(new SavedSettings().Fighter, Is.EqualTo(1));
         }
 
         [UnityTest]
@@ -144,45 +196,12 @@ namespace Threnos.Tests
             Assert.That(loading.isPlaying, Is.True);
 
             while (Object.FindAnyObjectByType<GameScreens>() == null) yield return null;
-            yield return Arena.Until(GameScreen.Title);
+            yield return Arena.Until(GameScreen.Menu);
             Assert.That(loading != null, Is.True, "It ends with a fade, not a cut");
             yield return new WaitForSecondsRealtime(2.5f);
             Assert.That(loading == null, Is.True);
             Assert.That(Object.FindAnyObjectByType<ScreenMusic>().IsHeard, Is.True);
             Assert.That(AudioListener.volume, Is.EqualTo(0.5f));
-        }
-
-        [UnityTest]
-        public IEnumerator TheName_GlidesStraightFromTheTitleToTheMenu()
-        {
-            _settings = new KeptSettings(knowsControls: true);
-            yield return SceneManager.LoadSceneAsync("Fight");
-            Find();
-            yield return Arena.Until(GameScreen.Title);
-            yield return new WaitForSecondsRealtime(1.2f);
-            var places = new List<Rect> { _panel.Q("name").worldBound };
-            yield return Tap("begin");
-            for (var end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
-            {
-                places.Add(_panel.Q("name").worldBound);
-                yield return null;
-            }
-
-            // The layout rounds to whole pixels, and the test window is small.
-            var pixel = 1.01f * _panel.layout.height / Screen.height;
-
-            // Never back, never past its new place, and it ends exactly in the space the menu keeps for it.
-            for (var i = 1; i < places.Count; i++)
-            {
-                Assert.That(places[i].yMin, Is.LessThanOrEqualTo(places[i - 1].yMin + pixel), $"Step {i}");
-                Assert.That(places[i].width, Is.LessThanOrEqualTo(places[i - 1].width + pixel), $"Step {i}");
-                Assert.That(places[i].yMin, Is.GreaterThanOrEqualTo(places[^1].yMin - pixel), $"Step {i}");
-                Assert.That(places[i].xMin, Is.InRange(
-                    Mathf.Min(places[0].xMin, places[^1].xMin) - pixel, Mathf.Max(places[0].xMin, places[^1].xMin) + pixel), $"Step {i}");
-            }
-
-            Assert.That(places[^1].yMin, Is.EqualTo(_panel.Q("name-in-menu").worldBound.yMin).Within(pixel));
-            Assert.That(places[^1].xMin, Is.EqualTo(_panel.Q("name-in-menu").worldBound.xMin).Within(pixel));
         }
 
         [UnityTest]
@@ -494,6 +513,30 @@ namespace Threnos.Tests
             {
                 settings.targetTexture = null;
                 Object.Destroy(picture);
+            }
+        }
+
+        /// <summary>The light runs down the bell and into the O. In the logo, its crack is at 77% of the width.</summary>
+        private void CheckTheCrackMeetsTheName()
+        {
+            var name = _panel.Q("intro-name").worldBound;
+            var bell = _panel.Q("intro-bell").worldBound;
+            var screen = _panel.Q("intro").worldBound;
+            Assert.That(name.center.x, Is.EqualTo(screen.center.x).Within(1f));
+            Assert.That(name.center.y, Is.EqualTo(screen.center.y).Within(1f));
+            Assert.That(bell.xMin, Is.LessThanOrEqualTo(screen.xMin + 1f));
+            Assert.That(bell.xMax, Is.GreaterThanOrEqualTo(screen.xMax - 1f));
+            var crackInBell = (name.xMin + 0.77f * name.width - bell.xMin) / bell.width;
+            Assert.That(crackInBell, Is.InRange(0.60f, 0.65f));
+        }
+
+        private static IEnumerator UntilStep(Intro intro, IntroStep step)
+        {
+            var end = Time.realtimeSinceStartup + 15f;
+            while (intro.Step != step)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"{step} never came");
+                yield return null;
             }
         }
 

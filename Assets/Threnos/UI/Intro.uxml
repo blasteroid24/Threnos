@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Screens.uss" />
+    <ui:VisualElement name="intro" class="layer intro" picking-mode="Ignore">
+        <ui:VisualElement name="intro-bell" class="intro__bell">
+            <ui:VisualElement name="intro-crack" class="intro__crack">
+                <ui:VisualElement name="intro-crack-picture" class="intro__crack-picture" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="intro-name" class="intro__name name-picture" />
+        <ui:VisualElement name="intro-studio" class="layer intro__studio">
+            <ui:VisualElement class="intro__glow" />
+            <ui:VisualElement name="intro-ring" class="intro__ring" />
+            <ui:VisualElement name="intro-outer-ring" class="intro__ring intro__ring--outer" />
+            <ui:Label text="A GAME BY" class="intro__by" />
+            <ui:Label text="REQUIEM STUDIO" class="intro__maker" />
+        </ui:VisualElement>
+        <ui:VisualElement name="intro-line" class="loading__line intro__line">
+            <ui:VisualElement name="intro-fill" class="loading__fill" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

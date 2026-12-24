@@ -1,9 +1,0 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <Style src="Screens.uss" />
-    <ui:VisualElement name="loading" class="layer loading" picking-mode="Ignore">
-        <ui:VisualElement name="loading-name" class="loading__name" />
-        <ui:VisualElement class="loading__line">
-            <ui:VisualElement name="loading-fill" class="loading__fill" />
-        </ui:VisualElement>
-    </ui:VisualElement>
-</ui:UXML>

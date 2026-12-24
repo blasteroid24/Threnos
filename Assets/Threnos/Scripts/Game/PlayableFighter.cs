@@ -10,11 +10,13 @@ namespace Threnos.Game
         [SerializeField] private TextAsset _file;
         [SerializeField] private FighterView _view;
         [SerializeField, Tooltip("One line for the menu.")] private string _style;
+        [SerializeField, Tooltip("The face in the menu.")] private Texture2D _portrait;
         [SerializeField, Tooltip("The light of the specials.")] private Color _light = Color.white;
 
         public TextAsset File => _file;
         public FighterView View => _view;
         public string Style => _style;
+        public Texture2D Portrait => _portrait;
         public Color Light => _light;
     }
 }

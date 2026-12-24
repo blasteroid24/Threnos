@@ -63,24 +63,27 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheArrows_SwapThePlaceAndItsWords_AndTheChoiceIsKept()
+        public IEnumerator ThePictures_SwapThePlaceAndItsWords_AndTheChoiceIsKept()
         {
             yield return OpenMenu();
             ExpectAt(0);
-            yield return Choose("arena-next");
+            yield return Choose(1);
             ExpectAt(1);
-            yield return Choose("arena-next");
+            yield return Choose(2);
             ExpectAt(2);
-            yield return Choose("arena-next");
+            yield return Choose(0);
             ExpectAt(0);
-            yield return Choose("arena-before");
-            ExpectAt(2);
+            yield return Choose(2);
 
             // As after closing and opening the app.
             yield return OpenMenu();
             ExpectAt(2);
-            yield return Choose("arena-before");
+            yield return Choose(1);
             ExpectAt(1);
+
+            // The place that is here already does not go away and come back.
+            Press("arena-1");
+            Assert.That(_screens.IsChanging, Is.False);
         }
 
         [UnityTest]
@@ -92,7 +95,7 @@ namespace Threnos.Tests
             // All the way round, so that every arena comes and goes once.
             foreach (var next in new[] { Amphitheater, NightMarket, Foundry })
             {
-                Press("arena-next");
+                Press("arena-" + Array.IndexOf(Places, next));
                 var sawNone = false;
                 while (_screens.IsChanging)
                 {
@@ -112,7 +115,7 @@ namespace Threnos.Tests
             yield return OpenMenu();
             var music = Object.FindAnyObjectByType<ScreenMusic>().GetComponent<AudioSource>();
             yield return new WaitForSecondsRealtime(0.5f);
-            Press("arena-next");
+            Press("arena-1");
             Assert.That(_panel.Q<Label>("travel-name").text, Is.EqualTo("AMPHITHEATER"), "Never the old one on the way in");
             var stage = Object.FindAnyObjectByType<ArenaStage>();
             while (!stage.IsChanging) yield return null;
@@ -137,13 +140,13 @@ namespace Threnos.Tests
         {
             yield return OpenMenu();
             var before = Light();
-            yield return Choose("arena-next");
+            yield return Choose(1);
             var dawn = Light();
             Assert.That(dawn, Is.Not.EqualTo(before));
-            yield return Choose("arena-next");
+            yield return Choose(2);
             Assert.That(Light(), Is.Not.EqualTo(before));
             Assert.That(Light(), Is.Not.EqualTo(dawn));
-            yield return Choose("arena-next");
+            yield return Choose(0);
             Assert.That(Light(), Is.EqualTo(before));
         }
 
@@ -167,7 +170,7 @@ namespace Threnos.Tests
         public IEnumerator ARematch_ARestart_AndTheWayBackToTheMenu_KeepTheArena([Values(1, 2)] int place)
         {
             yield return OpenMenu();
-            for (var i = 0; i < place; i++) yield return Choose("arena-next");
+            yield return Choose(place);
             Press("match");
             yield return Arena.Until(GameScreen.Fight);
             _room.Match.OpponentRests = true;
@@ -211,7 +214,7 @@ namespace Threnos.Tests
             var source = sound.GetComponent<AudioSource>();
             Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
 
-            for (var i = 0; i < place; i++) yield return Choose("arena-next");
+            yield return Choose(place);
             yield return new WaitForSecondsRealtime(1.7f);
             Assert.That(source.isPlaying, Is.True);
             Assert.That(source.clip.name, Is.EqualTo(place == 1 ? "amphitheater-sea" : "night-market-train"));
@@ -231,7 +234,7 @@ namespace Threnos.Tests
             Press("quit");
             yield return Arena.Until(GameScreen.Menu);
             Assert.That(source.isPlaying, Is.True);
-            for (var i = 0; i < place; i++) yield return Choose("arena-before");
+            yield return Choose(0);
             Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
         }
 
@@ -263,9 +266,9 @@ namespace Threnos.Tests
             _panel = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.panel.visualTree;
         }
 
-        private IEnumerator Choose(string arrow)
+        private IEnumerator Choose(int place)
         {
-            Press(arrow);
+            Press("arena-" + place);
             yield return new WaitForSecondsRealtime(Dark);
             yield return Arena.Until(GameScreen.Menu);
         }
@@ -295,7 +298,7 @@ namespace Threnos.Tests
             Assert.That(ArenasHere(), Is.EqualTo(1));
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(scene));
             Assert.That(_panel.Q<Label>("menu-arena-name").text, Is.EqualTo(name));
-            Assert.That(_panel.Q<Label>("menu-arena-style").text, Is.EqualTo(style));
+            Assert.That(_panel.Q<Label>("travel-style").text, Is.EqualTo(style));
         }
 
         private static int ArenasHere() =>

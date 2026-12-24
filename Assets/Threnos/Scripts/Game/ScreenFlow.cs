@@ -26,9 +26,7 @@ namespace Threnos.Game
         /// <summary>Whether the fight is practice, chosen in the menu. It stays so until the menu is asked again.</summary>
         public bool IsPractice { get; private set; }
 
-        public bool FinishLoading() => Go(GameScreen.Loading, GameScreen.Title);
-
-        public bool Begin() => Go(GameScreen.Title, GameScreen.Menu);
+        public bool FinishLoading() => Go(GameScreen.Loading, GameScreen.Menu);
 
         /// <summary>Rounds, a clock and a winner. Opens the controls page first, if it was never read.</summary>
         public bool PlayMatch() => EnterFight(asPractice: false);

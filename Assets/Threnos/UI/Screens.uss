@@ -20,9 +20,14 @@
     text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
 }
 
-.shade {
-    right: 25%;
-    --shade: rgba(14, 9, 18, 0.88);
+.shade__side {
+    right: 32%;
+    --shade: rgba(10, 7, 12, 0.94);
+}
+
+.shade__floor {
+    top: 62%;
+    --shade: rgba(10, 7, 12, 0.72);
 }
 
 .dim {
@@ -32,10 +37,6 @@
 .cover,
 .loading {
     background-color: rgb(18, 13, 22);
-}
-
-.name {
-    position: absolute;
 }
 
 .name-picture {
@@ -50,11 +51,6 @@
 .loading {
     align-items: center;
     justify-content: center;
-}
-
-.loading__name {
-    width: 850px;
-    height: 160px;
 }
 
 .loading__line {
@@ -81,6 +77,107 @@
     -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
     font-size: 64px;
     letter-spacing: 6px;
+}
+
+.layer .travel__style {
+    margin-top: 6px;
+    font-size: 28px;
+    color: rgb(207, 196, 192);
+}
+
+/* The opening: the bell and its name, then who made it. IntroView places the bell and the name. */
+
+.intro {
+    align-items: center;
+    background-color: rgb(18, 13, 22);
+}
+
+.intro__bell {
+    position: absolute;
+    background-image: url("Intro/IntroBell.png");
+    background-size: 100% 100%;
+}
+
+.intro__crack {
+    position: absolute;
+    top: 0;
+    overflow: hidden;
+}
+
+.intro__crack-picture {
+    position: absolute;
+    left: 0;
+    top: 0;
+    background-image: url("Intro/IntroCrack.png");
+    background-size: 100% 100%;
+    opacity: 0.85;
+}
+
+.intro__name {
+    position: absolute;
+    background-position: center;
+}
+
+.intro__studio {
+    align-items: center;
+    justify-content: center;
+}
+
+.intro__glow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-image: url("Intro/IntroGlow.png");
+    background-size: 100% 100%;
+}
+
+/* The line stands at 88% of the picture, so the ring is 900 wide. */
+.intro__ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1024px;
+    height: 1024px;
+    margin-left: -512px;
+    margin-top: -512px;
+    background-image: url("Intro/IntroRing.png");
+    background-size: 100% 100%;
+}
+
+.intro__ring--outer {
+    width: 1520px;
+    height: 1520px;
+    margin-left: -760px;
+    margin-top: -760px;
+    opacity: 0.4;
+}
+
+.layer .intro__by,
+.layer .intro__maker {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    -unity-text-align: middle-center;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.layer .intro__by {
+    font-size: 30px;
+    letter-spacing: 12px;
+    color: rgb(185, 169, 146);
+}
+
+.layer .intro__maker {
+    margin-top: 10px;
+    font-size: 74px;
+    letter-spacing: 14px;
+    color: rgb(244, 234, 219);
+}
+
+.intro__line {
+    position: absolute;
+    bottom: 110px;
+    width: 480px;
 }
 
 /* Buttons */
@@ -122,8 +219,7 @@
 }
 
 .layer .button__word,
-.layer .page__title,
-.layer .title__begin {
+.layer .page__title {
     -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
     -unity-font-style: normal;
 }
@@ -193,106 +289,67 @@
 
 /* Title */
 
-.title__anywhere {
-    position: absolute;
-    left: -400px;
-    right: -400px;
-    top: -200px;
-    bottom: -200px;
-    width: auto;
-    height: auto;
-}
-
-.title__anywhere.pressed {
-    scale: 1 1;
-}
-
-.title__words {
-    position: absolute;
-    left: 110px;
-    bottom: 150px;
-    width: 47%;
-    max-width: 1120px;
-}
-
-.title__name {
-    width: 100%;
-    height: 210px;
-}
-
-.layer .title__byline {
-    margin-top: 16px;
-    margin-left: 26px;
-    font-size: 36px;
-    letter-spacing: 7px;
-    color: rgb(233, 220, 203);
-    -unity-font-style: bold;
-}
-
-.layer .title__begin {
-    margin-top: 56px;
-    margin-left: 26px;
-    font-size: 46px;
-    letter-spacing: 6px;
-    color: rgb(143, 255, 242);
-}
-
 /* Menu: words, not boxes. What can be pressed is larger than what is drawn. */
 
 .menu__name {
     position: absolute;
-    left: 130px;
-    top: 90px;
-    width: 640px;
-    height: 120px;
+    left: 118px;
+    top: 56px;
+    width: 620px;
+    height: 116px;
 }
 
 .menu__match {
     position: absolute;
-    left: 140px;
-    top: 330px;
-    width: 760px;
+    left: 96px;
+    top: 226px;
+    width: 720px;
 }
 
 .menu__light {
     position: absolute;
     left: 0;
     right: 0;
-    top: 15px;
-    bottom: 15px;
-    --light: rgba(43, 224, 207, 0.32);
-    --bar: rgb(43, 224, 207);
+    top: 0;
+    bottom: 0;
+    --shade: rgba(43, 224, 207, 0.2);
+}
+
+.menu__bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 9px;
+    background-color: rgb(43, 224, 207);
 }
 
 .pressed .menu__light {
-    --light: rgba(43, 224, 207, 0.8);
+    --shade: rgba(43, 224, 207, 0.55);
 }
 
-.menu__line {
+/* Each is as high as a thumb needs, and the words stand closer together than that. */
+.menu__practice,
+.menu__settings {
     position: absolute;
-    left: 150px;
-    top: 498px;
-    width: 490px;
-    height: 2px;
-    --shade: rgb(214, 164, 104);
+    left: 96px;
+    width: 480px;
+    height: 146px;
 }
 
 .menu__practice {
-    position: absolute;
-    left: 140px;
-    top: 510px;
-    width: 760px;
+    top: 390px;
+    padding-top: 26px;
 }
 
 .menu__settings {
-    position: absolute;
-    left: 140px;
-    top: 666px;
+    top: 538px;
+    padding-bottom: 36px;
 }
 
 .menu .button__word {
-    margin-left: 56px;
-    font-size: 46px;
+    margin-left: 24px;
+    font-size: 48px;
     -unity-text-align: middle-left;
     color: rgb(215, 205, 201);
 }
@@ -302,116 +359,108 @@
 }
 
 .menu .menu__match .button__word {
-    margin-left: 74px;
-    font-size: 80px;
+    margin-left: 50px;
+    font-size: 100px;
     letter-spacing: 6px;
     color: rgb(250, 246, 240);
 }
 
+.layer .menu__detail,
+.layer .menu__choice-word,
+.layer .menu__studio,
+.layer .menu__fighter-name {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+}
+
 .layer .menu__detail {
     position: absolute;
-    right: 0;
-    top: 0;
+    left: 440px;
+    top: 12px;
     bottom: 0;
-    font-size: 24px;
+    font-size: 27px;
     letter-spacing: 4px;
-    -unity-font-style: bold;
     -unity-text-align: middle-left;
     color: rgb(43, 224, 207);
 }
 
+.menu__choices {
+    position: absolute;
+    left: 112px;
+    bottom: 130px;
+    flex-direction: row;
+}
+
+.menu__arenas {
+    margin-left: 44px;
+}
+
+.menu__tiles,
+.menu__words {
+    flex-direction: row;
+}
+
+.layer .menu__choice-word {
+    margin-left: 10px;
+    margin-bottom: 4px;
+    font-size: 24px;
+    letter-spacing: 6px;
+    color: rgb(214, 164, 104);
+}
+
+.layer .menu__arena-name {
+    margin-left: 22px;
+    letter-spacing: 3px;
+    color: rgb(244, 234, 219);
+}
+
+.tile {
+    width: 158px;
+    height: 144px;
+    padding: 8px 4px 8px 4px;
+}
+
+#menu-arenas .tile {
+    width: 204px;
+}
+
+.tile__picture {
+    flex-grow: 1;
+    --plate-edge: rgba(214, 164, 104, 0.45);
+    --plate-line: 2;
+    --picture-tint: rgb(150, 145, 150);
+}
+
+.tile--chosen .tile__picture {
+    --plate-edge: rgb(43, 224, 207);
+    --plate-line: 5;
+    --picture-tint: rgb(255, 255, 255);
+}
+
 .layer .menu__studio {
     position: absolute;
-    left: 150px;
-    bottom: 50px;
-    font-size: 20px;
+    left: 122px;
+    bottom: 48px;
+    font-size: 21px;
     letter-spacing: 5px;
-    -unity-font-style: bold;
     color: rgb(167, 157, 156);
 }
 
 .menu__fighter {
     position: absolute;
-    right: 190px;
-    bottom: 40px;
-    width: 388px;
-    height: 144px;
-    padding-left: 30px;
-    padding-right: 30px;
-    justify-content: center;
-    background-color: rgba(16, 11, 18, 0.72);
-}
-
-.layer .menu__fighter-word {
-    font-size: 22px;
-    letter-spacing: 6px;
-    -unity-font-style: bold;
-    color: rgb(214, 164, 104);
-}
-
-.menu__fighter-line {
-    height: 3px;
-    margin-top: 10px;
-    margin-bottom: 12px;
-    --shade: rgb(214, 164, 104);
+    right: 80px;
+    bottom: 28px;
+    align-items: flex-end;
 }
 
 .layer .menu__fighter-name {
-    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
-    font-size: 38px;
-    letter-spacing: 2px;
+    margin-bottom: -6px;
+    font-size: 58px;
+    letter-spacing: 3px;
 }
 
 .layer .menu__fighter-style {
-    margin-top: 4px;
-    font-size: 26px;
-    color: rgb(207, 196, 192);
-}
-
-/* One on each side of the name. 144 px are 48 dp, the least a thumb can hit. */
-.menu__arrow {
-    position: absolute;
-    right: 46px;
-    bottom: 40px;
-    width: 144px;
-    height: 144px;
-}
-
-.menu__arrow--before {
-    right: 578px;
-}
-
-/* The same as for the fighter, in the other corner. The words give way first, so on a tablet it stays clear of the name. */
-.menu__arena {
-    position: absolute;
-    left: 780px;
-    right: 46px;
-    top: 40px;
-    height: 144px;
-    flex-direction: row;
-    justify-content: flex-end;
-}
-
-.menu__arena-arrow {
-    width: 144px;
-    height: 144px;
-    flex-shrink: 0;
-}
-
-.menu__arena-words {
-    width: 388px;
-    flex-shrink: 1;
-    padding-left: 20px;
-    padding-right: 20px;
-    justify-content: center;
-    background-color: rgba(16, 11, 18, 0.72);
-}
-
-.menu .menu__arena-arrow .button__word,
-.menu .menu__arrow .button__word {
-    margin-left: 0;
-    font-size: 64px;
-    -unity-text-align: middle-center;
+    font-size: 28px;
+    color: rgb(224, 213, 206);
 }
 
 /* Result: the fighters stay in view between the words and the buttons. */

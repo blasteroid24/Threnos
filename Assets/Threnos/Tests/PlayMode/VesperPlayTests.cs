@@ -65,20 +65,20 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator TheArrows_SwapTheFigureTheNameAndTheLine_AndTheChoiceIsKept()
+        public IEnumerator ThePictures_SwapTheFigureTheNameAndTheLine_AndTheChoiceIsKept()
         {
             ExpectChosen("Marrow", "MARROW QUILL", "Close-range striker");
-            foreach (var arrow in new[] { "fighter-before", "fighter-next" })
+            foreach (var picture in new[] { "fighter-0", "fighter-1" })
             {
-                Assert.That(_panel.Q(arrow).layout.width, Is.GreaterThanOrEqualTo(SmallestTarget));
-                Assert.That(_panel.Q(arrow).layout.height, Is.GreaterThanOrEqualTo(SmallestTarget));
+                Assert.That(_panel.Q(picture).layout.width, Is.GreaterThanOrEqualTo(SmallestTarget));
+                Assert.That(_panel.Q(picture).layout.height, Is.GreaterThanOrEqualTo(SmallestTarget));
             }
 
-            Press("fighter-next");
+            Press("fighter-1");
             ExpectChosen("Vesper", "VESPER LUNE", "Counter fighter");
-            Press("fighter-next");
+            Press("fighter-0");
             ExpectChosen("Marrow", "MARROW QUILL", "Close-range striker");
-            Press("fighter-before");
+            Press("fighter-1");
             ExpectChosen("Vesper", "VESPER LUNE", "Counter fighter");
 
             yield return Arena.OpenMenu(_keyboard);
@@ -94,7 +94,7 @@ namespace Threnos.Tests
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(_panel.Q("moves-vesper-lune").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
 
-            Press("fighter-next");
+            Press("fighter-1");
             yield return null;
             Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
@@ -309,7 +309,7 @@ namespace Threnos.Tests
         /// <summary>Starts a match with Vesper and takes the clock out of Unity's hands.</summary>
         private IEnumerator Fight(bool rests = true)
         {
-            Press("fighter-next");
+            Press("fighter-1");
             yield return Arena.Press(_keyboard, Key.Enter);
             yield return Arena.Until(GameScreen.Fight);
             _room.Match.OpponentRests = rests;

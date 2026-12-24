@@ -13,6 +13,9 @@ namespace Threnos.Game
     {
         private const int TestDamage = 20;
 
+        /// <summary>In the menu the fighter looks past the camera, to the words.</summary>
+        private const float MenuTurnDegrees = 138f;
+
         private static readonly (int Slowdown, string Name)[] Speeds = { (1, "Full"), (2, "Half"), (4, "Quarter") };
 
         [SerializeField, Tooltip("On: rounds, a clock and a winner. Off: the white room with its dummy.")] private bool _isMatch;
@@ -56,7 +59,7 @@ namespace Threnos.Game
         /// <summary>Null in the white room.</summary>
         internal Match Match { get; private set; }
 
-        /// <summary>True behind the title and the menu: the player's fighter only stands there, and there is no fight.</summary>
+        /// <summary>True behind the menu: the player's fighter only stands there, and there is no fight.</summary>
         internal bool StandsBy { get; private set; }
 
         /// <summary>
@@ -94,6 +97,7 @@ namespace Threnos.Game
             SetUp(index);
             BuildHud();
             ShowOnlyTheChosen();
+            _fighterView.StandAside(MenuTurnDegrees);
             ResetFight();
         }
 
@@ -145,11 +149,19 @@ namespace Threnos.Game
             _opponentView.IsVisible = false;
             _sounds.Hush();
             ShowOnlyTheChosen();
+            _fighterView.StandAside(MenuTurnDegrees);
+            _roomLight.IsBehindMenu = true;
             ResetFight();
         }
 
-        /// <summary>The opponent is not in the title and the menu. Call this while their place is out of the picture.</summary>
-        internal void LetOpponentIn() => _opponentView.IsVisible = true;
+        /// <summary>The opponent is not in the menu. Call this while their place is out of the picture. The fighter turns to
+        /// them, and the light comes back.</summary>
+        internal void LetOpponentIn()
+        {
+            _opponentView.IsVisible = true;
+            _fighterView.TurnBack();
+            _roomLight.IsBehindMenu = false;
+        }
 
         /// <summary>Starts a new match, or practice against the same opponent.</summary>
         internal void Begin(bool asPractice)
@@ -216,6 +228,7 @@ namespace Threnos.Game
             {
                 _fighterView.ShowTick(Fight, Fight.Fighter);
                 _opponentView.ShowTick(Fight, Fight.Opponent);
+                _roomLight.Rest();
             }
         }
 

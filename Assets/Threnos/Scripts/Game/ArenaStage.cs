@@ -22,6 +22,7 @@ namespace Threnos.Game
         [SerializeField] private Light _mainLight;
         [SerializeField] private Light _edgeLight;
         [SerializeField] private Light _sideLight;
+        [SerializeField, Tooltip("Take the color of the arena's own light.")] private MenuEmbers _embers;
         [SerializeField, Tooltip("At the feet of every fighter.")] private Renderer[] _softShadows;
 
         private ArenaLook _look;
@@ -87,6 +88,7 @@ namespace Threnos.Game
             _look.MainLight.ApplyTo(_mainLight);
             _look.EdgeLight.ApplyTo(_edgeLight);
             _look.SideLight.ApplyTo(_sideLight);
+            _embers.Color = _look.SideLight.Color;
             foreach (var shadow in _softShadows) shadow.sharedMaterial = _look.SoftShadow;
             _roomLight.Surround(_look.Surfaces, _look.Background);
             _sound.Begin(_look.Ambience, _look.AmbienceVolume);
