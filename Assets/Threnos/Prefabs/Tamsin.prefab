@@ -1,145 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2176005555659757629
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4798056933043255943}
-  - component: {fileID: 671544098027261291}
-  m_Layer: 0
-  m_Name: LanternChain
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4798056933043255943
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2176005555659757629}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7233046438881708542}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!120 &671544098027261291
-LineRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2176005555659757629}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 0
-  m_LightProbeUsage: 0
-  m_ReflectionProbeUsage: 0
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 43bca6b86d9274b1c8cd89bd19b52baa, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_Positions: []
-  m_Parameters:
-    serializedVersion: 3
-    widthMultiplier: 0.028
-    widthCurve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: 1
-        inSlope: 0
-        outSlope: 0
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: 0.33333334
-        outWeight: 0.33333334
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    colorGradient:
-      serializedVersion: 2
-      key0: {r: 1, g: 1, b: 1, a: 1}
-      key1: {r: 1, g: 1, b: 1, a: 1}
-      key2: {r: 0, g: 0, b: 0, a: 0}
-      key3: {r: 0, g: 0, b: 0, a: 0}
-      key4: {r: 0, g: 0, b: 0, a: 0}
-      key5: {r: 0, g: 0, b: 0, a: 0}
-      key6: {r: 0, g: 0, b: 0, a: 0}
-      key7: {r: 0, g: 0, b: 0, a: 0}
-      ctime0: 0
-      ctime1: 65535
-      ctime2: 0
-      ctime3: 0
-      ctime4: 0
-      ctime5: 0
-      ctime6: 0
-      ctime7: 0
-      atime0: 0
-      atime1: 65535
-      atime2: 0
-      atime3: 0
-      atime4: 0
-      atime5: 0
-      atime6: 0
-      atime7: 0
-      m_Mode: 0
-      m_ColorSpace: -1
-      m_NumColorKeys: 2
-      m_NumAlphaKeys: 2
-    numCornerVertices: 0
-    numCapVertices: 2
-    alignment: 0
-    textureMode: 0
-    textureScale: {x: 1, y: 1}
-    shadowBias: 0.5
-    generateLightingData: 0
-  m_UseWorldSpace: 1
-  m_Loop: 0
-  m_ApplyActiveColorSpace: 1
 --- !u!1 &2245854839071712444
 GameObject:
   m_ObjectHideFlags: 0
@@ -528,6 +388,7 @@ GameObject:
   - component: {fileID: 8001066560514619045}
   - component: {fileID: 6497697506260211917}
   - component: {fileID: 1952581206751899606}
+  - component: {fileID: 943805039084840553}
   m_Layer: 0
   m_Name: Tamsin
   m_TagString: Untagged
@@ -550,7 +411,6 @@ Transform:
   m_Children:
   - {fileID: 2334632343701433135}
   - {fileID: 3694763542818598427}
-  - {fileID: 4798056933043255943}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2310763686167671164
@@ -675,18 +535,18 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7105bb492a8634731b77c47db0590374, type: 2}
   - {fileID: 11400000, guid: f86603b388b9742ad98ca295a9a0b638, type: 2}
   - {fileID: 11400000, guid: f9803f56a4108465e9464af742e2486e, type: 2}
-  - {fileID: 11400000, guid: 83e70d5b8daa84447bb284bddf749709, type: 2}
   - {fileID: 11400000, guid: ea65241b419e642b2a2a4fe5c2a5e810, type: 2}
   - {fileID: 11400000, guid: 870bbea8f55f5402f92aaebf17795a94, type: 2}
   - {fileID: 11400000, guid: de339d56535084e508700674bc078712, type: 2}
   - {fileID: 11400000, guid: 17a4f69884c864d9ca098c8d413fc0f0, type: 2}
   - {fileID: 11400000, guid: 3220cbe867c7d4e528f1c33a10834f3e, type: 2}
   - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
-  _footwork: {fileID: 11400000, guid: a2b04c5eb605c4f1babd508dd1e3c8db, type: 2}
+  _footwork: {fileID: 11400000, guid: 1b22ec8e935d24cd4b9ec041ce36b9a6, type: 2}
   _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
-  _finisher: {fileID: 11400000, guid: bcab2f3bf48c3499296ce91b605d3890, type: 2}
+  _finisher: {fileID: 11400000, guid: 2bf529de450f64918b59d7aa813db206, type: 2}
   _afterimages: {fileID: 5645041352337248532}
   _lantern: {fileID: 1952581206751899606}
+  _fire: {fileID: 943805039084840553}
   _shadow: {fileID: 3694763542818598427}
 --- !u!114 &5645041352337248532
 MonoBehaviour:
@@ -789,8 +649,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LanternChain
   _lantern: {fileID: 7576303230546063391}
   _hand: {fileID: 171209156375177191}
-  _chain: {fileID: 671544098027261291}
+  _chain:
+    _link: {fileID: -2172563094582289702, guid: 18efd01602e794e9fa629b6870d656ab, type: 3}
+    _iron: {fileID: 2100000, guid: 43bca6b86d9274b1c8cd89bd19b52baa, type: 2}
+    _pitch: 0.068
   _height: 0.34099996
+--- !u!114 &943805039084840553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7477891392252490641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9728b81f77384616b3184ecfc3f9546, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LanternFire
+  _fire: {fileID: 2100000, guid: 224289e0c96c549f494f70818ac92996, type: 2}
 --- !u!1 &8727608413878092849
 GameObject:
   m_ObjectHideFlags: 0

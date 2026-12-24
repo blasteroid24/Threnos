@@ -11,8 +11,7 @@ namespace Threnos.Combat
 
         public FighterData(
             string name, int health, int maxPower, int powerPerSecond, MovementData movement,
-            IEnumerable<MoveData> moves, FinisherData finisher, StoreData store = null,
-            LanternData lantern = null)
+            IEnumerable<MoveData> moves, FinisherData finisher, StoreData store = null)
         {
             if (health < 1) throw new ArgumentOutOfRangeException(nameof(health), health, "Must be 1 or more.");
             if (maxPower < 1) throw new ArgumentOutOfRangeException(nameof(maxPower), maxPower, "Must be 1 or more.");
@@ -26,7 +25,6 @@ namespace Threnos.Combat
             Movement = movement;
             Finisher = finisher;
             Store = store;
-            Lantern = lantern;
             _moves = moves.ToArray();
 
             Validate();
@@ -60,9 +58,6 @@ namespace Threnos.Combat
         /// <summary>Null when the fighter cannot keep a strike.</summary>
         public StoreData Store { get; }
 
-        /// <summary>Null when the fighter has no lantern.</summary>
-        public LanternData Lantern { get; }
-
         public IReadOnlyList<MoveData> Moves => _moves;
 
         public MoveData FindMove(string id)
@@ -76,13 +71,13 @@ namespace Threnos.Combat
         }
 
         /// <summary>The move a button starts. Down beats Forward; a direction nothing uses falls back to Any.</summary>
-        /// <param name="isSwitched">See <see cref="FighterState.IsSwitched"/>.</param>
-        public MoveData FindStarter(FighterButtons button, FighterButtons held, bool isSwitched = false)
+        /// <param name="hasStored">Whether the fighter holds a strike to give back.</param>
+        public MoveData FindStarter(FighterButtons button, FighterButtons held, bool hasStored = false)
         {
             MoveData best = null;
             foreach (var move in _moves)
             {
-                if (move.Button == button && move.Direction != MoveDirection.ChainOnly) best = Better(best, move, held, isSwitched);
+                if (move.Button == button && move.Direction != MoveDirection.ChainOnly) best = Better(best, move, held, hasStored);
             }
 
             return best;
@@ -101,28 +96,27 @@ namespace Threnos.Combat
 
         /// <summary>The move a press continues <paramref name="current"/> with, or null.</summary>
         public MoveData FindFollowUp(
-            MoveData current, FighterButtons button, FighterButtons held, bool isSwitched = false)
+            MoveData current, FighterButtons button, FighterButtons held, bool hasStored = false)
         {
             MoveData best = null;
             for (var i = 0; i < current.ChainsTo.Count; i++)
             {
                 var move = FindMove(current.ChainsTo[i]);
-                if (move.Button == button) best = Better(best, move, held, isSwitched);
+                if (move.Button == button) best = Better(best, move, held, hasStored);
             }
 
             return best;
         }
 
-        private static MoveData Better(MoveData best, MoveData move, FighterButtons held, bool isSwitched) =>
-            Fit(move, held, isSwitched) > (best == null ? 0 : Fit(best, held, isSwitched)) ? move : best;
+        private static MoveData Better(MoveData best, MoveData move, FighterButtons held, bool hasStored) =>
+            Fit(move, held, hasStored) > (best == null ? 0 : Fit(best, held, hasStored)) ? move : best;
 
-        /// <summary>Of two moves with the same input, the one that needs a stored strike or a planted lantern comes first.</summary>
-        private static int Fit(MoveData move, FighterButtons held, bool isSwitched)
+        /// <summary>Of two moves with the same input, the one that gives a stored strike back comes first.</summary>
+        private static int Fit(MoveData move, FighterButtons held, bool hasStored)
         {
             var fit = 2 * Fit(move, held);
-            if (move.ThrowsLantern && isSwitched) return 0;
-            if (!move.NeedsSwitch || fit == 0) return fit;
-            return isSwitched ? fit + 1 : 0;
+            if (move.Effect != MoveEffect.Return || fit == 0) return fit;
+            return hasStored ? fit + 1 : 0;
         }
 
         /// <summary>0 means the held direction does not allow the move.</summary>
@@ -149,8 +143,6 @@ namespace Threnos.Combat
                 if (move.Effect == MoveEffect.Finisher) ValidateFinisher(move);
                 if (move.Effect is MoveEffect.Return or MoveEffect.Catch && Store == null)
                     throw new ArgumentException($"Move '{move.Id}' needs store data.");
-                if ((move.ThrowsLantern || move.Effect is MoveEffect.Reel or MoveEffect.Flare) && Lantern == null)
-                    throw new ArgumentException($"Move '{move.Id}' needs lantern data.");
                 ValidateChain(move);
             }
         }
@@ -180,6 +172,6 @@ namespace Threnos.Combat
 
         private static bool SameInput(MoveData a, MoveData b) =>
             a.Button == b.Button && a.Direction == b.Direction && a.Command.SequenceEqual(b.Command) &&
-            a.NeedsSwitch == b.NeedsSwitch;
+            (a.Effect == MoveEffect.Return) == (b.Effect == MoveEffect.Return);
     }
 }

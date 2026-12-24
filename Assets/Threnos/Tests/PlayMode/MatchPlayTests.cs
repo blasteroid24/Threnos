@@ -148,6 +148,43 @@ namespace Threnos.Tests
             // The first ticks still ease out of the stagger.
             for (var i = 12; i < moved.Count; i++)
                 Assert.That(moved[i], Is.GreaterThan(moved[i - 1] * 0.4f), $"The body stood still on slow tick {i}.");
+
+            // Back at full speed a tick is worth two slow ones. More than that, and the fall skips a piece.
+            tick();
+            var next = bones.Select((bone, b) => Vector3.Distance(bone.position, before[b])).Average();
+            Assert.That(next, Is.LessThan(moved[^1] * 2.5f), "The body jumped when the slow motion ended.");
+        }
+
+        /// <summary>Somebody who wins with a finisher goes on moving in the slow motion too.</summary>
+        [UnityTest]
+        public IEnumerator KnockoutByAFinisher_MovesTheWinnerOnEveryTick()
+        {
+            yield return Until(MatchPhase.Fighting);
+            KickDownTo(20);
+            _room.enabled = false;
+            var tick = TickOf(_room);
+            var fight = _room.Fight;
+            fight.FillPower();
+            _room.Match.Tick(new FighterInput(FighterButtons.Special, FighterButtons.Special));
+            while (fight.Opponent.Action != FighterAction.Down) tick();
+            while (fight.HitStop > 0) tick();
+            Assert.That(fight.Fighter.Action, Is.EqualTo(FighterAction.Finisher));
+
+            var view = (FighterView)typeof(TrainingRoom)
+                .GetField("_fighterView", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_room);
+            var hand = view.GetComponentInChildren<SkinnedMeshRenderer>().bones.Single(bone => bone.name == "Hand.R");
+            var before = hand.position;
+            var moved = new List<float>();
+            for (var i = 0; i < 2 * Fight.KnockoutSlowTicks; i++)
+            {
+                tick();
+                moved.Add(Vector3.Distance(hand.position, before));
+                before = hand.position;
+            }
+
+            var waiting = moved.Where((_, i) => i % 2 == 0).Sum();
+            var advancing = moved.Where((_, i) => i % 2 == 1).Sum();
+            Assert.That(waiting, Is.InRange(advancing * 0.5f, advancing * 2f));
         }
 
         [UnityTest]

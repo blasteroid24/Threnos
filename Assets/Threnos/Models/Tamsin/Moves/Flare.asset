@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Flare
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: flare
-  _clip: {fileID: -623603649343465320, guid: d0794b3eeee2e43ea9320f4aa3847de9, type: 3}
-  _hitTime: 0.5667
-  _leaveTime: 0.6667
-  _reach: 0.285
+  _clip: {fileID: -623603649343465320, guid: a7dea2ce025dc48f4b7b6412f3794ce1, type: 3}
+  _hitTime: 0.28333333
+  _leaveTime: 0.43333334
+  _reach: 0.9
   _mostStepBack: 0
   _worksFromAfar: 1

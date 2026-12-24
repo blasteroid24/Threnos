@@ -42,9 +42,9 @@ namespace Threnos.Tests
             }
         }
 
-        public static IEnumerator Press(Keyboard keyboard, Key key)
+        public static IEnumerator Press(Keyboard keyboard, params Key[] keys)
         {
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
             yield return null;
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());

@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 77e9bc1d96f4f4f909d11628cc7a17a8, type: 3}
-  m_Name: Hook
+  m_Name: LeftHook
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
-  _moveId: hook
-  _clip: {fileID: -623603649343465320, guid: c8cd51aa8e70749439ad197f9b543ef9, type: 3}
-  _hitTime: 0.4167
-  _leaveTime: 0.5167
-  _reach: 0.867
+  _moveId: left-hook
+  _clip: {fileID: -623603649343465320, guid: 59321b1ca0be24c3fabfaab38cbf7c0a, type: 3}
+  _hitTime: 0.16666667
+  _leaveTime: 0.2
+  _reach: 0.8
   _mostStepBack: 0.3
   _worksFromAfar: 0

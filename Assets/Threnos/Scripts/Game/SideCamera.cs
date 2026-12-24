@@ -16,6 +16,15 @@ namespace Threnos.Game
         private const float PushOutPerTick = 0.05f;
         private const float FinisherDistance = 0.9f;
 
+        /// <summary>For somebody who is thrown over a head: it goes up and back, so they do not leave the picture.</summary>
+        private const float ThrowRise = 0.65f;
+        private const float ThrowDistance = 0.22f;
+        private const float RisePerTick = 0.14f;
+        private const float SinkPerTick = 0.06f;
+
+        /// <summary>The floor takes as much as the hardest hit gives.</summary>
+        private const int LandingForce = 16;
+
         [SerializeField] private Camera _camera;
         [SerializeField, Tooltip("Meters between the camera and the fight when they stand close.")]
         private float _nearest = 4.6f;
@@ -36,6 +45,7 @@ namespace Threnos.Game
         private Vector3 _side;
         private float _distance;
         private float _push;
+        private float _rise;
 
         public Camera Camera => _camera;
 
@@ -51,6 +61,7 @@ namespace Threnos.Game
             _side = Vector3.Cross(Vector3.up, ToOpponent(fight)).normalized;
             _jolt.Stop();
             _push = 0f;
+            _rise = 0f;
             (_middle, _side, _distance) = Wanted(fight);
             Place();
         }
@@ -70,6 +81,11 @@ namespace Threnos.Game
                 var force = kind == CombatEventKind.FinisherStrike ? fight.Events[i].Move.Hit.HitStop : fight.HitStop;
                 _jolt.Hit(force, _shakeAmount * ShakeShare);
             }
+
+            var carries = ThrowArc.Carries(fight.Fighter) || ThrowArc.Carries(fight.Opponent);
+            _rise = Mathf.Lerp(_rise, carries ? 1f : 0f, carries ? RisePerTick : SinkPerTick);
+            if (fight.HasAdvanced && (ThrowArc.LandsNow(fight.Fighter) || ThrowArc.LandsNow(fight.Opponent)))
+                _jolt.Hit(LandingForce, _shakeAmount * ShakeShare);
 
             var push = PushFor(fight);
             _push = Mathf.Lerp(_push, push, push > _push ? PushInPerTick : PushOutPerTick);
@@ -114,10 +130,10 @@ namespace Threnos.Game
 
         private void Place()
         {
-            var position = _middle + _side * (_distance * (1f - _push * ShakeShare));
+            var position = _middle + _side * (_distance * (1f - _push * ShakeShare) * (1f + ThrowDistance * _rise));
             if (_farthestOut > 0f) position = Vector3.ClampMagnitude(position, _farthestOut);
-            position += Vector3.up * _height;
-            var target = _middle + Vector3.up * _lookHeight;
+            position += Vector3.up * (_height + ThrowRise * _rise);
+            var target = _middle + Vector3.up * (_lookHeight + ThrowRise * _rise);
             var rotation = Quaternion.LookRotation(target - position, Vector3.up);
 
             position += rotation * new Vector3(JoltAside * _jolt.Height, _jolt.Height, 0f);

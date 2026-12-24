@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: QuickJab
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: quick-jab
-  _clip: {fileID: -623603649343465320, guid: b25ba282bd78546a3a0f32b56a666f46, type: 3}
-  _hitTime: 0.375
-  _leaveTime: 0.4167
-  _reach: 0.748
-  _mostStepBack: 0.2
+  _clip: {fileID: -623603649343465320, guid: dba36024d5deb42b4b82e94b9d07f215, type: 3}
+  _hitTime: 0.1
+  _leaveTime: 0.11666667
+  _reach: 0.868
+  _mostStepBack: 0.25
   _worksFromAfar: 0

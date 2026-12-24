@@ -72,6 +72,7 @@ namespace Threnos.Tests
             Assert.That(page.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Q("power-lantern").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(page.Q<Label>("special-1-name").text, Is.EqualTo("FLARE"));
             Assert.That(page.Q<Label>("special-1-presses").text, Is.EqualTo("Down + Special"));
             Assert.That(page.Q<Label>("special-2-name").text, Is.EqualTo("LONG HAUL"));
@@ -99,6 +100,25 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheLanternOnTheScreen_FollowsHerPower()
+        {
+            yield return Fight();
+            var lantern = _panel.Q<PowerLantern>("power-lantern");
+            while (_room.Match.Phase != MatchPhase.Fighting) yield return null;
+            Assert.That(lantern.IsFull, Is.True, "Every round starts with full power.");
+
+            yield return Arena.Press(_keyboard, Key.S, Key.I);
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(_room.Fight.Fighter.Power, Is.LessThan(100), "The Flare never came.");
+            Assert.That(lantern.Share, Is.EqualTo(_room.Fight.Fighter.Power / 100f).Within(0.02f));
+            Assert.That(lantern.IsFull, Is.False);
+
+            _room.Fight.FillPower();
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(lantern.IsFull, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator HerFight_AllocatesNothing()
         {
             yield return Fight();
@@ -109,13 +129,13 @@ namespace Threnos.Tests
             var pressed = ControlField("_pressed");
             while (_room.Match.Phase != MatchPhase.Fighting) tick();
 
-            var planted = 0;
+            var flights = 0;
             Play(600);
             _room.Fight.FillPowerOfBoth();
             var before = GC.GetAllocatedBytesForCurrentThread();
             Play(900);
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
-            Assert.That(planted, Is.GreaterThan(0), "The lantern was never on the floor, so this showed little.");
+            Assert.That(flights, Is.GreaterThan(0), "The lantern never flew home, so this showed little.");
 
             void Play(int ticks)
             {
@@ -132,8 +152,96 @@ namespace Threnos.Tests
                     held(press == None && i % 300 > 190 ? FighterButtons.Back : press);
                     pressed(press & FighterButtons.Attacks);
                     tick();
-                    if (_room.Fight.Fighter.LanternIsPlanted) planted++;
+                    if (_room.Fight.Fighter.LanternComesHome) flights++;
                 }
+            }
+        }
+
+        /// <summary>The whole finisher in the running game: fire, chain and clip, and nobody leaves the picture.</summary>
+        [UnityTest]
+        public IEnumerator HerFinisher_BurnsAndTakesSixty_AndAllocatesNothing()
+        {
+            yield return Fight();
+            _room.enabled = false;
+            var tick = (Action)Delegate.CreateDelegate(
+                typeof(Action), _room, typeof(TrainingRoom).GetMethod("Tick", Hidden));
+            var held = ControlField("_held");
+            var pressed = ControlField("_pressed");
+            var fire = Object.FindAnyObjectByType<LanternFire>();
+            while (_room.Match.Phase != MatchPhase.Fighting) tick();
+
+            // The first one is for everything that is only made once.
+            Finish();
+            for (var i = 0; i < 200; i++) tick();
+            var health = _room.Fight.Opponent.Health;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var mostFire = Finish();
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+            Assert.That(health - _room.Fight.Opponent.Health, Is.EqualTo(60));
+            Assert.That(mostFire, Is.InRange(40, Flames.PoolSize));
+
+            int Finish()
+            {
+                held(FighterButtons.Forward);
+                while (_room.Fight.Distance > 1000) tick();
+                held(None);
+                _room.Fight.FillPower();
+                pressed(FighterButtons.Special);
+                var most = 0;
+                for (var i = 0; i < 280; i++)
+                {
+                    tick();
+                    pressed(None);
+                    most = Mathf.Max(most, fire.Burning);
+                }
+
+                return most;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WhoeverSheThrows_StaysInThePicture()
+        {
+            yield return Fight();
+            _room.enabled = false;
+            var tick = (Action)Delegate.CreateDelegate(
+                typeof(Action), _room, typeof(TrainingRoom).GetMethod("Tick", Hidden));
+            var pressed = ControlField("_pressed");
+            var held = ControlField("_held");
+            var camera = Object.FindAnyObjectByType<SideCamera>();
+            var body = Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent");
+            var bones = body.GetComponentsInChildren<Transform>().Where(bone => bone.name is "Head" or "Chest" or "Hips").ToArray();
+            Assert.That(bones, Has.Length.EqualTo(3));
+            while (_room.Match.Phase != MatchPhase.Fighting) tick();
+            held(FighterButtons.Forward);
+            while (_room.Fight.Distance > 1700) Step();
+            _room.Fight.FillPower();
+            held(FighterButtons.Forward | FighterButtons.Special);
+            pressed(FighterButtons.Special);
+            Step();
+            held(None);
+            pressed(None);
+            var ticks = 0;
+            for (var i = 0; i < 90; i++)
+            {
+                Step();
+                if (!ThrowArc.Carries(_room.Fight.Opponent)) continue;
+
+                ticks++;
+                foreach (var bone in bones)
+                {
+                    var seen = camera.Camera.WorldToViewportPoint(bone.position);
+                    Assert.That(seen.y, Is.InRange(0f, 1f), $"tick {i}");
+                    Assert.That(seen.x, Is.InRange(0f, 1f), $"tick {i}");
+                }
+            }
+
+            Assert.That(ticks, Is.GreaterThan(20));
+
+            void Step()
+            {
+                tick();
+                camera.Follow(_room.Fight, 1f / CombatClock.TicksPerSecond);
             }
         }
 

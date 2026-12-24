@@ -1,33 +1,32 @@
+using System;
+
 namespace Threnos.Combat
 {
-    /// <summary>What the moves of the lantern reach. They do not start at the fighter, or do not end there.</summary>
+    /// <summary>How far a lantern that comes back flies, and whom it meets on its way home.</summary>
     internal static class LanternRules
     {
-        /// <summary>Whether <paramref name="side"/>'s Reel or Flare reaches the opponent where they stand now.</summary>
+        /// <summary>As far as the move reaches, but never past the edge of the arena.</summary>
+        public static int RangeOf(FighterState side, MoveData cast, int arenaRadius)
+        {
+            var (middle, aside) = side.Position.Locate(default, side.Aim);
+            var half = GroundPosition.SquareRoot(Math.Max(0L, (long)arenaRadius * arenaRadius - (long)aside * aside));
+            return Math.Max(0, Math.Min(cast.Hit.Box.Reach, middle + half));
+        }
+
+        public static bool MeetsTheOpponent(FighterState side) =>
+            side.LanternPlace.DistanceTo(side.Opponent.Position) <= RoomAround(side);
+
+        /// <summary>Whether it still has to pass the opponent.</summary>
         /// <param name="room">Extra space around the opponent, for someone who wants to guard in time.</param>
-        public static bool Reaches(FighterState side, MoveData move, int room = 0)
+        public static bool WillPassTheOpponent(FighterState side, int room)
         {
-            var target = side.Opponent.Position;
-            var radius = side.Opponent.Data.Movement.HurtRadius + room;
-            return move.Effect == MoveEffect.Flare
-                ? side.LanternPlace.DistanceTo(target) <= move.Hit.Box.Reach + radius
-                : IsOnTheWayHome(side, target, move.Hit.Box.Width + radius);
+            room += RoomAround(side);
+            var left = side.Position.DistanceTo(side.LanternPlace);
+            var (ahead, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
+            return ahead > 0 && ahead <= left + room && aside <= room;
         }
 
-        /// <summary>Where a cast that met nobody lands.</summary>
-        public static GroundPosition LandingPlace(FighterState side, MoveData cast, int arenaRadius) =>
-            side.Position.MovedAlong(side.Aim, cast.Hit.Box.Reach).Within(arenaRadius);
-
-        /// <summary>Whether a point lies within <paramref name="room"/> of the taut chain.</summary>
-        private static bool IsOnTheWayHome(FighterState side, GroundPosition point, int room)
-        {
-            var from = side.LanternPlace;
-            var length = from.DistanceTo(side.Position);
-            // The fighter stands on the lantern, so there is no way for it to go.
-            if (length == 0) return false;
-
-            var (ahead, aside) = from.Locate(point, from.To(side.Position));
-            return ahead >= -room && ahead <= length + room && aside <= room;
-        }
+        private static int RoomAround(FighterState side) =>
+            side.Move.Hit.Box.Width + side.Opponent.Data.Movement.HurtRadius;
     }
 }

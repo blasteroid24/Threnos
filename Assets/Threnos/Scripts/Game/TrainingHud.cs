@@ -26,6 +26,7 @@ namespace Threnos.Game
         private MarkPips _opponentPips;
         private TouchPadView _touchPad;
         private StoreMoon _moon;
+        private PowerLantern _lantern;
         private bool _hidden;
 
         public IPanel Panel => _document.rootVisualElement.panel;
@@ -61,6 +62,12 @@ namespace Threnos.Game
             var stores = fight.Fighter.Data.Store != null;
             moon.style.display = stores ? DisplayStyle.Flex : DisplayStyle.None;
             _moon = stores ? moon : null;
+
+            // It stands in the same place, for a fighter who has one on the body.
+            var lantern = root.Q<PowerLantern>();
+            var hasLantern = LanternSounds.HasLantern(fight.Fighter.Data);
+            lantern.style.display = hasLantern ? DisplayStyle.Flex : DisplayStyle.None;
+            _lantern = hasLantern ? lantern : null;
         }
 
         public void ResetTo(Fight fight)
@@ -72,6 +79,7 @@ namespace Threnos.Game
             _opponentCombo.Reset();
             _match?.Reset();
             _moon?.Reset();
+            _lantern?.Reset(fight.Fighter);
         }
 
         /// <summary>Shows every letter of a fight once, for the loading screen.</summary>
@@ -86,6 +94,7 @@ namespace Threnos.Game
         {
             _bars.Tick(fight);
             _moon?.Tick(fight.Fighter);
+            _lantern?.Tick(fight.Fighter);
             _readout?.ShowEvents(fight);
             _fighterCombo.Tick(fight.Opponent, countsSingleHits: _rounds == null || _rounds.IsPractice);
             _opponentCombo.Tick(fight.Fighter, countsSingleHits: false);

@@ -187,8 +187,6 @@ namespace Threnos.Combat
             Opponent.PassTime();
             FadeStored(Fighter);
             FadeStored(Opponent);
-            Fighter.BurnLantern();
-            Opponent.BurnLantern();
             BurstMarks(Fighter);
             BurstMarks(Opponent);
             Advance(Fighter);
@@ -204,8 +202,6 @@ namespace Threnos.Combat
             Slide();
             MoveBoth();
             Strike();
-            LetLanternLand(Fighter);
-            LetLanternLand(Opponent);
             Fighter.Buffer.Age();
             Opponent.Buffer.Age();
         }
@@ -296,10 +292,10 @@ namespace Threnos.Combat
             if (buffer.Command != null && !side.Move.IsSpecial &&
                 (side.HasHit || buffer.Command.CommandPasses(side.Move)) && TryCommand(side)) return;
 
-            var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction, side.IsSwitched);
+            var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction, side.Stored > 0);
             if (next == null && side.HasHit && !side.Move.IsSpecial)
             {
-                next = side.Data.FindStarter(buffer.Button, buffer.Direction, side.IsSwitched);
+                next = side.Data.FindStarter(buffer.Button, buffer.Direction, side.Stored > 0);
                 if (next != null && !next.IsSpecial && !side.HasHitCleanly) next = null;
             }
 
@@ -320,6 +316,7 @@ namespace Threnos.Combat
         private bool IsInDanger(FighterState side)
         {
             var other = side.Opponent;
+            if (other.LanternComesHome) return LanternRules.WillPassTheOpponent(other, LanternCaution);
             return other.Action == FighterAction.Attack && !other.HasHit && other.Move.Effect != MoveEffect.Catch &&
                 other.Move.Frames.PhaseAt(other.Frame) is MovePhase.Startup or MovePhase.Active &&
                 CouldReach(other);
@@ -328,9 +325,7 @@ namespace Threnos.Combat
         private bool CouldReach(FighterState attacker)
         {
             var move = attacker.Move;
-            return move.Effect is MoveEffect.Reel or MoveEffect.Flare
-                ? LanternRules.Reaches(attacker, move, LanternCaution)
-                : Distance <= move.Hit.Box.Reach + move.Advance + attacker.Opponent.Data.Movement.HurtRadius;
+            return Distance <= move.Hit.Box.Reach + move.Advance + attacker.Opponent.Data.Movement.HurtRadius;
         }
 
         private void Obey(FighterState side, in FighterInput input, bool inDanger)
@@ -354,7 +349,7 @@ namespace Threnos.Combat
             {
                 if (buffer.Command != null && TryCommand(side)) return;
 
-                var move = side.Data.FindStarter(buffer.Button, buffer.Direction, side.IsSwitched);
+                var move = side.Data.FindStarter(buffer.Button, buffer.Direction, side.Stored > 0);
                 if (move != null && TryStart(side, move)) return;
             }
 
@@ -397,6 +392,7 @@ namespace Threnos.Combat
 
             side.SpendPower(move.Cost);
             side.StartMove(move);
+            side.LanternRange = move.ReturnTicks > 0 ? LanternRules.RangeOf(side, move, _radius) : 0;
             _events.Add(new CombatEvent(CombatEventKind.MoveStarted, side, move, 1));
             return true;
         }
@@ -546,7 +542,6 @@ namespace Threnos.Combat
             Keep(side, strike, strike.Hit.Damage + catching.StoreBonus);
             side.Opponent.StartReaction(FighterAction.HitStun, catching, catching.Hit.HitStun);
             side.Opponent.PushLeft = catching.Hit.PushBack;
-            side.Opponent.BringLanternHome();
             _events.Add(new CombatEvent(CombatEventKind.HitCaught, side, catching, frame, side.Stored));
             return true;
         }
@@ -570,24 +565,13 @@ namespace Threnos.Combat
             _events.Add(new CombatEvent(CombatEventKind.StoredHitLost, side, strike, 0));
         }
 
-        /// <summary>At the end of its flight a cast that met nobody stays where it is, and a reeled lantern is home.</summary>
-        private void LetLanternLand(FighterState side)
-        {
-            if (side.Action != FighterAction.Attack) return;
-            if (side.Frame != side.Move.Frames.Startup + side.Move.Frames.Active) return;
-
-            if (side.Move.Effect == MoveEffect.Reel) side.BringLanternHome();
-            else if (side.Move.Effect == MoveEffect.Cast && !side.HasHit)
-                side.PlantLantern(LanternRules.LandingPlace(side, side.Move, _radius));
-        }
-
         private static bool Connects(FighterState side)
         {
             if (side.Action != FighterAction.Attack || side.Move.Effect == MoveEffect.Catch) return false;
             if (side.HasFinished(side.Move) || side.Frame < side.NextHitFrame) return false;
-            if (side.Move.Frames.PhaseAt(side.Frame) != MovePhase.Active || !side.Opponent.CanBeHit) return false;
-
-            if (side.Move.Effect is MoveEffect.Reel or MoveEffect.Flare) return LanternRules.Reaches(side, side.Move);
+            if (!side.Opponent.CanBeHit) return false;
+            if (side.LanternComesHome) return LanternRules.MeetsTheOpponent(side);
+            if (side.Move.Frames.PhaseAt(side.Frame) != MovePhase.Active) return false;
 
             var body = side.Opponent.Data.Movement;
             var (ahead, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
@@ -599,7 +583,6 @@ namespace Threnos.Combat
             var target = side.Opponent;
             var hit = move.Hit;
             side.CountHit(move);
-            if (move.Effect == MoveEffect.Reel) side.BringLanternHome();
 
             var isGuarded = target.IsBlocking;
             if (isGuarded || clash)
@@ -615,7 +598,6 @@ namespace Threnos.Combat
             }
 
             KnockOutStored(target, move);
-            target.BringLanternHome();
 
             if (move.Effect == MoveEffect.Finisher)
             {

@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: LongHaul
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: long-haul
-  _clip: {fileID: -623603649343465320, guid: a77b7276e608647aca979684185111fb, type: 3}
-  _hitTime: 0.8333333
-  _leaveTime: 1.0333333
-  _reach: 1.15
-  _mostStepBack: 0.7
+  _clip: {fileID: -623603649343465320, guid: 23810cbc8912a4116827e2b7f769efe8, type: 3}
+  _hitTime: 0.26666668
+  _leaveTime: 0.3
+  _reach: 1.04
+  _mostStepBack: 0
   _worksFromAfar: 1

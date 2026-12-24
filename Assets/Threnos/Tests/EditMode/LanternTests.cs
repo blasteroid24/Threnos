@@ -7,8 +7,8 @@ using UnityEngine;
 
 namespace Threnos.Tests
 {
-    /// <summary>Tamsin's chain: it pulls whoever it hits, and a cast that misses leaves the lantern on the floor. Tamsin is the
-    /// player here, Marrow the opponent.</summary>
+    /// <summary>Tamsin's chain: it pulls whoever it hits, and a cast that misses comes back by itself. Tamsin is the player
+    /// here, Marrow the opponent.</summary>
     public sealed class LanternTests
     {
         private const FighterButtons None = FighterButtons.None;
@@ -21,6 +21,11 @@ namespace Threnos.Tests
         private const FighterButtons Back = FighterButtons.Back;
         private const int PulledTo = 950;
         private const int Closest = 800;
+
+        /// <summary>Half of the arena.</summary>
+        private const int Range = 2800;
+        private const int LastFrameOut = 26;
+        private const int HomeFrame = 46;
 
         /// <summary>Whole millimeters round, on each axis and on each tick of a slide.</summary>
         private const int Rounding = 6;
@@ -44,10 +49,11 @@ namespace Threnos.Tests
         public void File_HoldsWhatThePlanSays()
         {
             Assert.That(_tamsinData.Health, Is.EqualTo(280));
-            Assert.That(_tamsinData.Lantern.Ticks, Is.EqualTo(300));
-            Assert.That(_tamsinData.Moves.Count, Is.EqualTo(14));
+            Assert.That(_tamsinData.FindMove("cast").ReturnTicks, Is.EqualTo(20));
+            Assert.That(_tamsinData.FindMove("cast").Hit.Box.Reach, Is.EqualTo(Fight.ArenaRadius), "Half of the arena.");
+            Assert.That(_tamsinData.Moves.Count, Is.EqualTo(13));
             Assert.That(_tamsinData.Finisher.Total, Is.EqualTo(218));
-            Assert.That(_marrowData.Lantern, Is.Null);
+            Assert.That(_marrowData.Moves.All(move => move.ReturnTicks == 0), Is.True);
         }
 
         [Test]
@@ -70,7 +76,6 @@ namespace Threnos.Tests
 
             Assert.That(_fight.Distance, Is.EqualTo(PulledTo).Within(Rounding));
             Assert.That(Tamsin.Position, Is.EqualTo(new GroundPosition(-Fight.DuelStartDistance / 2, 0)), "Only the target moves.");
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
         }
 
         [Test]
@@ -92,139 +97,16 @@ namespace Threnos.Tests
             var before = _fight.Distance;
             Until(() => Tamsin.Action == FighterAction.Idle);
             Assert.That(_fight.Distance, Is.GreaterThan(before));
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
+            Assert.That(Marrow.Health, Is.EqualTo(299), "It does not hit again on its way back.");
         }
 
-        [Test]
-        public void AMissedCast_PlantsTheLanternWhereItLands_ForThreeHundredTicks()
+        [TestCase(2920, true)]
+        [TestCase(2981, false)]
+        public void ACast_ReachesHalfOfTheArena(int distance, bool hits)
         {
-            Miss();
-            Assert.That(Tamsin.Frame, Is.EqualTo(26), "The last frame on which it could have hit.");
-            Assert.That(Tamsin.LanternPlace.X, Is.EqualTo(Tamsin.Position.X + 2400).Within(Rounding));
-            for (var i = 0; i < 299; i++) Tick();
-            Assert.That(Tamsin.LanternIsPlanted, Is.True);
-            Tick();
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
-            Assert.That(Tamsin.LanternPlace, Is.EqualTo(Tamsin.Position));
-        }
-
-        [Test]
-        public void TheLantern_NeverLandsOutsideTheArena()
-        {
-            Until(() => _fight.Distance <= 900, Forward);
-            Miss();
-            Assert.That(default(GroundPosition).DistanceTo(Tamsin.LanternPlace), Is.LessThanOrEqualTo(Fight.ArenaRadius + 1));
-        }
-
-        [TestCase(None, "cast", "reel")]
-        [TestCase(Back, "cast", "reel")]
-        [TestCase(Down, "low-lash", "reel")]
-        [TestCase(Forward, "iron-uppercut", "iron-uppercut")]
-        public void ThePalmButton_DependsOnWhereTheLanternIs(FighterButtons held, string atTheHip, string planted)
-        {
-            Tick(held | Palm, Palm);
-            Assert.That(Tamsin.Move.Id, Is.EqualTo(atTheHip));
-
-            _fight.Reset();
-            Miss();
-            Until(() => Tamsin.Action == FighterAction.Idle);
-            Tick(held | Palm, Palm);
-            Assert.That(Tamsin.Move.Id, Is.EqualTo(planted));
-        }
-
-        [Test]
-        public void AReel_HitsWhoeverStandsOnItsWay_OnFrameSeventeen_AndPullsThemIn()
-        {
-            MissAndLineUp();
-            var health = Marrow.Health;
+            Until(() => _fight.Distance >= distance, None, Back);
+            Assert.That(_fight.Distance <= Range + _marrowData.Movement.HurtRadius, Is.EqualTo(hits));
             Tick(Palm, Palm);
-            var frame = 1;
-            for (; !Happened(CombatEventKind.HitLanded); frame++) Tick();
-
-            Assert.That(frame, Is.EqualTo(17));
-            Assert.That(health - Marrow.Health, Is.EqualTo(10));
-            Assert.That(Tamsin.LanternIsPlanted, Is.False, "It has come home.");
-            Until(() => Marrow.Action == FighterAction.Idle);
-            Assert.That(_fight.Distance, Is.EqualTo(PulledTo).Within(Rounding));
-        }
-
-        [Test]
-        public void AReel_CanBeGuarded()
-        {
-            MissAndLineUp();
-            Tick(Palm, Palm, Back);
-            Until(() => Happened(CombatEventKind.HitBlocked), None, Back);
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
-        }
-
-        [Test]
-        public void AReel_PassesWhoeverStandsBesideItsWay_AndTheLanternIsHomeAfterIt()
-        {
-            Miss();
-            Until(() => Tamsin.Action == FighterAction.Idle);
-            Tick(Palm, Palm);
-            for (var frame = 1; frame < 19; frame++)
-            {
-                Assert.That(Tamsin.LanternIsPlanted, Is.True);
-                Tick();
-                Assert.That(Happened(CombatEventKind.HitLanded), Is.False);
-            }
-
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
-        }
-
-        [Test]
-        public void TheLantern_DoesNotGoOutWhileItIsReeled()
-        {
-            Miss();
-            while (Tamsin.LanternTicksLeft > 3) Tick();
-            Tick(Palm, Palm);
-            Assert.That(Tamsin.Move.Id, Is.EqualTo("reel"));
-            for (var i = 0; i < 15; i++) Tick();
-            Assert.That(Tamsin.LanternIsPlanted, Is.True);
-        }
-
-        [Test]
-        public void ACleanHit_SendsTheLanternHome_ButAGuardedOneDoesNot([Values] bool guards)
-        {
-            Miss();
-            Until(() => Tamsin.Action == FighterAction.Idle);
-            Until(() => _fight.Distance <= 900, None, Forward);
-            Tick(guards ? Back : None, None, Light, Light);
-            Until(() => Happened(guards ? CombatEventKind.HitBlocked : CombatEventKind.HitLanded), guards ? Back : None);
-            Assert.That(Tamsin.LanternIsPlanted, Is.EqualTo(guards));
-        }
-
-        [Test]
-        public void ANewRound_StartsWithTheLanternAtTheHip()
-        {
-            Miss();
-            _fight.Reset();
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
-        }
-
-        [Test]
-        public void AFlare_BurnsAroundThePlantedLantern_AndNotAroundTamsin()
-        {
-            MissAndLineUp();
-            _fight.FillPower();
-            // Marrow walks to the lantern, far from Tamsin.
-            Until(() => Marrow.Position.DistanceTo(Tamsin.LanternPlace) < 700, None, Back);
-            Assert.That(_fight.Distance, Is.GreaterThan(1200 + 180));
-            Tick(Down | Special, Special);
-            Assert.That(Tamsin.Move.Id, Is.EqualTo("flare"));
-            Until(() => Happened(CombatEventKind.HitLanded));
-            Assert.That(Tamsin.Frame, Is.EqualTo(17));
-            Assert.That(Tamsin.LanternIsPlanted, Is.True);
-        }
-
-        [TestCase(1300, true)]
-        [TestCase(1450, false)]
-        public void AFlare_FromTheHip_ReachesOnlyWhoIsNear(int distance, bool hits)
-        {
-            _fight.FillPower();
-            Until(() => _fight.Distance <= distance, Forward);
-            Tick(Down | Special, Special);
             var landed = false;
             while (Tamsin.Action == FighterAction.Attack)
             {
@@ -233,6 +115,185 @@ namespace Threnos.Tests
             }
 
             Assert.That(landed, Is.EqualTo(hits));
+        }
+
+        [Test]
+        public void AMissedCast_TurnsAroundAtItsRange_AndIsHomeByItself()
+        {
+            Miss();
+            Assert.That(Tamsin.Frame, Is.EqualTo(LastFrameOut + 1));
+            var before = Range;
+            for (var frame = LastFrameOut + 1; frame <= HomeFrame; frame++)
+            {
+                Assert.That(Tamsin.LanternComesHome, Is.True);
+                var away = Tamsin.Position.DistanceTo(Tamsin.LanternPlace);
+                Assert.That(before - away, Is.EqualTo(140).Within(1), "The same way on every tick.");
+                before = away;
+                Tick();
+            }
+
+            Assert.That(before, Is.Zero);
+            Assert.That(Tamsin.LanternComesHome, Is.False);
+            Assert.That(Tamsin.Action, Is.EqualTo(FighterAction.Attack), "She catches it before she can act again.");
+            Until(() => Tamsin.Action == FighterAction.Idle);
+            Tick(Palm, Palm);
+            Assert.That(Tamsin.Move.Id, Is.EqualTo("cast"), "She can throw again at once.");
+        }
+
+        [Test]
+        public void TheLantern_NeverFliesOutOfTheArena()
+        {
+            // Close together in the middle: behind Marrow there is less room than the lantern could fly.
+            Until(() => _fight.Distance <= 900, Forward);
+            Miss();
+            Assert.That(Tamsin.LanternRange, Is.LessThan(Range));
+            var turns = Tamsin.Position.MovedAlong(Tamsin.Aim, Tamsin.LanternRange);
+            Assert.That(default(GroundPosition).DistanceTo(turns), Is.EqualTo(Fight.ArenaRadius).Within(Rounding));
+        }
+
+        [Test]
+        public void ComingHome_ItHitsWhoeverStepsBackIntoItsWay_OnceAndPullsThemIn()
+        {
+            MissAndStepBack();
+            var hits = 0;
+            while (Tamsin.Action == FighterAction.Attack)
+            {
+                if (Happened(CombatEventKind.HitLanded)) hits++;
+                Tick();
+            }
+
+            Assert.That(hits, Is.EqualTo(1));
+            Assert.That(Marrow.Health, Is.EqualTo(292));
+            Until(() => Marrow.Action == FighterAction.Idle);
+            Assert.That(_fight.Distance, Is.EqualTo(PulledTo).Within(Rounding));
+        }
+
+        [Test]
+        public void ComingHome_ItHitsOnTheTickItArrives()
+        {
+            MissAndStepBack();
+            Until(() => Happened(CombatEventKind.HitLanded));
+            // A hit ends its flight, so its place on that frame is counted here.
+            var left = Tamsin.LanternRange * (HomeFrame - Tamsin.Frame) / 20;
+            Assert.That(Tamsin.Frame, Is.InRange(LastFrameOut + 1, HomeFrame));
+            var (ahead, aside) = Tamsin.Position.Locate(Marrow.Position, Tamsin.Aim);
+            Assert.That(Mathf.Sqrt((left - ahead) * (left - ahead) + aside * aside), Is.LessThanOrEqualTo(300 + Rounding));
+        }
+
+        /// <summary>Marrow lies on the floor while the lantern flies out over him, and gets up in its way back.</summary>
+        [Test]
+        public void ComingHome_ItMeetsWhoeverGetsUp_AndCanBeGuarded([Values] bool guards)
+        {
+            Until(() => _fight.Distance <= 1500, Forward);
+            Tick(Down | Palm, Palm);
+            Until(() => Marrow.Action == FighterAction.Down);
+            Until(() => Tamsin.Action == FighterAction.Idle);
+            Until(() => Marrow.Frame == Marrow.StunTicks - LastFrameOut);
+            var health = Marrow.Health;
+            Tick(Palm, Palm);
+            Until(() => Happened(guards ? CombatEventKind.HitBlocked : CombatEventKind.HitLanded), None, guards ? Back : None);
+            Assert.That(Tamsin.Frame, Is.InRange(LastFrameOut + 1, HomeFrame));
+            Assert.That(health - Marrow.Health, Is.EqualTo(guards ? 1 : 8));
+            var before = _fight.Distance;
+            Until(() => Tamsin.Action == FighterAction.Idle, None, guards ? Back : None);
+            Assert.That(_fight.Distance, guards ? Is.GreaterThan(before) : Is.LessThan(before));
+        }
+
+        [Test]
+        public void ComingHome_ItPassesWhoeverStaysBesideItsWay()
+        {
+            Miss();
+            while (Tamsin.Action == FighterAction.Attack)
+            {
+                Tick();
+                Assert.That(Happened(CombatEventKind.HitLanded), Is.False);
+            }
+        }
+
+        [Test]
+        public void AHitOnTamsin_EndsTheFlight()
+        {
+            Until(() => _fight.Distance <= 1300, Forward);
+            Miss();
+            Until(() => Happened(CombatEventKind.HitLanded), None, None, Light);
+            Assert.That(Marrow.Health, Is.EqualTo(300));
+            Assert.That(Tamsin.LanternComesHome, Is.False);
+            Assert.That(Tamsin.LanternPlace, Is.EqualTo(Tamsin.Position));
+        }
+
+        [TestCase(None, "cast")]
+        [TestCase(Back, "cast")]
+        [TestCase(Down, "low-lash")]
+        [TestCase(Forward, "iron-uppercut")]
+        public void ThePalmButton_StartsItsMoves(FighterButtons held, string move)
+        {
+            Tick(held | Palm, Palm);
+            Assert.That(Tamsin.Move.Id, Is.EqualTo(move));
+        }
+
+        [Test]
+        public void AMove_CannotEndBeforeWhatItThrowsIsBack()
+        {
+            var cast = _tamsinData.FindMove("cast");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new MoveData(
+                "late", "Late", Palm, MoveDirection.Any, null, cast.Frames, cast.Hit, 0, returnTicks: cast.Frames.Recovery + 1));
+        }
+
+        [Test]
+        public void AFlare_BurnsThreeTimes_AndPushesAway()
+        {
+            _fight.FillPower();
+            Until(() => _fight.Distance <= 1300, Forward);
+            var before = _fight.Distance;
+            Tick(Down | Special, Special);
+            Assert.That(Tamsin.Move.Id, Is.EqualTo("flare"));
+            Assert.That(Tamsin.Power, Is.EqualTo(75));
+            var hits = new System.Collections.Generic.List<int>();
+            while (Tamsin.Action == FighterAction.Attack)
+            {
+                Tick();
+                if (Happened(CombatEventKind.HitLanded)) hits.Add(Tamsin.Frame);
+            }
+
+            Assert.That(hits, Is.EqualTo(new[] { 17, 21, 25 }));
+            Assert.That(Marrow.Health, Is.EqualTo(288));
+            Assert.That(_fight.Distance, Is.InRange(before + 550, before + 750));
+        }
+
+        [TestCase(1850, true)]
+        [TestCase(1950, false)]
+        public void AFlare_GoesNoFartherThanTheFlame(int distance, bool hits)
+        {
+            _fight.FillPower();
+            Until(() => _fight.Distance <= distance, Forward);
+            Tick(Down | Special, Special);
+            Assert.That(LandsBeforeTheMoveEnds(), Is.EqualTo(hits));
+        }
+
+        /// <summary>It is a stream now and no ring, so whoever steps out of its line is safe.</summary>
+        [Test]
+        public void AFlare_MissesWhoSidesteps()
+        {
+            _fight.FillPower();
+            Until(() => _fight.Distance <= 1300, Forward);
+            Tick(Down | Special, Special);
+            Tick(None, None, None, FighterButtons.SidestepLeft);
+            Assert.That(LandsBeforeTheMoveEnds(), Is.False);
+        }
+
+        [Test]
+        public void AGuardedFlare_LetsThreeThrough()
+        {
+            _fight.FillPower();
+            Until(() => _fight.Distance <= 1300, Forward);
+            Tick(Down | Special, Special, Back);
+            while (Tamsin.Action == FighterAction.Attack)
+            {
+                Tick(None, None, Back);
+                Assert.That(Happened(CombatEventKind.HitLanded), Is.False);
+            }
+
+            Assert.That(Marrow.Health, Is.EqualTo(297));
         }
 
         [Test]
@@ -253,28 +314,32 @@ namespace Threnos.Tests
             Assert.That(Marrow.Health, Is.EqualTo(274));
             Assert.That(Marrow.Action, Is.EqualTo(FighterAction.Down));
             Assert.That(Tamsin.Position.To(Marrow.Position).X * (long)way, Is.LessThan(0));
-            Assert.That(_fight.Distance, Is.EqualTo(1200).Within(Rounding));
+            Assert.That(_fight.Distance, Is.EqualTo(1600).Within(Rounding));
             foreach (var side in new[] { Tamsin, Marrow })
                 Assert.That(default(GroundPosition).DistanceTo(side.Position), Is.LessThanOrEqualTo(Fight.ArenaRadius + 1));
         }
 
-        [Test]
-        public void TheFinisher_BringsTheLanternHome_AndTakesSixty()
+        private bool LandsBeforeTheMoveEnds()
         {
-            Miss();
-            _fight.FillPower();
-            Until(() => _fight.Distance <= 900, Forward);
-            Tick(Special, Special);
-            Until(() => Happened(CombatEventKind.FinisherStarted));
-            Assert.That(Tamsin.LanternIsPlanted, Is.False);
-            Until(() => Happened(CombatEventKind.FinisherBurst));
-            Assert.That(Marrow.Health, Is.EqualTo(240));
+            var landed = false;
+            while (Tamsin.Action == FighterAction.Attack)
+            {
+                Tick();
+                landed |= Happened(CombatEventKind.HitLanded);
+            }
+
+            return landed;
         }
 
         [Test]
-        public void AMoveThatNeedsALantern_FailsWithoutOne([Values("cast", "reel", "low-lash", "flare")] string id) =>
-            Assert.Throws<System.ArgumentException>(() => new FighterData(
-                "Test", 100, 100, 0, _tamsinData.Movement, new[] { _tamsinData.FindMove(id) }, null));
+        public void TheFinisher_TakesSixty()
+        {
+            _fight.FillPower();
+            Until(() => _fight.Distance <= 900, Forward);
+            Tick(Special, Special);
+            Until(() => Happened(CombatEventKind.FinisherBurst));
+            Assert.That(Marrow.Health, Is.EqualTo(240));
+        }
 
         /// <summary>Whatever is tapped, and from the edge of the arena too, the victim gets a way out.</summary>
         [Test]
@@ -308,7 +373,7 @@ namespace Threnos.Tests
         {
             var random = new System.Random(seed);
             var again = Fight.Duel(_tamsinData, _marrowData);
-            var planted = 0;
+            var flights = 0;
             for (var tick = 0; tick < 20000; tick++)
             {
                 if (tick % 900 == 0)
@@ -328,10 +393,10 @@ namespace Threnos.Tests
                 Assert.That(_fight.Distance, Is.GreaterThanOrEqualTo(Closest - 2), $"Tick {tick}");
                 foreach (var side in new[] { Tamsin, Marrow })
                     Assert.That(default(GroundPosition).DistanceTo(side.Position), Is.LessThanOrEqualTo(Fight.ArenaRadius + 2), $"Tick {tick}");
-                if (Tamsin.LanternIsPlanted) planted++;
+                if (Tamsin.LanternComesHome) flights++;
             }
 
-            Assert.That(planted, Is.GreaterThan(0));
+            Assert.That(flights, Is.GreaterThan(0));
         }
 
         private static FighterInput Random(System.Random random)
@@ -345,38 +410,35 @@ namespace Threnos.Tests
 
         private bool Happened(CombatEventKind kind) => _fight.Events.Any(e => e.Kind == kind);
 
-        /// <summary>Tamsin casts and Marrow steps aside, until the lantern lands.</summary>
+        /// <summary>Tamsin casts and Marrow steps aside, until the lantern turns around.</summary>
         private void Miss()
         {
             Tick(Palm, Palm);
             Assert.That(Tamsin.Move.Id, Is.EqualTo("cast"));
-            Tick();
+            for (var i = 0; i < 9; i++) Tick();
             Tick(None, None, None, FighterButtons.SidestepLeft);
-            Until(() => Tamsin.LanternIsPlanted);
+            Until(() => Tamsin.LanternComesHome);
         }
 
-        /// <summary>After a miss Tamsin sidesteps until Marrow stands between her and the lantern.</summary>
-        private void MissAndLineUp()
+        /// <summary>Marrow sidesteps the cast, and at once back into its line.</summary>
+        private void MissAndStepBack()
         {
-            Miss();
-            Until(() => Tamsin.Action == FighterAction.Idle && Marrow.Action == FighterAction.Idle);
-            for (var steps = 0; ; steps++)
-            {
-                var (_, aside) = Tamsin.LanternPlace.Locate(Marrow.Position, Tamsin.LanternPlace.To(Tamsin.Position));
-                if (aside < 150) return;
-
-                Assert.That(steps, Is.LessThan(5), "It never lines up.");
-                Tick(None, FighterButtons.SidestepRight);
-                Until(() => Tamsin.Action == FighterAction.Idle);
-            }
+            Until(() => _fight.Distance <= 1300, Forward);
+            Tick(Palm, Palm);
+            for (var i = 0; i < 9; i++) Tick();
+            Tick(None, None, None, FighterButtons.SidestepLeft);
+            Until(() => Marrow.Action == FighterAction.Idle);
+            Tick(None, None, None, FighterButtons.SidestepRight);
+            Until(() => Tamsin.LanternComesHome);
+            Assert.That(Marrow.Action, Is.EqualTo(FighterAction.Sidestep));
         }
 
-        private void Until(System.Func<bool> done, FighterButtons tamsin = None, FighterButtons marrow = None)
+        private void Until(System.Func<bool> done, FighterButtons tamsin = None, FighterButtons marrow = None, FighterButtons marrowPressed = None)
         {
             for (var i = 0; !done(); i++)
             {
                 Assert.That(i, Is.LessThan(400), "It never happened.");
-                Tick(tamsin, None, marrow);
+                Tick(tamsin, None, marrow | marrowPressed, marrowPressed);
             }
         }
 

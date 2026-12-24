@@ -12,8 +12,8 @@ namespace Threnos.Combat
         public MindData(
             string name, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
             int punishChance, int comboChance, int specialChance, int finisherChance, int dashChance,
-            int warinessPerHit, int mostWariness, IReadOnlyList<RangeHabits> ranges,
-            IReadOnlyList<AttackString> attacks)
+            int warinessPerHit, int mostWariness, int recognizeAfter, int recognizeChance,
+            IReadOnlyList<RangeHabits> ranges, IReadOnlyList<AttackString> attacks)
         {
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("The opponent needs a name.", nameof(name));
             if (reaction < 1 || reactionSpread < 0 || reaction + reactionSpread > LongestReaction)
@@ -22,6 +22,7 @@ namespace Threnos.Combat
             if (pauseSpread < 0) throw new ArgumentOutOfRangeException(nameof(pauseSpread));
             if (warinessPerHit < 0) throw new ArgumentOutOfRangeException(nameof(warinessPerHit));
             if (mostWariness < 0) throw new ArgumentOutOfRangeException(nameof(mostWariness));
+            if (recognizeAfter < 1) throw new ArgumentOutOfRangeException(nameof(recognizeAfter));
             if (blockChance + mostWariness + dodgeChance > 100)
                 throw new ArgumentException("Blocking, wariness and dodging together must stay within 100.");
             if (ranges == null || ranges.Count == 0) throw new ArgumentException("The opponent has no habits.");
@@ -46,6 +47,8 @@ namespace Threnos.Combat
             DashChance = Percent(dashChance, nameof(dashChance));
             WarinessPerHit = warinessPerHit;
             MostWariness = mostWariness;
+            RecognizeAfter = recognizeAfter;
+            RecognizeChance = Percent(recognizeChance, nameof(recognizeChance));
             Ranges = ranges;
             Attacks = attacks;
         }
@@ -83,6 +86,13 @@ namespace Threnos.Combat
         /// stops working. Its own hits calm it down again.</summary>
         public int WarinessPerHit { get; }
         public int MostWariness { get; }
+
+        /// <summary>A strike that has caught it this often in a round is one it knows.</summary>
+        public int RecognizeAfter { get; }
+
+        /// <summary>For seeing a strike it knows as soon as it ever can, without the spread of its reaction. That only helps
+        /// against slow strikes: nothing makes it faster than <see cref="Reaction"/>.</summary>
+        public int RecognizeChance { get; }
 
         /// <summary>From near to far. The last one also holds beyond its distance.</summary>
         public IReadOnlyList<RangeHabits> Ranges { get; }

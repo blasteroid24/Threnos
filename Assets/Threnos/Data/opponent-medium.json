@@ -13,6 +13,8 @@
   "dashChance": 20,
   "warinessPerHit": 30,
   "mostWariness": 34,
+  "recognizeAfter": 2,
+  "recognizeChance": 50,
   "ranges": [
     { "farthest": 1250, "approach": 9, "retreat": 18, "sidestep": 9, "rest": 12, "attack": 52 },
     { "farthest": 1700, "approach": 30, "retreat": 11, "sidestep": 11, "rest": 13, "attack": 34 },

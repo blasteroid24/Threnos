@@ -4,17 +4,14 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>What a hit throws off: a small glint that is gone at once, and dust under a heavy one. Sparks are for
-    /// specials and knockouts. Also the marks, the streak behind a strike and Needle
-    /// Step's line. Everything is made once and reused, and moves on combat ticks.</summary>
+    /// specials and knockouts. Also the streak behind a strike and Needle Step's line. Everything is made once and
+    /// reused, and moves on combat ticks.</summary>
     internal sealed class HitEffects : MonoBehaviour
     {
         private const int PoolSize = 48;
         private const int LineTicks = 24;
         private const int HeavyHitStop = 8;
         private const int StreakTicks = 6;
-        private const int MarkPopTicks = 9;
-        private const float MarkSize = 0.3f;
-        private const float MarkPop = 1.4f;
         private const float TowardView = 0.25f;
 
         /// <summary>A hit must still be seen by someone who turned the flashes off.</summary>
@@ -54,7 +51,6 @@ namespace Threnos.Game
         [SerializeField] private MeshRenderer _quadPrefab;
         [SerializeField] private Material _flash;
         [SerializeField, Tooltip("Specials only.")] private Material _pulse;
-        [SerializeField] private Material _mark;
         [SerializeField] private Material _dust;
         [SerializeField] private Material _spark;
         [SerializeField] private LineRenderer _trail;
@@ -85,6 +81,9 @@ namespace Threnos.Game
             set => _fighterTraces.Color = value;
         }
 
+        /// <summary>Whether the player's finisher ends in fire, which the fighter brings along. Then it needs no other burst.</summary>
+        public bool FighterBurns { private get; set; }
+
         /// <summary>The player's own choice: 0 leaves only a faint flash, 1 is all of it.</summary>
         public float FlashShare { get; set; } = 1f;
 
@@ -98,8 +97,8 @@ namespace Threnos.Game
             _sparks = new Sparks(transform, _spark);
 
             // The opponent draws with copies of the player's lines.
-            _opponentTraces = MakeTraces(Instantiate(_trail, transform), Instantiate(_needleLine, transform), _ember);
-            _fighterTraces = MakeTraces(_trail, _needleLine, _teal);
+            _opponentTraces = new Traces(Instantiate(_trail, transform), Instantiate(_needleLine, transform), _ember);
+            _fighterTraces = new Traces(_trail, _needleLine, _teal);
         }
 
         private void OnDestroy() => _sparks?.Dispose();
@@ -147,14 +146,7 @@ namespace Threnos.Game
         }
 
         /// <summary>Turns everything to the camera. Call once per rendered frame.</summary>
-        /// <param name="fighter">The body the opponent's marks are on.</param>
-        /// <param name="opponent">The body the player's marks are on. Null for the dummy, which never bends.</param>
-        public void ShowFrame(Fight fight, FighterView fighter, FighterView opponent, Camera camera)
-        {
-            DrawEffects(camera);
-            ShowMarks(fight, fight.Opponent, opponent, _fighterTraces, camera);
-            ShowMarks(fight, fight.Fighter, fighter, _opponentTraces, camera);
-        }
+        public void ShowFrame(Camera camera) => DrawEffects(camera);
 
         /// <summary>
         /// Draws every look once in front of the camera, for the loading screen. The graphics driver prepares each one the
@@ -166,7 +158,6 @@ namespace Threnos.Game
             var at = view.position + view.forward * RehearsalDistance;
             Add(_flash, at, Vector3.right, _glint, 1f, 1f, HeavyHitStop);
             AddPulse(at, _teal, 1f, 1f, HeavyHitStop);
-            Add(_mark, at, Vector3.right, _teal, MarkSize, MarkSize, HeavyHitStop);
             Add(_dust, at, Vector3.right, _dustColor, 1f, 1f, HeavyHitStop);
             _sparks.Throw(at, Vector3.up, SparkSpread, SpecialSparks, SparkSpeed, _amber);
             _fighterTraces.Rehearse(at, view.up);
@@ -200,30 +191,6 @@ namespace Threnos.Game
             var direction = camera.transform.position - GroundSpace.ToWorld(target.Position);
             direction.y = 0f;
             return direction.normalized;
-        }
-
-        private void ShowMarks(Fight fight, FighterState target, FighterView body, Traces by, Camera camera)
-        {
-            var facing = camera.transform.rotation;
-            var towardCamera = TowardCamera(target, camera);
-            for (var i = 0; i < by.Marks.Length; i++)
-            {
-                var mark = by.Marks[i];
-                // In a fight only the pips at the feet count the marks. The finisher lights them on the body, so they
-                // are seen before they all burst.
-                var shown = fight.IsInFinisher && i < target.Marks && target.Action != FighterAction.Down;
-                if (mark.enabled != shown) mark.enabled = shown;
-                if (!shown) continue;
-
-                // A new mark starts large and settles, as if pressed into the body.
-                var settled = Mathf.SmoothStep(0f, 1f, by.MarkTicks[i] / (float)MarkPopTicks);
-                var place = body == null
-                    ? MarkPoints.World(target, i, towardCamera)
-                    : MarkPoints.On(body, i, towardCamera);
-                mark.transform.SetPositionAndRotation(place, facing);
-                mark.transform.localScale = Vector3.one * (MarkSize * Mathf.Lerp(1f + MarkPop, 1f, settled));
-                Paint(mark, by.Color, settled, 0f, i);
-            }
         }
 
         private static float AngleOnScreen(Vector3 direction, Transform view) =>
@@ -300,6 +267,9 @@ namespace Threnos.Game
                     break;
                 case CombatEventKind.FinisherStrike:
                     StrikeSpecial(point, through, special, 1f);
+                    break;
+                case CombatEventKind.FinisherBurst when FighterBurns && by == _fighterTraces:
+                    RaiseDust(ground, Vector3.zero, 5, 1.5f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     // A fighter who stores hits leaves no marks that could burst.
@@ -382,12 +352,6 @@ namespace Threnos.Game
 
         private void BeginTick(Fight fight, FighterState side, Traces traces, Vector3 strikePoint)
         {
-            for (var i = 0; i < traces.MarkTicks.Length; i++)
-            {
-                if (!fight.IsInFinisher || i >= side.Opponent.Marks) traces.MarkTicks[i] = 0;
-                else traces.MarkTicks[i] = Mathf.Min(traces.MarkTicks[i] + 1, MarkPopTicks);
-            }
-
             if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
                 RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 3, 1.1f);
             traces.FollowLimb(strikePoint, fight.HitStop > 0);
@@ -407,7 +371,8 @@ namespace Threnos.Game
             var swinging = side.Action switch
             {
                 FighterAction.Attack =>
-                    side.Move.Effect is not (MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch) &&
+                    side.Move.Effect is not (
+                        MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch or MoveEffect.Flare) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,
                 FighterAction.Finisher => StrikesSoon(side.Data.Finisher, side.Frame),
@@ -458,7 +423,7 @@ namespace Threnos.Game
         /// <summary>What a move of sound looks like on the frame it goes off, whether it hits somebody or not.</summary>
         private void LetSoundOut(FighterState side, MoveData move, Traces traces, Vector3 hand)
         {
-            var place = GroundSpace.ToWorld(move.Effect == MoveEffect.Flare ? side.LanternPlace : side.Position);
+            var place = GroundSpace.ToWorld(side.Position);
             if (move.Effect == MoveEffect.Return)
             {
                 var from = hand;
@@ -494,13 +459,6 @@ namespace Threnos.Game
             traces.LineTicksLeft = LineTicks;
         }
 
-        private Traces MakeTraces(LineRenderer trail, LineRenderer line, Color color)
-        {
-            var traces = new Traces(trail, line, color);
-            for (var i = 0; i < traces.Marks.Length; i++) traces.Marks[i] = MakeQuad(_mark);
-            return traces;
-        }
-
         private MeshRenderer MakeQuad(Material material)
         {
             var quad = Instantiate(_quadPrefab, transform);
@@ -527,8 +485,6 @@ namespace Threnos.Game
             public readonly LineRenderer Line;
             public readonly StrikeRibbon Ribbon;
             public Color Color;
-            public readonly MeshRenderer[] Marks = new MeshRenderer[FighterState.MostMarks];
-            public readonly int[] MarkTicks = new int[FighterState.MostMarks];
             public Vector3 Before;
             private Vector3 _limb;
             public int LineTicksLeft;

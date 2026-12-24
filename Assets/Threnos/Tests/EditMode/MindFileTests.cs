@@ -18,6 +18,7 @@ namespace Threnos.Tests
         {
             var mind = MindFile.Parse(File);
             Assert.That(mind.Name, Is.EqualTo("Echo"));
+            Assert.That((mind.RecognizeAfter, mind.RecognizeChance), Is.EqualTo((2, 50)));
             Assert.That(mind.Attacks.Any(a => a.Presses[0] == (FighterButtons.Down | FighterButtons.Heavy)), Is.True);
         }
 

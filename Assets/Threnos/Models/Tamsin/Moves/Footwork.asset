@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fad0e993e779946038ada770e391f8af, type: 3}
+  m_Name: Footwork
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Footwork
+  _stance: {fileID: -623603649343465320, guid: 90fb6359a302548ec8e5aa7bbccf01bb, type: 3}
+  _guard: {fileID: -623603649343465320, guid: 2ab4b3b6918f64afa9e741fc1cc8857b, type: 3}
+  _walkForward: {fileID: -623603649343465320, guid: 90073f41326c84bd391f793831f05807, type: 3}
+  _forwardStride: 0.86
+  _walkBack: {fileID: -623603649343465320, guid: e9c69cd2e7b9c48a1a2c12a1af28fed6, type: 3}
+  _backStride: 0.84
+  _sidestepLeft: {fileID: -623603649343465320, guid: 1a087c152af044f349c64aa0499edf14, type: 3}
+  _sidestepRight: {fileID: -623603649343465320, guid: 53587356a48b6420993d140f469f8455, type: 3}
+  _dashForward: {fileID: -623603649343465320, guid: f1a0862b4a7cc461e891278e181a7073, type: 3}
+  _dashBack: {fileID: -623603649343465320, guid: ffb067021b329449bac9a4eaa483cab7, type: 3}
+  _forwardStep: 0.56
+  _backStep: 0.9
+  _sidestepLeftStep: 0.5
+  _sidestepRightStep: 0.58
+  _dashForwardLanding: 0.5
+  _dashBackLanding: 0.56

@@ -3,18 +3,14 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>The five places on a target where marks appear, in the order they are filled.</summary>
+    /// <summary>The five places on a target where marks burst, in the order they are filled.</summary>
     internal static class MarkPoints
     {
         /// <summary>Far enough forward that the target's arms never cover a mark.</summary>
         private const float FrontMeters = 0.5f;
 
-        /// <summary>The same places on a body that bends and falls: the marks go with it.</summary>
-        public static Vector3 On(FighterView body, int index, Vector3 towardCamera) =>
-            body.MarkPlace(index) + towardCamera * FrontMeters;
-
-        /// <summary>For a body without bones to follow, in meters above the floor.</summary>
-        public static float HeightOf(int index) => index switch
+        /// <summary>In meters above the floor.</summary>
+        private static float HeightOf(int index) => index switch
         {
             0 => 1.3f,
             1 => 1.02f,

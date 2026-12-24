@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: IronCross
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: iron-cross
-  _clip: {fileID: -623603649343465320, guid: 2c3427de896944a2899a09f70bcfa352, type: 3}
-  _hitTime: 0.8333
-  _leaveTime: 1.4167
-  _reach: 0.885
-  _mostStepBack: 0.2
+  _clip: {fileID: -623603649343465320, guid: 3dee77090555a43e9a7712aed3142994, type: 3}
+  _hitTime: 0.15
+  _leaveTime: 0.18333334
+  _reach: 0.837
+  _mostStepBack: 0.25
   _worksFromAfar: 0

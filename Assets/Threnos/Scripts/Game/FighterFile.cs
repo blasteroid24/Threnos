@@ -20,8 +20,7 @@ namespace Threnos.Game
                 file.dashBackTicks, file.dashBackPerTick);
             return new FighterData(
                 file.name, file.health, file.maxPower, file.powerPerSecond, movement,
-                file.moves.Select(ToMove), ToFinisher(file.finisher), ToStore(file.store),
-                file.lantern == null || file.lantern.ticks == 0 ? null : new LanternData(file.lantern.ticks));
+                file.moves.Select(ToMove), ToFinisher(file.finisher), ToStore(file.store));
         }
 
         private static FinisherData ToFinisher(FinisherEntry entry)
@@ -48,7 +47,7 @@ namespace Threnos.Game
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
             move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray(),
             // A file without 'hits' means one.
-            Math.Max(1, move.hits), move.hitGap, move.storeBonus, move.pullTo);
+            Math.Max(1, move.hits), move.hitGap, move.storeBonus, move.pullTo, move.returnTicks);
 
         private static T ToEnum<T>(string value, string moveId) where T : struct
         {
@@ -77,13 +76,6 @@ namespace Threnos.Game
             public MoveEntry[] moves;
             public FinisherEntry finisher;
             public StoreEntry store;
-            public LanternEntry lantern;
-        }
-
-        [Serializable]
-        private sealed class LanternEntry
-        {
-            public int ticks;
         }
 
         [Serializable]
@@ -137,6 +129,7 @@ namespace Threnos.Game
             public int hitGap;
             public int storeBonus;
             public int pullTo;
+            public int returnTicks;
         }
     }
 }

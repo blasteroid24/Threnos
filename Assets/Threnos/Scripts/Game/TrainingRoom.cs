@@ -106,6 +106,7 @@ namespace Threnos.Game
         {
             Chosen = index;
             _fighterView = _fighters[index].View;
+            _fighterView.Target = _opponentView;
             var fighter = FighterFile.Parse(_fighters[index].File.text);
             if (_isMatch)
             {
@@ -121,6 +122,7 @@ namespace Threnos.Game
         {
             _hud.Build(Fight, _touchPad, _devTools, Match);
             _effects.FighterColor = _fighters[Chosen].Light;
+            _effects.FighterBurns = _fighterView.Burns;
         }
 
         private void ShowOnlyTheChosen()
@@ -220,7 +222,7 @@ namespace Threnos.Game
 
             _boxView.Show(Fight);
             _sideCamera.Follow(Fight, Time.unscaledDeltaTime);
-            _effects.ShowFrame(Fight, _fighterView, _isMatch ? _opponentView : null, _sideCamera.Camera);
+            _effects.ShowFrame(_sideCamera.Camera);
             _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name, Time.unscaledDeltaTime);
         }
 

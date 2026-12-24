@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: LowLash
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: low-lash
-  _clip: {fileID: -623603649343465320, guid: bc656eac100ce4b62ab4d0d57d09dcc5, type: 3}
-  _hitTime: 0.33333334
-  _leaveTime: 0.4
-  _reach: 0.75
-  _mostStepBack: 0.5
+  _clip: {fileID: -623603649343465320, guid: e5fe4f0714877409685044d43f01a191, type: 3}
+  _hitTime: 0.25
+  _leaveTime: 0.28333333
+  _reach: 0.6
+  _mostStepBack: 0
   _worksFromAfar: 1

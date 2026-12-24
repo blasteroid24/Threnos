@@ -37,6 +37,11 @@ namespace Threnos.Combat
         private readonly List<MoveData> _traps = new List<MoveData>();
         private MoveData _answered;
 
+        /// <summary>How often each strike has caught it in this round, and whether it recognizes the one coming now.</summary>
+        private readonly Dictionary<MoveData, int> _caughtBy = new Dictionary<MoveData, int>();
+        private int _attacksRecognized;
+        private bool _recognizes;
+
         private int _now;
         private int _reaction;
         private int _attacksShown;
@@ -91,6 +96,9 @@ namespace Threnos.Combat
             _wariness = 0;
             _traps.Clear();
             _answered = null;
+            _caughtBy.Clear();
+            _attacksRecognized = 0;
+            _recognizes = false;
             _attack = null;
             _special = null;
             _lastMove = null;
@@ -107,7 +115,9 @@ namespace Threnos.Combat
         public FighterInput Decide(FighterState self)
         {
             Remember(self.Opponent);
-            var seen = _memory[(_now - _reaction + _memory.Length) % _memory.Length];
+            var seen = SeenAfter(_reaction);
+            var earliest = SeenAfter(_data.Reaction);
+            if (earliest.Attacks > _attacksSeen && Recognizes(earliest)) seen = earliest;
 
             // What it plans while reeling comes after that, so the time for it does not run yet.
             var reeling = self.Action is FighterAction.HitStun or FighterAction.Caught or FighterAction.Down;
@@ -116,6 +126,7 @@ namespace Threnos.Combat
             {
                 _wariness = Math.Min(_data.MostWariness, _wariness + _data.WarinessPerHit);
                 LearnFrom(self.HitBy);
+                _caughtBy[self.HitBy] = TimesCaughtBy(self.HitBy) + 1;
                 var care = self.HitBy.Hit.Knockdown > 0 ? CareWhenRising : 0;
                 Keep(_random.Chance(_data.BlockChance + _wariness + care) ? Intent.Retreat : Intent.Rest);
             }
@@ -197,6 +208,21 @@ namespace Threnos.Combat
             _now = (_now + 1) % _memory.Length;
             _memory[_now] = glimpse;
         }
+
+        private Glimpse SeenAfter(int ticks) => _memory[(_now - ticks + _memory.Length) % _memory.Length];
+
+        /// <summary>Whoever has been caught by the same strike before looks out for it. Decided once for each attack.</summary>
+        private bool Recognizes(in Glimpse glimpse)
+        {
+            if (glimpse.Move == null) return false;
+            if (glimpse.Attacks == _attacksRecognized) return _recognizes;
+
+            _attacksRecognized = glimpse.Attacks;
+            _recognizes = TimesCaughtBy(glimpse.Move) >= _data.RecognizeAfter && _random.Chance(_data.RecognizeChance);
+            return _recognizes;
+        }
+
+        private int TimesCaughtBy(MoveData move) => _caughtBy.TryGetValue(move, out var times) ? times : 0;
 
         private static Glimpse Look(FighterState player) => new Glimpse
         {

@@ -67,6 +67,7 @@ namespace Threnos.Game
         private CapturedFinisher _finisher;
         [SerializeField, Tooltip("Optional.")] private Afterimages _afterimages;
         [SerializeField, Tooltip("Optional. A lantern that strikes far from the body.")] private LanternChain _lantern;
+        [SerializeField, Tooltip("Optional. What that lantern sets on fire.")] private LanternFire _fire;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
@@ -75,6 +76,7 @@ namespace Threnos.Game
         private int _lastFrame;
         private Vector3 _place;
         private float _shownFrame;
+        private Vector3 _finisherPlace;
         private float _pace;
         private Quaternion _facing;
         private float _aside;
@@ -93,12 +95,16 @@ namespace Threnos.Game
         private bool _isThrown;
         private Vector3 _thrownFrom;
 
-        /// <summary>Where one of the marks on this fighter sits now, in the world.</summary>
-        public Vector3 MarkPlace(int index) => _body.MarkPlace(index);
 
         /// <summary>The fist, foot, elbow or knee of the current strike, or the lantern.</summary>
         public Vector3 StrikePoint =>
             _lantern != null && _lantern.Strikes ? _lantern.Place : _body.PointOf(_limb);
+
+        /// <summary>The body on the other side, or null for a dummy.</summary>
+        public FighterView Target { private get; set; }
+
+        /// <summary>Whether the specials are fire.</summary>
+        public bool Burns => _fire != null;
 
         /// <summary>What the feet did on the last tick.</summary>
         public Footfall Footfall => _feet == null ? Footfall.None : _feet.Footfall;
@@ -109,6 +115,17 @@ namespace Threnos.Game
             set
             {
                 foreach (var part in _renderers) part.enabled = value;
+                if (_lantern != null) _lantern.IsVisible = value;
+                if (_fire != null) _fire.IsVisible = value;
+            }
+        }
+
+        /// <summary>The player's own choice: 0 leaves only a faint light, 1 is all of it.</summary>
+        public float FlashShare
+        {
+            set
+            {
+                if (_fire != null) _fire.FlashShare = value;
             }
         }
 
@@ -140,6 +157,7 @@ namespace Threnos.Game
             else _body.Apply(_pose);
             _flinches?.Stop();
             if (_lantern != null) _lantern.Forget();
+            if (_fire != null) _fire.Forget();
             PlaceShadow();
             _storeLight = StoreLightOf(side);
             ShowPower(side);
@@ -148,13 +166,13 @@ namespace Threnos.Game
         public void ShowTick(Fight fight, FighterState side)
         {
             var before = transform.position;
-            // In slow motion combat moves on every second tick only. The view goes half the way on that tick and the rest
-            // on the next, or a fall would be seen at half the frame rate.
+            // In slow motion combat waits on every other tick. The view goes on by half a frame on those, or a fall would be
+            // seen at half the frame rate. It runs ahead and not behind, or it would skip a piece when the slow motion ends.
             _pace = fight.IsSlow ? 0.5f : 1f;
-            _shownFrame = fight.IsSlow && fight.HasAdvanced ? side.Frame - 0.5f : side.Frame;
+            _shownFrame = fight.IsSlow && !fight.HasAdvanced ? side.Frame + 0.5f : side.Frame;
             if (side.Action == FighterAction.Finisher)
             {
-                ShowFinisher(side);
+                ShowFinisher(fight, side);
             }
             else
             {
@@ -166,7 +184,9 @@ namespace Threnos.Game
             }
 
             ShowBody(fight, side, Vector3.Distance(before, transform.position));
-            if (_lantern != null) _lantern.Tick(fight, side, _shownFrame);
+            Vector3? other = Target == null ? null : Target._body.Middle;
+            if (_lantern != null) _lantern.Tick(fight, side, _shownFrame, other);
+            if (_fire != null) _fire.Tick(fight, side, _lantern.Place, _lantern.IsOut, other);
             PlaceShadow();
             ShowAfterimages(fight, side, before);
             ShowPower(side);
@@ -182,10 +202,11 @@ namespace Threnos.Game
             }
         }
 
-        /// <summary>Draws an afterimage once, so the first one of a fight comes without a pause.</summary>
+        /// <summary>Draws an afterimage and a flame once, so the first ones of a fight come without a pause.</summary>
         public void Rehearse()
         {
             if (_afterimages != null) _afterimages.Leave();
+            if (_fire != null) _fire.Rehearse();
         }
 
         private void Awake()
@@ -236,7 +257,7 @@ namespace Threnos.Game
             {
                 if (captured != null && _finale != null)
                     _body.Apply(_pose, _finale.Tick(
-                        captured, side.Data.Finisher, side.Frame, rest, SurfaceOnScreen(side)));
+                        captured, side.Data.Finisher, _shownFrame, _pace, rest, SurfaceOnScreen(side)));
                 else _body.Apply(_pose);
                 return;
             }
@@ -511,14 +532,19 @@ namespace Threnos.Game
             return PlaceholderPose.Blend(windUp, strike, snap * snap * snap);
         }
 
-        private void ShowFinisher(FighterState side)
+        private void ShowFinisher(Fight fight, FighterState side)
         {
             _move = null;
             _lastFrame = 0;
             var frame = side.Frame;
             var finisher = side.Data.Finisher;
 
-            PlaceForFinisher(side, frame);
+            PlaceForFinisher(fight, side, _shownFrame);
+            if (_finisher != null && _finisher.Whole != null)
+            {
+                _pose = PlaceholderPoses.Stance;
+                return;
+            }
 
             if (frame <= finisher.LastStrike + finisher.StrikeGap)
             {
@@ -546,16 +572,20 @@ namespace Threnos.Game
         }
 
         /// <summary>Moves the fighter around the target, leaning into each dash.</summary>
-        private void PlaceForFinisher(FighterState side, int frame)
+        private void PlaceForFinisher(Fight fight, FighterState side, float frame)
         {
             var finisher = side.Data.Finisher;
             var target = GroundSpace.ToWorld(side.Opponent.Position);
             var away = GroundSpace.ToWorld(side.Position) - target;
-            var (angle, radius) = FinisherPath.At(finisher, frame, away.magnitude);
-            var position = target + Quaternion.Euler(0f, angle, 0f) * away.normalized * radius;
+            var (angle, radius) = FinisherPath.At(
+                finisher, frame, away.magnitude, _finisher != null ? _finisher.StandOff : 0f);
+            var last = _finisherPlace;
+            _finisherPlace = target + Quaternion.Euler(0f, angle, 0f) * away.normalized * radius;
+            // Whoever is beaten slides away from the blow, and the winner keeps the distance.
+            var position = fight.IsSlow && fight.HasAdvanced ? Vector3.Lerp(last, _finisherPlace, 0.5f) : _finisherPlace;
 
             var facing = Quaternion.LookRotation(target - position, Vector3.up);
-            var progress = FinisherPath.DashProgress(finisher, frame);
+            var progress = FinisherPath.DashProgress(finisher, side.Frame);
             if (progress > 0f)
             {
                 var tilt = MostDashLean * Mathf.Sin(progress * Mathf.PI);

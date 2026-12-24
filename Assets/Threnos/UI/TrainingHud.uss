@@ -141,6 +141,19 @@
     --moon-edge: rgba(190, 200, 230, 0.6);
 }
 
+/* The power of a fighter with a lantern: its flame grows, and at full power it shines out at the sides. */
+.lantern {
+    width: 50px;
+    height: 68px;
+    margin-top: 6px;
+    margin-left: 20px;
+    margin-right: auto;
+    --lantern-glass: rgba(18, 18, 30, 0.8);
+    --lantern-iron: rgb(196, 160, 112);
+    --lantern-flame: rgb(255, 132, 40);
+    --lantern-core: rgb(255, 232, 160);
+}
+
 /* The color of the opponent's specials and of the light in its guards. */
 .bar--opponent {
     --bar-fill: var(--ember);

@@ -430,7 +430,7 @@
                         <ui:VisualElement class="move__icon move__icon--palm" />
                         <ui:Label text="L" class="move__key" />
                         <ui:Label text="Chain" class="move__name" />
-                        <ui:Label text="Cast: pulls them in. If it misses, L again: Reel" class="move__text" />
+                        <ui:Label text="Cast. Pulls them in, comes back" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--light" />
@@ -479,7 +479,7 @@
                                 <ui:Label name="special-1-cost" class="move__cost" />
                             </ui:VisualElement>
                             <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Fire all around the lantern, wherever it is" class="move__text" />
+                            <ui:Label text="Blows fire ahead, pushes them away" class="move__text" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="move move--special">
@@ -507,7 +507,8 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="marks">
-                        <ui:Label text="THE LANTERN: a Cast that misses leaves it on the floor for 5 seconds. Step aside until they stand between you and it, then Reel it home through them. A clean hit on you sends it back early." class="marks__text" />
+                        <Threnos.Game.PowerLantern share="1" class="marks__lantern" />
+                        <ui:Label text="THE LANTERN: a Cast flies half the arena and comes back by itself. It catches them on the way out and on the way back. Until it is home, you cannot move. Beside your power bar its flame grows with your power." class="marks__text" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -12,10 +12,6 @@ namespace Threnos.Game
         /// <summary>The middle of the body, in the world. The shadow lies under it.</summary>
         public virtual Vector3 Middle => transform.TransformPoint(Vector3.up * MiddleHeight);
 
-        /// <summary>Where a mark sits on the body, in the world.</summary>
-        public virtual Vector3 MarkPlace(int index) =>
-            transform.TransformPoint(Vector3.up * MarkPoints.HeightOf(index));
-
         /// <summary>Call once, before showing any clip. A body that cannot play clips has nothing to prepare.</summary>
         public virtual void Prepare(IEnumerable<AnimationClip> clips)
         {

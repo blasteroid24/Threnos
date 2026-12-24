@@ -788,6 +788,17 @@
     background-color: rgb(206, 218, 255);
 }
 
+.marks__lantern {
+    width: 50px;
+    height: 68px;
+    margin-left: 10px;
+    margin-bottom: 10px;
+    --lantern-glass: rgba(18, 18, 30, 0.8);
+    --lantern-iron: rgb(196, 160, 112);
+    --lantern-flame: rgb(255, 132, 40);
+    --lantern-core: rgb(255, 232, 160);
+}
+
 .layer .marks__text {
     font-size: 30px;
     white-space: normal;

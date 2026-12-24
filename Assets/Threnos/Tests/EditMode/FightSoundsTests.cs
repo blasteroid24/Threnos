@@ -11,7 +11,7 @@ namespace Threnos.Tests
     /// <summary>Which sound belongs to which move. How it sounds is for ears.</summary>
     public sealed class FightSoundsTests
     {
-        private static readonly string[] Fighters = { "marrow-quill", "vesper-lune" };
+        private static readonly string[] Fighters = { "marrow-quill", "vesper-lune", "tamsin-rook" };
 
         private static IEnumerable<MoveData> Moves(string fighter) => FighterFile.Parse(
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{fighter}.json").text).Moves;

@@ -97,6 +97,7 @@ namespace Threnos.Tests
             Press("fighter-1");
             yield return null;
             Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(_panel.Q("power-lantern").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             var page = _panel.Q("moves-vesper-lune");
             Assert.That(page.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));

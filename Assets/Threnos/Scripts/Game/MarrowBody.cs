@@ -11,9 +11,6 @@ namespace Threnos.Game
     internal sealed class MarrowBody : FighterBody
     {
         private const float FistReach = 0.07f;
-
-        /// <summary>The head bone starts at the jaw. The face is farther along the same line.</summary>
-        private const float FaceAboveNeck = 1.6f;
         private const float ForearmDepth = 0.05f;
         private const float FootReach = 0.07f;
         private const float MostHipDrop = 0.12f;
@@ -62,6 +59,9 @@ namespace Threnos.Game
         private Transform[] _clipBones;
         [SerializeField, Tooltip("Optional. Cloth and things that hang from the body.")]
         private CoatAndLantern _hanging;
+        [SerializeField, Tooltip("Optional. Stone on the right shoulder and hand.")] private StoneArm _stone;
+        [SerializeField, Tooltip("Optional. Bones that sit elsewhere than in the clips, like the arms of a wider body.")]
+        private Transform[] _ownPlaces;
 
         private RestBone _hipsRest;
         private RestBone _spineRest;
@@ -78,6 +78,7 @@ namespace Threnos.Game
         private Vector3[] _braidAxis;
         private BraidSwing _swing;
         private Quaternion[] _clipBoneRest;
+        private Vector3[] _ownPlaceRest;
         private Snapshot _posed;
         private ClipPlayer _player;
         private AnimationClip _clip;
@@ -106,15 +107,6 @@ namespace Threnos.Game
 
         public override Vector3 Middle => _hips.position;
 
-        public override Vector3 MarkPlace(int index) => index switch
-        {
-            0 => _chest.position,
-            1 => _spine.position,
-            2 => Vector3.LerpUnclamped(_neck.position, _head.position, FaceAboveNeck),
-            3 => _leftLeg.Lower.position,
-            _ => _neck.position,
-        };
-
         public override void Prepare(IEnumerable<AnimationClip> clips) => _player = new ClipPlayer(_animator, clips);
 
         public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
@@ -139,7 +131,7 @@ namespace Threnos.Game
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
         {
             ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts);
-            if (captured.Rest.Clip != null) _player.Show(captured.Rest.Clip, captured.Rest.Time);
+            if (captured.Rest.Clip != null) Show(captured.Rest.Clip, captured.Rest.Time);
             else Pose(pose);
             _posed.Take();
             Sample(captured.Moment);
@@ -175,11 +167,18 @@ namespace Threnos.Game
             if (_changes)
             {
                 // Compare with the moment before, so the body already moves on the first tick.
-                _player.Show(moment.Clip, moment.Time - moment.Step);
+                Show(moment.Clip, moment.Time - moment.Step);
                 _carryover.Measure();
             }
 
-            _player.Show(moment.Clip, moment.Time);
+            Show(moment.Clip, moment.Time);
+        }
+
+        private void Show(AnimationClip clip, float seconds)
+        {
+            _player.Show(clip, seconds);
+            // Every clip also writes where the bones sit, and it knows only the shared skeleton.
+            for (var i = 0; i < _ownPlaces.Length; i++) _ownPlaces[i].localPosition = _ownPlaceRest[i];
         }
 
         /// <summary>
@@ -232,7 +231,8 @@ namespace Threnos.Game
         private void BendHands(float open)
         {
             var curl = Mathf.Lerp(FingerCurl, RelaxedFinger, open);
-            foreach (var finger in _curls) finger.Bend(curl);
+            var rightCurl = _stone != null ? curl * _stone.FingerShare : curl;
+            for (var i = 0; i < _curls.Length; i++) _curls[i].Bend(i < _leftFingers.Length ? curl : rightCurl);
             foreach (var thumb in _thumbFolds) thumb.Close(1f - open);
         }
 
@@ -291,6 +291,8 @@ namespace Threnos.Game
             _posed = new Snapshot(_hips, _clipBones);
             _carryover = new Carryover(_hips, _clipBones);
             for (var i = 0; i < _clipBones.Length; i++) _clipBoneRest[i] = _clipBones[i].localRotation;
+            _ownPlaceRest = new Vector3[_ownPlaces.Length];
+            for (var i = 0; i < _ownPlaces.Length; i++) _ownPlaceRest[i] = _ownPlaces[i].localPosition;
 
             _hipsRest = new RestBone(transform, _hips);
             _spineRest = new RestBone(transform, _spine);
@@ -408,6 +410,7 @@ namespace Threnos.Game
         {
             SwingBraid();
             if (_hanging != null) _hanging.Tick();
+            if (_stone != null) _stone.Tick();
         }
 
         private void SwingBraid()

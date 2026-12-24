@@ -11,7 +11,7 @@ namespace Threnos.Combat
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
             IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0,
-            int pullTo = 0)
+            int pullTo = 0, int returnTicks = 0)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -26,6 +26,10 @@ namespace Threnos.Combat
             if (hits < 1) throw new ArgumentOutOfRangeException(nameof(hits), hits, $"Move '{id}'.");
             if (hits > 1 && (hitGap < 1 || (hits - 1) * hitGap >= frames.Active))
                 throw new ArgumentException($"Move '{id}' has no time for {hits} hits.", nameof(hitGap));
+
+            if (returnTicks < 0 || returnTicks > frames.Recovery)
+                throw new ArgumentOutOfRangeException(
+                    nameof(returnTicks), returnTicks, $"What move '{id}' throws has to be back before the move ends.");
 
             Command = command ?? Array.Empty<FighterButtons>();
             if (direction == MoveDirection.Command != IsCommandFor(button))
@@ -48,6 +52,7 @@ namespace Threnos.Combat
             HitGap = hitGap;
             StoreBonus = storeBonus;
             PullTo = pullTo;
+            ReturnTicks = returnTicks;
         }
 
         public string Id { get; }
@@ -89,11 +94,9 @@ namespace Threnos.Combat
         /// fighter: the target is thrown over to the other side. 0 means it does not pull.</summary>
         public int PullTo { get; }
 
-        /// <summary>Whether it works only while a strike is stored or the lantern is planted.</summary>
-        internal bool NeedsSwitch => Effect is MoveEffect.Return or MoveEffect.Reel;
-
-        /// <summary>Whether it needs the lantern in the hand.</summary>
-        internal bool ThrowsLantern => Effect is MoveEffect.Cast or MoveEffect.Lash;
+        /// <summary>How long what it throws takes to fly home after its last active frame, if it met nobody on the way out.
+        /// It can still hit on the way back. 0 means it does not come back like that.</summary>
+        public int ReturnTicks { get; }
 
         /// <summary>
         /// Whether this move, while it is active, catches <paramref name="strike"/>. A strike that stays below its box goes under

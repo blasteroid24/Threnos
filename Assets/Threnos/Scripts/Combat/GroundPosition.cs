@@ -85,7 +85,7 @@ namespace Threnos.Combat
         private static int RoundedDivide(long value, int divisor) =>
             (int)((value >= 0 ? value + divisor / 2 : value - divisor / 2) / divisor);
 
-        private static int SquareRoot(long value)
+        internal static int SquareRoot(long value)
         {
             if (value == 0) return 0;
 

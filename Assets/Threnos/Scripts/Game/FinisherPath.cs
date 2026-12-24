@@ -24,16 +24,19 @@ namespace Threnos.Game
 
         public static bool StaysInFront(FinisherData finisher) => finisher.StrikeGap > LongestDashGap;
 
+        /// <param name="frame">In slow motion it can lie between two.</param>
         /// <param name="startRadius">Meters from the target where the finisher began, and where it ends.</param>
+        /// <param name="standOff">Meters from the target for someone who strikes from farther away. 0 is up close.</param>
         /// <returns>Degrees around the target from where combat has the fighter, and meters from it.</returns>
-        public static (float Angle, float Radius) At(FinisherData finisher, int frame, float startRadius)
+        public static (float Angle, float Radius) At(
+            FinisherData finisher, float frame, float startRadius, float standOff = 0f)
         {
-            if (StaysInFront(finisher)) return (0f, SteppedUp(finisher, frame, startRadius));
+            if (StaysInFront(finisher)) return (0f, SteppedUp(finisher, frame, startRadius, standOff));
 
             var toFirst = frame - (finisher.FirstStrike - DashLeadTicks);
             if (toFirst <= 0) return (0f, startRadius);
 
-            var strike = Mathf.Min(toFirst / finisher.StrikeGap, finisher.Strikes - 1);
+            var strike = Mathf.Min((int)toFirst / finisher.StrikeGap, finisher.Strikes - 1);
             var dash = Mathf.SmoothStep(0f, 1f, (toFirst - strike * finisher.StrikeGap) / (float)DashTicks);
             var from = strike == 0 ? 0f : AngleOf(strike - 1);
             var angle = Mathf.Lerp(from, AngleOf(strike), dash);
@@ -58,11 +61,12 @@ namespace Threnos.Game
             return ticks <= DashTicks ? ticks / (float)DashTicks : 0f;
         }
 
-        private static float SteppedUp(FinisherData finisher, int frame, float startRadius)
+        private static float SteppedUp(FinisherData finisher, float frame, float startRadius, float standOff)
         {
             var near = Mathf.SmoothStep(0f, 1f, frame / (float)finisher.FirstStrike);
             var back = Mathf.SmoothStep(0f, 1f, (frame - finisher.BurstFrame - StepBackAfterBurst) / (float)StepBackTicks);
-            return Mathf.Lerp(startRadius, Mathf.Min(startRadius, StrikeRadius), near * (1f - back));
+            var radius = standOff > 0f ? standOff : Mathf.Min(startRadius, StrikeRadius);
+            return Mathf.Lerp(startRadius, radius, near * (1f - back));
         }
 
         // Each stop is further round than the last, so the fighter passes in front, then behind, then in front.

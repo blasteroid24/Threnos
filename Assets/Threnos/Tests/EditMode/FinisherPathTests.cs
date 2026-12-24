@@ -74,6 +74,20 @@ namespace Threnos.Tests
             Fighter_EndsWhereItBegan();
         }
 
+        /// <summary>A chain needs room to swing.</summary>
+        [Test]
+        public void WhoStrikesFromAfar_StepsBackAndReturns()
+        {
+            const float StandOff = 1.55f;
+            _finisher = FighterFile.Parse(
+                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/tamsin-rook.json").text).Finisher;
+            float Radius(int frame) => FinisherPath.At(_finisher, frame, StartRadius, StandOff).Radius;
+            Assert.That(Radius(0), Is.EqualTo(StartRadius));
+            Assert.That(Radius(_finisher.FirstStrike), Is.EqualTo(StandOff).Within(0.001f));
+            Assert.That(Radius(_finisher.BurstFrame), Is.EqualTo(StandOff).Within(0.001f));
+            Assert.That(Radius(_finisher.Total), Is.EqualTo(StartRadius).Within(0.001f));
+        }
+
         private Vector3 Spot(int frame)
         {
             var (angle, radius) = FinisherPath.At(_finisher, frame, StartRadius);

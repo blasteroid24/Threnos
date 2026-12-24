@@ -166,6 +166,36 @@ namespace Threnos.Tests
             Assert.That(answers, Is.GreaterThanOrEqualTo(20));
         }
 
+        /// <summary>Its reaction is 10 to 30 ticks here, and the kick hits on frame 14, so it is often too late.</summary>
+        [Test]
+        public void AStrikeThatCaughtItTwice_IsSeenAsEarlyAsItEverCan()
+        {
+            var expected = 0;
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                var hits = Kicks(seed, recognizeChance: 100);
+                var caught = 0;
+                foreach (var hit in hits)
+                {
+                    if (caught >= 2) Assert.That(hit, Is.False, $"Seed {seed}: it knew this kick.");
+                    if (hit) caught++;
+                }
+
+                if (caught == 2) expected++;
+            }
+
+            Assert.That(expected, Is.GreaterThan(10), "It was hardly ever caught twice, so this showed little.");
+            Assert.That(Enumerable.Range(1, 20).Count(seed => Kicks(seed, recognizeChance: 0).Count(hit => hit) > 2), Is.GreaterThan(10));
+        }
+
+        /// <summary>No strike is known at the start of a round, and none is seen faster than a person could.</summary>
+        [Test]
+        public void KnowingAStrike_NeverBeatsItsOwnBestReaction()
+        {
+            var match = StartFight(new OpponentMind(Blocker(14, blockChance: 100, recognizeChance: 100), seed: 1));
+            for (var i = 0; i < 6; i++) Assert.That(KickOnce(match), Is.True, $"Kick {i}");
+        }
+
         [Test]
         public void MashingOneButton_DoesNotBeatMedium()
         {
@@ -191,20 +221,47 @@ namespace Threnos.Tests
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{name}.json").text;
 
         /// <summary>Stands still and only ever blocks.</summary>
-        private static MindData Blocker(int reaction, int blockChance) => new MindData(
-            "Blocker", reaction, 0, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0, 0,
+        private static MindData Blocker(int reaction, int blockChance, int spread = 0, int recognizeChance = 0) => new MindData(
+            "Blocker", reaction, spread, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0, 0, 2, recognizeChance,
             new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
             new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
 
         /// <summary>Blocks and hits back every time, with a jab from close and a palm from a little farther.</summary>
         private static MindData Punisher() => new MindData(
-            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0,
+            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 1, 0,
             new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
             new[]
             {
                 new AttackString(new[] { FighterButtons.Light }, 1200, 1000),
                 new AttackString(new[] { FighterButtons.Forward | FighterButtons.Palm }, 1450, 1),
             });
+
+        /// <summary>Eight kicks in one round, each on its own. True for each that hits.</summary>
+        private List<bool> Kicks(int seed, int recognizeChance)
+        {
+            var match = StartFight(new OpponentMind(Blocker(10, blockChance: 100, spread: 20, recognizeChance), seed));
+            return Enumerable.Range(0, 8).Select(_ => KickOnce(match)).ToList();
+        }
+
+        private static bool KickOnce(Match match)
+        {
+            WalkTo(match, KickRange);
+            Press(match, FighterButtons.Heavy);
+            bool? hit = null;
+            for (var i = 0; i < 120; i++)
+            {
+                foreach (var combatEvent in match.Fight.Events)
+                {
+                    if (combatEvent.Kind == CombatEventKind.HitLanded) hit = true;
+                    if (combatEvent.Kind == CombatEventKind.HitBlocked) hit = false;
+                }
+
+                match.Tick(default);
+            }
+
+            Assert.That(hit, Is.Not.Null, "The kick never arrived.");
+            return hit.Value;
+        }
 
         private Match StartFight(OpponentMind mind)
         {

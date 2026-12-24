@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: LampsHome
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: lamps-home
-  _clip: {fileID: -623603649343465320, guid: 73960ed43a38b4453a6033f857cf3949, type: 3}
-  _hitTime: 0.3
-  _leaveTime: 0.3333
-  _reach: 0.807
-  _mostStepBack: 0.3
-  _worksFromAfar: 0
+  _clip: {fileID: -623603649343465320, guid: 2ea7789a2cdb3498186e7e6de1304f0c, type: 3}
+  _hitTime: 0.25
+  _leaveTime: 0.3
+  _reach: 1.1
+  _mostStepBack: 0
+  _worksFromAfar: 1

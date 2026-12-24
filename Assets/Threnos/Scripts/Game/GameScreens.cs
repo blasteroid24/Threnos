@@ -403,6 +403,7 @@ namespace Threnos.Game
             AudioListener.volume = SavedSettings.ShareOf(_settings.Sound);
             _sideCamera.ShakeShare = SavedSettings.ShareOf(_settings.Shake);
             _effects.FlashShare = SavedSettings.ShareOf(_settings.Flashes);
+            foreach (var fighter in _room.Fighters) fighter.View.FlashShare = _effects.FlashShare;
             _room.Vibration.Share = SavedSettings.ShareOf(_settings.Vibration);
             _view.Sound.Show(_settings.Sound);
             _view.Shake.Show(_settings.Shake);

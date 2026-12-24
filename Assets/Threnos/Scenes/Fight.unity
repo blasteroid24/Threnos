@@ -3303,7 +3303,6 @@ MonoBehaviour:
   _quadPrefab: {fileID: 6901896230289754475, guid: 7f38f2ed5dfcb46a8a471aa45ca0542f, type: 3}
   _flash: {fileID: 2100000, guid: 18c1fd49043854b5da2e2420d3923647, type: 2}
   _pulse: {fileID: 2100000, guid: c2b1c8a9481d14dd5b0e5d32a694ae17, type: 2}
-  _mark: {fileID: 2100000, guid: caa5873d665bd4596951ae61f144a320, type: 2}
   _dust: {fileID: 2100000, guid: cdfb7a6f2a2e541d18d2d1007ade6c32, type: 2}
   _spark: {fileID: 2100000, guid: b6da3d65ade6e46f5b1fe92bd74d9640, type: 2}
   _trail: {fileID: 1541661174}
@@ -3846,6 +3845,7 @@ GameObject:
   - component: {fileID: 1078830835}
   - component: {fileID: 1078830834}
   - component: {fileID: 1078830837}
+  - component: {fileID: 1078830838}
   m_Layer: 0
   m_Name: Sounds
   m_TagString: Untagged
@@ -3943,6 +3943,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d17e59f278bcc4c919b6d036e445af37, type: 3}
   - {fileID: 8300000, guid: 2840b436c2c9d499b841b111d998be37, type: 3}
   _moonburst: {fileID: 8300000, guid: ae0660d368e8948dda3b890e1cbd1455, type: 3}
+  _lantern: {fileID: 1078830838}
   _fight: {fileID: 8300000, guid: 60c0f782a9349436ab161351a04d80ff, type: 3}
   _knockout: {fileID: 8300000, guid: f82d9fbe975c74e2a927832af2ddf292, type: 3}
 --- !u!82 &1078830835
@@ -4154,6 +4155,53 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1078830838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078830833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bbdbcc90394e410ea645c53c9ffc2e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LanternSounds
+  _source: {fileID: 1078830835}
+  _volume: 0.8
+  _cast:
+  - {fileID: 8300000, guid: b6311c200c3354a5594601a994e6a760, type: 3}
+  - {fileID: 8300000, guid: 9fd19e91854854100b2e16c38e931687, type: 3}
+  _pull:
+  - {fileID: 8300000, guid: 4180626f123014e43ad37ab4348a9478, type: 3}
+  - {fileID: 8300000, guid: 7e1f29032c577433b9fa1f306760031e, type: 3}
+  _hit:
+  - {fileID: 8300000, guid: 34f7a0606bb324db19f6b950b97586d1, type: 3}
+  - {fileID: 8300000, guid: 1ad1b22d30bb540f2842c70657fa50dc, type: 3}
+  _comesHome:
+  - {fileID: 8300000, guid: 344a14b7928484b8e90ca3b4d3600f7d, type: 3}
+  - {fileID: 8300000, guid: 331e94b7c892b44ee8167b7cbfd1ab0e, type: 3}
+  _lash: {fileID: 8300000, guid: bf0b86253ff7d445485f8efc12340716, type: 3}
+  _breath: {fileID: 8300000, guid: 38d715dc05ab3456c917b0a7fbcab38a, type: 3}
+  _burn:
+  - {fileID: 8300000, guid: 811e90a12f6ec45b395ae3038c2409e7, type: 3}
+  - {fileID: 8300000, guid: d1524b27e48034646abb09035c24220d, type: 3}
+  - {fileID: 8300000, guid: 89a5a30c2d7334871a8450a50953801b, type: 3}
+  _haul: {fileID: 8300000, guid: 88e057bd504c540d09500b848ae4887c, type: 3}
+  _slam: {fileID: 8300000, guid: 910e10a4b27b546b984425a77a62a93b, type: 3}
+  _swings:
+  - {fileID: 8300000, guid: 7238cab66a7eb495eb8d0341df8c67cd, type: 3}
+  - {fileID: 8300000, guid: 3fa64cfc5294c41d3996eebee6ead2f8, type: 3}
+  - {fileID: 8300000, guid: 4d3bfa35684764470a5b2d77d2df6d80, type: 3}
+  - {fileID: 8300000, guid: 20bc65be59fbe4de192a5671b35d30b5, type: 3}
+  _strikes:
+  - {fileID: 8300000, guid: 9319c190f0a7d4c57b5e152cb097e70b, type: 3}
+  - {fileID: 8300000, guid: ffd31690a1a4a4f9d946d1df2c2f6ac7, type: 3}
+  - {fileID: 8300000, guid: 842c05a679f234917ad371a1c70738ed, type: 3}
+  - {fileID: 8300000, guid: a8aba00961f0248c08d20398465b1134, type: 3}
+  _wind: {fileID: 8300000, guid: cf29224d3290f4b31a4d5f8bd893cd4b, type: 3}
+  _rush: {fileID: 8300000, guid: 418a265fd24eb42a1a07540246d5e2ff, type: 3}
+  _burst: {fileID: 8300000, guid: 8f40ef3837e4a4a97b7a3e5325b30370, type: 3}
 --- !u!1 &1183876671
 GameObject:
   m_ObjectHideFlags: 0

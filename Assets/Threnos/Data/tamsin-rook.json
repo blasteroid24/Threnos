@@ -14,24 +14,21 @@
   "dashForwardPerTick": 98,
   "dashBackTicks": 12,
   "dashBackPerTick": 82,
-  "lantern": {
-    "ticks": 300
-  },
   "moves": [
     {
-      "id": "quick-jab", "name": "Jab", "button": "Light", "direction": "Any", "chainsTo": ["iron-cross", "high-kick", "low-kick", "cast", "reel", "iron-uppercut", "low-lash"],
+      "id": "quick-jab", "name": "Jab", "button": "Light", "direction": "Any", "chainsTo": ["iron-cross", "high-kick", "low-kick", "cast", "iron-uppercut", "low-lash"],
       "startup": 5, "active": 2, "recovery": 10, "damage": 5, "power": 4, "hitStop": 3, "marks": 0,
       "reach": 920, "advance": 150, "hitBottom": 1300, "hitTop": 1600,
       "hitWidth": 120, "hitStun": 16, "blockStun": 9, "pushBack": 150, "blockDamage": 0
     },
     {
-      "id": "iron-cross", "name": "Iron cross", "button": "Light", "direction": "ChainOnly", "chainsTo": ["hook", "high-kick", "low-kick", "cast", "reel", "iron-uppercut", "low-lash"],
+      "id": "iron-cross", "name": "Iron cross", "button": "Light", "direction": "ChainOnly", "chainsTo": ["left-hook", "high-kick", "low-kick", "cast", "iron-uppercut", "low-lash"],
       "startup": 8, "active": 3, "recovery": 12, "damage": 9, "power": 6, "hitStop": 5, "marks": 0,
       "reach": 950, "advance": 200, "hitBottom": 1250, "hitTop": 1600,
       "hitWidth": 120, "hitStun": 19, "blockStun": 10, "pushBack": 200, "blockDamage": 1
     },
     {
-      "id": "hook", "name": "Hook", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
+      "id": "left-hook", "name": "Hook", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
       "startup": 9, "active": 3, "recovery": 15, "damage": 10, "power": 8, "hitStop": 7, "marks": 0,
       "reach": 750, "advance": 350, "hitBottom": 1250, "hitTop": 1600,
       "hitWidth": 200, "hitStun": 21, "blockStun": 11, "pushBack": 400, "blockDamage": 1
@@ -50,7 +47,7 @@
       "knockdown": 64
     },
     {
-      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["iron-uppercut", "low-lash", "cast", "reel"],
+      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["iron-uppercut", "low-lash", "cast"],
       "startup": 9, "active": 3, "recovery": 13, "damage": 9, "power": 6, "hitStop": 5, "marks": 0,
       "reach": 900, "advance": 150, "hitBottom": 250, "hitTop": 600,
       "hitWidth": 350, "hitStun": 19, "blockStun": 10, "pushBack": 180, "blockDamage": 1
@@ -64,17 +61,10 @@
     },
     {
       "id": "cast", "name": "Cast", "button": "Palm", "direction": "Any", "chainsTo": [],
-      "effect": "Cast", "pullTo": 950,
+      "effect": "Cast", "pullTo": 950, "returnTicks": 20,
       "startup": 22, "active": 4, "recovery": 32, "damage": 8, "power": 6, "hitStop": 8, "marks": 0,
-      "reach": 2400, "advance": 0, "hitBottom": 900, "hitTop": 1400,
+      "reach": 2800, "advance": 0, "hitBottom": 900, "hitTop": 1400,
       "hitWidth": 120, "hitStun": 30, "blockStun": 10, "pushBack": 300, "blockDamage": 1
-    },
-    {
-      "id": "reel", "name": "Reel", "button": "Palm", "direction": "Any", "chainsTo": [],
-      "effect": "Reel", "pullTo": 950,
-      "startup": 16, "active": 3, "recovery": 22, "damage": 10, "power": 6, "hitStop": 8, "marks": 0,
-      "reach": 2400, "advance": 0, "hitBottom": 900, "hitTop": 1400,
-      "hitWidth": 200, "hitStun": 26, "blockStun": 10, "pushBack": 200, "blockDamage": 1
     },
     {
       "id": "iron-uppercut", "name": "Iron uppercut", "button": "Palm", "direction": "Forward", "chainsTo": [],
@@ -94,14 +84,15 @@
     {
       "id": "flare", "name": "Flare", "button": "Special", "direction": "Down", "chainsTo": [],
       "cost": 25, "effect": "Flare",
-      "startup": 16, "active": 3, "recovery": 28, "damage": 8, "power": 0, "hitStop": 10, "marks": 0,
-      "reach": 1200, "advance": 0, "hitBottom": 0, "hitTop": 1800,
-      "hitWidth": 1200, "hitStun": 20, "blockStun": 12, "pushBack": 900, "blockDamage": 2
+      "hits": 3, "hitGap": 4,
+      "startup": 16, "active": 10, "recovery": 26, "damage": 4, "power": 0, "hitStop": 3, "marks": 0,
+      "reach": 1700, "advance": 0, "hitBottom": 700, "hitTop": 1700,
+      "hitWidth": 250, "hitStun": 22, "blockStun": 12, "pushBack": 250, "blockDamage": 1
     },
     {
       "id": "long-haul", "name": "Long Haul", "button": "Special", "direction": "Forward", "chainsTo": [],
-      "cost": 50, "pullTo": -1200,
-      "startup": 15, "active": 3, "recovery": 32, "damage": 26, "power": 0, "hitStop": 14, "marks": 0,
+      "cost": 50, "pullTo": -1600,
+      "startup": 17, "active": 3, "recovery": 32, "damage": 26, "power": 0, "hitStop": 14, "marks": 0,
       "reach": 2000, "advance": 0, "hitBottom": 900, "hitTop": 1500,
       "hitWidth": 120, "hitStun": 30, "blockStun": 14, "pushBack": 300, "blockDamage": 4,
       "knockdown": 64
@@ -110,7 +101,7 @@
       "id": "lamps-home", "name": "Every Lamp Home", "button": "Special", "direction": "Any", "chainsTo": [],
       "cost": 100, "effect": "Finisher",
       "startup": 14, "active": 4, "recovery": 34, "damage": 60, "power": 0, "hitStop": 10, "marks": 0,
-      "reach": 1200, "advance": 300, "hitBottom": 1000, "hitTop": 1500,
+      "reach": 1400, "advance": 100, "hitBottom": 1000, "hitTop": 1500,
       "hitWidth": 150, "hitStun": 0, "blockStun": 16, "pushBack": 500, "blockDamage": 8
     }
   ],
