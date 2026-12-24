@@ -16,7 +16,7 @@ namespace Threnos.Tests
         private const string Models = "Assets/Threnos/Models/";
         private const int MostTriangles = 60000;
 
-        private static readonly string[] Arenas = { "BellFoundry", "Amphitheater" };
+        private static readonly string[] Arenas = { "BellFoundry", "Amphitheater", "NightMarket" };
         private static readonly string[] Shared = { "Loading", "Fight", "TrainingRoom" };
 
         private Scene _scene;
@@ -27,11 +27,11 @@ namespace Threnos.Tests
             if (_scene.IsValid()) EditorSceneManager.CloseScene(_scene, removeScene: true);
         }
 
-        /// <summary>One forgotten reference would keep an arena in the phone's memory during a fight in the other one.</summary>
+        /// <summary>One forgotten reference would keep an arena in the phone's memory during a fight in another one.</summary>
         [Test]
         public void NoOtherScene_NeedsAnythingOfAnArena(
             [ValueSource(nameof(Arenas))] string arena,
-            [Values("Loading", "Fight", "TrainingRoom", "BellFoundry", "Amphitheater")] string scene)
+            [Values("Loading", "Fight", "TrainingRoom", "BellFoundry", "Amphitheater", "NightMarket")] string scene)
         {
             var needed = AssetDatabase.GetDependencies(Scenes + scene + ".unity", recursive: true)
                 .Where(path => path.StartsWith(Models + arena + "/"));

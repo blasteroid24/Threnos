@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Threnos/Scenes/Amphitheater.unity
     guid: 074a6df16b18941c1bc13522f6d0ca59
   - enabled: 1
+    path: Assets/Threnos/Scenes/NightMarket.unity
+    guid: eb35c100eea2e4f35a91659eddae99d7
+  - enabled: 1
     path: Assets/Threnos/Scenes/TrainingRoom.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

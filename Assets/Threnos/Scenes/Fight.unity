@@ -247,6 +247,9 @@ MonoBehaviour:
   - _scene: Amphitheater
     _name: AMPHITHEATER
     _style: Drowned, at misty dawn
+  - _scene: NightMarket
+    _name: NIGHT MARKET
+    _style: A train that never stops
   _roomLight: {fileID: 686186013}
   _sound: {fileID: 81111285}
   _mainLight: {fileID: 686186014}

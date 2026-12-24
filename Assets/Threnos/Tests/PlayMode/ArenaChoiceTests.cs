@@ -21,6 +21,10 @@ namespace Threnos.Tests
         private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
         private const string Foundry = "BellFoundry";
         private const string Amphitheater = "Amphitheater";
+        private const string NightMarket = "NightMarket";
+
+        /// <summary>In the order of the menu.</summary>
+        private static readonly string[] Places = { Foundry, Amphitheater, NightMarket };
 
         /// <summary>Longer than the dark takes to come.</summary>
         private const float Dark = 0.3f;
@@ -62,42 +66,44 @@ namespace Threnos.Tests
         public IEnumerator TheArrows_SwapThePlaceAndItsWords_AndTheChoiceIsKept()
         {
             yield return OpenMenu();
-            ExpectOnly(Foundry, "BELL FOUNDRY", "Flooded, by furnace light");
+            ExpectAt(0);
             yield return Choose("arena-next");
-            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+            ExpectAt(1);
             yield return Choose("arena-next");
-            ExpectOnly(Foundry, "BELL FOUNDRY", "Flooded, by furnace light");
+            ExpectAt(2);
+            yield return Choose("arena-next");
+            ExpectAt(0);
             yield return Choose("arena-before");
-            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+            ExpectAt(2);
 
             // As after closing and opening the app.
             yield return OpenMenu();
-            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+            ExpectAt(2);
+            yield return Choose("arena-before");
+            ExpectAt(1);
         }
 
         [UnityTest]
         public IEnumerator TheOldArena_LeavesTheMemory_BeforeTheNewOneComesIn()
         {
             yield return OpenMenu();
-            Assert.That(PicturesOf(Foundry), Is.Not.Zero);
-            Assert.That(PicturesOf(Amphitheater), Is.Zero);
+            ExpectOnlyThePicturesOf(Foundry);
 
-            Press("arena-next");
-            var sawNone = false;
-            while (_screens.IsChanging)
+            // All the way round, so that every arena comes and goes once.
+            foreach (var next in new[] { Amphitheater, NightMarket, Foundry })
             {
-                Assert.That(ArenasHere(), Is.LessThanOrEqualTo(1));
-                if (ArenasHere() == 0) sawNone |= PicturesOf(Foundry) == 0 && PicturesOf(Amphitheater) == 0;
-                yield return null;
+                Press("arena-next");
+                var sawNone = false;
+                while (_screens.IsChanging)
+                {
+                    Assert.That(ArenasHere(), Is.LessThanOrEqualTo(1));
+                    if (ArenasHere() == 0) sawNone |= Places.All(place => PicturesOf(place) == 0);
+                    yield return null;
+                }
+
+                Assert.That(sawNone, Is.True, next);
+                ExpectOnlyThePicturesOf(next);
             }
-
-            Assert.That(sawNone, Is.True);
-            Assert.That(PicturesOf(Foundry), Is.Zero);
-            Assert.That(PicturesOf(Amphitheater), Is.Not.Zero);
-
-            yield return Choose("arena-next");
-            Assert.That(PicturesOf(Foundry), Is.Not.Zero);
-            Assert.That(PicturesOf(Amphitheater), Is.Zero);
         }
 
         [UnityTest]
@@ -127,21 +133,25 @@ namespace Threnos.Tests
 
         /// <summary>What an arena brings must not stay behind in the next one.</summary>
         [UnityTest]
-        public IEnumerator TheFoundry_LooksTheSame_AfterAVisitToTheAmphitheater()
+        public IEnumerator TheFoundry_LooksTheSame_AfterAVisitToTheOthers()
         {
             yield return OpenMenu();
             var before = Light();
             yield return Choose("arena-next");
+            var dawn = Light();
+            Assert.That(dawn, Is.Not.EqualTo(before));
+            yield return Choose("arena-next");
             Assert.That(Light(), Is.Not.EqualTo(before));
+            Assert.That(Light(), Is.Not.EqualTo(dawn));
             yield return Choose("arena-next");
             Assert.That(Light(), Is.EqualTo(before));
         }
 
         [UnityTest]
         public IEnumerator BothFighters_FightThere_InMatchAndPractice(
-            [Values("match", "practice")] string mode, [Values(0, 1)] int fighter)
+            [Values(1, 2)] int place, [Values("match", "practice")] string mode, [Values(0, 1)] int fighter)
         {
-            PlayerPrefs.SetInt(SavedSettings.ArenaKey, 1);
+            PlayerPrefs.SetInt(SavedSettings.ArenaKey, place);
             PlayerPrefs.SetInt(SavedSettings.FighterKey, fighter);
             yield return OpenMenu();
             Press(mode);
@@ -150,14 +160,14 @@ namespace Threnos.Tests
             Assert.That(_room.Chosen, Is.EqualTo(fighter));
             Assert.That(_room.Match.IsPractice, Is.EqualTo(mode == "practice"));
             yield return new WaitForSecondsRealtime(1f);
-            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+            ExpectAt(place);
         }
 
         [UnityTest]
-        public IEnumerator ARematch_ARestart_AndTheWayBackToTheMenu_KeepTheArena()
+        public IEnumerator ARematch_ARestart_AndTheWayBackToTheMenu_KeepTheArena([Values(1, 2)] int place)
         {
             yield return OpenMenu();
-            yield return Choose("arena-next");
+            for (var i = 0; i < place; i++) yield return Choose("arena-next");
             Press("match");
             yield return Arena.Until(GameScreen.Fight);
             _room.Match.OpponentRests = true;
@@ -180,7 +190,7 @@ namespace Threnos.Tests
             Press("quit");
             yield return Arena.Until(GameScreen.Menu);
             Assert.That(Object.FindAnyObjectByType<ArenaLook>(), Is.SameAs(look), "It was never loaded again");
-            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+            ExpectAt(place);
         }
 
         /// <summary>An older version of the game may have fewer arenas than the one that saved the choice.</summary>
@@ -189,20 +199,22 @@ namespace Threnos.Tests
         {
             PlayerPrefs.SetInt(SavedSettings.ArenaKey, 99);
             yield return OpenMenu();
-            ExpectOnly(Foundry, "BELL FOUNDRY", "Flooded, by furnace light");
+            ExpectAt(0);
         }
 
         [UnityTest]
-        public IEnumerator TheSea_IsHeardOnlyAtTheAmphitheater_AndWaitsWithThePausedFight()
+        public IEnumerator AnArenasSound_IsHeardOnlyThere_AndWaitsWithThePausedFight(
+            [Values(1, 2)] int place)
         {
             yield return OpenMenu();
             var sound = Object.FindAnyObjectByType<ArenaSound>();
             var source = sound.GetComponent<AudioSource>();
             Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
 
-            yield return Choose("arena-next");
+            for (var i = 0; i < place; i++) yield return Choose("arena-next");
             yield return new WaitForSecondsRealtime(1.7f);
             Assert.That(source.isPlaying, Is.True);
+            Assert.That(source.clip.name, Is.EqualTo(place == 1 ? "amphitheater-sea" : "night-market-train"));
             Assert.That(source.loop, Is.True);
             Assert.That(source.volume, Is.InRange(0.05f, 0.4f), "Quiet, under everything else");
 
@@ -219,14 +231,14 @@ namespace Threnos.Tests
             Press("quit");
             yield return Arena.Until(GameScreen.Menu);
             Assert.That(source.isPlaying, Is.True);
-            yield return Choose("arena-next");
+            for (var i = 0; i < place; i++) yield return Choose("arena-before");
             Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
         }
 
         [UnityTest]
-        public IEnumerator TheArena_AllocatesNoMemory_DuringAFight()
+        public IEnumerator TheArena_AllocatesNoMemory_DuringAFight([Values(1, 2)] int place)
         {
-            PlayerPrefs.SetInt(SavedSettings.ArenaKey, 1);
+            PlayerPrefs.SetInt(SavedSettings.ArenaKey, place);
             yield return OpenMenu();
             Press("match");
             yield return Arena.Until(GameScreen.Fight);
@@ -261,6 +273,23 @@ namespace Threnos.Tests
         private void Press(string button) =>
             typeof(GameScreens).GetMethod("Press", Hidden).Invoke(_screens, new object[] { button });
 
+        private void ExpectAt(int place)
+        {
+            var (name, style) = place switch
+            {
+                0 => ("BELL FOUNDRY", "Flooded, by furnace light"),
+                1 => ("AMPHITHEATER", "Drowned, at misty dawn"),
+                _ => ("NIGHT MARKET", "A train that never stops"),
+            };
+            ExpectOnly(Places[place], name, style);
+        }
+
+        private static void ExpectOnlyThePicturesOf(string arena)
+        {
+            foreach (var place in Places)
+                Assert.That(PicturesOf(place), place == arena ? Is.Not.Zero : Is.Zero, $"{place}, in {arena}");
+        }
+
         private void ExpectOnly(string scene, string name, string style)
         {
             Assert.That(ArenasHere(), Is.EqualTo(1));
@@ -271,12 +300,17 @@ namespace Threnos.Tests
 
         private static int ArenasHere() =>
             Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
-                .Count(scene => scene.name is Foundry or Amphitheater && scene.isLoaded);
+                .Count(scene => Places.Contains(scene.name) && scene.isLoaded);
 
-        /// <summary>How many of an arena's own big pictures are in the memory. No name is used by both.</summary>
+        /// <summary>How many of an arena's own big pictures are in the memory. No name is used by two.</summary>
         private static int PicturesOf(string arena)
         {
-            var names = arena == Foundry ? new[] { "BuildA", "BuildB", "BuildC" } : new[] { "StoneA", "StoneB", "Statues" };
+            var names = arena switch
+            {
+                Foundry => new[] { "BuildA", "BuildB", "BuildC" },
+                Amphitheater => new[] { "StoneA", "StoneB", "Statues" },
+                _ => new[] { "Deck", "Market", "Train" },
+            };
             return Resources.FindObjectsOfTypeAll<Texture2D>().Count(picture => names.Contains(picture.name));
         }
 

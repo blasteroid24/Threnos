@@ -1,10 +1,10 @@
 # Threnos: rules for every contributor, human or AI
 
 Threnos is an original 3D fighting game for Android and iOS, built in Unity. A Roblox version comes later.
-Current goal: **two finished fighters, Marrow Quill and Vesper Lune, against an opponent that fights back in two arenas, the bell
-foundry and the drowned amphitheater, plus a plain white training room with a dummy that never moves.** The opponent has one
-difficulty. Do not build a third fighter, a third arena, other difficulties or online play until that is done. The screens around the fight
-(loading, title, menu, pause, result, settings, credits, controls) are part of it.
+Current goal: **two finished fighters, Marrow Quill and Vesper Lune, against an opponent that fights back in three arenas, the bell
+foundry, the drowned amphitheater and the night market train, plus a plain white training room with a dummy that never moves.** The
+opponent has one difficulty. Do not build a third fighter, a fourth arena, other difficulties or online play until that is done. The
+screens around the fight (loading, title, menu, pause, result, settings, credits, controls) are part of it.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.
@@ -25,7 +25,8 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Threnos/Scripts/Editor   Editor tools
     Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
     Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py,
-                                    make_vesper.py, make_sea.py and cut_announcer.sh
+                                    make_vesper.py, make_sea.py, make_train.py
+                                    and cut_announcer.sh
     Assets/Threnos/Scenes           Loading, Fight (fighters, camera, screens) and one scene per arena, loaded into the fight
     Assets/Threnos/UI               Layout and style of the HUD and the screens (UI Toolkit)
     Assets/Threnos/Tests            Tests
