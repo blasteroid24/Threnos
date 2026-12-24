@@ -60,7 +60,19 @@ namespace Threnos.Combat
         /// <summary>How long the current stun lasts, or how long until a fighter stands again after a fall.</summary>
         public int StunTicks { get; private set; }
 
-        /// <summary>False for a fighter who is on the floor to stay.</summary>
+        /// <summary>Millimeters off the floor. 0 for everybody who was not launched.</summary>
+        public int Height { get; private set; }
+
+        /// <summary>Millimeters a tick upward. Below 0 they are coming down.</summary>
+        public int RiseSpeed { get; private set; }
+
+        /// <summary>How often this side was hit since it left the floor, with the hit that launched it.</summary>
+        public int AirHits { get; private set; }
+
+        /// <summary>Whether this side lies there because it came down out of the air, and so met the floor on frame 0.</summary>
+        public bool FellFromAir { get; private set; }
+
+        /// <summary>False for a fighter who is on the floor to stay, or will be once it lands.</summary>
         public bool GetsUp { get; private set; }
 
         public int TotalDamage { get; private set; }
@@ -136,7 +148,9 @@ namespace Threnos.Combat
         internal bool Catches(MoveData strike) => Action == FighterAction.Attack &&
             Move.Frames.PhaseAt(Frame) == MovePhase.Active && Move.Catches(strike);
 
-        internal bool CanBeHit => Action is not (FighterAction.Down or FighterAction.Caught);
+        /// <summary>Whoever was beaten in the air only falls.</summary>
+        internal bool CanBeHit => Action is not (FighterAction.Down or FighterAction.Caught) &&
+            !(Action == FighterAction.Airborne && !GetsUp);
 
         internal void Reset(GroundPosition position)
         {
@@ -169,6 +183,10 @@ namespace Threnos.Combat
             StunTicks = 0;
             GetsUp = false;
             PushLeft = 0;
+            Height = 0;
+            RiseSpeed = 0;
+            AirHits = 0;
+            FellFromAir = false;
         }
 
         internal void StartMove(MoveData move)
@@ -263,6 +281,38 @@ namespace Threnos.Combat
             GetsUp = getUpAfter > 0;
         }
 
+        /// <summary>Off the floor, or on with the flight after another hit.</summary>
+        /// <param name="rise">Speed upward. Below 0 slams them down.</param>
+        internal void Launch(MoveData hitBy, int rise)
+        {
+            var height = Height;
+            var airHits = AirHits;
+            StartReaction(FighterAction.Airborne, hitBy, AirRules.TicksToLand(height, rise));
+            GetsUp = true;
+            Height = height;
+            RiseSpeed = rise;
+            AirHits = airHits + 1;
+        }
+
+        /// <summary>One tick of flight.</summary>
+        /// <returns>Whether the floor came.</returns>
+        internal bool Fly()
+        {
+            RiseSpeed -= AirRules.Gravity;
+            Height = Math.Max(0, Height + RiseSpeed);
+            return Height == 0;
+        }
+
+        /// <summary>Beaten in the air: they fall, and stay down.</summary>
+        internal void GiveUpInTheAir() => GetsUp = false;
+
+        /// <summary>The end of a flight.</summary>
+        internal void MeetTheFloor()
+        {
+            FallDown(HitBy, GetsUp ? AirRules.DownTicks : 0);
+            FellFromAir = true;
+        }
+
         internal void SpendPower(int amount) => Power -= amount;
 
         internal void AddPower(int amount) => Power = Math.Min(Data.MaxPower, Power + amount);
@@ -283,7 +333,8 @@ namespace Threnos.Combat
             _ticksSinceHit++;
             var isOver = IsDummy
                 ? _ticksSinceHit > DummyComboGapTicks
-                : Action is not (FighterAction.HitStun or FighterAction.Caught or FighterAction.Down);
+                : Action is not (
+                    FighterAction.HitStun or FighterAction.Airborne or FighterAction.Caught or FighterAction.Down);
             if (isOver) EndCombo();
         }
 

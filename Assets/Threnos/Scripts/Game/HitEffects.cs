@@ -35,6 +35,22 @@ namespace Threnos.Game
         /// <summary>How much the sparks follow the fist or foot, and not only the line to the target.</summary>
         private const float FollowsLimb = 0.9f;
 
+        /// <summary>Electricity of a hit with the freeze of a heavy one. A special gives off more, and it reaches farther.</summary>
+        private const int HitArcs = 5;
+        private const float HitArcLength = 0.26f;
+        private const float HitArcWidth = 0.022f;
+        private const int HitArcTicks = 12;
+        private const int SpecialArcs = 9;
+        private const float SpecialArcLength = 0.5f;
+        private const float SpecialArcWidth = 0.034f;
+        private const int SpecialArcTicks = 20;
+        private const float WeakestDischarge = 0.6f;
+
+        /// <summary>The light where a lightning meets the floor swells and fades. It is never on and off.</summary>
+        private const float LightningStart = 0.7f;
+        private const float LightningEnd = 1.7f;
+        private const int LightningTicks = 30;
+
         private const int DustTicks = 40;
         private const float DustHeight = 0.12f;
         private const float DustDrift = 0.75f;
@@ -53,6 +69,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Specials only.")] private Material _pulse;
         [SerializeField] private Material _dust;
         [SerializeField] private Material _spark;
+        [SerializeField, Tooltip("Only for a fighter whose hits give off electricity.")] private Material _arc;
         [SerializeField] private LineRenderer _trail;
         [SerializeField] private LineRenderer _needleLine;
         [SerializeField] private Color _amber = new Color(1f, 0.6f, 0.12f);
@@ -67,6 +84,7 @@ namespace Threnos.Game
         private Traces _fighterTraces;
         private Traces _opponentTraces;
         private Sparks _sparks;
+        private Arcs _arcs;
         private MaterialPropertyBlock _properties;
         private int _colorId;
         private int _ageId;
@@ -84,6 +102,9 @@ namespace Threnos.Game
         /// <summary>Whether the player's finisher ends in fire, which the fighter brings along. Then it needs no other burst.</summary>
         public bool FighterBurns { private get; set; }
 
+        /// <summary>Whether the player's hits give off electricity, in <see cref="FighterColor"/>.</summary>
+        public bool FighterIsElectric { private get; set; }
+
         /// <summary>The player's own choice: 0 leaves only a faint flash, 1 is all of it.</summary>
         public float FlashShare { get; set; } = 1f;
 
@@ -95,13 +116,22 @@ namespace Threnos.Game
             _seedId = Shader.PropertyToID("_Seed");
             for (var i = 0; i < PoolSize; i++) _effects[i].Renderer = MakeQuad(_flash);
             _sparks = new Sparks(transform, _spark);
+            _arcs = new Arcs(transform, _arc);
 
             // The opponent draws with copies of the player's lines.
             _opponentTraces = new Traces(Instantiate(_trail, transform), Instantiate(_needleLine, transform), _ember);
             _fighterTraces = new Traces(_trail, _needleLine, _teal);
         }
 
-        private void OnDestroy() => _sparks?.Dispose();
+        private void OnDestroy()
+        {
+            _sparks?.Dispose();
+            _arcs?.Dispose();
+        }
+
+        /// <summary>How strong a light may be. A hit is still seen without flashes, only fainter.</summary>
+        /// <param name="flashShare">The player's own choice, 0 to 1.</param>
+        public static float LightLeft(float flashShare) => Mathf.Lerp(FaintestFlash, 1f, flashShare);
 
         public void ResetTo(Fight fight)
         {
@@ -112,6 +142,7 @@ namespace Threnos.Game
             }
 
             _sparks.Clear();
+            _arcs.Clear();
             _fighterTraces.Clear(fight.Fighter);
             _opponentTraces.Clear(fight.Opponent);
         }
@@ -130,6 +161,7 @@ namespace Threnos.Game
             }
 
             _sparks.Tick();
+            _arcs.Tick();
             BeginTick(fight, fight.Fighter, _fighterTraces, fighterStrike);
             BeginTick(fight, fight.Opponent, _opponentTraces, opponentStrike);
             for (var i = 0; i < fight.Events.Count; i++)
@@ -143,6 +175,7 @@ namespace Threnos.Game
 
             EndTick(fight.Fighter, _fighterTraces);
             EndTick(fight.Opponent, _opponentTraces);
+            _arcs.Upload(LightLeft(FlashShare));
         }
 
         /// <summary>Turns everything to the camera. Call once per rendered frame.</summary>
@@ -160,6 +193,8 @@ namespace Threnos.Game
             AddPulse(at, _teal, 1f, 1f, HeavyHitStop);
             Add(_dust, at, Vector3.right, _dustColor, 1f, 1f, HeavyHitStop);
             _sparks.Throw(at, Vector3.up, SparkSpread, SpecialSparks, SparkSpeed, _amber);
+            _arcs.Strike(at, at + view.up, HitArcWidth, HitArcTicks, _teal);
+            _arcs.Upload(1f);
             _fighterTraces.Rehearse(at, view.up);
             _opponentTraces.Rehearse(at, view.up);
             DrawEffects(camera);
@@ -179,7 +214,7 @@ namespace Threnos.Game
                 effect.Renderer.transform.SetPositionAndRotation(effect.Position + effect.Drift * grown, turn);
                 effect.Renderer.transform.localScale =
                     Vector3.one * Mathf.Lerp(effect.StartSize, effect.EndSize, grown);
-                var strength = effect.IsLight ? Mathf.Lerp(FaintestFlash, 1f, FlashShare) : 1f;
+                var strength = effect.IsLight ? LightLeft(FlashShare) : 1f;
                 Paint(effect.Renderer, effect.Color, (1f - age * age) * strength, age, effect.Seed);
             }
 
@@ -247,6 +282,7 @@ namespace Threnos.Game
                     var way = through.normalized + by.StrikeWay.normalized * FollowsLimb;
                     if (combatEvent.Move.IsSpecial) StrikeSpecial(point, way, special, strength);
                     else Glint(point, way, _glint, strength);
+                    Discharge(by, point, way, strength, combatEvent.Move.IsSpecial);
                     if (target.Health == 0 && !target.IsDummy) ShowKnockout(point, way, ground);
                     else if (fight.HitStop >= GreatHitStop) RaiseDust(ground, through, 4, 1.2f);
                     else if (fight.HitStop >= HeavyHitStop) RaiseDust(ground, through, 3, 0.8f);
@@ -263,13 +299,19 @@ namespace Threnos.Game
                     break;
                 case CombatEventKind.FinisherStarted:
                     StrikeSpecial(point, through, special, 1.5f);
+                    Discharge(by, point, through, 1f, true);
                     RaiseDust(ground, through, 4, 1.2f);
                     break;
                 case CombatEventKind.FinisherStrike:
                     StrikeSpecial(point, through, special, 1f);
+                    Discharge(by, point, through, 1f, true);
                     break;
                 case CombatEventKind.FinisherBurst when FighterBurns && by == _fighterTraces:
                     RaiseDust(ground, Vector3.zero, 5, 1.5f);
+                    break;
+                case CombatEventKind.FinisherBurst when IsElectric(by):
+                    Add(_flash, ground, Vector3.right, special, LightningStart, LightningEnd, LightningTicks);
+                    RaiseDust(ground, Vector3.zero, 6, 1.6f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     // A fighter who stores hits leaves no marks that could burst.
@@ -296,6 +338,23 @@ namespace Threnos.Game
             Glint(point, way, color, strength);
             _sparks.Throw(point, way, SparkSpread, Mathf.RoundToInt(SpecialSparks * strength), SparkSpeed, color);
         }
+
+        /// <summary>The electricity that jumps off a hit, for a fighter who has it.</summary>
+        /// <param name="strength">1 for a hit with the freeze of a heavy one.</param>
+        private void Discharge(Traces by, Vector3 point, Vector3 way, float strength, bool isSpecial)
+        {
+            if (!IsElectric(by)) return;
+
+            var share = Mathf.Clamp(strength, WeakestDischarge, 1f);
+            if (isSpecial)
+                _arcs.Discharge(
+                    point, way, SpecialArcs, SpecialArcLength * share, SpecialArcWidth, SpecialArcTicks, by.Color);
+            else
+                _arcs.Discharge(
+                    point, way, Mathf.RoundToInt(HitArcs * share), HitArcLength * share, HitArcWidth, HitArcTicks, by.Color);
+        }
+
+        private bool IsElectric(Traces by) => FighterIsElectric && by == _fighterTraces;
 
         private void ShowKnockout(Vector3 point, Vector3 way, Vector3 ground)
         {
@@ -372,10 +431,12 @@ namespace Threnos.Game
             {
                 FighterAction.Attack =>
                     side.Move.Effect is not (
-                        MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch or MoveEffect.Flare) &&
+                        MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch or MoveEffect.Flare or
+                        MoveEffect.Recall or MoveEffect.LiveWire or MoveEffect.Polarity) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,
-                FighterAction.Finisher => StrikesSoon(side.Data.Finisher, side.Frame),
+                // There the plates strike, from all sides.
+                FighterAction.Finisher => !IsElectric(traces) && StrikesSoon(side.Data.Finisher, side.Frame),
                 _ => false,
             };
 

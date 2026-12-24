@@ -42,7 +42,7 @@ namespace Threnos.Game
             new MoveHit(
                 new HitBox(move.reach, move.hitBottom, move.hitTop, move.hitWidth), move.damage, move.power,
                 move.hitStop, move.marks, move.hitStun, move.blockStun, move.pushBack, move.blockDamage,
-                move.knockdown),
+                move.knockdown, move.launch),
             move.advance, move.cost,
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
             move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray(),
@@ -125,6 +125,7 @@ namespace Threnos.Game
             public int pushBack;
             public int blockDamage;
             public int knockdown;
+            public int launch;
             public int hits;
             public int hitGap;
             public int storeBonus;

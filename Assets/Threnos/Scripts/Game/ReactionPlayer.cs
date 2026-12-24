@@ -30,6 +30,11 @@ namespace Threnos.Game
         private const int KnockoutEaseTicks = 8;
         private const float KnockoutSettleSpeed = 1.4f;
 
+        /// <summary>A hit in the air is seen for at least this long before the body begins to come down.</summary>
+        private const int LeastAirFlinch = 4;
+        private const int AirEaseTicks = 6;
+        private const float VictimSagSpeed = 0.3f;
+
         private readonly Reactions _reactions;
         private FighterAction _action;
         private int _lastFrame;
@@ -37,6 +42,8 @@ namespace Threnos.Game
         private float _time;
         private Reactions.Flinch _flinch;
         private bool _reels;
+        private bool _comesDown;
+        private bool _hasLanded;
 
         public ReactionPlayer(Reactions reactions)
         {
@@ -47,9 +54,11 @@ namespace Threnos.Game
 
         /// <param name="freeze">Ticks left in the freeze. On the tick of a hit that is how hard it was.</param>
         /// <param name="frame">The frame to show, which in slow motion can lie between two.</param>
+        /// <param name="isLifted">Whether a finisher holds them off the floor, or did until it let go.</param>
+        /// <param name="victim">Made for the finisher that holds them, one frame for each of its ticks. Can be null.</param>
         /// <param name="moment">What to show.</param>
         /// <returns>False when there is no clip for this, and a pose has to do.</returns>
-        public bool TryTick(FighterState side, int freeze, float frame, out ClipMoment moment)
+        public bool TryTick(FighterState side, int freeze, float frame, bool isLifted, AnimationClip victim, out ClipMoment moment)
         {
             var starts = side.Action != _action || side.Frame < _lastFrame;
             _action = side.Action;
@@ -58,12 +67,30 @@ namespace Threnos.Game
             {
                 _ticks = 0;
                 _time = 0f;
-                _flinch = Pick(side, freeze);
+                _flinch = isLifted ? _reactions.AirHit : Pick(side, freeze);
                 _reels = side.Action == FighterAction.Down && !side.GetsUp;
+                _comesDown = false;
+                _hasLanded = false;
             }
 
             _ticks++;
             moment = default;
+            if (victim != null && side.Action is FighterAction.Caught or FighterAction.Down)
+            {
+                moment = AsVictim(side, frame, victim);
+                return true;
+            }
+
+            if (side.Action == FighterAction.Caught)
+                return isLifted && _reactions.HasAirHit && TryHang(side.Opponent, out moment);
+            if (side.Action == FighterAction.Airborne || side.Action == FighterAction.Down && (side.FellFromAir || isLifted))
+            {
+                moment = side.Action == FighterAction.Airborne
+                    ? InTheAir(side, frame, side.StunTicks - frame)
+                    : AfterTheAir(side, frame, starts);
+                return true;
+            }
+
             if (_flinch.Clip == null) return false;
 
             var before = _time;
@@ -81,13 +108,7 @@ namespace Threnos.Game
 
             if (side.Action == FighterAction.Down && !_reels)
             {
-                var rise = FallPath.RiseAt(side.Frame, side.StunTicks);
-                if (rise > 0f)
-                {
-                    var step = _reactions.GetUp.length / FallPath.RiseTicks;
-                    moment = new ClipMoment(_reactions.GetUp, rise * _reactions.GetUp.length, step, EaseTicks);
-                    return true;
-                }
+                if (TryGetUp(side, EaseTicks, out moment)) return true;
 
                 _time = FallTime(side, frame);
             }
@@ -100,8 +121,107 @@ namespace Threnos.Game
             return true;
         }
 
+        private bool TryGetUp(FighterState side, int easeTicks, out ClipMoment moment)
+        {
+            var rise = FallPath.RiseAt(side.Frame, side.StunTicks);
+            var clip = _reactions.GetUp;
+            moment = new ClipMoment(clip, rise * clip.length, clip.length / FallPath.RiseTicks, easeTicks);
+            return rise > 0f;
+        }
+
+        /// <summary>First the hit, then the way down. That one always ends on the tick on which the floor comes.</summary>
+        /// <param name="ticksLeft">Until the floor comes.</param>
+        private ClipMoment InTheAir(FighterState side, float frame, float ticksLeft)
+        {
+            var before = _time;
+            var fall = _reactions.AirFall;
+            var fallTicks = fall.Peak / TickSeconds;
+            if (_comesDown || ticksLeft <= fallTicks && frame >= LeastAirFlinch)
+            {
+                var starts = !_comesDown;
+                _comesDown = true;
+                _time = Mathf.Max(0f, fall.Peak - ticksLeft * TickSeconds);
+                if (starts) before = _time - TickSeconds;
+                return new ClipMoment(fall.Clip, _time, Mathf.Max(0f, _time - before), AirEaseTicks, starts);
+            }
+
+            var peak = _flinch.Peak;
+            if (_ticks < SnapTicks) _time = peak * Mathf.Lerp(SnapFrom, 1f, _ticks / (float)SnapTicks);
+            else if (frame <= 0f) _time = peak + (_ticks - SnapTicks) * TickSeconds * FreezeSpeed;
+            else
+            {
+                // A clip that is too short for the flight is played slower, so nobody freezes in the air.
+                var span = Mathf.Max(1f, frame + ticksLeft - fallTicks) * TickSeconds;
+                var speed = Mathf.Min(1f, (_flinch.Clip.length - peak) / span);
+                _time = Mathf.Max(_time, peak + frame * TickSeconds * speed);
+            }
+
+            return new ClipMoment(_flinch.Clip, _time, Mathf.Max(0f, _time - before), EaseTicks, _ticks == 1);
+        }
+
+        /// <summary>On the floor after a flight, or on the way there after a finisher let go.</summary>
+        private ClipMoment AfterTheAir(FighterState side, float frame, bool starts)
+        {
+            var lands = FallPath.LandTickOf(side);
+            if (frame < lands) return InTheAir(side, frame, lands - frame);
+            if (TryGetUp(side, AirEaseTicks, out var moment)) return moment;
+
+            var land = _reactions.AirLand;
+            var time = Mathf.Min(land.Clip.length, land.Peak + (frame - lands) * TickSeconds);
+            // Without a clip of its own the landing is the rest of the fall, which goes on as if nothing had happened.
+            var isNew = land.Clip != _reactions.AirFall.Clip && !_hasLanded;
+            _hasLanded = true;
+            return new ClipMoment(land.Clip, time, TickSeconds, starts || isNew ? EaseTicks : AirEaseTicks, isNew);
+        }
+
+        /// <summary>The clip knows the whole finisher and the way down, so it is only left for getting up.</summary>
+        private ClipMoment AsVictim(FighterState side, float frame, AnimationClip victim)
+        {
+            var finisher = side.Opponent.Data.Finisher;
+            var tick = (float)side.Opponent.Frame;
+            if (side.Action == FighterAction.Down)
+            {
+                if (TryGetUp(side, AirEaseTicks, out var rises)) return rises;
+
+                tick = finisher.BurstFrame + VictimFallAt(frame, FallPath.LandTickOf(side));
+            }
+
+            return new ClipMoment(victim, Mathf.Min(victim.length, tick * TickSeconds), TickSeconds, AirEaseTicks);
+        }
+
+        /// <summary>The beaten hang there longer. They sag a little meanwhile, or it would look like a pause.</summary>
+        private static float VictimFallAt(float frame, int lands)
+        {
+            var waits = lands - FallPath.LandTick;
+            if (waits <= 0 || frame >= lands) return frame - waits;
+
+            var sagged = waits * VictimSagSpeed;
+            return frame < waits
+                ? frame * VictimSagSpeed
+                : Mathf.Lerp(sagged, FallPath.LandTick, (frame - waits) / FallPath.LandTick);
+        }
+
+        /// <summary>Thrown about by every blow of the finisher, high above the floor.</summary>
+        private bool TryHang(FighterState attacker, out ClipMoment moment)
+        {
+            moment = default;
+            var finisher = attacker.Data.Finisher;
+            var sinceFirst = attacker.Frame - finisher.FirstStrike;
+            if (sinceFirst < 0) return false;
+
+            var strike = Mathf.Min(sinceFirst / finisher.StrikeGap, finisher.Strikes - 1);
+            var since = sinceFirst - strike * finisher.StrikeGap;
+            var hit = _reactions.AirHit;
+            var time = since < SnapTicks
+                ? hit.Peak * Mathf.Lerp(SnapFrom, 1f, (since + 1f) / SnapTicks)
+                : Mathf.Min(hit.Clip.length, hit.Peak + (since - SnapTicks) * TickSeconds);
+            moment = new ClipMoment(hit.Clip, time, TickSeconds, AirEaseTicks, since == 0);
+            return true;
+        }
+
         private Reactions.Flinch Pick(FighterState side, int freeze)
         {
+            if (side.Action == FighterAction.Airborne) return side.AirHits > 1 ? _reactions.AirHit : _reactions.Launched;
             if (side.Action == FighterAction.Down)
             {
                 if (!side.GetsUp) return _reactions.Stagger;
@@ -140,7 +260,7 @@ namespace Threnos.Game
             var land = FallPath.LandTickOf(side);
             var from = side.GetsUp ? ThrowSnapSeconds * Mathf.Min(1f, _ticks / (float)ThrowSnapTicks) : KnockoutFrom;
             var speed = side.GetsUp ? 1f : KnockoutSettleSpeed;
-            return frame <= land
+            return frame < land
                 ? Mathf.Lerp(from, _flinch.Peak, frame / land)
                 : Mathf.Min(_flinch.Clip.length, _flinch.Peak + (frame - land) * TickSeconds * speed);
         }

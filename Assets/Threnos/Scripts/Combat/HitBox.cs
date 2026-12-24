@@ -28,7 +28,9 @@ namespace Threnos.Combat
 
         /// <param name="ahead">How far along the strike's line the target stands. Below 0 is behind the fighter.</param>
         /// <param name="aside">How far the target stands beside that line.</param>
-        public bool Touches(int ahead, int aside, int targetRadius, int targetHeight) =>
-            ahead > 0 && ahead - targetRadius <= Reach && aside - targetRadius <= Width && Bottom < targetHeight;
+        /// <param name="targetBottom">How far the target is off the floor. A low strike goes under somebody in the air.</param>
+        public bool Touches(int ahead, int aside, int targetRadius, int targetHeight, int targetBottom = 0) =>
+            ahead > 0 && ahead - targetRadius <= Reach && aside - targetRadius <= Width &&
+            Bottom < targetBottom + targetHeight && Top > targetBottom;
     }
 }

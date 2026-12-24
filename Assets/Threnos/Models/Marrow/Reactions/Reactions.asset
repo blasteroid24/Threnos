@@ -51,3 +51,15 @@ MonoBehaviour:
   _knockout:
     Clip: {fileID: -623603649343465320, guid: 7930228b63dc6485897da2aea5ed6cb5, type: 3}
     Peak: 1.633
+  _launched:
+    Clip: {fileID: -623603649343465320, guid: 2fa23e2a8a23e4b22b3be7cd9ed9ac99, type: 3}
+    Peak: 0.06666667
+  _airHit:
+    Clip: {fileID: -623603649343465320, guid: 93eed5c4594484feaa6a3f9d396411f6, type: 3}
+    Peak: 0.033333335
+  _airFall:
+    Clip: {fileID: -623603649343465320, guid: 781d12d0b6c894ed083c5a98418dd455, type: 3}
+    Peak: 0.4
+  _airLand:
+    Clip: {fileID: -623603649343465320, guid: eee5b1a68505e494197338d9111fa86c, type: 3}
+    Peak: 0

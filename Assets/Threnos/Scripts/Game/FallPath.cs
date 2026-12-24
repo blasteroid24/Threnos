@@ -15,7 +15,21 @@ namespace Threnos.Game
         private const int BounceTicks = 10;
         private const float Bounce = 0.05f;
 
-        public static int LandTickOf(FighterState side) => side.GetsUp ? LandTick : KnockoutLandTick;
+        /// <summary>The frame of the fall on which the body meets the floor. Whoever comes down out of the air is there at once.</summary>
+        public static int LandTickOf(FighterState side) =>
+            side.FellFromAir ? 0 : side.GetsUp ? LandTick : KnockoutLandTick;
+
+        /// <summary>True on the one frame on which somebody comes down out of the air.</summary>
+        public static bool LandsFromAir(FighterState side) =>
+            side.Action == FighterAction.Down && side.FellFromAir && side.Frame == 0;
+
+        /// <summary>Whoever came down out of the air lies there from the start.</summary>
+        /// <returns>0 is standing, 1 is flat on the back.</returns>
+        public static float LyingAt(FighterState side)
+        {
+            if (!side.FellFromAir) return LyingAt(side.Frame, side.StunTicks);
+            return LyingAt(side.Frame + LandTick, side.StunTicks == 0 ? 0 : side.StunTicks + LandTick);
+        }
 
         /// <returns>0 is standing, 1 is flat on the back.</returns>
         /// <param name="stands">The frame of the last tick on the floor. 0 for a fighter who stays down.</param>

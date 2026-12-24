@@ -107,6 +107,7 @@ namespace Threnos.Game
             Chosen = index;
             _fighterView = _fighters[index].View;
             _fighterView.Target = _opponentView;
+            if (_isMatch) _opponentView.Target = _fighterView;
             var fighter = FighterFile.Parse(_fighters[index].File.text);
             if (_isMatch)
             {
@@ -123,6 +124,7 @@ namespace Threnos.Game
             _hud.Build(Fight, _touchPad, _devTools, Match);
             _effects.FighterColor = _fighters[Chosen].Light;
             _effects.FighterBurns = _fighterView.Burns;
+            _effects.FighterIsElectric = _fighterView.IsElectric;
         }
 
         private void ShowOnlyTheChosen()
@@ -250,7 +252,7 @@ namespace Threnos.Game
             if (_isMatch) _sounds.ShowFeet(_opponentView.Footfall);
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
-            _sideCamera.ShowTick(Fight);
+            _sideCamera.ShowTick(Fight, _isMatch ? Mathf.Max(_fighterView.Lift, _opponentView.Lift) : 0f);
             _hud.ShowTick(Fight);
         }
 

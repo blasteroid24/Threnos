@@ -3305,6 +3305,7 @@ MonoBehaviour:
   _pulse: {fileID: 2100000, guid: c2b1c8a9481d14dd5b0e5d32a694ae17, type: 2}
   _dust: {fileID: 2100000, guid: cdfb7a6f2a2e541d18d2d1007ade6c32, type: 2}
   _spark: {fileID: 2100000, guid: b6da3d65ade6e46f5b1fe92bd74d9640, type: 2}
+  _arc: {fileID: 2100000, guid: 9634ee80791004c2b83c8bfc44f5e8c4, type: 2}
   _trail: {fileID: 1541661174}
   _needleLine: {fileID: 534439440}
   _amber: {r: 1, g: 0.6, b: 0.12, a: 1}
@@ -3806,6 +3807,11 @@ MonoBehaviour:
     _style: Chain-lantern fighter
     _portrait: {fileID: 2800000, guid: 5f6b4a0ee469b40f9908509c874147c3, type: 3}
     _light: {r: 1, g: 0.45, b: 0.08, a: 1}
+  - _file: {fileID: 4900000, guid: 7ab7168853d26475b94e6fadca167ba7, type: 3}
+    _view: {fileID: 1784284932}
+    _style: Magnet-boot fighter
+    _portrait: {fileID: 2800000, guid: e8d53eb1e8894fc7abd9e7b65831f0dc, type: 3}
+    _light: {r: 0.12, g: 0.38, b: 1, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dummyView: {fileID: 0}
   _opponentView: {fileID: 202719947}
@@ -3846,6 +3852,7 @@ GameObject:
   - component: {fileID: 1078830834}
   - component: {fileID: 1078830837}
   - component: {fileID: 1078830838}
+  - component: {fileID: 1078830839}
   m_Layer: 0
   m_Name: Sounds
   m_TagString: Untagged
@@ -3944,6 +3951,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 2840b436c2c9d499b841b111d998be37, type: 3}
   _moonburst: {fileID: 8300000, guid: ae0660d368e8948dda3b890e1cbd1455, type: 3}
   _lantern: {fileID: 1078830838}
+  _magnets: {fileID: 1078830839}
   _fight: {fileID: 8300000, guid: 60c0f782a9349436ab161351a04d80ff, type: 3}
   _knockout: {fileID: 8300000, guid: f82d9fbe975c74e2a927832af2ddf292, type: 3}
 --- !u!82 &1078830835
@@ -4202,6 +4210,47 @@ MonoBehaviour:
   _wind: {fileID: 8300000, guid: cf29224d3290f4b31a4d5f8bd893cd4b, type: 3}
   _rush: {fileID: 8300000, guid: 418a265fd24eb42a1a07540246d5e2ff, type: 3}
   _burst: {fileID: 8300000, guid: 8f40ef3837e4a4a97b7a3e5325b30370, type: 3}
+--- !u!114 &1078830839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078830833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee22fc427466843deb9eca3a993c2d60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.MagnetSounds
+  _source: {fileID: 1078830835}
+  _volume: 0.8
+  _spark:
+  - {fileID: 8300000, guid: 1a357c298808d41aaa3ec235b3e6ecc1, type: 3}
+  - {fileID: 8300000, guid: 35a99b352a9b241a7b364017f23ba71f, type: 3}
+  - {fileID: 8300000, guid: d512f196e81d1412ebb1344fec662bb5, type: 3}
+  _leave: {fileID: 8300000, guid: b027b205711af42a2aec22e49086c776, type: 3}
+  _home: {fileID: 8300000, guid: ec8704c1db5044ef2a1b9afd90bee3ff, type: 3}
+  _current: {fileID: 8300000, guid: acad631be03b74be1ba79ef7f4c5d784, type: 3}
+  _shock:
+  - {fileID: 8300000, guid: b6307f6f7febd4efd8b47fabe8defef6, type: 3}
+  - {fileID: 8300000, guid: ec1f69e3b689b4a49b3f8809caaa76fd, type: 3}
+  _drawIn: {fileID: 8300000, guid: 2c3a237be4822458cb34aeb06be3f159, type: 3}
+  _grip:
+  - {fileID: 8300000, guid: bc9b73e9e0aa04ec0a644e32577260f4, type: 3}
+  - {fileID: 8300000, guid: e23c485c19ba04122b2ccbed96c0e1f2, type: 3}
+  _pullDown: {fileID: 8300000, guid: 5e6042c1c1da0466898e3556763a0ffb, type: 3}
+  _land: {fileID: 8300000, guid: f1317c00aca4d409f8061e8ba832a8cf, type: 3}
+  _circle:
+  - {fileID: 8300000, guid: 39ba2376918da49f4a7f9893b910fc79, type: 3}
+  - {fileID: 8300000, guid: 82b69adbc3fc74f1d8c8b3b571362a63, type: 3}
+  - {fileID: 8300000, guid: 1aefd7cfcd2a14edbb7fe5302c7b82af, type: 3}
+  - {fileID: 8300000, guid: 035585cbc27c14c288de0e4295ee6741, type: 3}
+  _strikes:
+  - {fileID: 8300000, guid: dae9253ce0e634067affd948bec56365, type: 3}
+  - {fileID: 8300000, guid: 1df670187d1db4328b71786351de4abb, type: 3}
+  - {fileID: 8300000, guid: 22c3c5b3bc05e4f01961c53ee5f69198, type: 3}
+  - {fileID: 8300000, guid: 9dff4d7e97fdd49cea4f26b6d26746ce, type: 3}
+  _lightning: {fileID: 8300000, guid: 32e4a3acbb7264b839718015355f038f, type: 3}
 --- !u!1 &1183876671
 GameObject:
   m_ObjectHideFlags: 0
@@ -4912,6 +4961,74 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1737969859}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1784284931
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4266773291527615996, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_Name
+      value: Isolde
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8896082870639099079, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+--- !u!114 &1784284932 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6206984338151303705, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
+  m_PrefabInstance: {fileID: 1784284931}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd687007afe514b70ab8a2494eff2680, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FighterView
 --- !u!1 &1787263996
 GameObject:
   m_ObjectHideFlags: 0
@@ -5162,3 +5279,4 @@ SceneRoots:
   - {fileID: 1908148}
   - {fileID: 724870779}
   - {fileID: 492498005}
+  - {fileID: 1784284931}

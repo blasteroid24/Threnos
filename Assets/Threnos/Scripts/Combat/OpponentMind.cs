@@ -120,14 +120,15 @@ namespace Threnos.Combat
             if (earliest.Attacks > _attacksSeen && Recognizes(earliest)) seen = earliest;
 
             // What it plans while reeling comes after that, so the time for it does not run yet.
-            var reeling = self.Action is FighterAction.HitStun or FighterAction.Caught or FighterAction.Down;
+            var reeling = self.Action is
+                FighterAction.HitStun or FighterAction.Airborne or FighterAction.Caught or FighterAction.Down;
             if (!reeling) _ticksLeft--;
             if (reeling && !_wasReeling)
             {
                 _wariness = Math.Min(_data.MostWariness, _wariness + _data.WarinessPerHit);
                 LearnFrom(self.HitBy);
                 _caughtBy[self.HitBy] = TimesCaughtBy(self.HitBy) + 1;
-                var care = self.HitBy.Hit.Knockdown > 0 ? CareWhenRising : 0;
+                var care = self.HitBy.Hit.Knockdown > 0 || self.Action == FighterAction.Airborne ? CareWhenRising : 0;
                 Keep(_random.Chance(_data.BlockChance + _wariness + care) ? Intent.Retreat : Intent.Rest);
             }
 
@@ -289,7 +290,7 @@ namespace Threnos.Combat
 
             if (!self.HasHit || self.Move.IsSpecial) return default;
 
-            if (seen.Action == FighterAction.HitStun && !_decided)
+            if (seen.Action is FighterAction.HitStun or FighterAction.Airborne && !_decided)
             {
                 _decided = true;
                 _wariness = Math.Max(0, _wariness - _data.WarinessPerHit);

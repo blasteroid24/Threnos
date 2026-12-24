@@ -104,6 +104,7 @@ namespace Threnos.Game
             FighterAction.Guard => "Guard",
             FighterAction.Finisher => "Last Chord",
             FighterAction.HitStun => "Hit",
+            FighterAction.Airborne => "Airborne",
             FighterAction.BlockStun => "Blocking",
             FighterAction.Caught => "Caught",
             FighterAction.Down => "Down",

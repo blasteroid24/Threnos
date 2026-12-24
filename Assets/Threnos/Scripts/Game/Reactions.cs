@@ -33,6 +33,13 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The moves that fold the body like that.")] private string[] _liftingMoves = Array.Empty<string>();
         [SerializeField, Tooltip("Begins where the fall ends.")] private AnimationClip _getUp;
         [SerializeField, Tooltip("The last hit of a round. The peak is the landing.")] private Flinch _knockout;
+        [SerializeField, Tooltip("Kicked off the floor. Optional, like the next three: the reactions above stand in.")]
+        private Flinch _launched;
+        [SerializeField, Tooltip("Hit again while in the air.")] private Flinch _airHit;
+        [SerializeField, Tooltip("Coming down out of the air. The peak is when the body meets the floor.")]
+        private Flinch _airFall;
+        [SerializeField, Tooltip("Goes on from there and ends where getting up begins. The peak is when the body meets the floor.")]
+        private Flinch _airLand;
 
         public Flinch Head => _head;
         public Flinch HeadHard => _headHard;
@@ -46,6 +53,15 @@ namespace Threnos.Game
         public Flinch Lifted => _lifted;
         public AnimationClip GetUp => _getUp;
         public Flinch Knockout => _knockout;
+        public Flinch Launched => Or(_launched, _lifted);
+        public Flinch AirHit => Or(_airHit, _bodyHard);
+        public Flinch AirFall => Or(_airFall, _fall);
+
+        /// <summary>The fall itself goes on after its landing, so without a clip for this it is not left.</summary>
+        public Flinch AirLand => Or(_airLand, AirFall);
+
+        /// <summary>Whether there is a clip for somebody who hangs in the air and is hit there.</summary>
+        public bool HasAirHit => _airHit.Clip != null;
 
         public bool Staggers(string moveId) => Array.IndexOf(_staggeringMoves, moveId) >= 0;
 
@@ -54,7 +70,10 @@ namespace Threnos.Game
         public IEnumerable<AnimationClip> Clips => new[]
             {
                 _head, _headHard, _body, _bodyHard, _leg, _stagger, _blockHard, _fall, _sweepFall, _lifted, _knockout,
+                Launched, AirHit, AirFall, AirLand,
             }
             .Select(flinch => flinch.Clip).Append(_getUp);
+
+        private static Flinch Or(in Flinch own, in Flinch standIn) => own.Clip != null ? own : standIn;
     }
 }

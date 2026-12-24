@@ -17,6 +17,11 @@ namespace Threnos.Game
         {
         }
 
+        /// <summary>One more clip, after <see cref="Prepare"/>. Not during a fight.</summary>
+        public virtual void Learn(AnimationClip clip)
+        {
+        }
+
         /// <summary>Lets go of how the body looked, so whatever comes next shows at once instead of easing in.</summary>
         public virtual void Forget()
         {

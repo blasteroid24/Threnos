@@ -256,6 +256,10 @@ namespace Threnos.Combat
                     side.Frame++;
                     if (side.Frame > side.StunTicks) side.Stand();
                     break;
+                case FighterAction.Airborne:
+                    side.Frame++;
+                    if (side.Fly()) side.MeetTheFloor();
+                    break;
                 case FighterAction.Down:
                     side.Frame++;
                     if (side.GetsUp && side.Frame > side.StunTicks) side.Stand();
@@ -575,7 +579,7 @@ namespace Threnos.Combat
 
             var body = side.Opponent.Data.Movement;
             var (ahead, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
-            return side.Move.Hit.Box.Touches(ahead, aside, body.HurtRadius, body.Height);
+            return side.Move.Hit.Box.Touches(ahead, aside, body.HurtRadius, body.Height, side.Opponent.Height);
         }
 
         private void Land(FighterState side, MoveData move, int frame, int returned, bool isTrade, bool clash)
@@ -618,12 +622,16 @@ namespace Threnos.Combat
             _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, damage));
             if (!target.IsDummy)
             {
-                target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
+                var wasAirborne = target.Action == FighterAction.Airborne;
+                var throwsDown = hit.Knockdown > 0 && side.HasFinished(move);
+                if (wasAirborne || (hit.Launch > 0 && !throwsDown))
+                    target.Launch(move, throwsDown ? -AirRules.SlamSpeed : AirRules.RiseOf(move, target.AirHits, isRepeated));
+                else target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
                 FallIfBeaten(target, move);
-                if (hit.Knockdown > 0 && side.HasFinished(move) && target.Action != FighterAction.Down)
-                    target.FallDown(move, hit.Knockdown);
+                if (throwsDown && target.Action == FighterAction.HitStun) target.FallDown(move, hit.Knockdown);
                 target.PushLeft = hit.PushBack;
-                if (!isTrade) Pull(side, move);
+                // Feet on the floor hold against the magnets.
+                if (!isTrade && (move.Effect != MoveEffect.Recall || wasAirborne)) Pull(side, move);
             }
 
             if (move.Effect == MoveEffect.PassThrough && !isTrade) PassThrough(side);
@@ -661,7 +669,14 @@ namespace Threnos.Combat
         {
             if (!_isDuel || side.Health > 0 || IsInFinisher) return;
             // Marks can still burst on someone who was only knocked down.
-            if (side.Action == FighterAction.Down && !side.GetsUp) return;
+            if (side.Action is FighterAction.Down or FighterAction.Airborne && !side.GetsUp) return;
+
+            if (side.Action == FighterAction.Airborne)
+            {
+                side.GiveUpInTheAir();
+                KnockOut();
+                return;
+            }
 
             side.FallDown(hitBy, getUpAfter: 0);
             KnockOut();

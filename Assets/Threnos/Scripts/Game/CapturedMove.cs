@@ -22,11 +22,17 @@ namespace Threnos.Game
         private float _mostStepBack;
         [SerializeField, Tooltip("On: it works without the limb touching anybody, so the body stays in its place.")]
         private bool _worksFromAfar;
+        [SerializeField, Tooltip("On: it strikes with the other arm or leg than another fighter's move of the same name.")]
+        private bool _isMirrored;
 
         public string MoveId => _moveId;
         public AnimationClip Clip => _clip;
         public float Reach => _reach;
         public float MostStepBack => _mostStepBack;
+
+        /// <summary>Whether it strikes with the other arm or leg than <see cref="PlaceholderPoses.StrikeFor"/> says.</summary>
+        public bool IsMirrored => _isMirrored;
+
         public bool WorksFromAfar => _worksFromAfar;
 
         /// <summary>The moment to show when a finisher uses the move as one quick strike.</summary>

@@ -19,11 +19,23 @@ namespace Threnos.Game
         /// <summary>For somebody who is thrown over a head: it goes up and back, so they do not leave the picture.</summary>
         private const float ThrowRise = 0.65f;
         private const float ThrowDistance = 0.22f;
+
+        /// <summary>A flight is upright and lasts longer than a throw, so both have to fit from head to boots.</summary>
+        private const float FlightDistance = 0.2f;
         private const float RisePerTick = 0.14f;
         private const float SinkPerTick = 0.06f;
 
         /// <summary>The floor takes as much as the hardest hit gives.</summary>
         private const int LandingForce = 16;
+
+        /// <summary>For somebody who comes down out of the air without being slammed.</summary>
+        private const int SoftLandingForce = 7;
+
+        /// <summary>Meters off the floor. From here on the view goes as high as it can.</summary>
+        private const float FullRiseHeight = 1.1f;
+
+        /// <summary>Of the rise for a throw. More would push the boots of the other one out of the picture.</summary>
+        private const float FlightRise = 0.8f;
 
         [SerializeField] private Camera _camera;
         [SerializeField, Tooltip("Meters between the camera and the fight when they stand close.")]
@@ -46,6 +58,7 @@ namespace Threnos.Game
         private float _distance;
         private float _push;
         private float _rise;
+        private float _flight;
 
         public Camera Camera => _camera;
 
@@ -62,11 +75,13 @@ namespace Threnos.Game
             _jolt.Stop();
             _push = 0f;
             _rise = 0f;
+            _flight = 0f;
             (_middle, _side, _distance) = Wanted(fight);
             Place();
         }
 
-        public void ShowTick(Fight fight)
+        /// <param name="height">Meters the higher one of the two is off the floor.</param>
+        public void ShowTick(Fight fight, float height = 0f)
         {
             _jolt.Tick();
             for (var i = 0; i < fight.Events.Count; i++)
@@ -83,12 +98,24 @@ namespace Threnos.Game
             }
 
             var carries = ThrowArc.Carries(fight.Fighter) || ThrowArc.Carries(fight.Opponent);
-            _rise = Mathf.Lerp(_rise, carries ? 1f : 0f, carries ? RisePerTick : SinkPerTick);
-            if (fight.HasAdvanced && (ThrowArc.LandsNow(fight.Fighter) || ThrowArc.LandsNow(fight.Opponent)))
-                _jolt.Hit(LandingForce, _shakeAmount * ShakeShare);
+            var rise = carries ? 1f : FlightRise * Mathf.Clamp01(height / FullRiseHeight);
+            _rise = Mathf.Lerp(_rise, rise, rise > _rise ? RisePerTick : SinkPerTick);
+            _flight = Mathf.Lerp(_flight, carries ? 0f : rise, rise > _flight ? RisePerTick : SinkPerTick);
+            if (fight.HasAdvanced)
+            {
+                var landing = Mathf.Max(LandingOf(fight.Fighter), LandingOf(fight.Opponent));
+                if (landing > 0) _jolt.Hit(landing, _shakeAmount * ShakeShare);
+            }
 
             var push = PushFor(fight);
             _push = Mathf.Lerp(_push, push, push > _push ? PushInPerTick : PushOutPerTick);
+        }
+
+        private static int LandingOf(FighterState side)
+        {
+            if (ThrowArc.LandsNow(side)) return LandingForce;
+            if (!FallPath.LandsFromAir(side)) return 0;
+            return side.HitBy.Hit.Knockdown > 0 ? LandingForce : SoftLandingForce;
         }
 
         private static float PushFor(Fight fight)
@@ -130,7 +157,7 @@ namespace Threnos.Game
 
         private void Place()
         {
-            var position = _middle + _side * (_distance * (1f - _push * ShakeShare) * (1f + ThrowDistance * _rise));
+            var position = _middle + _side * (_distance * (1f - _push * ShakeShare) * (1f + ThrowDistance * _rise + FlightDistance * _flight));
             if (_farthestOut > 0f) position = Vector3.ClampMagnitude(position, _farthestOut);
             position += Vector3.up * (_height + ThrowRise * _rise);
             var target = _middle + Vector3.up * (_lookHeight + ThrowRise * _rise);

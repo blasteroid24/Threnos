@@ -391,7 +391,7 @@
 }
 
 .menu__arenas {
-    margin-left: 44px;
+    margin-left: 28px;
 }
 
 .menu__tiles,
@@ -414,13 +414,13 @@
 }
 
 .tile {
-    width: 158px;
+    width: 146px;
     height: 144px;
     padding: 8px 4px 8px 4px;
 }
 
 #menu-arenas .tile {
-    width: 204px;
+    width: 180px;
 }
 
 .tile__picture {

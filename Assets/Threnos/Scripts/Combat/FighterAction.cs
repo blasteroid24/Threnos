@@ -19,6 +19,9 @@ namespace Threnos.Combat
         /// <summary>Reeling from a hit, and unable to act.</summary>
         HitStun,
 
+        /// <summary>Kicked off the floor: cannot act, and can be hit again until the floor comes.</summary>
+        Airborne,
+
         /// <summary>Holding the guard against a strike that just met it. More strikes are blocked too.</summary>
         BlockStun,
 

@@ -27,6 +27,9 @@ namespace Threnos.Combat
             if (hits > 1 && (hitGap < 1 || (hits - 1) * hitGap >= frames.Active))
                 throw new ArgumentException($"Move '{id}' has no time for {hits} hits.", nameof(hitGap));
 
+            if (hits == 1 && hit.Launch > 0 && hit.Knockdown > 0)
+                throw new ArgumentException($"Move '{id}' cannot launch and throw down with the same hit.", nameof(hit));
+
             if (returnTicks < 0 || returnTicks > frames.Recovery)
                 throw new ArgumentOutOfRangeException(
                     nameof(returnTicks), returnTicks, $"What move '{id}' throws has to be back before the move ends.");

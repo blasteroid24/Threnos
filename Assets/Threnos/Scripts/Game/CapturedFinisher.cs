@@ -12,6 +12,10 @@ namespace Threnos.Game
         private AnimationClip _whole;
         [SerializeField, Tooltip("Meters from the target, for someone who strikes from farther away. 0 is up close.")]
         private float _standOff;
+        [SerializeField, Tooltip("Meters the strikes lift the target, all together. 0: nobody is lifted, or their clip does it.")]
+        private float _targetLift;
+        [SerializeField, Tooltip("Optional. The target during all of it, one frame for each combat tick. Always on the spot.")]
+        private AnimationClip _victim;
         [SerializeField, Tooltip("One for each strike, in order.")] private CapturedMove[] _strikes;
         [SerializeField, Tooltip("Turns away from the target and stays there, or is the last blow.")]
         private AnimationClip _ending;
@@ -21,11 +25,19 @@ namespace Threnos.Game
 
         public AnimationClip Whole => _whole;
         public float StandOff => _standOff;
+        public float TargetLift => _targetLift;
+        public AnimationClip Victim => _victim;
         public AnimationClip Ending => _ending;
         public float RestTime => _restTime;
         public bool EndsWithBlow => _endsWithBlow;
-        public IEnumerable<AnimationClip> Clips =>
-            _whole != null ? new[] { _whole } : _strikes.Select(strike => strike.Clip).Append(_ending);
+        public IEnumerable<AnimationClip> Clips
+        {
+            get
+            {
+                var own = _whole != null ? new[] { _whole } : _strikes.Select(strike => strike.Clip).Append(_ending);
+                return _victim != null ? own.Append(_victim) : own;
+            }
+        }
 
         public CapturedMove StrikeAt(int index) => _strikes[index % _strikes.Length];
     }

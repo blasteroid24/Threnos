@@ -33,6 +33,16 @@ namespace Threnos.Game
             AnimationPlayableOutput.Create(_graph, nameof(ClipPlayer), animator).SetSourcePlayable(_mixer);
         }
 
+        /// <summary>One more clip, for somebody who meets another opponent. Not during a fight.</summary>
+        public void Add(AnimationClip clip)
+        {
+            if (!_inputs.TryAdd(clip, _clips.Count)) return;
+
+            _clips.Add(AnimationClipPlayable.Create(_graph, clip));
+            _mixer.SetInputCount(_clips.Count);
+            _graph.Connect(_clips[^1], 0, _mixer, _clips.Count - 1);
+        }
+
         public void Show(AnimationClip clip, float seconds)
         {
             if (!_inputs.TryGetValue(clip, out var input))

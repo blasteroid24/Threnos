@@ -29,5 +29,14 @@ namespace Threnos.Combat
 
         /// <summary>Blows fire through the lantern.</summary>
         Flare,
+
+        /// <summary>Sends the iron plates out and back. Whoever is in the air is dragged along; feet on the floor hold.</summary>
+        Recall,
+
+        /// <summary>Sends current along the floor.</summary>
+        LiveWire,
+
+        /// <summary>Holds the target in the air between the magnets, then pulls it down.</summary>
+        Polarity,
     }
 }

@@ -24,7 +24,7 @@ namespace Threnos.Game
         private const float UnderOwnSound = 0.5f;
         // Quieter than in a normal hit, because the strikes of the finisher have their own sound on top.
         private const float FinisherHitVolume = 0.5f;
-        private const float UnderLanternVolume = 0.2f;
+        private const float UnderOwnFinisherVolume = 0.2f;
         private const float LastBlowVolume = 0.8f;
         private const float DashVolume = 0.45f;
         private const float FallVolume = 0.9f;
@@ -66,6 +66,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Low to high: the strikes of the finisher that tolls.")] private AudioClip[] _tolls;
         [SerializeField, Tooltip("The end of the finisher that tolls.")] private AudioClip _moonburst;
         [SerializeField, Tooltip("For whoever strikes with a lantern.")] private LanternSounds _lantern;
+        [SerializeField, Tooltip("For whoever strikes with magnets.")] private MagnetSounds _magnets;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
@@ -77,6 +78,7 @@ namespace Threnos.Game
             PlayMotion(fight, fight.Opponent);
             for (var i = 0; i < fight.Events.Count; i++) React(fight, fight.Events[i]);
             _lantern.ShowTick(fight);
+            _magnets.ShowTick(fight);
             Hum(fight.Fighter);
         }
 
@@ -142,7 +144,7 @@ namespace Threnos.Game
                     // Heard when it goes off, whether it meets somebody or not.
                     if (side.Frame == side.Move.Frames.FirstActiveFrame) Play(sound, 1f);
                 }
-                else if (fight.HitStop == 0 && !LanternSounds.Covers(side, side.Move))
+                else if (fight.HitStop == 0 && !IsCovered(side, side.Move))
                 {
                     PlaySwing(side.Move, side.Frame);
                 }
@@ -190,7 +192,7 @@ namespace Threnos.Game
 
         private void React(Fight fight, in CombatEvent combatEvent)
         {
-            var hasLantern = LanternSounds.HasLantern(combatEvent.By.Data);
+            var hasOwnFinisher = LanternSounds.HasLantern(combatEvent.By.Data) || MagnetSounds.HasMagnets(combatEvent.By.Data);
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
@@ -226,19 +228,19 @@ namespace Threnos.Game
                     // The last strikes, the knee and the palms, have the whole body behind them.
                     PlayNext(
                         combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy,
-                        hasLantern ? UnderLanternVolume : FinisherHitVolume);
-                    if (!hasLantern)
+                        hasOwnFinisher ? UnderOwnFinisherVolume : FinisherHitVolume);
+                    if (!hasOwnFinisher)
                         Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    // The burst of the lamps already has a blow in it.
-                    if (!hasLantern)
+                    // The burst of the lamps and the lightning already have a blow in them.
+                    if (!hasOwnFinisher)
                     {
                         PlayNext(_kickHeavy, FinisherHitVolume);
                         Play(Tolls(combatEvent.By) ? _moonburst : _finalBlow, LastBlowVolume);
                     }
 
-                    PlayWeight(fight, combatEvent.By.Opponent, hasLantern ? UnderOwnSound : 1f);
+                    PlayWeight(fight, combatEvent.By.Opponent, hasOwnFinisher ? UnderOwnSound : 1f);
                     break;
             }
         }
@@ -268,7 +270,7 @@ namespace Threnos.Game
             var hard = move.Hit.HitStop >= HardHitStop;
             var volume = HitVolumeOf(move);
             // Its own sound already has a blow in it.
-            if (SoundOf(move) != null || LanternSounds.Covers(by, move)) volume *= UnderOwnSound;
+            if (SoundOf(move) != null || IsCovered(by, move)) volume *= UnderOwnSound;
             if (IsKick(move)) PlayNext(hard ? _kickHeavy : _kickLight, volume);
             else PlayNext(hard ? _punchHeavy : _punchLight, volume);
         }
@@ -280,6 +282,10 @@ namespace Threnos.Game
 
         private static bool IsKick(MoveData move) => PlaceholderPoses.StrikeFor(move.Id).Limb is
             StrikeLimb.LeftFoot or StrikeLimb.RightFoot or StrikeLimb.RightKnee;
+
+        /// <summary>Whether somebody else plays what this move sounds of.</summary>
+        private static bool IsCovered(FighterState side, MoveData move) =>
+            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move);
 
         /// <summary>The sound of a move that is made of sound, or null.</summary>
         private AudioClip SoundOf(MoveData move) =>

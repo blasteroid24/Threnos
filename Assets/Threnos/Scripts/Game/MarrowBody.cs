@@ -58,7 +58,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Every bone a clip moves: all but fingers and braid. Hips first.")]
         private Transform[] _clipBones;
         [SerializeField, Tooltip("Optional. Cloth and things that hang from the body.")]
-        private CoatAndLantern _hanging;
+        private LooseParts _hanging;
         [SerializeField, Tooltip("Optional. Stone on the right shoulder and hand.")] private StoneArm _stone;
         [SerializeField, Tooltip("Optional. Bones that sit elsewhere than in the clips, like the arms of a wider body.")]
         private Transform[] _ownPlaces;
@@ -108,6 +108,8 @@ namespace Threnos.Game
         public override Vector3 Middle => _hips.position;
 
         public override void Prepare(IEnumerable<AnimationClip> clips) => _player = new ClipPlayer(_animator, clips);
+
+        public override void Learn(AnimationClip clip) => _player.Add(clip);
 
         public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
         {

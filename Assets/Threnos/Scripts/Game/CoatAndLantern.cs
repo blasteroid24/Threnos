@@ -8,7 +8,7 @@ namespace Threnos.Game
     /// The tail is five strips from the front of the left leg, around it, to the back. It reads the shape of the
     /// skeleton once, standing with arms out.
     /// </summary>
-    internal sealed class CoatAndLantern : MonoBehaviour
+    internal sealed class CoatAndLantern : LooseParts
     {
         private const int PointsPerStrip = HangingStrips.PointsPerStrip;
         private const float CoatThighRadius = 0.098f;
@@ -76,8 +76,7 @@ namespace Threnos.Game
         private Quaternion _hipsTurn;
         private bool _started;
 
-        /// <summary>Call once per combat tick, when the body has its pose.</summary>
-        public void Tick()
+        public override void Tick()
         {
             var hipsTurn = _hips.rotation * _hipsRest;
             var thighTurn = _leftLeg.Thigh.rotation * _thighRest;
