@@ -1,0 +1,120 @@
+{
+  "name": "Tamsin Rook",
+  "health": 280,
+  "maxPower": 100,
+  "powerPerSecond": 2,
+  "bodyRadius": 400,
+  "hurtRadius": 180,
+  "height": 1800,
+  "walkForwardPerTick": 52,
+  "walkBackPerTick": 44,
+  "sidestepTicks": 13,
+  "sidestepPerTick": 66,
+  "dashForwardTicks": 10,
+  "dashForwardPerTick": 98,
+  "dashBackTicks": 12,
+  "dashBackPerTick": 82,
+  "lantern": {
+    "ticks": 300
+  },
+  "moves": [
+    {
+      "id": "quick-jab", "name": "Jab", "button": "Light", "direction": "Any", "chainsTo": ["iron-cross", "high-kick", "low-kick", "cast", "reel", "iron-uppercut", "low-lash"],
+      "startup": 5, "active": 2, "recovery": 10, "damage": 5, "power": 4, "hitStop": 3, "marks": 0,
+      "reach": 920, "advance": 150, "hitBottom": 1300, "hitTop": 1600,
+      "hitWidth": 120, "hitStun": 16, "blockStun": 9, "pushBack": 150, "blockDamage": 0
+    },
+    {
+      "id": "iron-cross", "name": "Iron cross", "button": "Light", "direction": "ChainOnly", "chainsTo": ["hook", "high-kick", "low-kick", "cast", "reel", "iron-uppercut", "low-lash"],
+      "startup": 8, "active": 3, "recovery": 12, "damage": 9, "power": 6, "hitStop": 5, "marks": 0,
+      "reach": 950, "advance": 200, "hitBottom": 1250, "hitTop": 1600,
+      "hitWidth": 120, "hitStun": 19, "blockStun": 10, "pushBack": 200, "blockDamage": 1
+    },
+    {
+      "id": "hook", "name": "Hook", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 9, "active": 3, "recovery": 15, "damage": 10, "power": 8, "hitStop": 7, "marks": 0,
+      "reach": 750, "advance": 350, "hitBottom": 1250, "hitTop": 1600,
+      "hitWidth": 200, "hitStun": 21, "blockStun": 11, "pushBack": 400, "blockDamage": 1
+    },
+    {
+      "id": "high-kick", "name": "High kick", "button": "Heavy", "direction": "Any", "chainsTo": ["heel-wheel"],
+      "startup": 13, "active": 3, "recovery": 20, "damage": 18, "power": 11, "hitStop": 10, "marks": 0,
+      "reach": 1100, "advance": 200, "hitBottom": 1200, "hitTop": 1700,
+      "hitWidth": 200, "hitStun": 27, "blockStun": 12, "pushBack": 500, "blockDamage": 3
+    },
+    {
+      "id": "heel-wheel", "name": "Heel wheel", "button": "Heavy", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 15, "active": 3, "recovery": 26, "damage": 14, "power": 9, "hitStop": 10, "marks": 0,
+      "reach": 1050, "advance": 550, "hitBottom": 700, "hitTop": 1500,
+      "hitWidth": 400, "hitStun": 30, "blockStun": 12, "pushBack": 500, "blockDamage": 2,
+      "knockdown": 64
+    },
+    {
+      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["iron-uppercut", "low-lash", "cast", "reel"],
+      "startup": 9, "active": 3, "recovery": 13, "damage": 9, "power": 6, "hitStop": 5, "marks": 0,
+      "reach": 900, "advance": 150, "hitBottom": 250, "hitTop": 600,
+      "hitWidth": 350, "hitStun": 19, "blockStun": 10, "pushBack": 180, "blockDamage": 1
+    },
+    {
+      "id": "spin-kick", "name": "Spin kick", "button": "Heavy", "direction": "Dash", "chainsTo": [],
+      "startup": 13, "active": 4, "recovery": 25, "damage": 17, "power": 10, "hitStop": 11, "marks": 0,
+      "reach": 1050, "advance": 850, "hitBottom": 900, "hitTop": 1500,
+      "hitWidth": 300, "hitStun": 30, "blockStun": 12, "pushBack": 600, "blockDamage": 3,
+      "knockdown": 64
+    },
+    {
+      "id": "cast", "name": "Cast", "button": "Palm", "direction": "Any", "chainsTo": [],
+      "effect": "Cast", "pullTo": 950,
+      "startup": 22, "active": 4, "recovery": 32, "damage": 8, "power": 6, "hitStop": 8, "marks": 0,
+      "reach": 2400, "advance": 0, "hitBottom": 900, "hitTop": 1400,
+      "hitWidth": 120, "hitStun": 30, "blockStun": 10, "pushBack": 300, "blockDamage": 1
+    },
+    {
+      "id": "reel", "name": "Reel", "button": "Palm", "direction": "Any", "chainsTo": [],
+      "effect": "Reel", "pullTo": 950,
+      "startup": 16, "active": 3, "recovery": 22, "damage": 10, "power": 6, "hitStop": 8, "marks": 0,
+      "reach": 2400, "advance": 0, "hitBottom": 900, "hitTop": 1400,
+      "hitWidth": 200, "hitStun": 26, "blockStun": 10, "pushBack": 200, "blockDamage": 1
+    },
+    {
+      "id": "iron-uppercut", "name": "Iron uppercut", "button": "Palm", "direction": "Forward", "chainsTo": [],
+      "startup": 10, "active": 3, "recovery": 25, "damage": 13, "power": 9, "hitStop": 10, "marks": 0,
+      "reach": 800, "advance": 300, "hitBottom": 1000, "hitTop": 1800,
+      "hitWidth": 150, "hitStun": 30, "blockStun": 11, "pushBack": 400, "blockDamage": 2,
+      "knockdown": 64
+    },
+    {
+      "id": "low-lash", "name": "Low lash", "button": "Palm", "direction": "Down", "chainsTo": [],
+      "effect": "Lash",
+      "startup": 14, "active": 3, "recovery": 27, "damage": 9, "power": 7, "hitStop": 7, "marks": 0,
+      "reach": 1600, "advance": 0, "hitBottom": 50, "hitTop": 400,
+      "hitWidth": 300, "hitStun": 26, "blockStun": 10, "pushBack": 100, "blockDamage": 1,
+      "knockdown": 64
+    },
+    {
+      "id": "flare", "name": "Flare", "button": "Special", "direction": "Down", "chainsTo": [],
+      "cost": 25, "effect": "Flare",
+      "startup": 16, "active": 3, "recovery": 28, "damage": 8, "power": 0, "hitStop": 10, "marks": 0,
+      "reach": 1200, "advance": 0, "hitBottom": 0, "hitTop": 1800,
+      "hitWidth": 1200, "hitStun": 20, "blockStun": 12, "pushBack": 900, "blockDamage": 2
+    },
+    {
+      "id": "long-haul", "name": "Long Haul", "button": "Special", "direction": "Forward", "chainsTo": [],
+      "cost": 50, "pullTo": -1200,
+      "startup": 15, "active": 3, "recovery": 32, "damage": 26, "power": 0, "hitStop": 14, "marks": 0,
+      "reach": 2000, "advance": 0, "hitBottom": 900, "hitTop": 1500,
+      "hitWidth": 120, "hitStun": 30, "blockStun": 14, "pushBack": 300, "blockDamage": 4,
+      "knockdown": 64
+    },
+    {
+      "id": "lamps-home", "name": "Every Lamp Home", "button": "Special", "direction": "Any", "chainsTo": [],
+      "cost": 100, "effect": "Finisher",
+      "startup": 14, "active": 4, "recovery": 34, "damage": 60, "power": 0, "hitStop": 10, "marks": 0,
+      "reach": 1200, "advance": 300, "hitBottom": 1000, "hitTop": 1500,
+      "hitWidth": 150, "hitStun": 0, "blockStun": 16, "pushBack": 500, "blockDamage": 8
+    }
+  ],
+  "finisher": {
+    "strikes": 4, "strikeDamage": 6, "firstStrike": 24, "strikeGap": 24, "silence": 60, "ending": 62
+  }
+}

@@ -49,11 +49,11 @@ namespace Threnos.Game
                 Add("touch-reset", pad.Reset);
             }
 
-            // While a strike is stored, the palm button gives it back.
-            var press = data.FindStarter(FighterButtons.Palm, FighterButtons.None, hasStored: true);
+            // While a strike is stored, the palm button gives it back. While the lantern is planted, it pulls it home.
+            var press = data.FindStarter(FighterButtons.Palm, FighterButtons.None, isSwitched: true);
             _palm = root.Q("touch-palm");
             _palmName = _palm.Q<Label>();
-            _palmWord = "Palm";
+            _palmWord = data.Lantern == null ? "Palm" : data.FindStarter(FighterButtons.Palm, FighterButtons.None).Name;
             _returnWord = press.Name;
             _palmName.text = _palmWord;
             _palm.EnableInClassList(ReadyClass, false);
@@ -76,7 +76,7 @@ namespace Threnos.Game
             foreach (var part in _parts) part.Show();
             ShowStick();
             ShowPower(fighter.Power);
-            ShowReturn(fighter.Stored > 0);
+            ShowReturn(fighter.IsSwitched);
         }
 
         private void Add(string name, TouchButton button) => _parts.Add(new Part(_root.Q(name), button));

@@ -20,6 +20,7 @@ namespace Threnos.Combat
         private int _ticksSinceHit;
         private int _markTicksLeft;
         private int _storeTicksLeft;
+        private GroundPosition _planted;
 
         internal FighterState(FighterData data, bool isDummy)
         {
@@ -78,6 +79,17 @@ namespace Threnos.Combat
         /// <summary>What the current move gives back on top of its own damage.</summary>
         public int Returned { get; private set; }
 
+        /// <summary>How long the lantern still burns on the floor. 0 means it hangs at the hip.</summary>
+        public int LanternTicksLeft { get; private set; }
+
+        public bool LanternIsPlanted => LanternTicksLeft > 0;
+
+        /// <summary>Where the lantern is: on the floor where it was planted, or with the fighter.</summary>
+        public GroundPosition LanternPlace => LanternIsPlanted ? _planted : Position;
+
+        /// <summary>A stored strike or a planted lantern changes which move a button starts.</summary>
+        public bool IsSwitched => Stored > 0 || LanternIsPlanted;
+
         /// <summary>Whether the current move has met the opponent, blocked or not.</summary>
         public bool HasHit { get; internal set; }
 
@@ -105,7 +117,7 @@ namespace Threnos.Combat
         /// <summary>Whether the fighter went toward the opponent this tick, and so gives way if there is no room.</summary>
         internal bool ClosesIn { get; set; }
 
-        /// <summary>Millimeters still to slide away from the opponent.</summary>
+        /// <summary>Millimeters still to slide away from the opponent. Below 0 is toward them.</summary>
         internal int PushLeft { get; set; }
 
         /// <summary>The move setting off the marks on this side, or null.</summary>
@@ -135,6 +147,7 @@ namespace Threnos.Combat
             Buffer.ClearAll();
             ClearMarks();
             LoseStored();
+            BringLanternHome();
             Stand();
             _landed.Clear();
             EndCombo();
@@ -199,6 +212,7 @@ namespace Threnos.Combat
             Action = FighterAction.Finisher;
             Frame = 0;
             PushLeft = 0;
+            BringLanternHome();
         }
 
         /// <param name="action">A stun, or being caught.</param>
@@ -319,6 +333,20 @@ namespace Threnos.Combat
 
             Stored = 0;
             return true;
+        }
+
+        internal void PlantLantern(GroundPosition place)
+        {
+            _planted = place;
+            LanternTicksLeft = Data.Lantern.Ticks;
+        }
+
+        internal void BringLanternHome() => LanternTicksLeft = 0;
+
+        /// <summary>One tick less to burn on the floor. It does not go out in the middle of being pulled home.</summary>
+        internal void BurnLantern()
+        {
+            if (LanternIsPlanted && Move?.Effect != MoveEffect.Reel) LanternTicksLeft--;
         }
 
         internal void AddMarks(int amount)

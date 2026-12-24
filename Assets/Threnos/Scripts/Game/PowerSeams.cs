@@ -10,6 +10,7 @@ namespace Threnos.Game
 
         [SerializeField] private Renderer _renderer;
         [SerializeField] private Material _seams;
+        [SerializeField, Range(0f, 1f), Tooltip("How much of it is lit without any power.")] private float _least;
 
         private Material _own;
 
@@ -29,6 +30,6 @@ namespace Threnos.Game
         }
 
         /// <param name="power">0 is empty, 1 is full.</param>
-        public void Show(float power) => _own.SetFloat(PowerId, power);
+        public void Show(float power) => _own.SetFloat(PowerId, Mathf.Lerp(_least, 1f, power));
     }
 }

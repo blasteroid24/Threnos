@@ -10,7 +10,8 @@ namespace Threnos.Combat
             string id, string name, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
-            IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0)
+            IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0,
+            int pullTo = 0)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -46,6 +47,7 @@ namespace Threnos.Combat
             Hits = hits;
             HitGap = hitGap;
             StoreBonus = storeBonus;
+            PullTo = pullTo;
         }
 
         public string Id { get; }
@@ -82,6 +84,16 @@ namespace Threnos.Combat
 
         /// <summary>For <see cref="MoveEffect.Catch"/>: what it adds to the strike it stores.</summary>
         public int StoreBonus { get; }
+
+        /// <summary>How far from the fighter a clean hit brings the target, instead of pushing it away. Below 0 is behind the
+        /// fighter: the target is thrown over to the other side. 0 means it does not pull.</summary>
+        public int PullTo { get; }
+
+        /// <summary>Whether it works only while a strike is stored or the lantern is planted.</summary>
+        internal bool NeedsSwitch => Effect is MoveEffect.Return or MoveEffect.Reel;
+
+        /// <summary>Whether it needs the lantern in the hand.</summary>
+        internal bool ThrowsLantern => Effect is MoveEffect.Cast or MoveEffect.Lash;
 
         /// <summary>
         /// Whether this move, while it is active, catches <paramref name="strike"/>. A strike that stays below its box goes under

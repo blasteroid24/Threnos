@@ -60,6 +60,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("From the head down.")] private Transform[] _braid;
         [SerializeField, Tooltip("Every bone a clip moves: all but fingers and braid. Hips first.")]
         private Transform[] _clipBones;
+        [SerializeField, Tooltip("Optional. Cloth and things that hang from the body.")]
+        private CoatAndLantern _hanging;
 
         private RestBone _hipsRest;
         private RestBone _spineRest;
@@ -121,7 +123,7 @@ namespace Threnos.Game
             Pose(pose);
             if (_changes) _carryover.Measure();
             Ease();
-            SwingBraid();
+            SwingLooseParts();
         }
 
         public override void Apply(in PlaceholderPose pose, in ClipMoment moment, float surface)
@@ -131,7 +133,7 @@ namespace Threnos.Game
             Ease();
             StopAt(surface);
             BendHands(pose.OpenHands);
-            SwingBraid();
+            SwingLooseParts();
         }
 
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
@@ -148,7 +150,7 @@ namespace Threnos.Game
             if (transform.InverseTransformPoint(_leftLeg.End.position).y > RaisedFoot)
                 StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface);
             BendHands(pose.OpenHands);
-            SwingBraid();
+            SwingLooseParts();
         }
 
         /// <summary>Remembers how the body looks when it goes from one clip to another, or to poses.</summary>
@@ -400,6 +402,12 @@ namespace Threnos.Game
             var standing = flat * Quaternion.Euler(Mathf.Asin(raise) * Mathf.Rad2Deg * 0.6f, 0f, 0f);
             var lifted = Mathf.InverseLerp(FootLeavesGround, FootFollowsShin, foot.y);
             leg.End.Turn(transform, Quaternion.Slerp(standing, lower, Mathf.SmoothStep(0f, 1f, lifted)));
+        }
+
+        private void SwingLooseParts()
+        {
+            SwingBraid();
+            if (_hanging != null) _hanging.Tick();
         }
 
         private void SwingBraid()

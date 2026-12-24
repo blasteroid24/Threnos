@@ -3203,6 +3203,74 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &492498005
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7233046438881708542, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7477891392252490641, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+      propertyPath: m_Name
+      value: Tamsin
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+--- !u!114 &492498006 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 174848257757227802, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
+  m_PrefabInstance: {fileID: 492498005}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd687007afe514b70ab8a2494eff2680, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FighterView
 --- !u!1 &495056755
 GameObject:
   m_ObjectHideFlags: 0
@@ -3734,6 +3802,11 @@ MonoBehaviour:
     _style: Counter fighter
     _portrait: {fileID: 2800000, guid: d904689653f894736b061b47076e6aa3, type: 3}
     _light: {r: 0.62, g: 0.72, b: 1, a: 1}
+  - _file: {fileID: 4900000, guid: f18b892122d24414c8d6bcb43ed2e94d, type: 3}
+    _view: {fileID: 492498006}
+    _style: Chain-lantern fighter
+    _portrait: {fileID: 2800000, guid: 5f6b4a0ee469b40f9908509c874147c3, type: 3}
+    _light: {r: 1, g: 0.45, b: 0.08, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dummyView: {fileID: 0}
   _opponentView: {fileID: 202719947}
@@ -5040,3 +5113,4 @@ SceneRoots:
   - {fileID: 317305202}
   - {fileID: 1908148}
   - {fileID: 724870779}
+  - {fileID: 492498005}

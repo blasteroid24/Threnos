@@ -52,6 +52,9 @@ namespace Threnos.Game
         private const float FaintestStore = 0.4f;
         private const float StoreGlidePerTick = 0.07f;
 
+        /// <summary>Meters in one tick. Nobody gets that far without being thrown.</summary>
+        private const float LeastThrow = 0.8f;
+
         /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
         private const int TrembleSideBit = 2;
 
@@ -63,6 +66,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Without it, the finisher uses poses.")]
         private CapturedFinisher _finisher;
         [SerializeField, Tooltip("Optional.")] private Afterimages _afterimages;
+        [SerializeField, Tooltip("Optional. A lantern that strikes far from the body.")] private LanternChain _lantern;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
@@ -86,12 +90,15 @@ namespace Threnos.Game
         private ReactionPlayer _flinches;
         private Renderer[] _renderers;
         private float _storeLight;
+        private bool _isThrown;
+        private Vector3 _thrownFrom;
 
         /// <summary>Where one of the marks on this fighter sits now, in the world.</summary>
         public Vector3 MarkPlace(int index) => _body.MarkPlace(index);
 
-        /// <summary>The fist, foot, elbow or knee of the current strike.</summary>
-        public Vector3 StrikePoint => _body.PointOf(_limb);
+        /// <summary>The fist, foot, elbow or knee of the current strike, or the lantern.</summary>
+        public Vector3 StrikePoint =>
+            _lantern != null && _lantern.Strikes ? _lantern.Place : _body.PointOf(_limb);
 
         /// <summary>What the feet did on the last tick.</summary>
         public Footfall Footfall => _feet == null ? Footfall.None : _feet.Footfall;
@@ -125,12 +132,14 @@ namespace Threnos.Game
             if (_turnsBack) _aside = 0f;
             _facing = Aside(FacingOf(side));
             _place = GroundSpace.ToWorld(side.Position);
+            _isThrown = false;
             Place(fight, side);
             if (_afterimages != null) _afterimages.Clear();
             _body.Forget();
             if (_feet != null) _body.Apply(_pose, _feet.Settle(), SurfaceOf(side));
             else _body.Apply(_pose);
             _flinches?.Stop();
+            if (_lantern != null) _lantern.Forget();
             PlaceShadow();
             _storeLight = StoreLightOf(side);
             ShowPower(side);
@@ -157,6 +166,7 @@ namespace Threnos.Game
             }
 
             ShowBody(fight, side, Vector3.Distance(before, transform.position));
+            if (_lantern != null) _lantern.Tick(fight, side, _shownFrame);
             PlaceShadow();
             ShowAfterimages(fight, side, before);
             ShowPower(side);
@@ -358,6 +368,8 @@ namespace Threnos.Game
             var last = _place;
             _place = GroundSpace.ToWorld(side.Position);
             var position = fight.IsSlow && fight.HasAdvanced ? Vector3.Lerp(last, _place, 0.5f) : _place;
+            FollowThrow(side, last);
+            if (_isThrown) position = ThrowArc.At(_thrownFrom, _place, _shownFrame);
             var facing = _facing;
             // A clip of a fall already lies down by itself.
             if (side.Action == FighterAction.Down && _reactions == null)
@@ -374,6 +386,17 @@ namespace Threnos.Game
             }
 
             transform.SetPositionAndRotation(position, facing);
+        }
+
+        /// <summary>Combat puts somebody who is thrown over a shoulder on the other side at once.</summary>
+        private void FollowThrow(FighterState side, Vector3 last)
+        {
+            if (side.Action != FighterAction.Down || side.Frame >= ThrowArc.Ticks) _isThrown = false;
+            else if (side.Frame == 0 && !_isThrown && side.HitBy?.PullTo < 0 && Vector3.Distance(last, _place) > LeastThrow)
+            {
+                _isThrown = true;
+                _thrownFrom = last;
+            }
         }
 
         /// <summary>On the floor, under the middle of the body.</summary>

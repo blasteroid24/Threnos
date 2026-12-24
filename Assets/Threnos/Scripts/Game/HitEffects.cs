@@ -458,7 +458,7 @@ namespace Threnos.Game
         /// <summary>What a move of sound looks like on the frame it goes off, whether it hits somebody or not.</summary>
         private void LetSoundOut(FighterState side, MoveData move, Traces traces, Vector3 hand)
         {
-            var place = GroundSpace.ToWorld(side.Position);
+            var place = GroundSpace.ToWorld(move.Effect == MoveEffect.Flare ? side.LanternPlace : side.Position);
             if (move.Effect == MoveEffect.Return)
             {
                 var from = hand;

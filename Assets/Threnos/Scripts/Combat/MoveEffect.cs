@@ -20,5 +20,18 @@ namespace Threnos.Combat
 
         /// <summary>Hits nobody. A strike that meets it while it is active is stored instead, and the attacker reels.</summary>
         Catch,
+
+        /// <summary>Throws the lantern. If it meets nobody, it stays burning on the floor where it lands. Needs it at the hip.</summary>
+        Cast,
+
+        /// <summary>Pulls the planted lantern home, and hits whoever stands on its way. It takes the place of another move on the
+        /// same button while the lantern is planted.</summary>
+        Reel,
+
+        /// <summary>Swings the lantern without letting go of it. Needs it at the hip.</summary>
+        Lash,
+
+        /// <summary>Hits all around the lantern, wherever it is.</summary>
+        Flare,
     }
 }

@@ -38,6 +38,9 @@ namespace Threnos.Combat
         /// <summary>A slide covers this share of what is left each tick, so it starts fast and dies out.</summary>
         private const int SlideShare = 4;
 
+        /// <summary>Whoever holds back this close to the lantern's way already guards.</summary>
+        private const int LanternCaution = 400;
+
         /// <summary>A guarded hit pushes this many times less.</summary>
         internal const int BlockedPushShare = 2;
 
@@ -184,6 +187,8 @@ namespace Threnos.Combat
             Opponent.PassTime();
             FadeStored(Fighter);
             FadeStored(Opponent);
+            Fighter.BurnLantern();
+            Opponent.BurnLantern();
             BurstMarks(Fighter);
             BurstMarks(Opponent);
             Advance(Fighter);
@@ -199,6 +204,8 @@ namespace Threnos.Combat
             Slide();
             MoveBoth();
             Strike();
+            LetLanternLand(Fighter);
+            LetLanternLand(Opponent);
             Fighter.Buffer.Age();
             Opponent.Buffer.Age();
         }
@@ -289,10 +296,10 @@ namespace Threnos.Combat
             if (buffer.Command != null && !side.Move.IsSpecial &&
                 (side.HasHit || buffer.Command.CommandPasses(side.Move)) && TryCommand(side)) return;
 
-            var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction, side.Stored > 0);
+            var next = side.Data.FindFollowUp(side.Move, buffer.Button, buffer.Direction, side.IsSwitched);
             if (next == null && side.HasHit && !side.Move.IsSpecial)
             {
-                next = side.Data.FindStarter(buffer.Button, buffer.Direction, side.Stored > 0);
+                next = side.Data.FindStarter(buffer.Button, buffer.Direction, side.IsSwitched);
                 if (next != null && !next.IsSpecial && !side.HasHitCleanly) next = null;
             }
 
@@ -315,7 +322,15 @@ namespace Threnos.Combat
             var other = side.Opponent;
             return other.Action == FighterAction.Attack && !other.HasHit && other.Move.Effect != MoveEffect.Catch &&
                 other.Move.Frames.PhaseAt(other.Frame) is MovePhase.Startup or MovePhase.Active &&
-                Distance <= other.Move.Hit.Box.Reach + other.Move.Advance + side.Data.Movement.HurtRadius;
+                CouldReach(other);
+        }
+
+        private bool CouldReach(FighterState attacker)
+        {
+            var move = attacker.Move;
+            return move.Effect is MoveEffect.Reel or MoveEffect.Flare
+                ? LanternRules.Reaches(attacker, move, LanternCaution)
+                : Distance <= move.Hit.Box.Reach + move.Advance + attacker.Opponent.Data.Movement.HurtRadius;
         }
 
         private void Obey(FighterState side, in FighterInput input, bool inDanger)
@@ -339,7 +354,7 @@ namespace Threnos.Combat
             {
                 if (buffer.Command != null && TryCommand(side)) return;
 
-                var move = side.Data.FindStarter(buffer.Button, buffer.Direction, side.Stored > 0);
+                var move = side.Data.FindStarter(buffer.Button, buffer.Direction, side.IsSwitched);
                 if (move != null && TryStart(side, move)) return;
             }
 
@@ -437,16 +452,19 @@ namespace Threnos.Combat
             if (!Opponent.IsDummy) Opponent.PushLeft += notByFighter;
         }
 
+        /// <summary>A slide below 0 goes toward the opponent.</summary>
         /// <returns>How much of the slide the edge of the arena stopped.</returns>
         private int Slide(FighterState side)
         {
             if (side.PushLeft == 0) return 0;
 
-            var step = (side.PushLeft + SlideShare - 1) / SlideShare;
+            var step = Math.Sign(side.PushLeft) * ((Math.Abs(side.PushLeft) + SlideShare - 1) / SlideShare);
             side.PushLeft -= step;
             var from = side.Opponent.Position;
             var before = side.Next.DistanceTo(from);
             side.Next = side.Next.AtDistanceFrom(from, before + step).Within(_radius);
+            if (step < 0) return 0;
+
             // Rounding can cost a millimeter, which is not the edge.
             var lost = before + step - side.Next.DistanceTo(from);
             return lost > 1 ? lost : 0;
@@ -528,6 +546,7 @@ namespace Threnos.Combat
             Keep(side, strike, strike.Hit.Damage + catching.StoreBonus);
             side.Opponent.StartReaction(FighterAction.HitStun, catching, catching.Hit.HitStun);
             side.Opponent.PushLeft = catching.Hit.PushBack;
+            side.Opponent.BringLanternHome();
             _events.Add(new CombatEvent(CombatEventKind.HitCaught, side, catching, frame, side.Stored));
             return true;
         }
@@ -551,11 +570,24 @@ namespace Threnos.Combat
             _events.Add(new CombatEvent(CombatEventKind.StoredHitLost, side, strike, 0));
         }
 
+        /// <summary>At the end of its flight a cast that met nobody stays where it is, and a reeled lantern is home.</summary>
+        private void LetLanternLand(FighterState side)
+        {
+            if (side.Action != FighterAction.Attack) return;
+            if (side.Frame != side.Move.Frames.Startup + side.Move.Frames.Active) return;
+
+            if (side.Move.Effect == MoveEffect.Reel) side.BringLanternHome();
+            else if (side.Move.Effect == MoveEffect.Cast && !side.HasHit)
+                side.PlantLantern(LanternRules.LandingPlace(side, side.Move, _radius));
+        }
+
         private static bool Connects(FighterState side)
         {
             if (side.Action != FighterAction.Attack || side.Move.Effect == MoveEffect.Catch) return false;
             if (side.HasFinished(side.Move) || side.Frame < side.NextHitFrame) return false;
             if (side.Move.Frames.PhaseAt(side.Frame) != MovePhase.Active || !side.Opponent.CanBeHit) return false;
+
+            if (side.Move.Effect is MoveEffect.Reel or MoveEffect.Flare) return LanternRules.Reaches(side, side.Move);
 
             var body = side.Opponent.Data.Movement;
             var (ahead, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
@@ -567,6 +599,7 @@ namespace Threnos.Combat
             var target = side.Opponent;
             var hit = move.Hit;
             side.CountHit(move);
+            if (move.Effect == MoveEffect.Reel) side.BringLanternHome();
 
             var isGuarded = target.IsBlocking;
             if (isGuarded || clash)
@@ -582,6 +615,7 @@ namespace Threnos.Combat
             }
 
             KnockOutStored(target, move);
+            target.BringLanternHome();
 
             if (move.Effect == MoveEffect.Finisher)
             {
@@ -607,10 +641,28 @@ namespace Threnos.Combat
                 if (hit.Knockdown > 0 && side.HasFinished(move) && target.Action != FighterAction.Down)
                     target.FallDown(move, hit.Knockdown);
                 target.PushLeft = hit.PushBack;
+                if (!isTrade) Pull(side, move);
             }
 
             if (move.Effect == MoveEffect.PassThrough && !isTrade) PassThrough(side);
             else if (move.Effect == MoveEffect.Detonate && target.Marks > 0) target.SetOffMarks(move, MarkBurstGap);
+        }
+
+        /// <summary>Brings the target to where the move wants it: along the floor like any other push, or at once over to the
+        /// other side.</summary>
+        private void Pull(FighterState side, MoveData move)
+        {
+            var target = side.Opponent;
+            if (move.PullTo > 0) target.PushLeft = Math.Max(_closestDistance, move.PullTo) - Distance;
+            if (move.PullTo >= 0) return;
+
+            target.PushLeft = 0;
+            target.Next = target.Position.AtDistanceFrom(side.Position, Math.Min(-_closestDistance, move.PullTo));
+            side.Next = side.Position;
+            if (_isDuel) BringBothInside();
+            side.Position = side.Next;
+            target.Position = target.Next;
+            side.FaceOpponent();
         }
 
         private void PassThrough(FighterState side)

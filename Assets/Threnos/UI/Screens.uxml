@@ -412,6 +412,105 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="moves-tamsin-rook" class="columns">
+                <ui:VisualElement class="column">
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--stick" />
+                        <ui:Label text="A D W" class="move__key" />
+                        <ui:Label text="Stick" class="move__name" />
+                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--guard" />
+                        <ui:Label text="A" class="move__key" />
+                        <ui:Label text="Hold back" class="move__name" />
+                        <ui:Label text="Blocks any hit" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--palm" />
+                        <ui:Label text="L" class="move__key" />
+                        <ui:Label text="Chain" class="move__name" />
+                        <ui:Label text="Cast: pulls them in. If it misses, L again: Reel" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--light" />
+                        <ui:Label text="J" class="move__key" />
+                        <ui:Label text="Light" class="move__name" />
+                        <ui:Label text="Tap three times: jab, iron cross, hook" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--heavy" />
+                        <ui:Label text="K" class="move__key" />
+                        <ui:Label text="Heavy" class="move__name" />
+                        <ui:Label text="High kick. Again: heel wheel" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--heavy" />
+                        <ui:Label text="S K" class="move__key" />
+                        <ui:Label text="Down + Heavy" class="move__name" />
+                        <ui:Label text="Low kick" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--dash" />
+                        <ui:Label text="D D" class="move__key" />
+                        <ui:Label text="Dash, then..." class="move__name" />
+                        <ui:Label text="Heavy: spin kick" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--palm" />
+                        <ui:Label text="S L" class="move__key" />
+                        <ui:Label text="Down + Chain" class="move__name" />
+                        <ui:Label text="Low lash. Trips from afar" class="move__text" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move">
+                        <ui:VisualElement class="move__icon move__icon--palm" />
+                        <ui:Label text="D L" class="move__key" />
+                        <ui:Label text="Forward + Chain" class="move__name" />
+                        <ui:Label text="Iron uppercut. Knocks down" class="move__text" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="column column--specials">
+                    <ui:VisualElement class="move move--special">
+                        <ui:VisualElement class="move__icon move__icon--guard" />
+                        <ui:Label text="S I" class="move__key" />
+                        <ui:VisualElement class="move__words">
+                            <ui:VisualElement class="move__line">
+                                <ui:Label name="special-1-name" class="move__name" />
+                                <ui:Label name="special-1-cost" class="move__cost" />
+                            </ui:VisualElement>
+                            <ui:Label name="special-1-presses" class="move__presses" />
+                            <ui:Label text="Fire all around the lantern, wherever it is" class="move__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move move--special">
+                        <ui:VisualElement class="move__icon move__icon--resonance" />
+                        <ui:Label text="D I" class="move__key" />
+                        <ui:VisualElement class="move__words">
+                            <ui:VisualElement class="move__line">
+                                <ui:Label name="special-2-name" class="move__name" />
+                                <ui:Label name="special-2-cost" class="move__cost" />
+                            </ui:VisualElement>
+                            <ui:Label name="special-2-presses" class="move__presses" />
+                            <ui:Label text="Slams them down behind you" class="move__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="move move--special">
+                        <ui:VisualElement class="move__icon move__icon--last-chord" />
+                        <ui:Label text="I" class="move__key" />
+                        <ui:VisualElement class="move__words">
+                            <ui:VisualElement class="move__line">
+                                <ui:Label name="special-3-name" class="move__name" />
+                                <ui:Label name="special-3-cost" class="move__cost" />
+                            </ui:VisualElement>
+                            <ui:Label name="special-3-presses" class="move__presses" />
+                            <ui:Label text="The finisher. Needs full power" class="move__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="marks">
+                        <ui:Label text="THE LANTERN: a Cast that misses leaves it on the floor for 5 seconds. Step aside until they stand between you and it, then Reel it home through them. A clean hit on you sends it back early." class="marks__text" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement class="row page__buttons page__buttons--close">
                 <ui:VisualElement name="controls-back" class="button only-learning">
                     <Threnos.Game.SlantedPlate class="button__plate" />
