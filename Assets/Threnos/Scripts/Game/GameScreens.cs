@@ -28,6 +28,7 @@ namespace Threnos.Game
         [SerializeField] private SideCamera _sideCamera;
         [SerializeField] private HitEffects _effects;
         [SerializeField] private ScreenMusic _music;
+        [SerializeField] private ButtonSounds _buttonSounds;
         [SerializeField] private ArenaStage _stage;
         [SerializeField] private MenuEmbers _embers;
 
@@ -204,10 +205,20 @@ namespace Threnos.Game
                     return;
                 default:
                     if (!ChoosePicture(button)) ChangeSetting(button);
+                    // Afterwards, so the player hears the volume that was just chosen.
+                    _buttonSounds.Move();
                     return;
             }
 
+            Answer(button);
             ShowScreen();
+        }
+
+        private void Answer(string button)
+        {
+            if (button is "quit" or "to-menu") _buttonSounds.Back();
+            else if (Flow.Current == GameScreen.Fight && button != "resume") _buttonSounds.StartFight();
+            else _buttonSounds.Confirm();
         }
 
         /// <returns>Whether the button was a picture of a fighter or an arena.</returns>
@@ -259,6 +270,7 @@ namespace Threnos.Game
                 return;
             }
 
+            _buttonSounds.Back();
             if (from == GameScreen.Result) LeaveInTheDark();
             ShowScreen();
         }

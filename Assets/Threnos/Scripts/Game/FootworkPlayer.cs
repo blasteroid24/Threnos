@@ -16,43 +16,71 @@ namespace Threnos.Game
         private readonly Footwork _footwork;
         private AnimationClip _clip;
         private float _time;
+        private int _frame;
 
         public FootworkPlayer(Footwork footwork)
         {
             _footwork = footwork;
         }
 
+        /// <summary>What the feet did on the last tick.</summary>
+        public Footfall Footfall { get; private set; }
+
         /// <summary>The first moment of the stance, which every attack settles into.</summary>
         public ClipMoment Settle()
         {
             _clip = null;
+            _frame = 0;
+            Footfall = Footfall.None;
             return new ClipMoment(_footwork.Stance, 0f, 0f, StepEaseTicks);
         }
 
         /// <param name="moved">Meters the fighter moved this tick.</param>
         public ClipMoment Tick(FighterState fighter, float moved)
         {
+            Footfall = Footfall.None;
             switch (fighter.Action)
             {
                 case FighterAction.Sidestep:
+                    Land(
+                        fighter, fighter.Data.Movement.SidestepTicks,
+                        fighter.SidestepsLeft ? _footwork.SidestepLeftStep : _footwork.SidestepRightStep, Footfall.Step);
                     return Once(
                         fighter.SidestepsLeft ? _footwork.SidestepLeft : _footwork.SidestepRight, fighter.Frame,
                         fighter.Data.Movement.SidestepTicks, SidestepEaseTicks);
                 case FighterAction.DashForward:
+                    Land(fighter, fighter.Data.Movement.DashForwardTicks, _footwork.DashForwardLanding, Footfall.Landing);
                     return Once(
                         _footwork.DashForward, fighter.Frame, fighter.Data.Movement.DashForwardTicks, DashEaseTicks);
                 case FighterAction.DashBack:
+                    Land(fighter, fighter.Data.Movement.DashBackTicks, _footwork.DashBackLanding, Footfall.Landing);
                     return Once(_footwork.DashBack, fighter.Frame, fighter.Data.Movement.DashBackTicks, DashEaseTicks);
                 case FighterAction.Guard:
                     return Loop(_footwork.Guard, TickSeconds, GuardEaseTicks);
                 // Pushing against the dummy goes nowhere, so the feet stay put.
                 case FighterAction.WalkForward when moved > LeastMove:
-                    return Loop(_footwork.WalkForward, _footwork.WalkForward.length * moved / _footwork.ForwardStride);
+                    return Walk(_footwork.WalkForward, moved / _footwork.ForwardStride, _footwork.ForwardStep);
                 case FighterAction.WalkBack when moved > LeastMove:
-                    return Loop(_footwork.WalkBack, _footwork.WalkBack.length * moved / _footwork.BackStride);
+                    return Walk(_footwork.WalkBack, moved / _footwork.BackStride, _footwork.BackStep);
                 default:
                     return Loop(_footwork.Stance, TickSeconds);
             }
+        }
+
+        /// <summary>In slow motion the same frame is shown on two ticks, but the foot comes down only once.</summary>
+        private void Land(FighterState fighter, int ticks, float share, Footfall footfall)
+        {
+            if (fighter.Frame != _frame && fighter.Frame == Mathf.RoundToInt(ticks * share)) Footfall = footfall;
+            _frame = fighter.Frame;
+        }
+
+        /// <param name="loops">How much of one loop the feet go on this tick.</param>
+        private ClipMoment Walk(AnimationClip clip, float loops, float step)
+        {
+            var before = clip == _clip ? _time / clip.length : 0f;
+            // Also true when the loop starts again on the way.
+            if (Mathf.Repeat(step - before, 1f) < loops) Footfall = Footfall.Step;
+            return Loop(clip, clip.length * loops);
         }
 
         private ClipMoment Once(AnimationClip clip, int frame, int ticks, int easeTicks)
@@ -64,6 +92,7 @@ namespace Threnos.Game
 
         private ClipMoment Loop(AnimationClip clip, float seconds, int easeTicks = StepEaseTicks)
         {
+            _frame = 0;
             _time = clip == _clip ? Mathf.Repeat(_time + seconds, clip.length) : seconds;
             _clip = clip;
             return new ClipMoment(clip, _time, seconds, easeTicks);

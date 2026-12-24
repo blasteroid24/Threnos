@@ -18,5 +18,8 @@ namespace Threnos.Game
             _turns[versions] = (turn + 1) % versions.Length;
             return versions[turn];
         }
+
+        /// <summary>Call this when a sound leaves for good, or its versions would stay in the memory.</summary>
+        public void Forget(AudioClip[] versions) => _turns.Remove(versions);
     }
 }

@@ -182,11 +182,7 @@
                     <ui:Label text="“Light Punch” by katzuyitsu, freesound.org, CC0" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Kick sounds" class="credit__what" />
-                    <ui:Label text="“punch” by hamzasolom20, freesound.org, CC0" class="credit__who" />
-                </ui:VisualElement>
-                <ui:VisualElement class="credit">
-                    <ui:Label text="Deep hit sounds" class="credit__what" />
+                    <ui:Label text="Kicks and heavy hits" class="credit__what" />
                     <ui:Label text="Impact Sounds by Kenney, kenney.nl, CC0" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">

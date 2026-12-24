@@ -31,6 +31,7 @@ namespace Threnos.Game
         [SerializeField] private TrainingHud _hud;
         [SerializeField] private HitEffects _effects;
         [SerializeField] private FightSounds _sounds;
+        [SerializeField, Tooltip("Only for a match.")] private RoundSounds _roundSounds;
         [SerializeField] private RoomLight _roomLight;
 
         private readonly TickTimer _timer = new TickTimer();
@@ -148,6 +149,7 @@ namespace Threnos.Game
             StandsBy = true;
             _opponentView.IsVisible = false;
             _sounds.Hush();
+            _roundSounds.Hush();
             ShowOnlyTheChosen();
             _fighterView.StandAside(MenuTurnDegrees);
             _roomLight.IsBehindMenu = true;
@@ -168,6 +170,7 @@ namespace Threnos.Game
         {
             _practises = asPractice;
             _sounds.Hush();
+            _roundSounds.Hush();
 
             // Coming from the menu everybody is in place, and placing them again would interrupt how they stand.
             if (StandsBy) StartOver();
@@ -241,6 +244,8 @@ namespace Threnos.Game
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);
+            _sounds.ShowFeet(_fighterView.Footfall);
+            if (_isMatch) _sounds.ShowFeet(_opponentView.Footfall);
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
             _sideCamera.ShowTick(Fight);
@@ -257,6 +262,7 @@ namespace Threnos.Game
 
             Match.Tick(input);
             _sounds.Announce(Match);
+            _roundSounds.ShowTick(Match);
             if (Match.RoundBegins) ResetViews();
         }
 

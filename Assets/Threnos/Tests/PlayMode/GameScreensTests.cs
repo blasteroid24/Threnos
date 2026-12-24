@@ -581,6 +581,36 @@ namespace Threnos.Tests
             Find();
         }
 
+        [UnityTest]
+        public IEnumerator APicture_IsHeard_WhenItIsChosen([Values("fighter-1", "arena-1")] string picture)
+        {
+            yield return OpenMenu();
+            var buttons = Object.FindAnyObjectByType<ButtonSounds>();
+            var voice = buttons.GetComponent<AudioSource>();
+            // The real tick is over within two frames, so a longer sound stands in for it.
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var longer = typeof(ButtonSounds).GetField("_fight", hidden).GetValue(buttons);
+            typeof(ButtonSounds).GetField("_move", hidden).SetValue(buttons, longer);
+            Assert.That(voice.isPlaying, Is.False);
+            yield return Tap(picture);
+            Assert.That(voice.isPlaying, Is.True);
+        }
+
+        /// <summary>A pause silences the fight, but its own buttons still answer.</summary>
+        [UnityTest]
+        public IEnumerator Buttons_AreHeard_EvenWhileTheFightIsPaused()
+        {
+            yield return OpenFight();
+            var buttons = Object.FindAnyObjectByType<ButtonSounds>().GetComponent<AudioSource>();
+            while (buttons.isPlaying) yield return null;
+
+            yield return Tap("pause-button");
+            Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Pause));
+            Assert.That((AudioListener.pause, buttons.isPlaying), Is.EqualTo((true, true)));
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(buttons.isPlaying, Is.False, "It has to play to its end, not wait for the fight.");
+        }
+
         private IEnumerator OpenFight()
         {
             _settings = new KeptSettings(knowsControls: true);

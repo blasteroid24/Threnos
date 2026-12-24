@@ -175,6 +175,13 @@ MonoBehaviour:
   _softShadow: {fileID: 2100000, guid: 28045605abddb4f60a9ba1bb6de1d022, type: 2}
   _ambience: {fileID: 8300000, guid: 5c5590bd10c946a5b4b234207dc40961, type: 3}
   _ambienceVolume: 0.3
+  _steps:
+  - {fileID: 8300000, guid: f935919d2072146ea8185a0e82b2a911, type: 3}
+  - {fileID: 8300000, guid: b22c7cfa490c64bcea9a7a5397dcdab6, type: 3}
+  - {fileID: 8300000, guid: 7c900493c84c04d9eb95bfd86246fb23, type: 3}
+  _falls:
+  - {fileID: 8300000, guid: 6f82f2c515b4748fdbfbb6a749026687, type: 3}
+  - {fileID: 8300000, guid: 94a5b043b9eaf48b887bbc5d4f37d54a, type: 3}
 --- !u!4 &419770545
 Transform:
   m_ObjectHideFlags: 0

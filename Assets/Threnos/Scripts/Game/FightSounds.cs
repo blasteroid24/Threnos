@@ -26,6 +26,10 @@ namespace Threnos.Game
         private const float FinisherHitVolume = 0.5f;
         private const float LastBlowVolume = 0.8f;
         private const float DashVolume = 0.45f;
+        private const float FallVolume = 0.9f;
+        // Steps are heard all the time, so they stay under everything else.
+        private const float StepVolume = 0.24f;
+        private const float LandingVolume = 0.4f;
         private const float HumVolume = 0.32f;
         private const float QuietestHum = 0.45f;
         private const float HumPerTick = 0.05f;
@@ -43,6 +47,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("A strike that meets the guard.")] private AudioClip[] _block;
         [SerializeField, Tooltip("The weight under a hard hit.")] private AudioClip[] _thud;
         [SerializeField, Tooltip("Under the hit that ends a round.")] private AudioClip _toll;
+        [SerializeField, Tooltip("On the floor of a room that is not an arena.")] private AudioClip[] _steps;
+        [SerializeField, Tooltip("On the floor of a room that is not an arena.")] private AudioClip[] _falls;
         [SerializeField] private AudioClip _refused;
         [SerializeField] private AudioClip _lightsOut;
         [SerializeField] private AudioClip _needle;
@@ -69,6 +75,21 @@ namespace Threnos.Game
             PlayMotion(fight, fight.Opponent);
             for (var i = 0; i < fight.Events.Count; i++) React(fight, fight.Events[i]);
             Hum(fight.Fighter);
+        }
+
+        /// <summary>From now on feet and bodies meet this floor.</summary>
+        public void StandOn(AudioClip[] steps, AudioClip[] falls)
+        {
+            _versions.Forget(_steps);
+            _versions.Forget(_falls);
+            _steps = steps;
+            _falls = falls;
+        }
+
+        /// <summary>Call once per tick for each fighter.</summary>
+        public void ShowFeet(Footfall footfall)
+        {
+            if (footfall != Footfall.None) PlayNext(_steps, footfall == Footfall.Landing ? LandingVolume : StepVolume);
         }
 
         /// <summary>Call once per tick of a match.</summary>
@@ -131,7 +152,7 @@ namespace Threnos.Game
                 PlayNext(_dash, DashVolume);
             if (side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
             {
-                PlayNext(_kickLight, 0.6f);
+                PlayNext(_falls, FallVolume);
                 PlayNext(_thud, 0.7f);
             }
         }

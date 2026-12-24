@@ -21,6 +21,15 @@ namespace Threnos.Game
         [SerializeField] private AnimationClip _dashForward;
         [SerializeField] private AnimationClip _dashBack;
 
+        [Header("When a foot comes down that should be heard, as a share of the clip")]
+        // Fighters walk so fast that both feet would rattle, so only one of them is heard.
+        [SerializeField, Range(0f, 1f)] private float _forwardStep = 0.56f;
+        [SerializeField, Range(0f, 1f)] private float _backStep = 0.9f;
+        [SerializeField, Range(0f, 1f)] private float _sidestepLeftStep = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float _sidestepRightStep = 0.58f;
+        [SerializeField, Range(0f, 1f)] private float _dashForwardLanding = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float _dashBackLanding = 0.56f;
+
         public AnimationClip Stance => _stance;
         public AnimationClip Guard => _guard;
         public AnimationClip WalkForward => _walkForward;
@@ -31,6 +40,12 @@ namespace Threnos.Game
         public AnimationClip SidestepRight => _sidestepRight;
         public AnimationClip DashForward => _dashForward;
         public AnimationClip DashBack => _dashBack;
+        public float ForwardStep => _forwardStep;
+        public float BackStep => _backStep;
+        public float SidestepLeftStep => _sidestepLeftStep;
+        public float SidestepRightStep => _sidestepRightStep;
+        public float DashForwardLanding => _dashForwardLanding;
+        public float DashBackLanding => _dashBackLanding;
 
         public IEnumerable<AnimationClip> Clips =>
             new[]

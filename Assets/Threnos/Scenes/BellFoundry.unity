@@ -170,8 +170,15 @@ MonoBehaviour:
     _intensity: 1.5
     _shadowStrength: 1
   _softShadow: {fileID: 2100000, guid: 3b9d3987d5bd440dda2c5ed217f114c8, type: 2}
-  _ambience: {fileID: 0}
-  _ambienceVolume: 0
+  _ambience: {fileID: 8300000, guid: 3ec702aee7456401897db8fccaddbb62, type: 3}
+  _ambienceVolume: 0.3
+  _steps:
+  - {fileID: 8300000, guid: 7cd01ed1b2d4f4c9b81e12d926e98779, type: 3}
+  - {fileID: 8300000, guid: 2fdc7264d80e6402796882703e782a8b, type: 3}
+  - {fileID: 8300000, guid: 56cddf8d919874eb4b73411f8a32be38, type: 3}
+  _falls:
+  - {fileID: 8300000, guid: 610e30dfa1b0047d391febc8ef0c1388, type: 3}
+  - {fileID: 8300000, guid: 60c0616e614b441818f505c6a665d96b, type: 3}
 --- !u!4 &81111285
 Transform:
   m_ObjectHideFlags: 0

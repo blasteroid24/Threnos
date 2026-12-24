@@ -523,6 +523,7 @@ MonoBehaviour:
   _bright: {r: 1, g: 1, b: 1, a: 1}
   _background: {r: 1, g: 1, b: 1, a: 1}
   _dark: {r: 0.075, g: 0.05, b: 0.09, a: 1}
+  _menuDarkness: 0.45
 --- !u!108 &686186014
 Light:
   m_ObjectHideFlags: 0
@@ -637,6 +638,7 @@ MonoBehaviour:
   - _file: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
     _view: {fileID: 128696347}
     _style: Close-range striker
+    _portrait: {fileID: 0}
     _light: {r: 0.05, g: 0.72, b: 0.68, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dummyView: {fileID: 1433547258}
@@ -648,6 +650,7 @@ MonoBehaviour:
   _hud: {fileID: 1787263997}
   _effects: {fileID: 495056756}
   _sounds: {fileID: 1078830834}
+  _roundSounds: {fileID: 0}
   _roomLight: {fileID: 686186013}
 --- !u!4 &1035127075
 Transform:
@@ -738,6 +741,13 @@ MonoBehaviour:
   - {fileID: 8300000, guid: b3955653e0194b72952b8c784433cebb, type: 3}
   - {fileID: 8300000, guid: f40906006101457fb6c918835368cdb8, type: 3}
   _toll: {fileID: 8300000, guid: 4eaad8f994d34c7eb1195b45de75c5ed, type: 3}
+  _steps:
+  - {fileID: 8300000, guid: 106df5b7f065b471aa590efbca49356c, type: 3}
+  - {fileID: 8300000, guid: bc3f6add6d848447f98790c9eddf9bc6, type: 3}
+  - {fileID: 8300000, guid: 0adf37b3513e8468b8150d6c6974aa69, type: 3}
+  _falls:
+  - {fileID: 8300000, guid: 724f696b4ab9b4682823840e0c19364b, type: 3}
+  - {fileID: 8300000, guid: 0680d4169f72048f48212d22824b216a, type: 3}
   _refused: {fileID: 8300000, guid: 24fdc25712cdd4b298b6d1fd5a74d8f4, type: 3}
   _lightsOut: {fileID: 8300000, guid: eda1f7832740849d19ae4fb8ee05b91a, type: 3}
   _needle: {fileID: 8300000, guid: ffa5ff7ce3d7d4580a0cc3d3882c099e, type: 3}

@@ -93,6 +93,9 @@ namespace Threnos.Game
         /// <summary>The fist, foot, elbow or knee of the current strike.</summary>
         public Vector3 StrikePoint => _body.PointOf(_limb);
 
+        /// <summary>What the feet did on the last tick.</summary>
+        public Footfall Footfall => _feet == null ? Footfall.None : _feet.Footfall;
+
         /// <summary>Whether it can be seen. It keeps moving either way.</summary>
         public bool IsVisible
         {

@@ -19,6 +19,7 @@ namespace Threnos.Game
         private PlayableArena[] _arenas;
         [SerializeField] private RoomLight _roomLight;
         [SerializeField] private ArenaSound _sound;
+        [SerializeField] private FightSounds _fightSounds;
         [SerializeField] private Light _mainLight;
         [SerializeField] private Light _edgeLight;
         [SerializeField] private Light _sideLight;
@@ -92,6 +93,7 @@ namespace Threnos.Game
             foreach (var shadow in _softShadows) shadow.sharedMaterial = _look.SoftShadow;
             _roomLight.Surround(_look.Surfaces, _look.Background);
             _sound.Begin(_look.Ambience, _look.AmbienceVolume);
+            _fightSounds.StandOn(_look.Steps, _look.Falls);
         }
 
         private static ArenaLook LookOf(Scene scene)

@@ -207,17 +207,18 @@ namespace Threnos.Tests
 
         [UnityTest]
         public IEnumerator AnArenasSound_IsHeardOnlyThere_AndWaitsWithThePausedFight(
-            [Values(1, 2)] int place)
+            [Values(0, 1, 2)] int place)
         {
+            var sounds = new[] { "foundry-fire", "amphitheater-sea", "night-market-train" };
             yield return OpenMenu();
             var sound = Object.FindAnyObjectByType<ArenaSound>();
             var source = sound.GetComponent<AudioSource>();
-            Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
+            Assert.That((source.isPlaying, source.clip.name), Is.EqualTo((true, sounds[0])));
 
             yield return Choose(place);
             yield return new WaitForSecondsRealtime(1.7f);
-            Assert.That(source.isPlaying, Is.True);
-            Assert.That(source.clip.name, Is.EqualTo(place == 1 ? "amphitheater-sea" : "night-market-train"));
+            Assert.That((sound.IsHeard, source.isPlaying), Is.EqualTo((true, true)));
+            Assert.That(source.clip.name, Is.EqualTo(sounds[place]));
             Assert.That(source.loop, Is.True);
             Assert.That(source.volume, Is.InRange(0.05f, 0.4f), "Quiet, under everything else");
 
@@ -234,8 +235,9 @@ namespace Threnos.Tests
             Press("quit");
             yield return Arena.Until(GameScreen.Menu);
             Assert.That(source.isPlaying, Is.True);
-            yield return Choose(0);
-            Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
+            var next = (place + 1) % sounds.Length;
+            yield return Choose(next);
+            Assert.That((source.isPlaying, source.clip.name), Is.EqualTo((true, sounds[next])));
         }
 
         [UnityTest]

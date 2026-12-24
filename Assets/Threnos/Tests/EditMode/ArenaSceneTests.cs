@@ -69,6 +69,18 @@ namespace Threnos.Tests
         }
 
         [TestCaseSource(nameof(Arenas))]
+        public void AnArena_SoundsLikeItself_AsLoudAsTheOthers(string arena)
+        {
+            Open(arena);
+            var look = Parts<ArenaLook>().Single();
+            var floor = arena switch { "BellFoundry" => "stone", "Amphitheater" => "mosaic", _ => "wood" };
+            Assert.That(look.Ambience, Is.Not.Null);
+            Assert.That(look.AmbienceVolume, Is.EqualTo(0.3f));
+            Assert.That(look.Steps.Select(clip => clip.name), Is.EqualTo(new[] { 1, 2, 3 }.Select(i => $"step-{floor}-{i}")));
+            Assert.That(look.Falls.Select(clip => clip.name), Is.EqualTo(new[] { 1, 2 }.Select(i => $"fall-{floor}-{i}")));
+        }
+
+        [TestCaseSource(nameof(Arenas))]
         public void AnArena_StaysWithinWhatAPhoneCanDraw(string arena)
         {
             Open(arena);

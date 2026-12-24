@@ -61,6 +61,16 @@ namespace Threnos.Tests
             Assert.That(kicks[3], Is.SameAs(kicks[0]));
         }
 
+        [Test]
+        public void AForgottenSound_StartsWithItsFirstVersionAgain()
+        {
+            var versions = new SoundVersions();
+            var steps = Clips();
+            versions.Next(steps);
+            versions.Forget(steps);
+            Assert.That(versions.Next(steps), Is.SameAs(steps[0]));
+        }
+
         private static bool HasItsOwnSound(MoveData move) => FightSounds.StrikesTheFloor(move) ||
             move.Effect is MoveEffect.Catch or MoveEffect.Detonate or MoveEffect.Return;
 

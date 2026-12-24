@@ -27,7 +27,7 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
     Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py,
                                     make_blows.py, make_weight.sh, make_vesper.py,
-                                    make_sea.py, make_train.py
+                                    make_steps.py, make_sea.py, make_train.py, make_foundry.py
                                     and cut_announcer.sh
     Assets/Threnos/Scenes           Loading, Fight (fighters, camera, screens) and one scene per arena, loaded into the fight
     Assets/Threnos/UI               Layout and style of the HUD and the screens (UI Toolkit)

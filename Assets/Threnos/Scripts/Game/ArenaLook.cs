@@ -17,6 +17,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("For the soft shadows at the feet.")] private Material _softShadow;
         [SerializeField, Tooltip("Optional. Goes round and round, quietly.")] private AudioClip _ambience;
         [SerializeField, Range(0f, 1f)] private float _ambienceVolume;
+        [SerializeField, Tooltip("A foot on this floor, in a few versions.")] private AudioClip[] _steps;
+        [SerializeField, Tooltip("A body on this floor, in a few versions.")] private AudioClip[] _falls;
 
         public Renderer[] Surfaces => _surfaces;
         public Color Background => _background;
@@ -26,5 +28,7 @@ namespace Threnos.Game
         public Material SoftShadow => _softShadow;
         public AudioClip Ambience => _ambience;
         public float AmbienceVolume => _ambienceVolume;
+        public AudioClip[] Steps => _steps;
+        public AudioClip[] Falls => _falls;
     }
 }
