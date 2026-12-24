@@ -150,7 +150,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LoadingScreen
   _document: {fileID: 334331181}
-  _arenaScene: BellFoundry
+  _fightScene: Fight
 --- !u!114 &334331181
 MonoBehaviour:
   m_ObjectHideFlags: 0

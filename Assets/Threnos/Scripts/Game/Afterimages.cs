@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Threnos.Game
 {
@@ -26,8 +27,10 @@ namespace Threnos.Game
             for (var i = 0; i < materials.Length; i++) materials[i] = _material;
             for (var i = 0; i < PoolSize; i++)
             {
-                // At the top of the scene, because the fighter moves on and a ghost must not.
+                // At the top of the scene, because the fighter moves on and a ghost must not. Of the fighter's own scene:
+                // a new object goes to the active one, and that is the arena, which can be taken away.
                 var ghost = new GameObject("Afterimage", typeof(MeshFilter), typeof(MeshRenderer));
+                SceneManager.MoveGameObjectToScene(ghost, gameObject.scene);
                 _ghosts[i].Shape = new Mesh();
                 _ghosts[i].Shape.MarkDynamic();
                 _ghosts[i].Filter = ghost.GetComponent<MeshFilter>();

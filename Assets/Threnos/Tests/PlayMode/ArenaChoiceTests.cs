@@ -1,0 +1,295 @@
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using Threnos.Combat;
+using Threnos.Game;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace Threnos.Tests
+{
+    /// <summary>Changes the arena in the menu and fights there.</summary>
+    public sealed class ArenaChoiceTests
+    {
+        private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        private const string Foundry = "BellFoundry";
+        private const string Amphitheater = "Amphitheater";
+
+        /// <summary>Longer than the dark takes to come.</summary>
+        private const float Dark = 0.3f;
+
+        private Keyboard _keyboard;
+        private GameScreens _screens;
+        private TrainingRoom _room;
+        private VisualElement _panel;
+        private KeptSettings _settings;
+        private bool _devTools;
+        private InputSettings.BackgroundBehavior _background;
+        private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
+
+        [SetUp]
+        public void PlugIn()
+        {
+            _devTools = DevTools.AreOn;
+            DevTools.AreOn = false;
+            _background = InputSystem.settings.backgroundBehavior;
+            _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _settings = new KeptSettings(knowsControls: true);
+        }
+
+        [TearDown]
+        public void UnPlug()
+        {
+            _settings.PutBack();
+            DevTools.AreOn = _devTools;
+            InputSystem.RemoveDevice(_keyboard);
+            InputSystem.settings.backgroundBehavior = _background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
+        }
+
+        [UnityTest]
+        public IEnumerator TheArrows_SwapThePlaceAndItsWords_AndTheChoiceIsKept()
+        {
+            yield return OpenMenu();
+            ExpectOnly(Foundry, "BELL FOUNDRY", "Flooded, by furnace light");
+            yield return Choose("arena-next");
+            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+            yield return Choose("arena-next");
+            ExpectOnly(Foundry, "BELL FOUNDRY", "Flooded, by furnace light");
+            yield return Choose("arena-before");
+            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+
+            // As after closing and opening the app.
+            yield return OpenMenu();
+            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+        }
+
+        [UnityTest]
+        public IEnumerator TheOldArena_LeavesTheMemory_BeforeTheNewOneComesIn()
+        {
+            yield return OpenMenu();
+            Assert.That(PicturesOf(Foundry), Is.Not.Zero);
+            Assert.That(PicturesOf(Amphitheater), Is.Zero);
+
+            Press("arena-next");
+            var sawNone = false;
+            while (_screens.IsChanging)
+            {
+                Assert.That(ArenasHere(), Is.LessThanOrEqualTo(1));
+                if (ArenasHere() == 0) sawNone |= PicturesOf(Foundry) == 0 && PicturesOf(Amphitheater) == 0;
+                yield return null;
+            }
+
+            Assert.That(sawNone, Is.True);
+            Assert.That(PicturesOf(Foundry), Is.Zero);
+            Assert.That(PicturesOf(Amphitheater), Is.Not.Zero);
+
+            yield return Choose("arena-next");
+            Assert.That(PicturesOf(Foundry), Is.Not.Zero);
+            Assert.That(PicturesOf(Amphitheater), Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator TheChange_HappensInTheDark_WithNothingToPress_WhileTheMusicPlaysOn()
+        {
+            yield return OpenMenu();
+            var music = Object.FindAnyObjectByType<ScreenMusic>().GetComponent<AudioSource>();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Press("arena-next");
+            Assert.That(_panel.Q<Label>("travel-name").text, Is.EqualTo("AMPHITHEATER"), "Never the old one on the way in");
+            var stage = Object.FindAnyObjectByType<ArenaStage>();
+            while (!stage.IsChanging) yield return null;
+
+            while (_screens.IsChanging)
+            {
+                Assert.That(_panel.Q("cover").resolvedStyle.opacity, Is.EqualTo(1f));
+                Assert.That(_panel.Q("travel").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(_panel.Q<Label>("travel-name").text, Is.EqualTo("AMPHITHEATER"));
+                Assert.That(music.isPlaying, Is.True);
+                yield return Arena.Press(_keyboard, Key.Enter);
+                Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Menu));
+            }
+
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(_panel.Q("cover").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+        }
+
+        /// <summary>What an arena brings must not stay behind in the next one.</summary>
+        [UnityTest]
+        public IEnumerator TheFoundry_LooksTheSame_AfterAVisitToTheAmphitheater()
+        {
+            yield return OpenMenu();
+            var before = Light();
+            yield return Choose("arena-next");
+            Assert.That(Light(), Is.Not.EqualTo(before));
+            yield return Choose("arena-next");
+            Assert.That(Light(), Is.EqualTo(before));
+        }
+
+        [UnityTest]
+        public IEnumerator BothFighters_FightThere_InMatchAndPractice(
+            [Values("match", "practice")] string mode, [Values(0, 1)] int fighter)
+        {
+            PlayerPrefs.SetInt(SavedSettings.ArenaKey, 1);
+            PlayerPrefs.SetInt(SavedSettings.FighterKey, fighter);
+            yield return OpenMenu();
+            Press(mode);
+            yield return Arena.Until(GameScreen.Fight);
+            while (_room.Match.Phase == MatchPhase.Intro) yield return null;
+            Assert.That(_room.Chosen, Is.EqualTo(fighter));
+            Assert.That(_room.Match.IsPractice, Is.EqualTo(mode == "practice"));
+            yield return new WaitForSecondsRealtime(1f);
+            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+        }
+
+        [UnityTest]
+        public IEnumerator ARematch_ARestart_AndTheWayBackToTheMenu_KeepTheArena()
+        {
+            yield return OpenMenu();
+            yield return Choose("arena-next");
+            Press("match");
+            yield return Arena.Until(GameScreen.Fight);
+            _room.Match.OpponentRests = true;
+            var look = Object.FindAnyObjectByType<ArenaLook>();
+            Press("pause-button");
+            Press("restart");
+            yield return Arena.Until(GameScreen.Fight);
+            for (var round = 0; round < Match.RoundsToWin; round++)
+            {
+                while (_room.Match.Phase != MatchPhase.Fighting) yield return null;
+                _room.Fight.HurtFighter(1000);
+                while (_room.Match.Phase == MatchPhase.Fighting) yield return null;
+            }
+
+            yield return Arena.Until(GameScreen.Result);
+            Press("rematch");
+            Assert.That(_panel.Q("travel").style.display.value, Is.EqualTo(DisplayStyle.None), "It goes nowhere");
+            yield return Arena.Until(GameScreen.Fight);
+            Press("pause-button");
+            Press("quit");
+            yield return Arena.Until(GameScreen.Menu);
+            Assert.That(Object.FindAnyObjectByType<ArenaLook>(), Is.SameAs(look), "It was never loaded again");
+            ExpectOnly(Amphitheater, "AMPHITHEATER", "Drowned, at misty dawn");
+        }
+
+        /// <summary>An older version of the game may have fewer arenas than the one that saved the choice.</summary>
+        [UnityTest]
+        public IEnumerator AnArenaThatDoesNotExist_BecomesTheFirst()
+        {
+            PlayerPrefs.SetInt(SavedSettings.ArenaKey, 99);
+            yield return OpenMenu();
+            ExpectOnly(Foundry, "BELL FOUNDRY", "Flooded, by furnace light");
+        }
+
+        [UnityTest]
+        public IEnumerator TheSea_IsHeardOnlyAtTheAmphitheater_AndWaitsWithThePausedFight()
+        {
+            yield return OpenMenu();
+            var sound = Object.FindAnyObjectByType<ArenaSound>();
+            var source = sound.GetComponent<AudioSource>();
+            Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
+
+            yield return Choose("arena-next");
+            yield return new WaitForSecondsRealtime(1.7f);
+            Assert.That(source.isPlaying, Is.True);
+            Assert.That(source.loop, Is.True);
+            Assert.That(source.volume, Is.InRange(0.05f, 0.4f), "Quiet, under everything else");
+
+            Press("match");
+            yield return Arena.Until(GameScreen.Fight);
+            Press("pause-button");
+            yield return null;
+            yield return null;
+            var heard = source.timeSamples;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(source.ignoreListenerPause, Is.False);
+            Assert.That(source.timeSamples, Is.EqualTo(heard));
+
+            Press("quit");
+            yield return Arena.Until(GameScreen.Menu);
+            Assert.That(source.isPlaying, Is.True);
+            yield return Choose("arena-next");
+            Assert.That((sound.IsHeard, source.isPlaying, source.clip == null), Is.EqualTo((false, false, true)));
+        }
+
+        [UnityTest]
+        public IEnumerator TheArena_AllocatesNoMemory_DuringAFight()
+        {
+            PlayerPrefs.SetInt(SavedSettings.ArenaKey, 1);
+            yield return OpenMenu();
+            Press("match");
+            yield return Arena.Until(GameScreen.Fight);
+            _room.Match.OpponentRests = true;
+            yield return new WaitForSecondsRealtime(2f);
+            var updates = new MonoBehaviour[] { _screens, _room, Object.FindAnyObjectByType<ArenaSound>() }
+                .Select(part => (Action)Delegate.CreateDelegate(typeof(Action), part, part.GetType().GetMethod("Update", Hidden)))
+                .ToArray();
+            foreach (var update in updates) update();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100; i++)
+                foreach (var update in updates)
+                    update();
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+        }
+
+        private IEnumerator OpenMenu()
+        {
+            yield return Arena.OpenMenu(_keyboard);
+            _screens = Object.FindAnyObjectByType<GameScreens>();
+            _room = Object.FindAnyObjectByType<TrainingRoom>();
+            _panel = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.panel.visualTree;
+        }
+
+        private IEnumerator Choose(string arrow)
+        {
+            Press(arrow);
+            yield return new WaitForSecondsRealtime(Dark);
+            yield return Arena.Until(GameScreen.Menu);
+        }
+
+        private void Press(string button) =>
+            typeof(GameScreens).GetMethod("Press", Hidden).Invoke(_screens, new object[] { button });
+
+        private void ExpectOnly(string scene, string name, string style)
+        {
+            Assert.That(ArenasHere(), Is.EqualTo(1));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(scene));
+            Assert.That(_panel.Q<Label>("menu-arena-name").text, Is.EqualTo(name));
+            Assert.That(_panel.Q<Label>("menu-arena-style").text, Is.EqualTo(style));
+        }
+
+        private static int ArenasHere() =>
+            Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
+                .Count(scene => scene.name is Foundry or Amphitheater && scene.isLoaded);
+
+        /// <summary>How many of an arena's own big pictures are in the memory. No name is used by both.</summary>
+        private static int PicturesOf(string arena)
+        {
+            var names = arena == Foundry ? new[] { "BuildA", "BuildB", "BuildC" } : new[] { "StoneA", "StoneB", "Statues" };
+            return Resources.FindObjectsOfTypeAll<Texture2D>().Count(picture => names.Contains(picture.name));
+        }
+
+        private static string Light()
+        {
+            var lights = Object.FindObjectsByType<Light>().OrderBy(light => light.name)
+                .Select(light => $"{light.name} {light.color} {light.intensity} {light.shadowStrength}");
+            var shadow = Object.FindObjectsByType<Renderer>().First(part => part.name == "Shadow").sharedMaterial.name;
+            var around = new SphericalHarmonicsL2[1];
+            LightProbes.GetInterpolatedProbe(Vector3.up, null, out around[0]);
+            return string.Join("\n", lights) + $"\n{shadow} {Camera.main.backgroundColor} {RenderSettings.ambientMode} " +
+                $"{RenderSettings.ambientSkyColor} {RenderSettings.ambientEquatorColor} {RenderSettings.ambientGroundColor} " +
+                $"{RenderSettings.customReflectionTexture.width} {RenderSettings.sun.name} {around[0].GetHashCode()}";
+        }
+    }
+}

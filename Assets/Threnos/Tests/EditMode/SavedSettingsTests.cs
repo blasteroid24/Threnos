@@ -9,8 +9,8 @@ namespace Threnos.Tests
     {
         private static readonly string[] Keys =
         {
-            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey, SavedSettings.FighterKey,
-            SavedSettings.KnowsControlsKey,
+            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
+            SavedSettings.FighterKey, SavedSettings.ArenaKey, SavedSettings.KnowsControlsKey,
         };
 
         private readonly int?[] _before = new int?[Keys.Length];
@@ -44,18 +44,30 @@ namespace Threnos.Tests
             Assert.That((settings.Sound, settings.Shake, settings.Flashes, settings.Vibration), Is.EqualTo((4, 4, 4, 4)));
             Assert.That(settings.KnowsControls, Is.False);
             Assert.That(settings.Fighter, Is.Zero);
+            Assert.That(settings.Arena, Is.Zero);
         }
 
         [Test]
         public void EveryChoice_IsThereTheNextTime()
         {
-            var settings = new SavedSettings { Sound = 1, Shake = 2, Flashes = 0, Vibration = 3, KnowsControls = true, Fighter = 1 };
+            var settings = new SavedSettings
+            {
+                Sound = 1, Shake = 2, Flashes = 0, Vibration = 3, KnowsControls = true, Fighter = 1, Arena = 2,
+            };
             Assert.That(settings.Sound, Is.EqualTo(1));
 
             var next = new SavedSettings();
             Assert.That((next.Sound, next.Shake, next.Flashes, next.Vibration), Is.EqualTo((1, 2, 0, 3)));
             Assert.That(next.KnowsControls, Is.True);
             Assert.That(next.Fighter, Is.EqualTo(1));
+            Assert.That(next.Arena, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void AnArenaBeforeTheFirst_BecomesTheFirst()
+        {
+            PlayerPrefs.SetInt(SavedSettings.ArenaKey, -3);
+            Assert.That(new SavedSettings().Arena, Is.Zero);
         }
 
         [TestCase(-3, 0)]

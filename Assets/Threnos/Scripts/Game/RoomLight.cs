@@ -10,7 +10,7 @@ namespace Threnos.Game
         private const float BrightenPerTick = 1f / 40f;
 
         [SerializeField] private Camera _camera;
-        [SerializeField, Tooltip("Everything around the fighters. Their shaders need a _BaseColor.")]
+        [SerializeField, Tooltip("Everything around the fighters. Their shaders need a _BaseColor. An arena brings its own.")]
         private Renderer[] _surfaces;
         [SerializeField, Tooltip("The color multiplied into the surfaces while nothing is dark.")]
         private Color _bright = Color.white;
@@ -29,6 +29,14 @@ namespace Threnos.Game
         }
 
         public void ResetTo() => Show(0f);
+
+        /// <summary>Another arena stands around the fighters now.</summary>
+        public void Surround(Renderer[] surfaces, Color background)
+        {
+            _surfaces = surfaces;
+            _background = background;
+            Show(_darkness);
+        }
 
         public void ShowTick(Fight fight)
         {

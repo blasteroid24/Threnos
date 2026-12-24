@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace Threnos.Game
 {
-    /// <summary>Sounds while the arena loads. It outlives the loading scene for a moment, to fade into the menu's music.</summary>
+    /// <summary>Sounds while the game loads. It outlives the loading scene, to fade into the menu's music.</summary>
     internal sealed class LoadingSound : MonoBehaviour
     {
         private const float FadeInSeconds = 0.4f;
@@ -15,13 +15,11 @@ namespace Threnos.Game
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.7f;
 
-        private Scene _loadingScene;
         private float _level;
         private bool _ends;
 
         private void Awake()
         {
-            _loadingScene = gameObject.scene;
             _source.volume = 0f;
             AudioListener.volume = SavedSettings.ShareOf(new SavedSettings().Sound);
             DontDestroyOnLoad(gameObject);
@@ -43,7 +41,8 @@ namespace Threnos.Game
 
         private void EndWithLoading(Scene scene, LoadSceneMode mode)
         {
-            if (scene != _loadingScene) _ends = true;
+            // The fight's scene takes the place of the loading scene. The arena joins it, and comes last.
+            if (mode == LoadSceneMode.Additive) _ends = true;
         }
     }
 }

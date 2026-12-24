@@ -45,6 +45,22 @@
                 <ui:Label name="menu-fighter-name" class="menu__fighter-name" />
                 <ui:Label name="menu-fighter-style" class="menu__fighter-style" />
             </ui:VisualElement>
+            <ui:VisualElement class="menu__arena" picking-mode="Ignore">
+                <ui:VisualElement name="arena-before" class="button menu__arena-arrow">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="&lt;" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement class="menu__arena-words" picking-mode="Ignore">
+                    <ui:Label text="MAP" class="menu__fighter-word" />
+                    <Threnos.Game.SideShade class="menu__fighter-line" picking-mode="Ignore" />
+                    <ui:Label name="menu-arena-name" class="menu__fighter-name" />
+                    <ui:Label name="menu-arena-style" class="menu__fighter-style" />
+                </ui:VisualElement>
+                <ui:VisualElement name="arena-next" class="button menu__arena-arrow">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="&gt;" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement name="fighter-before" class="button menu__arrow menu__arrow--before">
                 <Threnos.Game.SlantedPlate class="button__plate" />
                 <ui:Label text="&lt;" class="button__word" />
@@ -435,5 +451,12 @@
     </ui:VisualElement>
     <ui:Instance template="Loading" class="layer" picking-mode="Ignore" />
     <ui:VisualElement name="name" class="name name-picture" picking-mode="Ignore" />
-    <ui:VisualElement name="cover" class="layer cover" picking-mode="Ignore" />
+    <ui:VisualElement name="cover" class="layer cover" picking-mode="Ignore">
+        <ui:VisualElement name="travel" class="layer travel" picking-mode="Ignore">
+            <ui:Label name="travel-name" class="travel__name" />
+            <ui:VisualElement class="loading__line">
+                <ui:VisualElement name="travel-fill" class="loading__fill" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

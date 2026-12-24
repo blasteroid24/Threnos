@@ -40,6 +40,10 @@ namespace Threnos.Game
         private readonly Label _controlsDone;
         private readonly Label _fighterName;
         private readonly Label _fighterStyle;
+        private readonly Label _arenaName;
+        private readonly Label _arenaStyle;
+        private readonly VisualElement _travel;
+        private readonly Label _travelName;
         private readonly List<VisualElement> _moveLists;
         private GameScreen _screen = GameScreen.Loading;
         private float _titleSeconds;
@@ -84,6 +88,12 @@ namespace Threnos.Game
 
             _fighterName = root.Q<Label>("menu-fighter-name");
             _fighterStyle = root.Q<Label>("menu-fighter-style");
+            _arenaName = root.Q<Label>("menu-arena-name");
+            _arenaStyle = root.Q<Label>("menu-arena-style");
+            _travel = root.Q("travel");
+            _travelName = root.Q<Label>("travel-name");
+            TravelLine = new LoadingLine(root, "travel-fill");
+            Travels = false;
             _moveLists = root.Query(className: MovesClass).ToList();
             Show(GameScreen.Loading, false);
             _screens[GameScreen.Loading].SkipToEnd();
@@ -91,6 +101,10 @@ namespace Threnos.Game
 
         public IPanel Panel => _root.panel;
         public LoadingLine Line { get; }
+
+        /// <summary>The line that fills while another arena loads.</summary>
+        public LoadingLine TravelLine { get; }
+
         public StepRow Sound { get; }
         public StepRow Shake { get; }
         public StepRow Flashes { get; }
@@ -106,6 +120,12 @@ namespace Threnos.Game
         public bool Covers
         {
             set => _cover.IsShown = value;
+        }
+
+        /// <summary>Whether the dark says where it leads, because it lasts as long as the arena takes to load.</summary>
+        public bool Travels
+        {
+            set => _travel.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Whether nothing can be seen, so everything behind may change at once.</summary>
@@ -188,6 +208,14 @@ namespace Threnos.Game
             var shown = _moveLists.Find(moves => moves.name == MovesPrefix + file) ??
                 throw new InvalidOperationException($"The controls page has no \"{MovesPrefix + file}\".");
             NameSpecials(shown, fighter);
+        }
+
+        /// <param name="style">One line about the place.</param>
+        public void ShowArena(string name, string style)
+        {
+            _arenaName.text = name;
+            _arenaStyle.text = style;
+            _travelName.text = name;
         }
 
         private static void NameSpecials(VisualElement root, FighterData fighter)

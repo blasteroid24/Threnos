@@ -70,6 +70,19 @@
     background-color: rgb(43, 224, 207);
 }
 
+/* The dark while another arena loads. */
+
+.travel {
+    align-items: center;
+    justify-content: center;
+}
+
+.layer .travel__name {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    font-size: 64px;
+    letter-spacing: 6px;
+}
+
 /* Buttons */
 
 .button {
@@ -368,6 +381,33 @@
     right: 578px;
 }
 
+/* The same as for the fighter, in the other corner. The words give way first, so on a tablet it stays clear of the name. */
+.menu__arena {
+    position: absolute;
+    left: 780px;
+    right: 46px;
+    top: 40px;
+    height: 144px;
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.menu__arena-arrow {
+    width: 144px;
+    height: 144px;
+    flex-shrink: 0;
+}
+
+.menu__arena-words {
+    width: 388px;
+    flex-shrink: 1;
+    padding-left: 20px;
+    padding-right: 20px;
+    justify-content: center;
+    background-color: rgba(16, 11, 18, 0.72);
+}
+
+.menu .menu__arena-arrow .button__word,
 .menu .menu__arrow .button__word {
     margin-left: 0;
     font-size: 64px;

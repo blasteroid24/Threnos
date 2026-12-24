@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Threnos.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Threnos.Tests
+{
+    /// <summary>Checks what every arena's scene has to be: complete, small, and strictly apart from the others.</summary>
+    public sealed class ArenaSceneTests
+    {
+        private const string Scenes = "Assets/Threnos/Scenes/";
+        private const string Models = "Assets/Threnos/Models/";
+        private const int MostTriangles = 60000;
+
+        private static readonly string[] Arenas = { "BellFoundry", "Amphitheater" };
+        private static readonly string[] Shared = { "Loading", "Fight", "TrainingRoom" };
+
+        private Scene _scene;
+
+        [TearDown]
+        public void Close()
+        {
+            if (_scene.IsValid()) EditorSceneManager.CloseScene(_scene, removeScene: true);
+        }
+
+        /// <summary>One forgotten reference would keep an arena in the phone's memory during a fight in the other one.</summary>
+        [Test]
+        public void NoOtherScene_NeedsAnythingOfAnArena(
+            [ValueSource(nameof(Arenas))] string arena,
+            [Values("Loading", "Fight", "TrainingRoom", "BellFoundry", "Amphitheater")] string scene)
+        {
+            var needed = AssetDatabase.GetDependencies(Scenes + scene + ".unity", recursive: true)
+                .Where(path => path.StartsWith(Models + arena + "/"));
+            if (scene == arena) Assert.That(needed, Is.Not.Empty);
+            else Assert.That(needed, Is.Empty);
+        }
+
+        [Test]
+        public void TheFight_OffersEveryArena_AndTheBuildHasThem()
+        {
+            Open("Fight");
+            var offered = Parts<ArenaStage>().Single().Arenas.Select(arena => arena.Scene).ToArray();
+            Assert.That(offered, Is.EqualTo(Arenas));
+            var built = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+            Assert.That(built[0], Is.EqualTo(Scenes + "Loading.unity"), "The app starts there");
+            Assert.That(built, Is.EquivalentTo(Shared.Concat(Arenas).Select(name => Scenes + name + ".unity")));
+        }
+
+        [TestCaseSource(nameof(Arenas))]
+        public void AnArena_IsOnlyThePlaceAndItsLook(string arena)
+        {
+            Open(arena);
+            var look = Parts<ArenaLook>().Single();
+            Assert.That(look.transform.parent, Is.Null);
+            Assert.That(look.Surfaces, Is.EquivalentTo(Parts<Renderer>()), "The finisher darkens all of it");
+            Assert.That(look.Surfaces.Select(part => part.sharedMaterial.HasColor("_BaseColor")), Is.All.True);
+            Assert.That(look.SoftShadow, Is.Not.Null);
+
+            // The fight has these, and two of them would get in each other's way.
+            Assert.That(Parts<Camera>(), Is.Empty);
+            Assert.That(Parts<Light>(), Is.Empty);
+            Assert.That(Parts<AudioListener>(), Is.Empty);
+            Assert.That(Parts<AudioSource>(), Is.Empty);
+            Assert.That(Parts<Collider>(), Is.Empty);
+        }
+
+        [TestCaseSource(nameof(Arenas))]
+        public void AnArena_StaysWithinWhatAPhoneCanDraw(string arena)
+        {
+            Open(arena);
+            var triangles = Parts<MeshFilter>().Sum(part => (int)part.sharedMesh.GetIndexCount(0) / 3);
+            Assert.That(triangles, Is.LessThan(MostTriangles));
+            foreach (var part in Parts<Renderer>())
+            {
+                Assert.That(part.sharedMaterials, Has.Length.EqualTo(1), part.name);
+                Assert.That(part.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off), part.name);
+            }
+        }
+
+        private static IEnumerable<string> Pictures() =>
+            AssetDatabase.FindAssets("t:Texture", Arenas.Select(arena => Models + arena).ToArray())
+                .Select(AssetDatabase.GUIDToAssetPath).Where(path => path.EndsWith(".png")).Distinct();
+
+        [TestCaseSource(nameof(Pictures))]
+        public void APicture_IsPackedForPhones(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            Assert.That(importer.mipmapEnabled, Is.True);
+            Assert.That(importer.isReadable, Is.False, "It would be in the memory twice");
+            foreach (var phone in new[] { "Android", "iPhone" })
+            {
+                var settings = importer.GetPlatformTextureSettings(phone);
+                Assert.That(settings.overridden, Is.True, phone);
+                Assert.That(settings.format.ToString(), Does.StartWith("ASTC"), phone);
+            }
+        }
+
+        private void Open(string scene) =>
+            _scene = EditorSceneManager.OpenScene(Scenes + scene + ".unity", OpenSceneMode.Additive);
+
+        private T[] Parts<T>() where T : Component =>
+            _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();
+    }
+}

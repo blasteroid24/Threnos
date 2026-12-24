@@ -28,6 +28,7 @@ namespace Threnos.Game
         [SerializeField] private SideCamera _sideCamera;
         [SerializeField] private HitEffects _effects;
         [SerializeField] private ScreenMusic _music;
+        [SerializeField] private ArenaStage _stage;
 
         private ScreensView _view;
         private ScreenControls _controls;
@@ -41,7 +42,7 @@ namespace Threnos.Game
         internal ScreenFlow Flow { get; private set; }
 
         /// <summary>Whether the change to the current screen is still going on behind it.</summary>
-        internal bool IsChanging => _inTheDark != null || _walksIn;
+        internal bool IsChanging => _inTheDark != null || _walksIn || _stage.IsChanging;
 
         private void Awake()
         {
@@ -58,7 +59,9 @@ namespace Threnos.Game
             // An older version of the game may have fewer fighters than the one that saved the choice.
             _choiceWaits = _settings.Fighter < _room.Fighters.Count && _settings.Fighter != _room.Chosen;
             ShowFighter();
-            _view.Line.Show(LoadingLine.ArenaShare);
+            _stage.Open(_settings.Arena < _stage.Arenas.Count ? _settings.Arena : 0);
+            ShowArena(_stage.Chosen);
+            _view.Line.Show(LoadingLine.FightShare);
             ApplySettings();
             _camera.CutToTitle();
         }
@@ -185,6 +188,12 @@ namespace Threnos.Game
                 case "fighter-next":
                     Choose(_room.Chosen + 1);
                     return;
+                case "arena-before":
+                    ChooseArena(_stage.Chosen - 1);
+                    return;
+                case "arena-next":
+                    ChooseArena(_stage.Chosen + 1);
+                    return;
                 case "open-settings":
                 case "pause-settings":
                     if (!Flow.OpenSettings()) return;
@@ -212,6 +221,22 @@ namespace Threnos.Game
             _room.Choose((index + count) % count);
             _settings.Fighter = _room.Chosen;
             ShowFighter();
+        }
+
+        /// <summary>The menu shows the place itself, so it changes at once, in the dark.</summary>
+        private void ChooseArena(int index)
+        {
+            var count = _stage.Arenas.Count;
+            _settings.Arena = (index + count) % count;
+            ShowArena(_settings.Arena);
+            _view.TravelLine.Show(0f);
+            ChangeInTheDark(travels: true, () => _stage.Open(_settings.Arena));
+        }
+
+        private void ShowArena(int index)
+        {
+            var arena = _stage.Arenas[index];
+            _view.ShowArena(arena.Name, arena.Style);
         }
 
         private void ShowFighter()
@@ -243,31 +268,41 @@ namespace Threnos.Game
             _camera.MoveToFight(_sideCamera, _room.Fight, ToFightSeconds);
         }
 
-        private void StartInTheDark() => _inTheDark = () =>
+        private void StartInTheDark() => ChangeInTheDark(travels: false, () =>
         {
             _camera.Release();
             _room.LetOpponentIn();
             _room.Begin(Flow.IsPractice);
-        };
+        });
 
-        private void LeaveInTheDark() => _inTheDark = () =>
+        private void LeaveInTheDark() => ChangeInTheDark(travels: false, () =>
         {
             _room.StandBy();
             _camera.CutToMenu();
-        };
+        });
+
+        /// <param name="travels">Whether the dark stays until another arena is there, and says which.</param>
+        private void ChangeInTheDark(bool travels, Action change)
+        {
+            _view.Travels = travels;
+            _inTheDark = change;
+        }
 
         /// <summary>Carries out the change that belongs to the current screen.</summary>
         private void MoveOn(float seconds)
         {
-            _view.Covers = _inTheDark != null;
+            // While the game loads, its own screen lies over everything.
+            var travels = _stage.IsChanging && Flow.Current != GameScreen.Loading;
+            if (travels) _view.TravelLine.Show(_stage.LoadedShare);
+            _view.Covers = _inTheDark != null || travels;
             if (_inTheDark != null)
             {
-                if (_view.IsDark)
+                if (_view.IsDark && !travels)
                 {
                     _walksIn = false;
                     _inTheDark();
                     _inTheDark = null;
-                    _view.Covers = false;
+                    _view.Covers = _stage.IsChanging;
                 }
 
                 if (_walksIn) return;
@@ -293,6 +328,12 @@ namespace Threnos.Game
         /// <summary>Behind the loading screen, draws everything once that a fight draws for the first time.</summary>
         private void Rehearse()
         {
+            if (_stage.IsChanging)
+            {
+                _view.Line.Show(Mathf.Lerp(LoadingLine.FightShare, LoadingLine.ArenaShare, _stage.LoadedShare));
+                return;
+            }
+
             _loadedFrames++;
             if (_loadedFrames == 2)
             {

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace Threnos.Tests
 {
-    /// <summary>Opens the arena and goes through its screens, the way a player does.</summary>
+    /// <summary>Opens the fight and goes through its screens, the way a player does.</summary>
     internal static class Arena
     {
         private const float LongestWait = 10f;
@@ -23,7 +23,7 @@ namespace Threnos.Tests
 
         public static IEnumerator OpenMenu(Keyboard keyboard)
         {
-            yield return SceneManager.LoadSceneAsync("BellFoundry");
+            yield return SceneManager.LoadSceneAsync("Fight");
             yield return Until(GameScreen.Title);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Press(keyboard, Key.Enter);

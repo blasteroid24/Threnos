@@ -89,7 +89,7 @@ namespace Threnos.Tests
         public IEnumerator TheTitle_ShowsItsWordsOneAfterTheOther()
         {
             _settings = new KeptSettings(knowsControls: true);
-            yield return SceneManager.LoadSceneAsync("BellFoundry");
+            yield return SceneManager.LoadSceneAsync("Fight");
             Find();
             yield return Arena.Until(GameScreen.Title);
             yield return new WaitForSecondsRealtime(1.5f);
@@ -156,7 +156,7 @@ namespace Threnos.Tests
         public IEnumerator TheName_GlidesStraightFromTheTitleToTheMenu()
         {
             _settings = new KeptSettings(knowsControls: true);
-            yield return SceneManager.LoadSceneAsync("BellFoundry");
+            yield return SceneManager.LoadSceneAsync("Fight");
             Find();
             yield return Arena.Until(GameScreen.Title);
             yield return new WaitForSecondsRealtime(1.2f);
