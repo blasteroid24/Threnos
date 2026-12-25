@@ -683,6 +683,7 @@ GameObject:
   - component: {fileID: 1078830839}
   - component: {fileID: 1078830840}
   - component: {fileID: 1078830841}
+  - component: {fileID: 1078830842}
   m_Layer: 0
   m_Name: Sounds
   m_TagString: Untagged
@@ -783,6 +784,7 @@ MonoBehaviour:
   _lantern: {fileID: 1078830838}
   _magnets: {fileID: 1078830839}
   _stone: {fileID: 1078830840}
+  _paper: {fileID: 1078830842}
   _fight: {fileID: 0}
   _knockout: {fileID: 0}
 --- !u!82 &1078830835
@@ -1246,6 +1248,57 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1078830842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078830833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 062c29e32cac54c9bb6c4b8d20a502d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PaperSounds
+  _source: {fileID: 1078830835}
+  _volume: 0.8
+  _unfold:
+  - {fileID: 8300000, guid: b306803dba0f54c44b2ca098037ffa7c, type: 3}
+  - {fileID: 8300000, guid: e333c047f5f08427bb0a451090583798, type: 3}
+  _warn: {fileID: 8300000, guid: ddc9b104fa74a4a4a91f2055eacaf3de, type: 3}
+  _copyHit:
+  - {fileID: 8300000, guid: 696fe8d43415c4d81af1e8981b39a832, type: 3}
+  - {fileID: 8300000, guid: 6dde793d1472c4a0bb9ddecfd4a43911, type: 3}
+  - {fileID: 8300000, guid: 245a88e1b5cdf4ce0b4402eb69d5ed17, type: 3}
+  _crumple:
+  - {fileID: 8300000, guid: 8c0fdeafe1abe4b54a15141cf727e594, type: 3}
+  - {fileID: 8300000, guid: 99674b2eca5634b39a7e4ef42aec4c6d, type: 3}
+  _tear:
+  - {fileID: 8300000, guid: ff90da77eaf7f4f4e8f7dbda244d2489, type: 3}
+  - {fileID: 8300000, guid: e7d1878c90b18401c84266fcc1743994, type: 3}
+  _swap: {fileID: 8300000, guid: 22f54605fed6b4fb886b15ca2980c9aa, type: 3}
+  _bladesFold: {fileID: 8300000, guid: 43415e1f1d001495a99e295846a5ddee, type: 3}
+  _bladeFly:
+  - {fileID: 8300000, guid: 55a82813b89604fd4828ee07bde3216b, type: 3}
+  - {fileID: 8300000, guid: 240778ec6e87a493cbeb2e0dc5f620fd, type: 3}
+  - {fileID: 8300000, guid: 7344648d44cfc4a80b18f07c5d2265ab, type: 3}
+  _bladeHit:
+  - {fileID: 8300000, guid: 46e8fb1e525154531b6ca87bd0029f13, type: 3}
+  - {fileID: 8300000, guid: bb7b070afada544cea801c33a8a2750e, type: 3}
+  - {fileID: 8300000, guid: e7bf6de98809c4f6681078a9e04b0442, type: 3}
+  _gone: {fileID: 8300000, guid: d422e867bfa4e4d08b1070bb08f76406, type: 3}
+  _copyOpens:
+  - {fileID: 8300000, guid: 2f358d56e3ce44c0dbe592fea2fce872, type: 3}
+  - {fileID: 8300000, guid: 6fb85daeb282943b998bbb4a6035a5c1, type: 3}
+  _strikes:
+  - {fileID: 8300000, guid: c4b43bd6a431e483f91607f4c319575a, type: 3}
+  - {fileID: 8300000, guid: bcaf6e2d0322f4e1a84126c827b04fd6, type: 3}
+  - {fileID: 8300000, guid: ff51578efd9134746aae610fa08ac65a, type: 3}
+  - {fileID: 8300000, guid: d447055529b2a4c6bb0c5a9dacb4efb5, type: 3}
+  - {fileID: 8300000, guid: 5f91a08f24fc84bda81e55d52ffba5a4, type: 3}
+  _gather: {fileID: 8300000, guid: 4a105d586f6054307a1604a0262c543b, type: 3}
+  _lastPalm: {fileID: 8300000, guid: cee17f2f99f3a44d6ae33a7363339160, type: 3}
+  _sheetsFall: {fileID: 8300000, guid: c9bb35860241f458ea2c5b522b7504ae, type: 3}
 --- !u!1 &1183876671
 GameObject:
   m_ObjectHideFlags: 0

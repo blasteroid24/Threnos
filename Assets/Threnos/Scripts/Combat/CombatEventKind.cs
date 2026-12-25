@@ -30,5 +30,20 @@ namespace Threnos.Combat
 
         /// <summary>A rock left the hand. The index says which one of the move.</summary>
         RockThrown,
+
+        /// <summary>A paper decoy stands. By the one who folded it, like everything a decoy does; the move is the fold.</summary>
+        DecoyFolded,
+
+        /// <summary>The fighter and the decoy have traded places.</summary>
+        DecoySwapped,
+
+        /// <summary>The decoy begins to repeat the move.</summary>
+        DecoyStarted,
+
+        /// <summary>The decoy is gone: its strike is over, or its fighter was hit. The move is the one it copied, or null.</summary>
+        DecoyCrumpled,
+
+        /// <summary>The opponent's move went through the decoy.</summary>
+        DecoyTorn,
     }
 }

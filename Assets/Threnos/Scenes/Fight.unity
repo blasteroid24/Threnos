@@ -413,6 +413,7 @@ MonoBehaviour:
   - {fileID: 128696348}
   - {fileID: 1269002097}
   - {fileID: 202719948}
+  - {fileID: 1553995184}
 --- !u!114 &81111285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3817,6 +3818,11 @@ MonoBehaviour:
     _style: Stone-armor grappler
     _portrait: {fileID: 2800000, guid: 8afb8938fb57d4e9e9daba81717715c5, type: 3}
     _light: {r: 0.36, g: 0.85, b: 0.22, a: 1}
+  - _file: {fileID: 4900000, guid: f3bc199bb2e2741fbadc497bc76de6e4, type: 3}
+    _view: {fileID: 1553995185}
+    _style: Paper-decoy trickster
+    _portrait: {fileID: 2800000, guid: 14aa756bf027e497ca7f312d07454769, type: 3}
+    _light: {r: 0.8, g: 0.88, b: 1, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dummyView: {fileID: 0}
   _opponentView: {fileID: 202719947}
@@ -3860,6 +3866,7 @@ GameObject:
   - component: {fileID: 1078830839}
   - component: {fileID: 1078830840}
   - component: {fileID: 1078830841}
+  - component: {fileID: 1078830842}
   m_Layer: 0
   m_Name: Sounds
   m_TagString: Untagged
@@ -3960,6 +3967,7 @@ MonoBehaviour:
   _lantern: {fileID: 1078830838}
   _magnets: {fileID: 1078830839}
   _stone: {fileID: 1078830840}
+  _paper: {fileID: 1078830842}
   _fight: {fileID: 8300000, guid: 60c0f782a9349436ab161351a04d80ff, type: 3}
   _knockout: {fileID: 8300000, guid: f82d9fbe975c74e2a927832af2ddf292, type: 3}
 --- !u!82 &1078830835
@@ -4423,6 +4431,57 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &1078830842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1078830833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 062c29e32cac54c9bb6c4b8d20a502d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PaperSounds
+  _source: {fileID: 1078830835}
+  _volume: 0.8
+  _unfold:
+  - {fileID: 8300000, guid: b306803dba0f54c44b2ca098037ffa7c, type: 3}
+  - {fileID: 8300000, guid: e333c047f5f08427bb0a451090583798, type: 3}
+  _warn: {fileID: 8300000, guid: ddc9b104fa74a4a4a91f2055eacaf3de, type: 3}
+  _copyHit:
+  - {fileID: 8300000, guid: 696fe8d43415c4d81af1e8981b39a832, type: 3}
+  - {fileID: 8300000, guid: 6dde793d1472c4a0bb9ddecfd4a43911, type: 3}
+  - {fileID: 8300000, guid: 245a88e1b5cdf4ce0b4402eb69d5ed17, type: 3}
+  _crumple:
+  - {fileID: 8300000, guid: 8c0fdeafe1abe4b54a15141cf727e594, type: 3}
+  - {fileID: 8300000, guid: 99674b2eca5634b39a7e4ef42aec4c6d, type: 3}
+  _tear:
+  - {fileID: 8300000, guid: ff90da77eaf7f4f4e8f7dbda244d2489, type: 3}
+  - {fileID: 8300000, guid: e7d1878c90b18401c84266fcc1743994, type: 3}
+  _swap: {fileID: 8300000, guid: 22f54605fed6b4fb886b15ca2980c9aa, type: 3}
+  _bladesFold: {fileID: 8300000, guid: 43415e1f1d001495a99e295846a5ddee, type: 3}
+  _bladeFly:
+  - {fileID: 8300000, guid: 55a82813b89604fd4828ee07bde3216b, type: 3}
+  - {fileID: 8300000, guid: 240778ec6e87a493cbeb2e0dc5f620fd, type: 3}
+  - {fileID: 8300000, guid: 7344648d44cfc4a80b18f07c5d2265ab, type: 3}
+  _bladeHit:
+  - {fileID: 8300000, guid: 46e8fb1e525154531b6ca87bd0029f13, type: 3}
+  - {fileID: 8300000, guid: bb7b070afada544cea801c33a8a2750e, type: 3}
+  - {fileID: 8300000, guid: e7bf6de98809c4f6681078a9e04b0442, type: 3}
+  _gone: {fileID: 8300000, guid: d422e867bfa4e4d08b1070bb08f76406, type: 3}
+  _copyOpens:
+  - {fileID: 8300000, guid: 2f358d56e3ce44c0dbe592fea2fce872, type: 3}
+  - {fileID: 8300000, guid: 6fb85daeb282943b998bbb4a6035a5c1, type: 3}
+  _strikes:
+  - {fileID: 8300000, guid: c4b43bd6a431e483f91607f4c319575a, type: 3}
+  - {fileID: 8300000, guid: bcaf6e2d0322f4e1a84126c827b04fd6, type: 3}
+  - {fileID: 8300000, guid: ff51578efd9134746aae610fa08ac65a, type: 3}
+  - {fileID: 8300000, guid: d447055529b2a4c6bb0c5a9dacb4efb5, type: 3}
+  - {fileID: 8300000, guid: 5f91a08f24fc84bda81e55d52ffba5a4, type: 3}
+  _gather: {fileID: 8300000, guid: 4a105d586f6054307a1604a0262c543b, type: 3}
+  _lastPalm: {fileID: 8300000, guid: cee17f2f99f3a44d6ae33a7363339160, type: 3}
+  _sheetsFall: {fileID: 8300000, guid: c9bb35860241f458ea2c5b522b7504ae, type: 3}
 --- !u!1 &1183876671
 GameObject:
   m_ObjectHideFlags: 0
@@ -5043,6 +5102,79 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!1001 &1553995183
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5894476511968048928, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6365083354525068922, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+      propertyPath: m_Name
+      value: Oriel
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+--- !u!23 &1553995184 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 79938915815620147, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+  m_PrefabInstance: {fileID: 1553995183}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1553995185 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7447713514270930951, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
+  m_PrefabInstance: {fileID: 1553995183}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd687007afe514b70ab8a2494eff2680, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FighterView
 --- !u!1 &1737969859
 GameObject:
   m_ObjectHideFlags: 0
@@ -5521,3 +5653,4 @@ SceneRoots:
   - {fileID: 492498005}
   - {fileID: 1784284931}
   - {fileID: 2112425629}
+  - {fileID: 1553995183}

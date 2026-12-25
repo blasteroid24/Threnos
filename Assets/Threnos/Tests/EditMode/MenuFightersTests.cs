@@ -18,7 +18,7 @@ namespace Threnos.Tests
         private const string Screens = "Assets/Threnos/UI/Screens.uxml";
         private const string Numbers = "Assets/Threnos/Data/";
 
-        private static readonly string[] Files = { "marrow-quill", "vesper-lune", "tamsin-rook", "isolde-kray", "bako-thorne" };
+        private static readonly string[] Files = { "marrow-quill", "vesper-lune", "tamsin-rook", "isolde-kray", "bako-thorne", "oriel-dace" };
 
         private Scene _scene;
 
@@ -78,6 +78,36 @@ namespace Threnos.Tests
         public void BakosPage_ShowsAsManyStones_AsHeHasParts()
         {
             Assert.That(PageOf("bako-thorne").Query(className: "stone").ToList(), Has.Count.EqualTo(Read("bako-thorne").Armor.Parts));
+        }
+
+        [Test]
+        public void OrielsPage_NamesEveryMove_BesideItsButtons()
+        {
+            var lines = new Dictionary<string, string>
+            {
+                ["quick-hand"] = "Light", ["back-hand"] = "Light", ["turning-elbow"] = "Light",
+                ["high-kick"] = "Heavy", ["wheel-kick"] = "Heavy", ["push-kick"] = "Forward + Heavy", ["low-kick"] = "Down + Heavy",
+                ["leaping-kick"] = "Dash, then...",
+                ["fold"] = "Fold", ["swap"] = "Fold", ["rising-palm"] = "Forward + Palm", ["low-sweep"] = "Down + Palm",
+            };
+            var oriel = Read("oriel-dace");
+            Assert.That(oriel.Moves.Where(move => !move.IsSpecial).Select(move => move.Id), Is.EquivalentTo(lines.Keys));
+
+            var page = PageOf("oriel-dace");
+            foreach (var move in oriel.Moves.Where(move => !move.IsSpecial))
+            {
+                var row = page.Query(className: "move").ToList()
+                    .Single(line => line.Q<Label>(className: "move__name").text == lines[move.Id]);
+                var words = row.Q<Label>(className: "move__name").text + " " + row.Q<Label>(className: "move__text").text;
+                Assert.That(words, Does.Contain(move.Name).IgnoreCase);
+            }
+        }
+
+        [Test]
+        public void OrielsPage_ShowsTheThreeShapesOfHerSheet()
+        {
+            var sheets = PageOf("oriel-dace").Query<FoldedSheet>().ToList();
+            Assert.That(sheets.Select(sheet => (sheet.IsOut, sheet.IsOut ? 0f : sheet.Share)), Is.EqualTo(new[] { (false, 1f), (true, 0f), (false, 0.5f) }));
         }
 
         private static FighterData Read(string file) =>

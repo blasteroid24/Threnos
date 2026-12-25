@@ -21,7 +21,7 @@ namespace Threnos.Game
             return new FighterData(
                 file.name, file.health, file.maxPower, file.powerPerSecond, movement,
                 file.moves.Select(ToMove), ToFinisher(file.finisher), ToStore(file.store),
-                ToArmor(file.armor));
+                ToArmor(file.armor), ToDecoy(file.decoy));
         }
 
         private static FinisherData ToFinisher(FinisherEntry entry)
@@ -29,7 +29,8 @@ namespace Threnos.Game
             // JsonUtility fills in an empty entry when the file has none.
             if (entry == null || entry.strikes == 0) return null;
             return new FinisherData(
-                entry.strikes, entry.strikeDamage, entry.firstStrike, entry.strikeGap, entry.silence, entry.ending);
+                entry.strikes, entry.strikeDamage, entry.firstStrike, entry.strikeGap, entry.silence, entry.ending,
+                entry.behind);
         }
 
         private static StoreData ToStore(StoreEntry entry) =>
@@ -39,6 +40,10 @@ namespace Threnos.Game
             ? null
             : new ArmorData(
                 entry.parts, entry.partHealth, entry.damageShare, entry.pushShare, entry.speedPerPart, entry.bareHeadStart);
+
+        private static DecoyData ToDecoy(DecoyEntry entry) => entry == null || entry.wait == 0
+            ? null
+            : new DecoyData(entry.wait, entry.rest, entry.glide, entry.warning);
 
         private static MoveData ToMove(MoveEntry move) => new MoveData(
             move.id, move.name,
@@ -83,6 +88,16 @@ namespace Threnos.Game
             public FinisherEntry finisher;
             public StoreEntry store;
             public ArmorEntry armor;
+            public DecoyEntry decoy;
+        }
+
+        [Serializable]
+        private sealed class DecoyEntry
+        {
+            public int wait;
+            public int rest;
+            public int glide;
+            public int warning;
         }
 
         [Serializable]
@@ -112,6 +127,7 @@ namespace Threnos.Game
             public int strikeGap;
             public int silence;
             public int ending;
+            public int behind;
         }
 
         [Serializable]

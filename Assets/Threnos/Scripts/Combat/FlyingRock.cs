@@ -58,14 +58,20 @@ namespace Threnos.Combat
         }
 
         /// <summary>Whether it met this side on the way it flew this tick, so that not even a fast one can skip somebody.</summary>
-        internal bool Meets(FighterState side)
+        internal bool Meets(FighterState side) =>
+            IsOnTheWay(side.Position, side.Data.Movement.HurtRadius, side.Data.Movement.Height, side.Height, _before, Flown);
+
+        /// <summary>Whether it goes through something on the floor on its next tick.</summary>
+        internal bool WillMeet(GroundPosition place, int radius, int height) =>
+            IsOnTheWay(place, radius, height, 0, Flown, Flown + Move.FlySpeed);
+
+        private bool IsOnTheWay(GroundPosition place, int radius, int height, int bottom, int from, int to)
         {
             var box = Move.Hit.Box;
-            var body = side.Data.Movement;
-            var (ahead, aside) = _start.Locate(side.Position, Aim);
-            var room = box.Width + body.HurtRadius;
-            return aside <= room && ahead + room >= _before && ahead - room <= Flown &&
-                box.Bottom < side.Height + body.Height && box.Top > side.Height;
+            var (ahead, aside) = _start.Locate(place, Aim);
+            var room = box.Width + radius;
+            return aside <= room && ahead + room >= from && ahead - room <= to &&
+                box.Bottom < bottom + height && box.Top > bottom;
         }
 
         internal bool IsNear(FighterState side)

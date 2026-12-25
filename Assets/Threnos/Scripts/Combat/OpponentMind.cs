@@ -20,6 +20,9 @@ namespace Threnos.Combat
         private const int QuickStartup = 12;
         private const int LeastOpening = 4;
 
+        /// <summary>Paper this far beside the line to the player still seems to stand in the way.</summary>
+        private const int PaperAside = 300;
+
         /// <summary>Added to its chance to guard when it gets up from the floor.</summary>
         private const int CareWhenRising = 30;
 
@@ -73,6 +76,13 @@ namespace Threnos.Combat
         /// <summary>Whether it was grabbed out of its guard in this round, and whether it still has to think about staying where it is.</summary>
         private bool _wasGrabbed;
         private bool _doubtsStaying;
+
+        /// <summary>Whether it saw a paper decoy on the last tick, and whether it sees through this one.</summary>
+        private bool _sawPaper;
+        private bool _seesThroughPaper;
+
+        /// <summary>Whether it has noticed that the decoy is about to strike.</summary>
+        private bool _noticedPaper;
         private bool _decided;
         private bool _hasPressed;
         private int _ticksSinceStrike;
@@ -107,6 +117,9 @@ namespace Threnos.Combat
             _recognizes = false;
             _wasGrabbed = false;
             _doubtsStaying = false;
+            _sawPaper = false;
+            _seesThroughPaper = false;
+            _noticedPaper = false;
             _attack = null;
             _special = null;
             _lastMove = null;
@@ -196,6 +209,16 @@ namespace Threnos.Combat
                 }
             }
 
+            // Decided once for each decoy, so that it is fooled by some of them.
+            if (seen.HasPaper && !_sawPaper) _seesThroughPaper = _random.Chance(_data.RecognizeChance);
+            _sawPaper = seen.HasPaper;
+            if (seen.PaperDanger > 0 && _seesThroughPaper && !_noticedPaper && _random.Chance(_data.BlockChance + _wariness))
+            {
+                _intent = Intent.Retreat;
+                _ticksLeft = seen.PaperDanger;
+            }
+
+            _noticedPaper = seen.PaperDanger > 0;
             if (self.Action is FighterAction.Sidestep or FighterAction.BlockStun or FighterAction.DashForward or
                 FighterAction.DashBack) return Hold();
             if (IsOpen(seen) && seen.Attacks > _attacksPunished)
@@ -243,13 +266,42 @@ namespace Threnos.Combat
 
         private int TimesCaughtBy(MoveData move) => _caughtBy.TryGetValue(move, out var times) ? times : 0;
 
-        private static Glimpse Look(FighterState player) => new Glimpse
+        private static Glimpse Look(FighterState player)
         {
-            Action = player.Action,
-            Move = player.Action == FighterAction.Attack ? player.Move : null,
-            Frame = player.Frame,
-            Distance = player.Position.DistanceTo(player.Opponent.Position),
-        };
+            var distance = player.Position.DistanceTo(player.Opponent.Position);
+            return new Glimpse
+            {
+                Action = player.Action,
+                Move = player.Action == FighterAction.Attack ? player.Move : null,
+                Frame = player.Frame,
+                Distance = distance,
+                Nearest = Math.Min(distance, PaperInTheWay(player)),
+                HasPaper = player.Decoy != null && player.Decoy.Stands,
+                PaperDanger = PaperDanger(player),
+            };
+        }
+
+        /// <summary>How far away the player's decoy stands, if it stands between the two. Otherwise nothing is in the way.</summary>
+        private static int PaperInTheWay(FighterState player)
+        {
+            var decoy = player.Decoy;
+            if (decoy == null || !decoy.Stands) return int.MaxValue;
+
+            var self = player.Opponent.Position;
+            var (ahead, aside) = self.Locate(decoy.Place, self.To(player.Position));
+            return ahead > 0 && aside <= PaperAside ? ahead : int.MaxValue;
+        }
+
+        /// <summary>For how many more ticks the player's decoy can hit, once it shows that it will. 0 if it is too far away.</summary>
+        private static int PaperDanger(FighterState player)
+        {
+            var decoy = player.Decoy;
+            if (decoy == null || !(decoy.Warns || decoy.IsDangerous)) return 0;
+
+            var strike = decoy.Copies;
+            if (decoy.Place.DistanceTo(player.Opponent.Position) > strike.Hit.Box.Reach + strike.Advance + Caution) return 0;
+            return player.Data.Decoy.Wait + strike.Frames.Startup + strike.Frames.Active - decoy.Clock;
+        }
 
         private bool IsDanger(in Glimpse seen) => seen.Move != null &&
             seen.Distance <= seen.Move.Hit.Box.Reach + seen.Move.Advance + Caution;
@@ -410,9 +462,11 @@ namespace Threnos.Combat
                 return Hold();
             }
 
-            var habits = HabitsAt(seen.Distance);
+            // Paper that stands in the way is as good a target as the player.
+            var nearest = _seesThroughPaper && seen.HasPaper ? seen.Nearest : seen.Distance;
+            var habits = HabitsAt(nearest);
             var roll = _random.Next(habits.Total);
-            if ((roll -= habits.Attack) < 0 && TryAttack(self, seen.Distance, int.MaxValue)) return StartAttack(self);
+            if ((roll -= habits.Attack) < 0 && TryAttack(self, nearest, int.MaxValue)) return StartAttack(self);
             if (roll < 0)
             {
                 Keep(Intent.Approach);
@@ -541,6 +595,14 @@ namespace Threnos.Combat
             public MoveData Move;
             public int Frame;
             public int Distance;
+
+            /// <summary>The distance to the player, or to a paper decoy in front of them.</summary>
+            public int Nearest;
+
+            public bool HasPaper;
+
+            /// <summary>For how many more ticks the player's decoy could hit.</summary>
+            public int PaperDanger;
 
             /// <summary>How many attacks the player had started by then in this round.</summary>
             public int Attacks;

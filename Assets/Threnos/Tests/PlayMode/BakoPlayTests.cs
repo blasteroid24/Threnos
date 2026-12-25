@@ -80,7 +80,7 @@ namespace Threnos.Tests
         [UnityTest]
         public IEnumerator HisPicture_BringsHimHisNameAndHisPageOfMoves_AndTheChoiceIsKept()
         {
-            Assert.That(_panel.Query(className: "tile").ToList().Count(tile => tile.name.StartsWith("fighter-")), Is.EqualTo(5));
+            Assert.That(_panel.Query(className: "tile").ToList().Count(tile => tile.name.StartsWith("fighter-")), Is.EqualTo(6));
             Assert.That(_panel.Q(Picture).layout.width, Is.GreaterThanOrEqualTo(SmallestTarget));
             Assert.That(_panel.Q(Picture).layout.height, Is.GreaterThanOrEqualTo(SmallestTarget));
 

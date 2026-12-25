@@ -31,6 +31,7 @@ namespace Threnos.Combat
             Buffer = new InputBuffer(data);
             _landed = new List<MoveData>(data.Moves.Count);
             for (var i = 0; i < _rocks.Length; i++) _rocks[i] = new FlyingRock();
+            if (data.Decoy != null) Decoy = new PaperDecoy(data.Decoy);
         }
 
         public FighterData Data { get; }
@@ -104,6 +105,15 @@ namespace Threnos.Combat
 
         /// <summary>The rocks this side can throw. Only some of them, or none, are flying.</summary>
         public IReadOnlyList<FlyingRock> Rocks => _rocks;
+
+        /// <summary>The paper figure this side can leave behind, standing or not. Null for everybody who folds none.</summary>
+        public PaperDecoy Decoy { get; }
+
+        /// <summary>The last strike of hand or foot this side started in this round, hit or miss, or null.</summary>
+        public MoveData LastStrike { get; private set; }
+
+        /// <summary>Whether this side has something out that one of its moves can use.</summary>
+        public bool HasSomethingOut => Stored > 0 || (Decoy != null && Decoy.Stands);
 
         /// <summary>What the current move gives back on top of its own damage.</summary>
         public int Returned { get; private set; }
@@ -193,6 +203,8 @@ namespace Threnos.Combat
             LoseStored();
             ArmorLeft = Data.Armor?.Health ?? 0;
             DropRocks();
+            Decoy?.Forget();
+            LastStrike = null;
             Stand();
             _landed.Clear();
             EndCombo();
@@ -223,6 +235,7 @@ namespace Threnos.Combat
         {
             Action = FighterAction.Attack;
             Move = move;
+            if (move.IsStrike) LastStrike = move;
             FirstFrame = 1 + (IsBare && move.IsStrike ? Data.Armor.BareHeadStart : 0);
             Frame = FirstFrame;
             HasHit = false;

@@ -116,8 +116,14 @@ namespace Threnos.Combat
         /// <summary>For <see cref="MoveEffect.Rocks"/>: millimeters a tick.</summary>
         public int FlySpeed { get; }
 
-        /// <summary>Whether it is a plain strike of hand or foot: no special, and no grab.</summary>
-        public bool IsStrike => !IsSpecial && Effect != MoveEffect.Grab;
+        /// <summary>Whether it is a plain strike of hand or foot: no special, no grab, and nothing that hits nobody.</summary>
+        public bool IsStrike => !IsSpecial && Effect is not (MoveEffect.Grab or MoveEffect.Fold or MoveEffect.Swap);
+
+        /// <summary>Whether the fighter's own body never hits anybody with it.</summary>
+        public bool IsHarmless => Effect is MoveEffect.Catch or MoveEffect.Rocks or MoveEffect.Fold or MoveEffect.Swap;
+
+        /// <summary>Whether it is only there while the fighter has something out for it: a stored strike, or a decoy.</summary>
+        internal bool NeedsSomethingOut => Effect is MoveEffect.Return or MoveEffect.Swap;
 
         /// <summary>
         /// Whether this move, while it is active, catches <paramref name="strike"/>. A strike that stays below its box goes under

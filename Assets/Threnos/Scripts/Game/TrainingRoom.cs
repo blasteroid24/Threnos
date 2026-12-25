@@ -126,6 +126,7 @@ namespace Threnos.Game
             _effects.FighterBurns = _fighterView.Burns;
             _effects.FighterIsElectric = _fighterView.IsElectric;
             _effects.FighterIsOfStone = _fighterView.IsOfStone;
+            _effects.FighterIsOfPaper = _fighterView.IsOfPaper;
         }
 
         private void ShowOnlyTheChosen()
@@ -244,6 +245,7 @@ namespace Threnos.Game
         {
             TickFight(_fighterControls.Take());
             ShowFighters();
+            _effects.FighterDecoyStrike = _fighterView.DecoyStrikePoint;
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);

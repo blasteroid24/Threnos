@@ -383,15 +383,16 @@
     color: rgb(43, 224, 207);
 }
 
+/* Six fighters and three maps, each as wide as a thumb needs, still fit beside each other on a 4:3 screen. */
 .menu__choices {
     position: absolute;
-    left: 112px;
+    left: 96px;
     bottom: 130px;
     flex-direction: row;
 }
 
 .menu__arenas {
-    margin-left: 28px;
+    margin-left: 20px;
 }
 
 .menu__tiles,
@@ -414,13 +415,13 @@
 }
 
 .tile {
-    width: 146px;
+    width: 144px;
     height: 144px;
     padding: 8px 4px 8px 4px;
 }
 
 #menu-arenas .tile {
-    width: 156px;
+    width: 146px;
 }
 
 .tile__picture {
@@ -800,6 +801,18 @@
     margin-bottom: 10px;
     border-radius: 22px;
     background-color: rgb(206, 218, 255);
+}
+
+.marks__sheet {
+    width: 48px;
+    height: 48px;
+    margin-left: 4px;
+    margin-right: 14px;
+    margin-bottom: 10px;
+    --sheet-paper: rgb(240, 234, 220);
+    --sheet-inside: rgb(226, 112, 92);
+    --sheet-dark: rgba(18, 18, 30, 0.8);
+    --sheet-edge: rgba(240, 234, 220, 0.6);
 }
 
 .marks__lantern {

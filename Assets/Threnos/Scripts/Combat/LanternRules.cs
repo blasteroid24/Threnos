@@ -14,7 +14,10 @@ namespace Threnos.Combat
         }
 
         public static bool MeetsTheOpponent(FighterState side) =>
-            side.LanternPlace.DistanceTo(side.Opponent.Position) <= RoomAround(side);
+            Meets(side, side.Opponent.Position, side.Opponent.Data.Movement.HurtRadius);
+
+        public static bool Meets(FighterState side, GroundPosition place, int radius) =>
+            side.LanternPlace.DistanceTo(place) <= side.Move.Hit.Box.Width + radius;
 
         /// <summary>Whether it still has to pass the opponent.</summary>
         /// <param name="room">Extra space around the opponent, for someone who wants to guard in time.</param>

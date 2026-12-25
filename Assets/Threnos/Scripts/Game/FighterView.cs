@@ -64,6 +64,10 @@ namespace Threnos.Game
         /// <summary>A finisher can catch somebody in the air, and holds them at another height.</summary>
         private const float LiftPerTick = 0.35f;
 
+        /// <summary>How slowly somebody held in a finisher turns to the one who comes from behind, in degrees a tick.</summary>
+        private const float StaggerPerTick = 6f;
+        private const int StaggerDelay = 4;
+
         /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
         private const int TrembleSideBit = 2;
 
@@ -80,6 +84,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Electricity on the body.")] private PlateArcs _arcs;
         [SerializeField, Tooltip("Optional. Rocks out of the floor, and stone that breaks off the body.")]
         private StoneSpecials _stone;
+        [SerializeField, Tooltip("Optional. A decoy, blades and copies of folded paper.")] private PaperSpecials _paper;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
@@ -123,7 +128,11 @@ namespace Threnos.Game
         public Vector3 StrikePoint =>
             _lantern != null && _lantern.Strikes ? _lantern.Place
             : _arcs != null && _arcs.StrikesFar ? _arcs.Place
-            : _stone != null && _stone.StrikesFar ? _stone.Place : _body.PointOf(_limb);
+            : _stone != null && _stone.StrikesFar ? _stone.Place
+            : _paper != null && _paper.StrikesFar ? _paper.Place : _body.PointOf(_limb);
+
+        /// <summary>Where the strike of a paper decoy lands.</summary>
+        public Vector3 DecoyStrikePoint => _paper == null ? default : _paper.DecoyPlace;
 
         /// <summary>Meters off the floor, for somebody who was kicked into the air or is lifted by a finisher.</summary>
         public float Lift { get; private set; }
@@ -151,6 +160,9 @@ namespace Threnos.Game
         /// <summary>Whether the specials are rock, which brings its own splinters and dust.</summary>
         public bool IsOfStone => _stone != null;
 
+        /// <summary>Whether the specials are paper, which brings its own scraps.</summary>
+        public bool IsOfPaper => _paper != null;
+
         /// <summary>Meters above the heads that the camera has to show, for something that is up there.</summary>
         public float Headroom => _stone == null ? 0f : _stone.Headroom;
 
@@ -167,6 +179,7 @@ namespace Threnos.Game
                 if (_fire != null) _fire.IsVisible = value;
                 if (_arcs != null) _arcs.IsVisible = value;
                 if (_stone != null) _stone.IsVisible = value;
+                if (_paper != null) _paper.IsVisible = value;
             }
         }
 
@@ -194,6 +207,7 @@ namespace Threnos.Game
 
         public void ResetTo(Fight fight, FighterState side)
         {
+            if (_paper != null) _paper.ResetTo();
             _pose = PlaceholderPoses.Stance;
             _move = null;
             _lastFrame = 0;
@@ -227,6 +241,7 @@ namespace Threnos.Game
         public void ShowTick(Fight fight, FighterState side)
         {
             var before = transform.position;
+            if (_paper != null) _paper.Unfold();
             // In slow motion combat waits on every other tick. The view goes on by half a frame on those, or a fall would be
             // seen at half the frame rate. It runs ahead and not behind, or it would skip a piece when the slow motion ends.
             _pace = fight.IsSlow ? 0.5f : 1f;
@@ -251,6 +266,7 @@ namespace Threnos.Game
             if (_arcs != null) _arcs.Tick(fight, side, _shownFrame, other);
             if (_stone != null) _stone.Tick(fight, side, _shownFrame, _body.PointOf(_limb));
             PlaceShadow();
+            if (_paper != null) _paper.Tick(fight, side, _shownFrame);
             ShowAfterimages(fight, side, before);
             ShowPower(side);
         }
@@ -272,6 +288,7 @@ namespace Threnos.Game
             if (_fire != null) _fire.Rehearse();
             if (_arcs != null) _arcs.Rehearse();
             if (_stone != null) _stone.Rehearse();
+            if (_paper != null) _paper.Rehearse();
         }
 
         private void Awake()
@@ -477,6 +494,7 @@ namespace Threnos.Game
         private void Turn(Fight fight, FighterState side)
         {
             // Nobody turns while they fly, lie on the floor or are held.
+            if (side.Action == FighterAction.Caught) TurnToWhoComesFromBehind(side.Opponent, side);
             if (side.Action is FighterAction.Caught or FighterAction.Airborne) return;
             if (side.Action == FighterAction.Down && FallPath.RiseAt(side.Frame, side.StunTicks) == 0f) return;
 
@@ -486,7 +504,7 @@ namespace Threnos.Game
             // The clip has turned around already, so on the screen nothing turns.
             if (ThrowsBehind(fight, side)) _facing = Quaternion.AngleAxis(180f, Vector3.up) * _facing;
             var wanted = Aside(FacingOf(side));
-            var most = PassesOpponent(fight, side) ? 180f
+            var most = PassesOpponent(fight, side) || TradesPlaces(fight, side) ? 180f
                 : GrabThrow.Holds(side) ? Quaternion.Angle(_facing, wanted) * TurnShareWhileRising(side)
                 : MostTurnPerTick;
             _facing = Quaternion.RotateTowards(_facing, wanted, most);
@@ -505,6 +523,23 @@ namespace Threnos.Game
         /// <summary>In a fight this changes nothing, not even the last digit.</summary>
         private Quaternion Aside(Quaternion facing) =>
             _aside == 0f ? facing : Quaternion.AngleAxis(_aside, Vector3.up) * facing;
+
+        /// <summary>Whoever ends a finisher behind the target is seen coming: the target staggers around in the silence.</summary>
+        private void TurnToWhoComesFromBehind(FighterState attacker, FighterState side)
+        {
+            var finisher = attacker.Data.Finisher;
+            if (finisher.Behind == 0 || attacker.Frame <= finisher.CrossFrame + StaggerDelay) return;
+
+            _facing = Quaternion.RotateTowards(_facing, FacingOf(side), StaggerPerTick * _pace);
+        }
+
+        /// <summary>True on the tick on which the fighter is where the decoy stood.</summary>
+        private static bool TradesPlaces(Fight fight, FighterState side)
+        {
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].Kind == CombatEventKind.DecoySwapped && fight.Events[i].By == side) return true;
+            return false;
+        }
 
         private static bool PassesOpponent(Fight fight, FighterState side) => Lands(fight, side, MoveEffect.PassThrough);
 

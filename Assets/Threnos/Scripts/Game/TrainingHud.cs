@@ -27,6 +27,7 @@ namespace Threnos.Game
         private TouchPadView _touchPad;
         private StoreMoon _moon;
         private PowerLantern _lantern;
+        private FoldedSheet _sheet;
         private bool _hidden;
 
         public IPanel Panel => _document.rootVisualElement.panel;
@@ -68,6 +69,12 @@ namespace Threnos.Game
             var hasLantern = LanternSounds.HasLantern(fight.Fighter.Data);
             lantern.style.display = hasLantern ? DisplayStyle.Flex : DisplayStyle.None;
             _lantern = hasLantern ? lantern : null;
+
+            // The same place again, for a fighter with a paper decoy.
+            var sheet = root.Q<FoldedSheet>();
+            var folds = fight.Fighter.Data.Decoy != null;
+            sheet.style.display = folds ? DisplayStyle.Flex : DisplayStyle.None;
+            _sheet = folds ? sheet : null;
         }
 
         public void ResetTo(Fight fight)
@@ -80,6 +87,7 @@ namespace Threnos.Game
             _match?.Reset();
             _moon?.Reset();
             _lantern?.Reset(fight.Fighter);
+            _sheet?.Tick(fight.Fighter);
         }
 
         /// <summary>Shows every letter of a fight once, for the loading screen.</summary>
@@ -95,6 +103,7 @@ namespace Threnos.Game
             _bars.Tick(fight);
             _moon?.Tick(fight.Fighter);
             _lantern?.Tick(fight.Fighter);
+            _sheet?.Tick(fight.Fighter);
             _readout?.ShowEvents(fight);
             _fighterCombo.Tick(fight.Opponent, countsSingleHits: _rounds == null || _rounds.IsPractice);
             _opponentCombo.Tick(fight.Fighter, countsSingleHits: false);

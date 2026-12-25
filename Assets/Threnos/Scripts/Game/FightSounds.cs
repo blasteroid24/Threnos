@@ -68,6 +68,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("For whoever strikes with a lantern.")] private LanternSounds _lantern;
         [SerializeField, Tooltip("For whoever strikes with magnets.")] private MagnetSounds _magnets;
         [SerializeField, Tooltip("For whoever is made of stone.")] private StoneSounds _stone;
+        [SerializeField, Tooltip("For whoever folds a paper decoy.")] private PaperSounds _paper;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
@@ -81,6 +82,7 @@ namespace Threnos.Game
             _lantern.ShowTick(fight);
             _magnets.ShowTick(fight);
             _stone.ShowTick(fight);
+            _paper.ShowTick(fight);
             Hum(fight.Fighter);
         }
 
@@ -196,11 +198,11 @@ namespace Threnos.Game
         private void React(Fight fight, in CombatEvent combatEvent)
         {
             var hasOwnFinisher = LanternSounds.HasLantern(combatEvent.By.Data) || MagnetSounds.HasMagnets(combatEvent.By.Data) ||
-                StoneSounds.HasStone(combatEvent.By.Data);
+                StoneSounds.HasStone(combatEvent.By.Data) || PaperSounds.HasPaper(combatEvent.By.Data);
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
-                    PlayHit(combatEvent.By, combatEvent.Move);
+                    PlayHit(combatEvent.By, combatEvent.Move, combatEvent.IsByDecoy);
                     PlayWeight(fight, combatEvent.By.Opponent);
                     break;
                 case CombatEventKind.HitBlocked:
@@ -237,7 +239,7 @@ namespace Threnos.Game
                         Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    // The burst of the lamps, the lightning and the last stone of the arch already have a blow in them.
+                    // The burst of the lamps, the lightning, the last stone of the arch and the palm out of the paper already have a blow in them.
                     if (!hasOwnFinisher)
                     {
                         PlayNext(_kickHeavy, FinisherHitVolume);
@@ -257,7 +259,7 @@ namespace Threnos.Game
             if (target.Health == 0 && !target.IsDummy) Play(_toll, 1f);
         }
 
-        private void PlayHit(FighterState by, MoveData move)
+        private void PlayHit(FighterState by, MoveData move, bool isByDecoy)
         {
             // Fire has no fist in it, and neither has a hand that takes hold.
             if (move.Effect is MoveEffect.Flare or MoveEffect.Grab) return;
@@ -274,7 +276,7 @@ namespace Threnos.Game
             var hard = move.Hit.HitStop >= HardHitStop;
             var volume = HitVolumeOf(move);
             // Its own sound already has a blow in it.
-            if (SoundOf(move) != null || IsCovered(by, move)) volume *= UnderOwnSound;
+            if (isByDecoy || SoundOf(move) != null || IsCovered(by, move)) volume *= UnderOwnSound;
             if (IsKick(move)) PlayNext(hard ? _kickHeavy : _kickLight, volume);
             else PlayNext(hard ? _punchHeavy : _punchLight, volume);
         }
@@ -289,11 +291,13 @@ namespace Threnos.Game
 
         /// <summary>Whether somebody else plays what this move sounds of.</summary>
         private static bool IsCovered(FighterState side, MoveData move) =>
-            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.Covers(side, move);
+            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.Covers(side, move) ||
+            PaperSounds.Covers(move);
 
         /// <summary>The same for the way to its hit. A stone hand still whooshes like any other.</summary>
         private static bool IsSwingCovered(FighterState side, MoveData move) =>
-            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.CoversSwing(side, move);
+            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.CoversSwing(side, move) ||
+            PaperSounds.CoversSwing(move);
 
         /// <summary>The sound of a move that is made of sound, or null.</summary>
         private AudioClip SoundOf(MoveData move) =>
