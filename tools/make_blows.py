@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the kicks and the sounds of Vesper's stored strikes and specials from recordings of real blows.
+"""Makes the kicks from recordings of real blows. The other fighters' scripts build on what is in here.
 
 Usage: python3 tools/make_blows.py [output folder]        (needs ffmpeg and numpy)
 Every sound has layers: a crack and a body that a phone can play, and a low weight. Nothing in it has a note, because
@@ -158,61 +158,10 @@ def kick_heavy(number):
                      (heavy(number, 0.85), 0.3, 0.002)), 2.4)
 
 
-# --- Vesper -----------------------------------------------------------------------------------------------------
-
-def toll(number, weight, speed, seconds, amount):
-    """A strike of his finisher, in a dark hall."""
-    return hall(blow(number, weight, speed), seconds, amount, number + 1)
-
-
-def moonburst():
-    """Everything he held comes out: three blows so close together that they are one, and rubble after it."""
-    return hall(mix((blow(3, 1, 0.6956, 2.8), 1, 0), (blow(0, 0.8, 0.8084), 0.55, 0.028), (blow(4, 1, 0.6204), 0.6, 0.062),
-                    (air(0.7, 5, 200, 2200, 6), 0.16, 0.05)), 1.9, 0.75, 4)
-
-
-def answer():
-    """The stored blow goes back: a sharp crack and two fists."""
-    return close(mix((crack(1.15, 900, 8000, 0.06), 0.5, 0), (blow(4, 0.7, 0.936, 2.8), 1, 0),
-                     (blow(1, 0.4, 1.092), 0.4, 0.045)), 0.8, 0.45, 6)
-
-
-def ground_toll():
-    """A palm breaks the floor."""
-    return close(mix((blow(2, 0.9, 0.8112, 2.6), 1, 0), (plank(1, 0.7), 0.5, 0.004),
-                     (air(0.45, 7, 300, 3200, 9), 0.22, 0.03)), 1.1, 0.55, 8)
-
-
-def catch():
-    """A strike stops dead in his hand and is swallowed."""
-    return close(mix((level(band(blow(3, 0.7, 0.832), None, 900)), 1, 0), (drawn_in(1, 0.16), 0.45, 0.07),
-                     (deep(3, 0.7), 0.35, 0.22)), 0.7, 0.45, 9)
-
-
-def store():
-    """The blow is drawn in and shut away."""
-    return close(mix((drawn_in(0, 0.19), 0.9, 0), (level(band(body(2, 0.8), None, 1100)), 0.8, 0.19)), 0.5, 0.35, 10)
-
-
-def lost():
-    """What he held falls apart."""
-    return close(mix((plank(4, 1.25, 0.12), 0.8, 0), (plank(0, 1.0, 0.14), 0.6, 0.06),
-                     (air(0.25, 11, 900, 5200, 16), 0.3, 0.01)), 0.35, 0.3, 12)
-
-
 # Name: how it is made, and how loud its loudest 50 ms are on a phone at full volume (LUFS).
 SOUNDS = {
     **{f"kick-light-{i + 1}": (kick_light, (number,), -11.0) for i, number in enumerate((0, 2, 3))},
     **{f"kick-heavy-{i + 1}": (kick_heavy, (number,), -6.4) for i, number in enumerate((2, 4, 1))},
-    "vesper-toll-1": (toll, (0, 0.3, 0.94, 0.9, 0.5), -10.4),
-    "vesper-toll-2": (toll, (1, 0.6, 0.8648, 1.0, 0.55), -9.2),
-    "vesper-toll-3": (toll, (2, 0.9, 0.7896, 1.1, 0.6), -8.0),
-    "vesper-moonburst": (moonburst, (), -8.4),
-    "vesper-answer": (answer, (), -8.4),
-    "vesper-ground-toll": (ground_toll, (), -8.7),
-    "vesper-catch": (catch, (), -10.6),
-    "vesper-store": (store, (), -12.1),
-    "vesper-lost": (lost, (), -12.6),
 }
 
 

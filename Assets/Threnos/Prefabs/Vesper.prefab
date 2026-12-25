@@ -475,6 +475,8 @@ GameObject:
   - component: {fileID: 7701847723572267127}
   - component: {fileID: 615161056167151974}
   - component: {fileID: 8580904452063998512}
+  - component: {fileID: 8532960479105646474}
+  - component: {fileID: 4001249083849642045}
   m_Layer: 0
   m_Name: Vesper
   m_TagString: Untagged
@@ -660,6 +662,7 @@ MonoBehaviour:
   _paper: {fileID: 0}
   _armSound: {fileID: 8580904452063998512}
   _moonfall: {fileID: 1375268227517269525}
+  _moonSounds: {fileID: 8532960479105646474}
   _floorRing: {fileID: 2387630951631222552}
   _face: {fileID: 615161056167151974}
   _shadow: {fileID: 5021471553211195961}
@@ -704,6 +707,138 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.ArmSound
   _line: {fileID: 324492476069998256}
   _color: {r: 0.62, g: 0.72, b: 1, a: 1}
+--- !u!114 &8532960479105646474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7981110755964978050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e859f14e59d414753a70c66e2c0db791, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.MoonSounds
+  _source: {fileID: 4001249083849642045}
+  _volume: 0.8
+  _drawn: {fileID: 8300000, guid: 4f272826ff0134753b574c16d176350f, type: 3}
+  _answerFaint: {fileID: 8300000, guid: 326ee929942804a589057d03d0011162, type: 3}
+  _answerFull: {fileID: 8300000, guid: e8f0abb82ac75477980499a3845be9c0, type: 3}
+  _moonRises: {fileID: 8300000, guid: 114861692b7b04a9a88490d6a5562b31, type: 3}
+  _swings:
+  - {fileID: 8300000, guid: 11dbd1530b2824614abb9ff6f8b167c2, type: 3}
+  - {fileID: 8300000, guid: 78d065cb02244408ebbebbb7c8e368fc, type: 3}
+  - {fileID: 8300000, guid: 9b9838a478daa4816ad4b30191155c09, type: 3}
+  _blows:
+  - {fileID: 8300000, guid: d339489ace30847548eeb09906792645, type: 3}
+  - {fileID: 8300000, guid: e8a952835faaf4d7db0310ec4f99cbb8, type: 3}
+  - {fileID: 8300000, guid: 37822f0f8b48a4dfeacd9e6c7d328f5a, type: 3}
+  - {fileID: 8300000, guid: f3b7a774112e04aea92b37c587944dc4, type: 3}
+  - {fileID: 8300000, guid: ebb889d7da32140279d2d2ccc450498c, type: 3}
+  _moonCracks: {fileID: 8300000, guid: 3817ced5e53c1494eb1ccf09bd79a102, type: 3}
+  _moonSplits: {fileID: 8300000, guid: 441241e16406d43f599ca2daef88da27, type: 3}
+  _lightReturns: {fileID: 8300000, guid: 7a828924efbca4dcb9312ef605bba8a0, type: 3}
+  _moonFalls: {fileID: 8300000, guid: 1f18c8f9a23a14168a3e1a2080d30854, type: 3}
+  _moonBursts: {fileID: 8300000, guid: ae0660d368e8948dda3b890e1cbd1455, type: 3}
+  _piecesRain: {fileID: 8300000, guid: 0554fc6a3587a4cbab3524442f9b5dd6, type: 3}
+  _lastPiece: {fileID: 8300000, guid: 9f299d24b54d441c881f5b22b205b198, type: 3}
+--- !u!82 &4001249083849642045
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7981110755964978050}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &8109446063274636420
 GameObject:
   m_ObjectHideFlags: 0

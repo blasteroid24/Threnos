@@ -61,10 +61,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Plays the hum as long as a strike is stored.")] private AudioSource _humSource;
         [SerializeField, Tooltip("The stored strike is knocked out.")] private AudioClip _lost;
         [SerializeField, Tooltip("A strike is caught out of the air.")] private AudioClip _catch;
-        [SerializeField, Tooltip("The stored strike goes back.")] private AudioClip _answer;
         [SerializeField, Tooltip("The palm on the floor.")] private AudioClip _groundToll;
-        [SerializeField, Tooltip("Low to high: the strikes of the finisher that tolls.")] private AudioClip[] _tolls;
-        [SerializeField, Tooltip("The end of the finisher that tolls.")] private AudioClip _moonburst;
         [SerializeField, Tooltip("For whoever strikes with a lantern.")] private LanternSounds _lantern;
         [SerializeField, Tooltip("For whoever strikes with magnets.")] private MagnetSounds _magnets;
         [SerializeField, Tooltip("For whoever is made of stone.")] private StoneSounds _stone;
@@ -160,7 +157,7 @@ namespace Threnos.Game
                 PlayNext(_dash, 0.8f);
             if (side.Action is FighterAction.DashForward or FighterAction.DashBack && side.Frame == 1)
                 PlayNext(_dash, DashVolume);
-            if (side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
+            if (side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side) && !MoonSounds.CoversFall(side))
             {
                 PlayNext(_falls, FallVolume);
                 // The slam of a throw brings its own weight.
@@ -198,7 +195,8 @@ namespace Threnos.Game
         private void React(Fight fight, in CombatEvent combatEvent)
         {
             var hasOwnFinisher = LanternSounds.HasLantern(combatEvent.By.Data) || MagnetSounds.HasMagnets(combatEvent.By.Data) ||
-                StoneSounds.HasStone(combatEvent.By.Data) || PaperSounds.HasPaper(combatEvent.By.Data);
+                StoneSounds.HasStone(combatEvent.By.Data) || PaperSounds.HasPaper(combatEvent.By.Data) ||
+                MoonSounds.HasMoon(combatEvent.By.Data);
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
@@ -208,7 +206,8 @@ namespace Threnos.Game
                 case CombatEventKind.HitBlocked:
                     PlayNext(_block, combatEvent.Move.Hit.HitStop >= HardHitStop ? 1f : 0.75f);
                     break;
-                case CombatEventKind.HitStored:
+                // A caught strike is stored too, and the sound of the catch ends with that.
+                case CombatEventKind.HitStored when !WasCaught(fight, combatEvent.By):
                     Play(_store, 0.8f);
                     break;
                 case CombatEventKind.HitCaught:
@@ -235,23 +234,30 @@ namespace Threnos.Game
                     PlayNext(
                         combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy,
                         hasOwnFinisher ? UnderOwnFinisherVolume : FinisherHitVolume);
-                    if (!hasOwnFinisher)
-                        Play(
-                            Tolls(combatEvent.By)
-                                ? _tolls[combatEvent.Index * _tolls.Length / combatEvent.By.Data.Finisher.Strikes]
-                                : StepAt(_strikes, combatEvent.Index), 0.9f);
+                    if (!hasOwnFinisher) Play(StepAt(_strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    // The burst of the lamps, the lightning, the last stone of the arch and the packet of paper already have a blow in them.
+                    // The burst of the lamps, the lightning, the last stone of the arch, the packet of paper and the moon already have
+                    // a blow in them.
                     if (!hasOwnFinisher)
                     {
                         PlayNext(_kickHeavy, FinisherHitVolume);
-                        Play(Tolls(combatEvent.By) ? _moonburst : _finalBlow, LastBlowVolume);
+                        Play(_finalBlow, LastBlowVolume);
                     }
 
-                    PlayWeight(fight, combatEvent.By.Opponent, hasOwnFinisher ? UnderOwnSound : 1f);
+                    // The moon has no weight of its own under it, so that the thud and the toll of a knockout are clear.
+                    PlayWeight(
+                        fight, combatEvent.By.Opponent,
+                        hasOwnFinisher && !MoonSounds.HasMoon(combatEvent.By.Data) ? UnderOwnSound : 1f);
                     break;
             }
+        }
+
+        private static bool WasCaught(Fight fight, FighterState by)
+        {
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].Kind == CombatEventKind.HitCaught && fight.Events[i].By == by) return true;
+            return false;
         }
 
         /// <param name="share">Less for a sound that brings weight of its own.</param>
@@ -295,22 +301,19 @@ namespace Threnos.Game
         /// <summary>Whether somebody else plays what this move sounds of.</summary>
         private static bool IsCovered(FighterState side, MoveData move) =>
             LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.Covers(side, move) ||
-            PaperSounds.Covers(move);
+            PaperSounds.Covers(move) || MoonSounds.Covers(move);
 
         /// <summary>The same for the way to its hit. A stone hand still whooshes like any other.</summary>
         private static bool IsSwingCovered(FighterState side, MoveData move) =>
             LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.CoversSwing(side, move) ||
-            PaperSounds.CoversSwing(move);
+            PaperSounds.CoversSwing(move) || MoonSounds.Covers(move);
 
         /// <summary>The sound of a move that is made of sound, or null.</summary>
-        private AudioClip SoundOf(MoveData move) =>
-            move.Effect == MoveEffect.Return ? _answer : StrikesTheFloor(move) ? _groundToll : null;
+        private AudioClip SoundOf(MoveData move) => StrikesTheFloor(move) ? _groundToll : null;
 
         /// <summary>A blow that hits all around. Resonance also reaches everybody, but by setting off marks.</summary>
         internal static bool StrikesTheFloor(MoveData move) =>
             move.Effect == MoveEffect.None && move.Hit.Box.Width >= move.Hit.Box.Reach;
-
-        private static bool Tolls(FighterState side) => FinisherPath.StaysInFront(side.Data.Finisher);
 
         private static AudioClip StepAt(AudioClip[] steps, int index) => steps[Mathf.Min(index, steps.Length - 1)];
 

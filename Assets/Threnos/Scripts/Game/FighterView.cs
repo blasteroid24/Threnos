@@ -99,6 +99,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Bombs, blades and copies of folded paper.")] private PaperSpecials _paper;
         [SerializeField, Tooltip("Optional. A stored hit that runs along the arms.")] private ArmSound _armSound;
         [SerializeField, Tooltip("Optional. A finisher that brings the moon down.")] private Moonfall _moonfall;
+        [SerializeField, Tooltip("Optional. What only this fighter sounds of.")] private MoonSounds _moonSounds;
         [SerializeField, Tooltip("Optional. Rings on the floor around a move that strikes it.")] private FloorRing _floorRing;
         [SerializeField, Tooltip("Optional. Expressions.")] private FaceShapes _face;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
@@ -294,6 +295,7 @@ namespace Threnos.Game
             if (_stone != null) _stone.ResetTo(side);
             if (_armSound != null) _armSound.Forget();
             if (_moonfall != null) _moonfall.Forget();
+            if (_moonSounds != null) _moonSounds.Hush();
             if (_floorRing != null) _floorRing.Forget();
             if (_face != null) _face.Forget();
             PlaceShadow();
@@ -345,6 +347,7 @@ namespace Threnos.Game
                 _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
             if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body);
             if (_moonfall != null) _moonfall.Tick(fight, side, _shownFrame, _pace, _finisher.StandOff, _body);
+            if (_moonSounds != null) _moonSounds.ShowTick(fight, side);
             if (_floorRing != null) _floorRing.Tick(fight, side, StrikePoint);
             if (_paper == null) return;
 
@@ -532,7 +535,7 @@ namespace Threnos.Game
         }
 
         /// <summary>Whether a heavy stored hit goes back, or just did.</summary>
-        private static bool IsHeavy(FighterState side) =>
+        internal static bool IsHeavy(FighterState side) =>
             side.Data.Store != null && side.Returned >= side.Data.Store.Most * HeavyStoreShare;
 
         private FaceLook LookOf(FighterState side)

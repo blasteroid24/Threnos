@@ -11,12 +11,12 @@ namespace Threnos.Game
     {
         private const float Radius = 3.2f;
         private const int Rises = 16;
-        private const int LightLeaves = 18;
+        internal const int LightLeaves = 18;
         private const int LightIsGone = 42;
         private const int LightReturns = 196;
-        private const int LightIsBack = 236;
+        internal const int LightIsBack = 236;
         private const int KickLands = 148;
-        private const int BodyMeetsMoon = 158;
+        internal const int BodyMeetsMoon = 158;
         private const int PalmsLand = 176;
 
         /// <summary>The moon goes dark while he takes the light out of it.</summary>
@@ -35,7 +35,7 @@ namespace Threnos.Game
         private const int PiecesShrink = 352;
         private const int PiecesAreGone = 392;
         private const int LastPieceFalls = 322;
-        private const int LastPieceIsCaught = 356;
+        internal const int LastPieceIsCaught = 356;
         private const int LastPieceFades = 371;
 
         private const int PoolSize = 72;
