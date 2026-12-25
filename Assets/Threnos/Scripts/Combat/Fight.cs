@@ -41,6 +41,8 @@ namespace Threnos.Combat
         /// <summary>Whoever holds back this close to the lantern's way already guards.</summary>
         private const int LanternCaution = 400;
 
+        private const int StrikeRank = 1;
+
         /// <summary>A guarded hit pushes this many times less.</summary>
         internal const int BlockedPushShare = 2;
 
@@ -159,8 +161,15 @@ namespace Threnos.Combat
         internal void Settle()
         {
             ForgetPresses();
+            DropRocks();
             if (Fighter.Detonator == null) Fighter.ClearMarks();
             if (Opponent.Detonator == null) Opponent.ClearMarks();
+        }
+
+        private void DropRocks()
+        {
+            Fighter.DropRocks();
+            Opponent.DropRocks();
         }
 
         public void Tick(in FighterInput fighter) => Tick(fighter, default);
@@ -202,6 +211,8 @@ namespace Threnos.Combat
             Slide();
             MoveBoth();
             Strike();
+            FlyRocks(Fighter);
+            FlyRocks(Opponent);
             Fighter.Buffer.Age();
             Opponent.Buffer.Age();
         }
@@ -283,6 +294,9 @@ namespace Threnos.Combat
         /// </summary>
         private void TryFollowUp(FighterState side)
         {
+            // Whoever holds somebody has both hands full until the throw is over.
+            if (side.Move.Effect == MoveEffect.Grab && side.HasHitCleanly) return;
+
             var buffer = side.Buffer;
             if (CanDashOut(side))
             {
@@ -303,6 +317,8 @@ namespace Threnos.Combat
                 if (next != null && !next.IsSpecial && !side.HasHitCleanly) next = null;
             }
 
+            // Nobody can be grabbed while reeling, so the press waits until this strike is over.
+            if (next != null && next.Effect == MoveEffect.Grab && side.HasHitCleanly) return;
             if (next == null || (side.HasHitCleanly && !next.IsSpecial && side.HasLanded(next))) return;
             TryStart(side, next);
         }
@@ -320,6 +336,11 @@ namespace Threnos.Combat
         private bool IsInDanger(FighterState side)
         {
             var other = side.Opponent;
+            for (var i = 0; i < other.Rocks.Count; i++)
+            {
+                if (other.Rocks[i].IsNear(side)) return true;
+            }
+
             if (other.LanternComesHome) return LanternRules.WillPassTheOpponent(other, LanternCaution);
             return other.Action == FighterAction.Attack && !other.HasHit && other.Move.Effect != MoveEffect.Catch &&
                 other.Move.Frames.PhaseAt(other.Frame) is MovePhase.Startup or MovePhase.Active &&
@@ -360,13 +381,13 @@ namespace Threnos.Combat
             if (input.IsHeld(FighterButtons.Forward) && !input.IsHeld(FighterButtons.Back))
             {
                 side.Action = FighterAction.WalkForward;
-                Walk(side, Math.Max(_closestDistance, Distance - side.Data.Movement.WalkForward));
+                Walk(side, Math.Max(_closestDistance, Distance - side.Data.Movement.WalkForward - side.ExtraSpeed));
                 side.ClosesIn = true;
             }
             else if (input.IsHeld(FighterButtons.Back) && !input.IsHeld(FighterButtons.Forward))
             {
                 side.Action = inDanger ? FighterAction.Guard : FighterAction.WalkBack;
-                if (!inDanger) Walk(side, Distance + side.Data.Movement.WalkBack);
+                if (!inDanger) Walk(side, Distance + side.Data.Movement.WalkBack + side.ExtraSpeed);
             }
             else
             {
@@ -422,11 +443,11 @@ namespace Threnos.Combat
             var movement = side.Data.Movement;
             if (side.Action == FighterAction.DashBack)
             {
-                Walk(side, Distance + movement.DashBackPerTick);
+                Walk(side, Distance + movement.DashBackPerTick + side.ExtraSpeed);
                 return;
             }
 
-            Walk(side, Math.Max(_closestDistance, Distance - movement.DashForwardPerTick));
+            Walk(side, Math.Max(_closestDistance, Distance - movement.DashForwardPerTick - side.ExtraSpeed));
             side.ClosesIn = true;
         }
 
@@ -435,7 +456,10 @@ namespace Threnos.Combat
         {
             if (side.Action != FighterAction.Attack) return;
 
-            var step = side.Move.AdvanceOnFrame(side.Frame);
+            // Whoever starts later into a move takes the steps left out all at once, so it still goes as far.
+            var step = side.Frame == side.FirstFrame
+                ? side.Move.AdvanceUpTo(side.Frame)
+                : side.Move.AdvanceOnFrame(side.Frame);
             if (step == 0) return;
 
             side.Next = side.Position.MovedAlong(side.Aim, step);
@@ -517,12 +541,12 @@ namespace Threnos.Combat
             var clash = false;
             if (fighterMove != null && opponentMove != null)
             {
-                // A finisher beats a normal strike. Two finishers stop each other.
-                var fighterEnds = fighterMove.Effect == MoveEffect.Finisher;
-                var opponentEnds = opponentMove.Effect == MoveEffect.Finisher;
-                clash = fighterEnds && opponentEnds;
-                if (fighterEnds && !opponentEnds) opponentMove = null;
-                if (opponentEnds && !fighterEnds) fighterMove = null;
+                // A finisher beats a normal strike, and a strike beats a grab. Two finishers stop each other, and so do two grabs.
+                var fighterRank = RankOf(fighterMove);
+                var opponentRank = RankOf(opponentMove);
+                clash = fighterRank == opponentRank && fighterRank != StrikeRank;
+                if (fighterRank > opponentRank) opponentMove = null;
+                if (opponentRank > fighterRank) fighterMove = null;
             }
 
             var isTrade = fighterMove != null && opponentMove != null;
@@ -533,6 +557,13 @@ namespace Threnos.Combat
             if (fighterMove != null) Land(Fighter, fighterMove, fighterFrame, fighterReturns, isTrade, clash);
             if (opponentMove != null) Land(Opponent, opponentMove, opponentFrame, opponentReturns, isTrade, clash);
         }
+
+        private static int RankOf(MoveData move) => move.Effect switch
+        {
+            MoveEffect.Finisher => StrikeRank + 1,
+            MoveEffect.Grab => StrikeRank - 1,
+            _ => StrikeRank,
+        };
 
         /// <summary>Keeps the strike and leaves the attacker reeling, while the one who caught it can act again at once.</summary>
         private bool TryCatch(FighterState side, MoveData strike)
@@ -571,9 +602,10 @@ namespace Threnos.Combat
 
         private static bool Connects(FighterState side)
         {
-            if (side.Action != FighterAction.Attack || side.Move.Effect == MoveEffect.Catch) return false;
+            if (side.Action != FighterAction.Attack || side.Move.Effect is MoveEffect.Catch or MoveEffect.Rocks) return false;
             if (side.HasFinished(side.Move) || side.Frame < side.NextHitFrame) return false;
             if (!side.Opponent.CanBeHit) return false;
+            if (side.Move.Effect == MoveEffect.Grab && !side.Opponent.CanBeGrabbed) return false;
             if (side.LanternComesHome) return LanternRules.MeetsTheOpponent(side);
             if (side.Move.Frames.PhaseAt(side.Frame) != MovePhase.Active) return false;
 
@@ -588,16 +620,10 @@ namespace Threnos.Combat
             var hit = move.Hit;
             side.CountHit(move);
 
-            var isGuarded = target.IsBlocking;
+            var isGuarded = target.IsBlocking && move.Effect != MoveEffect.Grab;
             if (isGuarded || clash)
             {
-                Freeze(hit.HitStop);
-                side.AddPower(hit.Power / 2);
-                var through = target.TakeBlockedHit(hit.BlockDamage);
-                target.StartReaction(FighterAction.BlockStun, move, hit.BlockStun);
-                target.PushLeft = hit.PushBack / BlockedPushShare;
-                _events.Add(new CombatEvent(CombatEventKind.HitBlocked, side, move, frame, through));
-                if (isGuarded && target.Data.Store != null) Keep(target, move, hit.Damage);
+                Block(side, move, frame, isGuarded);
                 return;
             }
 
@@ -606,36 +632,115 @@ namespace Threnos.Combat
             if (move.Effect == MoveEffect.Finisher)
             {
                 Freeze(hit.HitStop);
+                DropRocks();
                 side.StartFinisher();
                 if (!target.IsDummy) target.StartReaction(FighterAction.Caught, move, 0);
                 _events.Add(new CombatEvent(CombatEventKind.FinisherStarted, side, move, frame));
                 return;
             }
 
+            var wasAirborne = target.Action == FighterAction.Airborne;
+            var isRepeated = side.RememberLanded(move, isNewCombo: target.ComboHits == 0);
+            Hurt(side, move, frame, returned, isRepeated, isLast: side.HasFinished(move));
+            // Feet on the floor hold against the magnets.
+            if (!target.IsDummy && !isTrade && (move.Effect != MoveEffect.Recall || wasAirborne)) Pull(side, move);
+
+            if (move.Effect == MoveEffect.PassThrough && !isTrade) PassThrough(side);
+            else if (move.Effect == MoveEffect.Detonate && target.Marks > 0) target.SetOffMarks(move, MarkBurstGap);
+        }
+
+        private void Block(FighterState side, MoveData move, int frame, bool isGuarded)
+        {
+            var target = side.Opponent;
+            var hit = move.Hit;
+            Freeze(hit.HitStop);
+            side.AddPower(hit.Power / 2);
+            var through = target.TakeBlockedHit(hit.BlockDamage);
+            target.StartReaction(FighterAction.BlockStun, move, hit.BlockStun);
+            target.PushLeft = hit.PushBack / BlockedPushShare;
+            _events.Add(new CombatEvent(CombatEventKind.HitBlocked, side, move, frame, through));
+            if (isGuarded && target.Data.Store != null) Keep(target, move, hit.Damage);
+        }
+
+        /// <summary>What a clean hit does to its target, whether a limb or a rock brought it.</summary>
+        /// <param name="isLast">Whether it is the last hit of its move. Only that one throws down.</param>
+        private void Hurt(FighterState side, MoveData move, int frame, int returned, bool isRepeated, bool isLast)
+        {
+            var target = side.Opponent;
+            var hit = move.Hit;
             side.AddPower(hit.Power);
             target.AddMarks(hit.Marks);
             var hitsBefore = target.ComboHits;
             Freeze(ComboRules.HitStopOf(move, hitsBefore));
-            var isRepeated = side.RememberLanded(move, isNewCombo: hitsBefore == 0);
-            var damage = ComboRules.DamageOf(move, hitsBefore, returned);
-            target.TakeHit(damage);
+            var hadArmor = target.ArmorLeft > 0;
+            var partsLost = target.ArmorPartsLost;
+            var damage = target.TakeHit(ComboRules.DamageOf(move, hitsBefore, returned));
             _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, damage));
-            if (!target.IsDummy)
+            ReportArmor(target, move, partsLost);
+            if (target.IsDummy) return;
+
+            var throwsDown = hit.Knockdown > 0 && isLast;
+            if (target.Action == FighterAction.Airborne || (hit.Launch > 0 && !throwsDown))
+                target.Launch(move, throwsDown ? -AirRules.SlamSpeed : AirRules.RiseOf(move, target.AirHits, isRepeated));
+            else target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
+            FallIfBeaten(target, move);
+            if (throwsDown && target.Action == FighterAction.HitStun) target.FallDown(move, hit.Knockdown);
+            target.PushLeft = hadArmor ? hit.PushBack / target.Data.Armor.PushShare : hit.PushBack;
+        }
+
+        private void ReportArmor(FighterState side, MoveData move, int lostBefore)
+        {
+            for (var part = lostBefore; part < side.ArmorPartsLost; part++)
+                _events.Add(new CombatEvent(CombatEventKind.ArmorBroken, side, move, 0, 0, part));
+        }
+
+        /// <summary>Lets go of new rocks and takes the others one tick on. What they hit does not matter for the one who threw them.</summary>
+        private void FlyRocks(FighterState side)
+        {
+            for (var i = 0; i < side.Rocks.Count; i++)
             {
-                var wasAirborne = target.Action == FighterAction.Airborne;
-                var throwsDown = hit.Knockdown > 0 && side.HasFinished(move);
-                if (wasAirborne || (hit.Launch > 0 && !throwsDown))
-                    target.Launch(move, throwsDown ? -AirRules.SlamSpeed : AirRules.RiseOf(move, target.AirHits, isRepeated));
-                else target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
-                FallIfBeaten(target, move);
-                if (throwsDown && target.Action == FighterAction.HitStun) target.FallDown(move, hit.Knockdown);
-                target.PushLeft = hit.PushBack;
-                // Feet on the floor hold against the magnets.
-                if (!isTrade && (move.Effect != MoveEffect.Recall || wasAirborne)) Pull(side, move);
+                var rock = side.Rocks[i];
+                if (!rock.IsFlying) continue;
+
+                rock.Fly(_radius);
+                if (rock.IsFlying && side.Opponent.CanBeHit && rock.Meets(side.Opponent)) LandRock(side, rock);
             }
 
-            if (move.Effect == MoveEffect.PassThrough && !isTrade) PassThrough(side);
-            else if (move.Effect == MoveEffect.Detonate && target.Marks > 0) target.SetOffMarks(move, MarkBurstGap);
+            if (side.Action != FighterAction.Attack) return;
+
+            var index = side.Move.RockOn(side.Frame);
+            if (index < 0) return;
+
+            side.ThrowRock(index);
+            _events.Add(new CombatEvent(CombatEventKind.RockThrown, side, side.Move, side.Frame, 0, index));
+        }
+
+        private void LandRock(FighterState side, FlyingRock rock)
+        {
+            var target = side.Opponent;
+            var move = rock.Move;
+            rock.Stop();
+            if (target.Catches(move))
+            {
+                // The one who threw it is not near enough to reel.
+                var catching = target.Move;
+                var frame = target.Frame;
+                Freeze(catching.Hit.HitStop);
+                target.Stand();
+                Keep(target, move, move.Hit.Damage + catching.StoreBonus);
+                _events.Add(new CombatEvent(CombatEventKind.HitCaught, target, catching, frame, target.Stored));
+                return;
+            }
+
+            if (target.IsBlocking)
+            {
+                Block(side, move, 0, isGuarded: true);
+                return;
+            }
+
+            KnockOutStored(target, move);
+            side.RememberThrown(move, isNewCombo: target.ComboHits == 0);
+            Hurt(side, move, 0, 0, isRepeated: false, isLast: rock.Index == move.Hits - 1);
         }
 
         /// <summary>Brings the target to where the move wants it: along the floor like any other push, or at once over to the
@@ -700,9 +805,11 @@ namespace Threnos.Combat
             if (side.NextBurst > 0) return;
 
             Freeze(MarkBurstHitStop + side.MarksBurst);
-            side.TakeHit(detonator.DamagePerMark);
+            var partsLost = side.ArmorPartsLost;
+            var damage = side.TakeHit(detonator.DamagePerMark);
             _events.Add(new CombatEvent(
-                CombatEventKind.MarkBurst, side.Opponent, detonator, 0, detonator.DamagePerMark, side.MarksBurst));
+                CombatEventKind.MarkBurst, side.Opponent, detonator, 0, damage, side.MarksBurst));
+            ReportArmor(side, detonator, partsLost);
             side.BurstMark();
             side.NextBurst = MarkBurstGap;
             FallIfBeaten(side, detonator);
@@ -717,19 +824,22 @@ namespace Threnos.Combat
             var move = side.Move;
             var finisher = side.Data.Finisher;
             var strike = finisher.StrikeAt(side.Frame);
+            var partsLost = target.ArmorPartsLost;
             if (strike >= 0)
             {
-                target.TakeHit(finisher.StrikeDamage);
+                var damage = target.TakeHit(finisher.StrikeDamage);
                 _events.Add(new CombatEvent(
-                    CombatEventKind.FinisherStrike, side, move, side.Frame, finisher.StrikeDamage, strike));
+                    CombatEventKind.FinisherStrike, side, move, side.Frame, damage, strike));
+                ReportArmor(target, move, partsLost);
             }
             else if (side.Frame == finisher.BurstFrame)
             {
                 var rest = move.Hit.Damage - finisher.Strikes * finisher.StrikeDamage;
                 target.ClearMarks();
-                target.TakeHit(rest);
+                rest = target.TakeHit(rest);
                 Freeze(FinisherHitStop);
                 _events.Add(new CombatEvent(CombatEventKind.FinisherBurst, side, move, side.Frame, rest));
+                ReportArmor(target, move, partsLost);
                 if (target.IsDummy) return;
 
                 // Both can act again on the same tick, unless this was the end.

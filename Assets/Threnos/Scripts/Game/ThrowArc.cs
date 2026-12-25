@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>The way of somebody who is thrown over a shoulder. In combat they are on the other side at once.</summary>
+    /// <summary>The way of somebody who is thrown over a shoulder. In combat they are on the other side at once.
+    /// Nobody holds them. For a throw by hand see <see cref="GrabThrow"/>.</summary>
     internal static class ThrowArc
     {
         /// <summary>They land when the clip of the fall does.</summary>
@@ -25,6 +26,7 @@ namespace Threnos.Game
             return Vector3.Lerp(from, to, way) + Vector3.up * (Height * 4f * way * (1f - way));
         }
 
-        private static bool WasThrown(FighterState side) => side.Action == FighterAction.Down && side.HitBy?.PullTo < 0;
+        private static bool WasThrown(FighterState side) =>
+            side.Action == FighterAction.Down && side.HitBy?.PullTo < 0 && side.HitBy.Effect != MoveEffect.Grab;
     }
 }

@@ -13,6 +13,7 @@ namespace Threnos.Game
         private const float FistReach = 0.07f;
         private const float ForearmDepth = 0.05f;
         private const float FootReach = 0.07f;
+        private const float ShoulderDepth = 0.14f;
         private const float MostHipDrop = 0.12f;
         private const float FlatFootHeight = 0.09f;
         private const float BallOfFootLength = 0.12f;
@@ -28,6 +29,9 @@ namespace Threnos.Game
 
         /// <summary>Higher than this the left ankle belongs to a kick. Below, it is the front foot of the stance.</summary>
         private const float RaisedFoot = 0.35f;
+
+        /// <summary>From the joint of the head.</summary>
+        private static readonly Vector3 Forehead = new Vector3(0f, 0.1f, 0.12f);
 
         [Serializable]
         private struct Limb
@@ -60,6 +64,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Cloth and things that hang from the body.")]
         private LooseParts _hanging;
         [SerializeField, Tooltip("Optional. Stone on the right shoulder and hand.")] private StoneArm _stone;
+        [SerializeField, Tooltip("Meters from the right wrist to the end of the fist. A stone hand is bigger.")]
+        private float _rightFistReach = FistReach;
         [SerializeField, Tooltip("Optional. Bones that sit elsewhere than in the clips, like the arms of a wider body.")]
         private Transform[] _ownPlaces;
 
@@ -91,11 +97,13 @@ namespace Threnos.Game
         public override Vector3 PointOf(StrikeLimb limb) => limb switch
         {
             StrikeLimb.LeftHand => Beyond(_leftArm, FistReach),
-            StrikeLimb.RightHand => Beyond(_rightArm, FistReach),
+            StrikeLimb.RightHand => Beyond(_rightArm, _rightFistReach),
             StrikeLimb.LeftElbow => _leftArm.Lower.position,
             StrikeLimb.RightElbow => _rightArm.Lower.position,
             StrikeLimb.RightKnee => _rightLeg.Lower.position,
             StrikeLimb.LeftFoot => Beyond(_leftLeg, FootReach),
+            StrikeLimb.Head => _head.position + transform.TransformDirection(Forehead),
+            StrikeLimb.RightShoulder => _rightArm.Upper.position + transform.forward * ShoulderDepth,
             _ => Beyond(_rightLeg, FootReach),
         };
 
@@ -197,8 +205,8 @@ namespace Threnos.Game
         private void StopAt(float surface)
         {
             StopFootAt(_rightLeg, _rightLegRest, _rightToes, surface);
-            StopFistAt(_leftArm, Vector3.left, surface);
-            StopFistAt(_rightArm, Vector3.right, surface);
+            StopFistAt(_leftArm, FistReach, Vector3.left, surface);
+            StopFistAt(_rightArm, _rightFistReach, Vector3.right, surface);
         }
 
         private void Pose(in PlaceholderPose pose)
@@ -255,10 +263,10 @@ namespace Threnos.Game
         }
 
         /// <summary>Bends the arm when the target is closer than the fist would reach.</summary>
-        private void StopFistAt(in Limb arm, Vector3 outward, float surface)
+        private void StopFistAt(in Limb arm, float reach, Vector3 outward, float surface)
         {
             // With the forearm up, as in the guard, the wrist is nearer to the target than the knuckles.
-            var knuckles = transform.InverseTransformPoint(Beyond(arm, FistReach)).z;
+            var knuckles = transform.InverseTransformPoint(Beyond(arm, reach)).z;
             var wristFront = transform.InverseTransformPoint(arm.End.position).z + ForearmDepth;
             var past = Mathf.Max(knuckles, wristFront) - surface;
             if (past <= 0f) return;

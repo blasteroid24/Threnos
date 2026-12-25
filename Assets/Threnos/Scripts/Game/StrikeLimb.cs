@@ -10,5 +10,7 @@ namespace Threnos.Game
         RightKnee,
         RightFoot,
         LeftFoot,
+        Head,
+        RightShoulder,
     }
 }

@@ -67,6 +67,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The end of the finisher that tolls.")] private AudioClip _moonburst;
         [SerializeField, Tooltip("For whoever strikes with a lantern.")] private LanternSounds _lantern;
         [SerializeField, Tooltip("For whoever strikes with magnets.")] private MagnetSounds _magnets;
+        [SerializeField, Tooltip("For whoever is made of stone.")] private StoneSounds _stone;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
@@ -79,6 +80,7 @@ namespace Threnos.Game
             for (var i = 0; i < fight.Events.Count; i++) React(fight, fight.Events[i]);
             _lantern.ShowTick(fight);
             _magnets.ShowTick(fight);
+            _stone.ShowTick(fight);
             Hum(fight.Fighter);
         }
 
@@ -111,6 +113,7 @@ namespace Threnos.Game
         {
             _source.Stop();
             _humSource.Stop();
+            _stone.Hush();
         }
 
         /// <summary>The player hears that something is stored without looking for the light.</summary>
@@ -144,7 +147,7 @@ namespace Threnos.Game
                     // Heard when it goes off, whether it meets somebody or not.
                     if (side.Frame == side.Move.Frames.FirstActiveFrame) Play(sound, 1f);
                 }
-                else if (fight.HitStop == 0 && !IsCovered(side, side.Move))
+                else if (fight.HitStop == 0 && !IsSwingCovered(side, side.Move))
                 {
                     PlaySwing(side.Move, side.Frame);
                 }
@@ -159,7 +162,7 @@ namespace Threnos.Game
             {
                 PlayNext(_falls, FallVolume);
                 // The slam of a throw brings its own weight.
-                if (!ThrowArc.LandsNow(side)) PlayNext(_thud, 0.7f);
+                if (!ThrowArc.LandsNow(side) && !StoneSounds.IsThrownDownNow(side)) PlayNext(_thud, 0.7f);
             }
         }
 
@@ -192,7 +195,8 @@ namespace Threnos.Game
 
         private void React(Fight fight, in CombatEvent combatEvent)
         {
-            var hasOwnFinisher = LanternSounds.HasLantern(combatEvent.By.Data) || MagnetSounds.HasMagnets(combatEvent.By.Data);
+            var hasOwnFinisher = LanternSounds.HasLantern(combatEvent.By.Data) || MagnetSounds.HasMagnets(combatEvent.By.Data) ||
+                StoneSounds.HasStone(combatEvent.By.Data);
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
@@ -233,7 +237,7 @@ namespace Threnos.Game
                         Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    // The burst of the lamps and the lightning already have a blow in them.
+                    // The burst of the lamps, the lightning and the last stone of the arch already have a blow in them.
                     if (!hasOwnFinisher)
                     {
                         PlayNext(_kickHeavy, FinisherHitVolume);
@@ -255,8 +259,8 @@ namespace Threnos.Game
 
         private void PlayHit(FighterState by, MoveData move)
         {
-            // Fire has no fist in it.
-            if (move.Effect == MoveEffect.Flare) return;
+            // Fire has no fist in it, and neither has a hand that takes hold.
+            if (move.Effect is MoveEffect.Flare or MoveEffect.Grab) return;
 
             if (move.Effect == MoveEffect.Detonate)
             {
@@ -285,7 +289,11 @@ namespace Threnos.Game
 
         /// <summary>Whether somebody else plays what this move sounds of.</summary>
         private static bool IsCovered(FighterState side, MoveData move) =>
-            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move);
+            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.Covers(side, move);
+
+        /// <summary>The same for the way to its hit. A stone hand still whooshes like any other.</summary>
+        private static bool IsSwingCovered(FighterState side, MoveData move) =>
+            LanternSounds.Covers(side, move) || MagnetSounds.Covers(move) || StoneSounds.CoversSwing(side, move);
 
         /// <summary>The sound of a move that is made of sound, or null.</summary>
         private AudioClip SoundOf(MoveData move) =>

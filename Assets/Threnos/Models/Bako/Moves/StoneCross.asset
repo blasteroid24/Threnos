@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e9bc1d96f4f4f909d11628cc7a17a8, type: 3}
+  m_Name: StoneCross
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
+  _moveId: stone-cross
+  _clip: {fileID: -623603649343465320, guid: a0363d41d559645deb104db4fdea1c01, type: 3}
+  _hitTime: 0.18333334
+  _leaveTime: 0.23333333
+  _reach: 1.11
+  _mostStepBack: 0.3
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}

@@ -9,7 +9,7 @@ namespace Threnos.Game
         public const int LandTick = 24;
         public const int RiseTicks = 34;
 
-        /// <summary>A beaten fighter spins and drops to the knees first.</summary>
+        /// <summary>A beaten fighter spins and drops to the knees first, unless somebody throws them.</summary>
         public const int KnockoutLandTick = 44;
 
         private const int BounceTicks = 10;
@@ -17,7 +17,7 @@ namespace Threnos.Game
 
         /// <summary>The frame of the fall on which the body meets the floor. Whoever comes down out of the air is there at once.</summary>
         public static int LandTickOf(FighterState side) =>
-            side.FellFromAir ? 0 : side.GetsUp ? LandTick : KnockoutLandTick;
+            side.FellFromAir ? 0 : side.GetsUp || GrabThrow.Holds(side) ? LandTick : KnockoutLandTick;
 
         /// <summary>True on the one frame on which somebody comes down out of the air.</summary>
         public static bool LandsFromAir(FighterState side) =>

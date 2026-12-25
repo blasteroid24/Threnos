@@ -1,0 +1,115 @@
+{
+  "name": "Bako Thorne",
+  "health": 280,
+  "maxPower": 100,
+  "powerPerSecond": 2,
+  "bodyRadius": 480,
+  "hurtRadius": 260,
+  "height": 1850,
+  "walkForwardPerTick": 42,
+  "walkBackPerTick": 34,
+  "sidestepTicks": 14,
+  "sidestepPerTick": 56,
+  "dashForwardTicks": 11,
+  "dashForwardPerTick": 84,
+  "dashBackTicks": 12,
+  "dashBackPerTick": 72,
+  "armor": {
+    "parts": 5, "partHealth": 6, "damageShare": 4, "pushShare": 2, "speedPerPart": 4, "bareHeadStart": 2
+  },
+  "moves": [
+    {
+      "id": "jab", "name": "Jab", "button": "Light", "direction": "Any", "chainsTo": ["stone-cross", "boot", "low-kick", "slam", "over-shoulder", "low-sweep"],
+      "startup": 7, "active": 2, "recovery": 11, "damage": 5, "power": 4, "hitStop": 4, "marks": 0,
+      "reach": 950, "advance": 130, "hitBottom": 1300, "hitTop": 1600,
+      "hitWidth": 120, "hitStun": 18, "blockStun": 9, "pushBack": 280, "blockDamage": 0
+    },
+    {
+      "id": "stone-cross", "name": "Stone cross", "button": "Light", "direction": "ChainOnly", "chainsTo": ["headbutt", "boot", "low-kick", "slam", "over-shoulder", "low-sweep"],
+      "startup": 10, "active": 3, "recovery": 18, "damage": 8, "power": 7, "hitStop": 7, "marks": 0,
+      "reach": 950, "advance": 200, "hitBottom": 1200, "hitTop": 1600,
+      "hitWidth": 150, "hitStun": 22, "blockStun": 11, "pushBack": 200, "blockDamage": 2
+    },
+    {
+      "id": "headbutt", "name": "Headbutt", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 11, "active": 3, "recovery": 28, "damage": 9, "power": 8, "hitStop": 9, "marks": 0,
+      "reach": 750, "advance": 350, "hitBottom": 1300, "hitTop": 1750,
+      "hitWidth": 200, "hitStun": 22, "blockStun": 11, "pushBack": 500, "blockDamage": 2
+    },
+    {
+      "id": "boot", "name": "Boot", "button": "Heavy", "direction": "Any", "chainsTo": ["stomp"],
+      "startup": 17, "active": 3, "recovery": 22, "damage": 20, "power": 11, "hitStop": 11, "marks": 0,
+      "reach": 1150, "advance": 200, "hitBottom": 900, "hitTop": 1500,
+      "hitWidth": 200, "hitStun": 29, "blockStun": 13, "pushBack": 500, "blockDamage": 3
+    },
+    {
+      "id": "stomp", "name": "Stomp", "button": "Heavy", "direction": "ChainOnly", "chainsTo": [],
+      "startup": 16, "active": 3, "recovery": 28, "damage": 13, "power": 9, "hitStop": 12, "marks": 0,
+      "reach": 1000, "advance": 400, "hitBottom": 0, "hitTop": 900,
+      "hitWidth": 350, "hitStun": 30, "blockStun": 12, "pushBack": 350, "blockDamage": 2,
+      "knockdown": 64
+    },
+    {
+      "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["low-sweep", "slam", "over-shoulder"],
+      "startup": 11, "active": 3, "recovery": 14, "damage": 10, "power": 6, "hitStop": 6, "marks": 0,
+      "reach": 950, "advance": 130, "hitBottom": 250, "hitTop": 600,
+      "hitWidth": 350, "hitStun": 20, "blockStun": 10, "pushBack": 180, "blockDamage": 1
+    },
+    {
+      "id": "shoulder-charge", "name": "Shoulder charge", "button": "Heavy", "direction": "Dash", "chainsTo": [],
+      "startup": 15, "active": 4, "recovery": 26, "damage": 16, "power": 10, "hitStop": 12, "marks": 0,
+      "reach": 1000, "advance": 800, "hitBottom": 700, "hitTop": 1600,
+      "hitWidth": 300, "hitStun": 30, "blockStun": 13, "pushBack": 600, "blockDamage": 3,
+      "knockdown": 64
+    },
+    {
+      "id": "slam", "name": "Slam", "button": "Palm", "direction": "Any", "chainsTo": [],
+      "effect": "Grab", "pullTo": 1100,
+      "startup": 13, "active": 3, "recovery": 36, "damage": 24, "power": 9, "hitStop": 8, "marks": 0,
+      "reach": 800, "advance": 150, "hitBottom": 900, "hitTop": 1500,
+      "hitWidth": 120, "hitStun": 30, "blockStun": 14, "pushBack": 300, "blockDamage": 0,
+      "knockdown": 72
+    },
+    {
+      "id": "over-shoulder", "name": "Over the shoulder", "button": "Palm", "direction": "Forward", "chainsTo": [],
+      "effect": "Grab", "pullTo": -1700,
+      "startup": 15, "active": 3, "recovery": 38, "damage": 20, "power": 9, "hitStop": 8, "marks": 0,
+      "reach": 780, "advance": 200, "hitBottom": 900, "hitTop": 1500,
+      "hitWidth": 120, "hitStun": 30, "blockStun": 14, "pushBack": 300, "blockDamage": 0,
+      "knockdown": 72
+    },
+    {
+      "id": "low-sweep", "name": "Low sweep", "button": "Palm", "direction": "Down", "chainsTo": [],
+      "startup": 14, "active": 3, "recovery": 24, "damage": 11, "power": 7, "hitStop": 8, "marks": 0,
+      "reach": 1100, "advance": 150, "hitBottom": 50, "hitTop": 450,
+      "hitWidth": 400, "hitStun": 26, "blockStun": 10, "pushBack": 150, "blockDamage": 1,
+      "knockdown": 64
+    },
+    {
+      "id": "two-stones", "name": "Two Stones", "button": "Special", "direction": "Down", "chainsTo": [],
+      "cost": 25, "effect": "Rocks", "flySpeed": 140,
+      "hits": 2, "hitGap": 16,
+      "startup": 20, "active": 17, "recovery": 26, "damage": 6, "power": 0, "hitStop": 6, "marks": 0,
+      "reach": 5600, "advance": 0, "hitBottom": 700, "hitTop": 1500,
+      "hitWidth": 150, "hitStun": 24, "blockStun": 12, "pushBack": 250, "blockDamage": 1
+    },
+    {
+      "id": "boulder", "name": "Boulder", "button": "Special", "direction": "Forward", "chainsTo": [],
+      "cost": 50, "effect": "Rocks", "flySpeed": 100,
+      "startup": 32, "active": 1, "recovery": 30, "damage": 28, "power": 0, "hitStop": 14, "marks": 0,
+      "reach": 5600, "advance": 0, "hitBottom": 300, "hitTop": 1700,
+      "hitWidth": 350, "hitStun": 30, "blockStun": 16, "pushBack": 900, "blockDamage": 5,
+      "knockdown": 64
+    },
+    {
+      "id": "last-arch", "name": "The Last Arch", "button": "Special", "direction": "Any", "chainsTo": [],
+      "cost": 100, "effect": "Finisher",
+      "startup": 14, "active": 4, "recovery": 34, "damage": 60, "power": 0, "hitStop": 10, "marks": 0,
+      "reach": 1100, "advance": 300, "hitBottom": 900, "hitTop": 1500,
+      "hitWidth": 150, "hitStun": 0, "blockStun": 16, "pushBack": 500, "blockDamage": 8
+    }
+  ],
+  "finisher": {
+    "strikes": 4, "strikeDamage": 6, "firstStrike": 24, "strikeGap": 24, "silence": 60, "ending": 62
+  }
+}

@@ -38,5 +38,12 @@ namespace Threnos.Combat
 
         /// <summary>Holds the target in the air between the magnets, then pulls it down.</summary>
         Polarity,
+
+        /// <summary>Takes hold of the target. A guard does not help, but nobody who reels, guards a strike or falls can be grabbed, and
+        /// a strike that lands on the same tick wins.</summary>
+        Grab,
+
+        /// <summary>Hits nobody by itself, but throws rocks that fly on alone: one for each of its hits.</summary>
+        Rocks,
     }
 }

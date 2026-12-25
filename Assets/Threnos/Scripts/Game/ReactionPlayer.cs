@@ -35,6 +35,9 @@ namespace Threnos.Game
         private const int AirEaseTicks = 6;
         private const float VictimSagSpeed = 0.3f;
 
+        /// <summary>As long as the hands take to pull them in.</summary>
+        private const int GripEaseTicks = 7;
+
         private readonly Reactions _reactions;
         private FighterAction _action;
         private int _lastFrame;
@@ -60,20 +63,7 @@ namespace Threnos.Game
         /// <returns>False when there is no clip for this, and a pose has to do.</returns>
         public bool TryTick(FighterState side, int freeze, float frame, bool isLifted, AnimationClip victim, out ClipMoment moment)
         {
-            var starts = side.Action != _action || side.Frame < _lastFrame;
-            _action = side.Action;
-            _lastFrame = side.Frame;
-            if (starts)
-            {
-                _ticks = 0;
-                _time = 0f;
-                _flinch = isLifted ? _reactions.AirHit : Pick(side, freeze);
-                _reels = side.Action == FighterAction.Down && !side.GetsUp;
-                _comesDown = false;
-                _hasLanded = false;
-            }
-
-            _ticks++;
+            var starts = Begin(side, freeze, isLifted);
             moment = default;
             if (victim != null && side.Action is FighterAction.Caught or FighterAction.Down)
             {
@@ -119,6 +109,35 @@ namespace Threnos.Game
 
             moment = new ClipMoment(clip, _time, Mathf.Max(0f, _time - before), easeTicks, starts);
             return true;
+        }
+
+        /// <summary>For somebody who is thrown by the hands of another, until they get up.</summary>
+        public ClipMoment Carried(FighterState side, int freeze, CarriedBody body, float frame, float pace)
+        {
+            Begin(side, freeze, false);
+            var seconds = body.Seconds(frame);
+            var step = frame > 0f ? seconds - body.Seconds(Mathf.Max(0f, frame - pace)) : 0f;
+            return new ClipMoment(body.Clip, Mathf.Min(body.Clip.length, seconds), step, GripEaseTicks, body.Starts);
+        }
+
+        /// <returns>Whether this is another reaction than on the last tick.</returns>
+        private bool Begin(FighterState side, int freeze, bool isLifted)
+        {
+            var starts = side.Action != _action || side.Frame < _lastFrame;
+            _action = side.Action;
+            _lastFrame = side.Frame;
+            if (starts)
+            {
+                _ticks = 0;
+                _time = 0f;
+                _flinch = isLifted ? _reactions.AirHit : Pick(side, freeze);
+                _reels = side.Action == FighterAction.Down && !side.GetsUp;
+                _comesDown = false;
+                _hasLanded = false;
+            }
+
+            _ticks++;
+            return starts;
         }
 
         private bool TryGetUp(FighterState side, int easeTicks, out ClipMoment moment)

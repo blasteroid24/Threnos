@@ -24,6 +24,10 @@ namespace Threnos.Game
         private bool _worksFromAfar;
         [SerializeField, Tooltip("On: it strikes with the other arm or leg than another fighter's move of the same name.")]
         private bool _isMirrored;
+        [SerializeField, Tooltip("On: it strikes with the limb below, whatever another fighter's move of the same name does.")]
+        private bool _hasOwnLimb;
+        [SerializeField] private StrikeLimb _limb;
+        [SerializeField, Tooltip("Only for a grab. The clip above is then the throw.")] private CapturedGrab _grab;
 
         public string MoveId => _moveId;
         public AnimationClip Clip => _clip;
@@ -34,6 +38,12 @@ namespace Threnos.Game
         public bool IsMirrored => _isMirrored;
 
         public bool WorksFromAfar => _worksFromAfar;
+
+        /// <summary>Null for everything that is not a grab.</summary>
+        public CapturedGrab Grab => _grab;
+
+        /// <param name="usual">What <see cref="PlaceholderPoses.StrikeFor"/> says it strikes with.</param>
+        public StrikeLimb LimbOr(StrikeLimb usual) => _hasOwnLimb ? _limb : usual;
 
         /// <summary>The moment to show when a finisher uses the move as one quick strike.</summary>
         /// <param name="ticks">Ticks since the hit, below 0 before it.</param>

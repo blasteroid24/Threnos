@@ -125,6 +125,7 @@ namespace Threnos.Game
             _effects.FighterColor = _fighters[Chosen].Light;
             _effects.FighterBurns = _fighterView.Burns;
             _effects.FighterIsElectric = _fighterView.IsElectric;
+            _effects.FighterIsOfStone = _fighterView.IsOfStone;
         }
 
         private void ShowOnlyTheChosen()
@@ -242,9 +243,7 @@ namespace Threnos.Game
         private void Tick()
         {
             TickFight(_fighterControls.Take());
-            _fighterView.ShowTick(Fight, Fight.Fighter);
-            if (_isMatch) _opponentView.ShowTick(Fight, Fight.Opponent);
-            else _dummyView.ShowTick(Fight);
+            ShowFighters();
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);
@@ -252,8 +251,19 @@ namespace Threnos.Game
             if (_isMatch) _sounds.ShowFeet(_opponentView.Footfall);
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
-            _sideCamera.ShowTick(Fight, _isMatch ? Mathf.Max(_fighterView.Lift, _opponentView.Lift) : 0f);
+            var height = _isMatch ? Mathf.Max(_fighterView.Lift, _opponentView.Lift) : 0f;
+            _sideCamera.ShowTick(Fight, Mathf.Max(height, _fighterView.Headroom));
             _hud.ShowTick(Fight);
+        }
+
+        /// <summary>Whoever is thrown hangs on the hands of the other, so those have to be in place first.</summary>
+        private void ShowFighters()
+        {
+            var opponentFirst = _isMatch && GrabThrow.Holds(Fight.Fighter);
+            if (opponentFirst) _opponentView.ShowTick(Fight, Fight.Opponent);
+            _fighterView.ShowTick(Fight, Fight.Fighter);
+            if (!_isMatch) _dummyView.ShowTick(Fight);
+            else if (!opponentFirst) _opponentView.ShowTick(Fight, Fight.Opponent);
         }
 
         private void TickFight(in FighterInput input)

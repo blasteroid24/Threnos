@@ -420,7 +420,7 @@
 }
 
 #menu-arenas .tile {
-    width: 180px;
+    width: 156px;
 }
 
 .tile__picture {
@@ -780,6 +780,20 @@
     background-color: rgb(20, 168, 158);
 }
 
+.stone {
+    width: 40px;
+    height: 28px;
+    margin-right: 8px;
+    border-width: 3px;
+    border-radius: 4px;
+    border-color: rgb(186, 184, 174);
+    background-color: rgb(186, 184, 174);
+}
+
+.stone--lost {
+    background-color: rgba(0, 0, 0, 0);
+}
+
 .marks__moon {
     width: 44px;
     height: 44px;
@@ -802,6 +816,10 @@
 .layer .marks__text {
     font-size: 30px;
     white-space: normal;
+}
+
+.layer .marks__text--next {
+    margin-top: 10px;
 }
 
 /* Before the first fight the page leads into it, and can still be left. */

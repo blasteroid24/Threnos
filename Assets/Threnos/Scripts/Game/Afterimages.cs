@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -12,18 +13,25 @@ namespace Threnos.Game
         private static readonly int ColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private SkinnedMeshRenderer _body;
+        [SerializeField, Tooltip("Optional. Parts with a mesh of their own. Those that can be seen are copied with the body.")]
+        private SkinnedMeshRenderer[] _parts = Array.Empty<SkinnedMeshRenderer>();
         [SerializeField] private Material _material;
 
         private readonly Ghost[] _ghosts = new Ghost[PoolSize];
         private MaterialPropertyBlock _properties;
         private Color _color;
         private int _next;
+        private Mesh[] _baked;
+        private Mesh _nothing;
+        private CombineInstance[] _pieces;
 
         private void Awake()
         {
             _properties = new MaterialPropertyBlock();
             _color = _material.GetColor(ColorId);
-            var materials = new Material[_body.sharedMaterials.Length];
+            if (_parts.Length > 0) PrepareParts();
+            // All parts together become one mesh with one material, so a copy is drawn in one go.
+            var materials = new Material[_parts.Length > 0 ? 1 : _body.sharedMaterials.Length];
             for (var i = 0; i < materials.Length; i++) materials[i] = _material;
             for (var i = 0; i < PoolSize; i++)
             {
@@ -49,7 +57,30 @@ namespace Threnos.Game
                 if (ghost.Filter != null) Destroy(ghost.Filter.gameObject);
                 if (ghost.Shape != null) Destroy(ghost.Shape);
             }
+
+            if (_baked == null) return;
+
+            foreach (var shape in _baked) Destroy(shape);
+            Destroy(_nothing);
         }
+
+        /// <summary>One piece for each material of each part, the body last.</summary>
+        private void PrepareParts()
+        {
+            _nothing = new Mesh();
+            _baked = new Mesh[_parts.Length + 1];
+            var pieces = 0;
+            for (var i = 0; i < _baked.Length; i++)
+            {
+                _baked[i] = new Mesh();
+                _baked[i].MarkDynamic();
+                pieces += PartAt(i).sharedMesh.subMeshCount;
+            }
+
+            _pieces = new CombineInstance[pieces];
+        }
+
+        private SkinnedMeshRenderer PartAt(int index) => index < _parts.Length ? _parts[index] : _body;
 
         public void Clear()
         {
@@ -96,8 +127,31 @@ namespace Threnos.Game
         private Mesh Bake()
         {
             var shape = _ghosts[_next].Shape;
-            _body.BakeMesh(shape, true);
+            if (_parts.Length == 0) _body.BakeMesh(shape, true);
+            else BakeParts(shape);
             return shape;
+        }
+
+        private void BakeParts(Mesh shape)
+        {
+            var toBody = _body.transform.worldToLocalMatrix;
+            var next = 0;
+            for (var i = 0; i < _baked.Length; i++)
+            {
+                var part = PartAt(i);
+                var isSeen = part.enabled && part.gameObject.activeInHierarchy;
+                if (isSeen) part.BakeMesh(_baked[i], true);
+                var place = toBody * part.transform.localToWorldMatrix;
+                for (var piece = 0; piece < part.sharedMesh.subMeshCount; piece++)
+                {
+                    ref var combined = ref _pieces[next++];
+                    combined.mesh = isSeen ? _baked[i] : _nothing;
+                    combined.subMeshIndex = isSeen ? piece : 0;
+                    combined.transform = place;
+                }
+            }
+
+            shape.CombineMeshes(_pieces, mergeSubMeshes: true, useMatrices: true);
         }
 
         private void Place(Mesh shape, Vector3 position, Quaternion rotation, int life)

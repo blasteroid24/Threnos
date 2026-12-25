@@ -11,7 +11,8 @@ namespace Threnos.Combat
 
         public FighterData(
             string name, int health, int maxPower, int powerPerSecond, MovementData movement,
-            IEnumerable<MoveData> moves, FinisherData finisher, StoreData store = null)
+            IEnumerable<MoveData> moves, FinisherData finisher, StoreData store = null,
+            ArmorData armor = null)
         {
             if (health < 1) throw new ArgumentOutOfRangeException(nameof(health), health, "Must be 1 or more.");
             if (maxPower < 1) throw new ArgumentOutOfRangeException(nameof(maxPower), maxPower, "Must be 1 or more.");
@@ -25,6 +26,7 @@ namespace Threnos.Combat
             Movement = movement;
             Finisher = finisher;
             Store = store;
+            Armor = armor;
             _moves = moves.ToArray();
 
             Validate();
@@ -57,6 +59,9 @@ namespace Threnos.Combat
 
         /// <summary>Null when the fighter cannot keep a strike.</summary>
         public StoreData Store { get; }
+
+        /// <summary>Null for everybody who wears no stone.</summary>
+        public ArmorData Armor { get; }
 
         public IReadOnlyList<MoveData> Moves => _moves;
 

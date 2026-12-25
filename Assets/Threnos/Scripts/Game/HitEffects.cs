@@ -105,6 +105,9 @@ namespace Threnos.Game
         /// <summary>Whether the player's hits give off electricity, in <see cref="FighterColor"/>.</summary>
         public bool FighterIsElectric { private get; set; }
 
+        /// <summary>Whether the player's specials are rock. The fighter brings the splinters along, so no sparks fly.</summary>
+        public bool FighterIsOfStone { private get; set; }
+
         /// <summary>The player's own choice: 0 leaves only a faint flash, 1 is all of it.</summary>
         public float FlashShare { get; set; } = 1f;
 
@@ -280,7 +283,7 @@ namespace Threnos.Game
                     }
 
                     var way = through.normalized + by.StrikeWay.normalized * FollowsLimb;
-                    if (combatEvent.Move.IsSpecial) StrikeSpecial(point, way, special, strength);
+                    if (combatEvent.Move.IsSpecial && !IsOfStone(by)) StrikeSpecial(point, way, special, strength);
                     else Glint(point, way, _glint, strength);
                     Discharge(by, point, way, strength, combatEvent.Move.IsSpecial);
                     if (target.Health == 0 && !target.IsDummy) ShowKnockout(point, way, ground);
@@ -302,12 +305,19 @@ namespace Threnos.Game
                     Discharge(by, point, through, 1f, true);
                     RaiseDust(ground, through, 4, 1.2f);
                     break;
+                case CombatEventKind.FinisherStrike when IsOfStone(by):
+                    Glint(point, through, _glint, 1f);
+                    break;
                 case CombatEventKind.FinisherStrike:
                     StrikeSpecial(point, through, special, 1f);
                     Discharge(by, point, through, 1f, true);
                     break;
                 case CombatEventKind.FinisherBurst when FighterBurns && by == _fighterTraces:
                     RaiseDust(ground, Vector3.zero, 5, 1.5f);
+                    break;
+                case CombatEventKind.FinisherBurst when IsOfStone(by):
+                    // No light: the weight of the stone is the blow.
+                    RaiseDust(ground, Vector3.zero, 6, 1.8f);
                     break;
                 case CombatEventKind.FinisherBurst when IsElectric(by):
                     Add(_flash, ground, Vector3.right, special, LightningStart, LightningEnd, LightningTicks);
@@ -355,6 +365,8 @@ namespace Threnos.Game
         }
 
         private bool IsElectric(Traces by) => FighterIsElectric && by == _fighterTraces;
+
+        private bool IsOfStone(Traces by) => FighterIsOfStone && by == _fighterTraces;
 
         private void ShowKnockout(Vector3 point, Vector3 way, Vector3 ground)
         {
@@ -412,7 +424,11 @@ namespace Threnos.Game
         private void BeginTick(Fight fight, FighterState side, Traces traces, Vector3 strikePoint)
         {
             if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
-                RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 3, 1.1f);
+            {
+                var isThrown = GrabThrow.LandsNow(fight, side);
+                RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, isThrown ? 5 : 3, isThrown ? 1.5f : 1.1f);
+            }
+
             traces.FollowLimb(strikePoint, fight.HitStop > 0);
             if (fight.HasAdvanced && side.Action == FighterAction.Attack && side.Frame == side.Move.Frames.FirstActiveFrame)
                 LetSoundOut(side, side.Move, traces, strikePoint);
@@ -432,11 +448,12 @@ namespace Threnos.Game
                 FighterAction.Attack =>
                     side.Move.Effect is not (
                         MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch or MoveEffect.Flare or
-                        MoveEffect.Recall or MoveEffect.LiveWire or MoveEffect.Polarity) &&
+                        MoveEffect.Recall or MoveEffect.LiveWire or MoveEffect.Polarity or MoveEffect.Rocks or
+                        MoveEffect.Grab) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,
-                // There the plates strike, from all sides.
-                FighterAction.Finisher => !IsElectric(traces) && StrikesSoon(side.Data.Finisher, side.Frame),
+                // There the plates strike, from all sides, or the floor does.
+                FighterAction.Finisher => !IsElectric(traces) && !IsOfStone(traces) && StrikesSoon(side.Data.Finisher, side.Frame),
                 _ => false,
             };
 

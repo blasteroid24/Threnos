@@ -103,7 +103,7 @@ namespace Threnos.Game
             _flight = Mathf.Lerp(_flight, carries ? 0f : rise, rise > _flight ? RisePerTick : SinkPerTick);
             if (fight.HasAdvanced)
             {
-                var landing = Mathf.Max(LandingOf(fight.Fighter), LandingOf(fight.Opponent));
+                var landing = Mathf.Max(LandingOf(fight, fight.Fighter), LandingOf(fight, fight.Opponent));
                 if (landing > 0) _jolt.Hit(landing, _shakeAmount * ShakeShare);
             }
 
@@ -111,9 +111,9 @@ namespace Threnos.Game
             _push = Mathf.Lerp(_push, push, push > _push ? PushInPerTick : PushOutPerTick);
         }
 
-        private static int LandingOf(FighterState side)
+        private static int LandingOf(Fight fight, FighterState side)
         {
-            if (ThrowArc.LandsNow(side)) return LandingForce;
+            if (ThrowArc.LandsNow(side) || GrabThrow.LandsNow(fight, side)) return LandingForce;
             if (!FallPath.LandsFromAir(side)) return 0;
             return side.HitBy.Hit.Knockdown > 0 ? LandingForce : SoftLandingForce;
         }

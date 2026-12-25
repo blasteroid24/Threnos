@@ -414,6 +414,16 @@ namespace Threnos.Game
             ["live-wire"] = Borrow("knee", StrikeLimb.RightFoot),
             ["polarity"] = Borrow("palm", StrikeLimb.RightHand),
             ["grounded"] = Borrow("palm", StrikeLimb.RightHand),
+            ["stone-cross"] = Borrow("cross", StrikeLimb.RightHand),
+            ["headbutt"] = Borrow("elbow", StrikeLimb.Head),
+            ["boot"] = Borrow("low-kick", StrikeLimb.RightFoot),
+            ["stomp"] = Borrow("low-kick", StrikeLimb.RightFoot),
+            ["shoulder-charge"] = Borrow("cross", StrikeLimb.RightShoulder),
+            ["slam"] = Borrow("palm", StrikeLimb.LeftHand),
+            ["over-shoulder"] = Borrow("palm", StrikeLimb.LeftHand),
+            ["two-stones"] = Borrow("jab", StrikeLimb.LeftHand),
+            ["boulder"] = Borrow("palm", StrikeLimb.RightHand),
+            ["last-arch"] = Borrow("palm", StrikeLimb.LeftHand),
         };
 
         private static readonly string[] FinisherMoves = { "jab", "cross", "elbow", "knee", "palm" };

@@ -6,12 +6,15 @@ namespace Threnos.Combat
     /// <summary>One move, exactly as its data file describes it. Distances are in millimeters.</summary>
     public sealed class MoveData
     {
+        /// <summary>How many rocks one move can throw.</summary>
+        public const int MostRocks = 2;
+
         public MoveData(
             string id, string name, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
             IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0,
-            int pullTo = 0, int returnTicks = 0)
+            int pullTo = 0, int returnTicks = 0, int flySpeed = 0)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -33,6 +36,14 @@ namespace Threnos.Combat
             if (returnTicks < 0 || returnTicks > frames.Recovery)
                 throw new ArgumentOutOfRangeException(
                     nameof(returnTicks), returnTicks, $"What move '{id}' throws has to be back before the move ends.");
+
+            if (flySpeed < 0) throw new ArgumentOutOfRangeException(nameof(flySpeed), flySpeed, $"Move '{id}'.");
+            if (effect == MoveEffect.Rocks != flySpeed > 0)
+                throw new ArgumentException($"Move '{id}' needs a speed for its rocks, and only a move with rocks has one.", nameof(flySpeed));
+            if (effect == MoveEffect.Rocks && hits > MostRocks)
+                throw new ArgumentOutOfRangeException(nameof(hits), hits, $"Move '{id}' throws too many rocks.");
+            if (effect == MoveEffect.Grab && hit.Knockdown == 0)
+                throw new ArgumentException($"Move '{id}' has to throw down whoever it grabs.", nameof(hit));
 
             Command = command ?? Array.Empty<FighterButtons>();
             if (direction == MoveDirection.Command != IsCommandFor(button))
@@ -56,6 +67,7 @@ namespace Threnos.Combat
             StoreBonus = storeBonus;
             PullTo = pullTo;
             ReturnTicks = returnTicks;
+            FlySpeed = flySpeed;
         }
 
         public string Id { get; }
@@ -101,18 +113,38 @@ namespace Threnos.Combat
         /// It can still hit on the way back. 0 means it does not come back like that.</summary>
         public int ReturnTicks { get; }
 
+        /// <summary>For <see cref="MoveEffect.Rocks"/>: millimeters a tick.</summary>
+        public int FlySpeed { get; }
+
+        /// <summary>Whether it is a plain strike of hand or foot: no special, and no grab.</summary>
+        public bool IsStrike => !IsSpecial && Effect != MoveEffect.Grab;
+
         /// <summary>
         /// Whether this move, while it is active, catches <paramref name="strike"/>. A strike that stays below its box goes under
-        /// it, and a finisher goes through.
+        /// it, and a finisher and a grab go through.
         /// </summary>
-        public bool Catches(MoveData strike) => Effect == MoveEffect.Catch && strike.Effect != MoveEffect.Finisher &&
+        public bool Catches(MoveData strike) => Effect == MoveEffect.Catch && strike.Effect is not (MoveEffect.Finisher or MoveEffect.Grab) &&
             strike.Hit.Box.Top > Hit.Box.Bottom;
 
         /// <summary>The step for one startup frame. The steps always add up to exactly <see cref="Advance"/>.</summary>
         public int AdvanceOnFrame(int frame)
         {
             if (Frames.Startup == 0 || frame > Frames.Startup) return 0;
-            return Advance * frame / Frames.Startup - Advance * (frame - 1) / Frames.Startup;
+            return AdvanceUpTo(frame) - AdvanceUpTo(frame - 1);
+        }
+
+        /// <summary>All the steps up to and with this startup frame.</summary>
+        internal int AdvanceUpTo(int frame) =>
+            Frames.Startup == 0 ? 0 : Advance * Math.Min(frame, Frames.Startup) / Frames.Startup;
+
+        /// <summary>The rock it throws on this frame, counted from 0, or -1.</summary>
+        internal int RockOn(int frame)
+        {
+            if (Effect != MoveEffect.Rocks || frame < Frames.FirstActiveFrame) return -1;
+
+            var late = frame - Frames.FirstActiveFrame;
+            if (HitGap == 0) return late == 0 ? 0 : -1;
+            return late % HitGap == 0 && late / HitGap < Hits ? late / HitGap : -1;
         }
 
         /// <summary>Whether one of the presses before the last can itself be what started <paramref name="move"/>.</summary>

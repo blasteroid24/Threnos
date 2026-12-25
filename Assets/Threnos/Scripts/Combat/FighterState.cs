@@ -15,6 +15,9 @@ namespace Threnos.Combat
         /// <summary>What this side has landed in the combo it is doing.</summary>
         private readonly List<MoveData> _landed;
 
+        /// <summary>One more than a move throws, because the last rock of a move can still fly when the next one starts.</summary>
+        private readonly FlyingRock[] _rocks = new FlyingRock[MoveData.MostRocks + 1];
+
         /// <summary>Power on its way, in 60ths, because a tick charges less than one whole point.</summary>
         private int _charge;
         private int _ticksSinceHit;
@@ -27,6 +30,7 @@ namespace Threnos.Combat
             IsDummy = isDummy;
             Buffer = new InputBuffer(data);
             _landed = new List<MoveData>(data.Moves.Count);
+            for (var i = 0; i < _rocks.Length; i++) _rocks[i] = new FlyingRock();
         }
 
         public FighterData Data { get; }
@@ -87,6 +91,20 @@ namespace Threnos.Combat
         /// <summary>The damage of the strike this side keeps to give back. 0 means none.</summary>
         public int Stored { get; private set; }
 
+        /// <summary>What the stone on this side can still take. 0 for everybody who wears none.</summary>
+        public int ArmorLeft { get; private set; }
+
+        /// <summary>How many parts of the stone have broken off.</summary>
+        public int ArmorPartsLost => Data.Armor == null
+            ? 0
+            : Data.Armor.Parts - (ArmorLeft + Data.Armor.PartHealth - 1) / Data.Armor.PartHealth;
+
+        /// <summary>Whether all the stone this side wore is gone.</summary>
+        public bool IsBare => Data.Armor != null && ArmorLeft == 0;
+
+        /// <summary>The rocks this side can throw. Only some of them, or none, are flying.</summary>
+        public IReadOnlyList<FlyingRock> Rocks => _rocks;
+
         /// <summary>What the current move gives back on top of its own damage.</summary>
         public int Returned { get; private set; }
 
@@ -142,6 +160,16 @@ namespace Threnos.Combat
         internal bool IsFree => !IsDummy &&
             Action is FighterAction.Idle or FighterAction.WalkForward or FighterAction.WalkBack or FighterAction.Guard;
 
+        /// <summary>Millimeters a tick that lost stone adds to walking and dashing.</summary>
+        internal int ExtraSpeed => Data.Armor == null ? 0 : ArmorPartsLost * Data.Armor.SpeedPerPart;
+
+        /// <summary>The frame the current move started on: later than 1 for a strike without the weight of the stone.</summary>
+        internal int FirstFrame { get; private set; }
+
+        /// <summary>Nobody is grabbed out of a stun, so a grab is never part of a combo.</summary>
+        internal bool CanBeGrabbed => CanBeHit &&
+            Action is not (FighterAction.HitStun or FighterAction.BlockStun or FighterAction.Airborne);
+
         internal bool IsBlocking => Action is FighterAction.Guard or FighterAction.BlockStun;
 
         /// <summary>Whether a strike that meets this side now is caught instead.</summary>
@@ -163,6 +191,8 @@ namespace Threnos.Combat
             Buffer.ClearAll();
             ClearMarks();
             LoseStored();
+            ArmorLeft = Data.Armor?.Health ?? 0;
+            DropRocks();
             Stand();
             _landed.Clear();
             EndCombo();
@@ -193,7 +223,8 @@ namespace Threnos.Combat
         {
             Action = FighterAction.Attack;
             Move = move;
-            Frame = 1;
+            FirstFrame = 1 + (IsBare && move.IsStrike ? Data.Armor.BareHeadStart : 0);
+            Frame = FirstFrame;
             HasHit = false;
             HasHitCleanly = false;
             HitsDone = 0;
@@ -274,6 +305,34 @@ namespace Threnos.Combat
             return IsRepeating;
         }
 
+        /// <summary>The rocks of one move count as one strike of a combo, whatever the fighter does by the time they land.</summary>
+        internal void RememberThrown(MoveData move, bool isNewCombo)
+        {
+            if (isNewCombo)
+            {
+                _landed.Clear();
+                HasDashedInCombo = false;
+            }
+
+            if (!_landed.Contains(move)) _landed.Add(move);
+        }
+
+        internal void ThrowRock(int index)
+        {
+            foreach (var rock in _rocks)
+            {
+                if (rock.IsFlying) continue;
+                rock.Throw(Move, index, Position, Aim);
+                return;
+            }
+        }
+
+        /// <summary>Whatever is still in the air falls down.</summary>
+        internal void DropRocks()
+        {
+            foreach (var rock in _rocks) rock.Stop();
+        }
+
         /// <param name="getUpAfter">Ticks until the fighter stands again. 0 means never.</param>
         internal void FallDown(MoveData hitBy, int getUpAfter)
         {
@@ -340,15 +399,29 @@ namespace Threnos.Combat
 
         internal void LoseHealth(int amount) => Health = Math.Max(CannotBeBeaten ? 1 : 0, Health - amount);
 
-        internal void Heal() => Health = Data.Health;
-
-        internal void TakeHit(int damage)
+        internal void Heal()
         {
+            Health = Data.Health;
+            ArmorLeft = Data.Armor?.Health ?? 0;
+        }
+
+        /// <summary>A clean hit. Stone takes its share first.</summary>
+        /// <returns>What it cost in health.</returns>
+        internal int TakeHit(int damage)
+        {
+            if (ArmorLeft > 0)
+            {
+                var taken = Math.Min(ArmorLeft, damage / Data.Armor.DamageShare);
+                ArmorLeft -= taken;
+                damage -= taken;
+            }
+
             TotalDamage += damage;
             LoseHealth(damage);
             ComboDamage += damage;
             ComboHits++;
             _ticksSinceHit = 0;
+            return damage;
         }
 
         /// <summary>What comes through a guard. It never takes the last point of health.</summary>

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e9bc1d96f4f4f909d11628cc7a17a8, type: 3}
+  m_Name: Slam
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
+  _moveId: slam
+  _clip: {fileID: -623603649343465320, guid: b96ae78b4f6bc4649bfdbd55dba449fd, type: 3}
+  _hitTime: 0.23333333
+  _leaveTime: 0.28333333
+  _reach: 0.86
+  _mostStepBack: 0
+  _worksFromAfar: 1
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 11400000, guid: d82cbcb31646343ba89fc4e1cec3c505, type: 2}

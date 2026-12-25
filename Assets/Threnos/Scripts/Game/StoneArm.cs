@@ -26,8 +26,11 @@ namespace Threnos.Game
         private Vector3 _armAlong;
         private Quaternion[] _blockRest;
 
-        /// <summary>How far the stone fingers close; 1 is a full fist.</summary>
-        public float FingerShare => _fingerShare;
+        /// <summary>How far the right fingers close; 1 is a full fist. Bare fingers close all the way.</summary>
+        public float FingerShare => IsWorn ? _fingerShare : 1f;
+
+        /// <summary>Whether the stone hand is still on. Without it nothing holds the arm back.</summary>
+        public bool IsWorn { get; set; } = true;
 
         /// <summary>Call once per combat tick, when the body has its pose.</summary>
         public void Tick()

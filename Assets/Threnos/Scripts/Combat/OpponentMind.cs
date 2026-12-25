@@ -11,6 +11,9 @@ namespace Threnos.Combat
     {
         /// <summary>An attack looks dangerous a little beyond its real reach.</summary>
         private const int Caution = 150;
+
+        /// <summary>It sees rocks late too, so it holds its guard a little longer than they seem to need.</summary>
+        private const int LateGuardTicks = 20;
         private const int MarksWorthBursting = 3;
 
         /// <summary>Hitting back needs a move that comes out at least this fast, in ticks.</summary>
@@ -67,6 +70,9 @@ namespace Threnos.Combat
 
         /// <summary>The strike it wants out of the dash it is starting, or none.</summary>
         private FighterButtons _dashAttack;
+        /// <summary>Whether it was grabbed out of its guard in this round, and whether it still has to think about staying where it is.</summary>
+        private bool _wasGrabbed;
+        private bool _doubtsStaying;
         private bool _decided;
         private bool _hasPressed;
         private int _ticksSinceStrike;
@@ -99,6 +105,8 @@ namespace Threnos.Combat
             _caughtBy.Clear();
             _attacksRecognized = 0;
             _recognizes = false;
+            _wasGrabbed = false;
+            _doubtsStaying = false;
             _attack = null;
             _special = null;
             _lastMove = null;
@@ -127,6 +135,7 @@ namespace Threnos.Combat
             {
                 _wariness = Math.Min(_data.MostWariness, _wariness + _data.WarinessPerHit);
                 LearnFrom(self.HitBy);
+                _wasGrabbed |= self.HitBy.Effect == MoveEffect.Grab;
                 _caughtBy[self.HitBy] = TimesCaughtBy(self.HitBy) + 1;
                 var care = self.HitBy.Hit.Knockdown > 0 || self.Action == FighterAction.Airborne ? CareWhenRising : 0;
                 Keep(_random.Chance(_data.BlockChance + _wariness + care) ? Intent.Retreat : Intent.Rest);
@@ -178,7 +187,8 @@ namespace Threnos.Combat
                 if (roll < block)
                 {
                     _intent = Intent.Retreat;
-                    _ticksLeft = seen.Move.Frames.Total - seen.Frame;
+                    _ticksLeft = TicksOfDanger(seen);
+                    _doubtsStaying = _wasGrabbed;
                 }
                 else if (roll < block + _data.DodgeChance)
                 {
@@ -193,6 +203,14 @@ namespace Threnos.Combat
                 _attacksPunished = seen.Attacks;
                 if (_random.Chance(_data.PunishChance + _wariness) && TryAttack(self, seen.Distance, QuickStartup))
                     return StartAttack(self);
+            }
+
+            if (_doubtsStaying && seen.Distance <= _data.Ranges[0].Farthest)
+            {
+                // A guard does not help against a grab. A quick strike or a step aside does.
+                _doubtsStaying = false;
+                if (_random.Chance(_data.RecognizeChance))
+                    return TryAttack(self, seen.Distance, QuickStartup) ? StartAttack(self) : Sidestep();
             }
 
             return _ticksLeft > 0 && !(_intent == Intent.Approach && seen.Distance <= _data.Ranges[0].Farthest)
@@ -480,9 +498,19 @@ namespace Threnos.Combat
         private bool EndsARow(FighterButtons press) =>
             press == FighterButtons.Light && _intent == Intent.Approach && _ticksSinceStrike <= CommandReader.LongestGap;
 
+        /// <summary>How long a guard has to stay up: rocks still have to fly after they are thrown.</summary>
+        private static int TicksOfDanger(in Glimpse seen)
+        {
+            var frames = seen.Move.Frames;
+            return seen.Move.Effect == MoveEffect.Rocks
+                ? frames.Startup + frames.Active - seen.Frame + seen.Distance / seen.Move.FlySpeed + LateGuardTicks
+                : frames.Total - seen.Frame;
+        }
+
         private void Keep(Intent intent)
         {
             _intent = intent;
+            _doubtsStaying = _wasGrabbed && intent != Intent.Approach;
             _ticksLeft = _data.Pause + _random.Next(_data.PauseSpread + 1);
         }
 

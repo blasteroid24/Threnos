@@ -24,5 +24,11 @@ namespace Threnos.Combat
 
         /// <summary>A strike met a catching move. By the one who caught it.</summary>
         HitCaught,
+
+        /// <summary>A part of the fighter's stone broke off. By the one who lost it; the index counts the parts from 0.</summary>
+        ArmorBroken,
+
+        /// <summary>A rock left the hand. The index says which one of the move.</summary>
+        RockThrown,
     }
 }
