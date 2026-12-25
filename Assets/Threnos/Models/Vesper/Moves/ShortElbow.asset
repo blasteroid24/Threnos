@@ -13,9 +13,61 @@ MonoBehaviour:
   m_Name: ShortElbow
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: short-elbow
-  _clip: {fileID: -623603649343465320, guid: 8574a5df881a04f279bc851c21cf142b, type: 3}
-  _hitTime: 0.3
-  _leaveTime: 0.35
-  _reach: 0.676
-  _mostStepBack: 0.3
+  _clip: {fileID: -623603649343465320, guid: 8e9b17eb82624e97969953e512dec4e2, type: 3}
+  _hitTime: 0.18333334
+  _leaveTime: 0.23333333
+  _reach: 0.626
+  _mostStepBack: 0.08
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 40ad5cb6332c4c4cbc75d80cbab73a5f, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 5
+      Look:
+        Shut: 0
+        Brow: 0.55
+        Effort: 0.35
+        Mouth: 0
+    - Frame: 11
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 1
+        Mouth: 0.55
+    - Frame: 17
+      Look:
+        Shut: 0.1
+        Brow: 0.7
+        Effort: 0.5
+        Mouth: 0.15
+    - Frame: 26
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

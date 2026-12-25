@@ -13,9 +13,61 @@ MonoBehaviour:
   m_Name: CrescentKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: crescent-kick
-  _clip: {fileID: -623603649343465320, guid: 6f08cf951e805466d968b104fdb338d1, type: 3}
-  _hitTime: 0.4833
-  _leaveTime: 0.5833
-  _reach: 0.869
-  _mostStepBack: 0.6
+  _clip: {fileID: -623603649343465320, guid: d5acba48517044d59fe182589c72a051, type: 3}
+  _hitTime: 0.25
+  _leaveTime: 0.3
+  _reach: 0.806
+  _mostStepBack: 0.12
+  _inPlaceAt: 0.5
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 1
+  _limb: 5
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: c089392a46434a75a3d2d58c5c03ff01, type: 3}
+    Peak: 0.53333336
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 7
+      Look:
+        Shut: 0
+        Brow: 0.55
+        Effort: 0.35
+        Mouth: 0
+    - Frame: 15
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 1
+        Mouth: 0.55
+    - Frame: 21
+      Look:
+        Shut: 0.1
+        Brow: 0.7
+        Effort: 0.5
+        Mouth: 0.15
+    - Frame: 30
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

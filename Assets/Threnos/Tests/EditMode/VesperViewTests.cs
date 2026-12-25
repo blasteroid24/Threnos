@@ -32,7 +32,7 @@ namespace Threnos.Tests
         {
             var jab = Move("LeadJab");
             Assert.That(jab.ClipFor(true), Is.EqualTo(jab.Clip));
-            Assert.That(jab.VictimFor(true).Clip == null, Is.True);
+            Assert.That(jab.VictimFor(true).Clip, Is.EqualTo(jab.VictimFor(false).Clip));
             Assert.That(jab.Catch == null, Is.True);
         }
 
@@ -50,6 +50,15 @@ namespace Threnos.Tests
         [TestCase("BlockLight")]
         [TestCase("BlockHard")]
         [TestCase("FloorToll")]
+        [TestCase("ShinKick")]
+        [TestCase("StampKick")]
+        [TestCase("CrescentMoon")]
+        [TestCase("FloorSweep")]
+        [TestCase("OpenHook")]
+        [TestCase("FallingElbow")]
+        [TestCase("RisingPalm")]
+        [TestCase("StepPalm")]
+        [TestCase("OpenJab")]
         public void Forearms_NeverRollAroundThemselves_InOneTick(string file)
         {
             var clip = AssetDatabase.LoadAllAssetsAtPath($"{Models}/Moves/{file}.fbx").OfType<AnimationClip>()
@@ -100,6 +109,25 @@ namespace Threnos.Tests
                 Is.EqualTo(steps.BackStride).Within(0.01f));
 
             static float Ticks(AnimationClip clip) => clip.length / Tick;
+        }
+
+        /// <summary>His own strikes are made for their frames, so nothing is stretched and the limb arrives on the first active one.</summary>
+        [TestCase("LeadJab")]
+        [TestCase("HookPunch")]
+        [TestCase("ShortElbow")]
+        [TestCase("SideKick")]
+        [TestCase("CrescentKick")]
+        [TestCase("LowKick")]
+        [TestCase("OpenPalm")]
+        [TestCase("RisingFist")]
+        [TestCase("LegSweep")]
+        public void Strikes_AreAsLongAsTheirFrames(string file)
+        {
+            var strike = Move(file);
+            var frames = FighterFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/vesper-lune.json").text)
+                .FindMove(strike.MoveId).Frames;
+            Assert.That(strike.Clip.length / Tick, Is.EqualTo(frames.Total).Within(0.01f));
+            Assert.That(strike.HitTime / Tick, Is.EqualTo(frames.FirstActiveFrame).Within(0.01f));
         }
 
         [Test]

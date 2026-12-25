@@ -647,8 +647,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 24ee4fdcaa85940f68da287299885bc1, type: 2}
   - {fileID: 11400000, guid: 63940c93af0b146578e5313f8cd31628, type: 2}
   - {fileID: 11400000, guid: e445fb4c3ea87449c8f14eba8dbb06a5, type: 2}
-  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
-  - {fileID: 11400000, guid: 69838a8f56c6f42168d67dddb910c275, type: 2}
+  - {fileID: 11400000, guid: 95f5d455242a548b8a4f1f41bb0f910f, type: 2}
+  - {fileID: 11400000, guid: 44105bb779ea94749b0b3e7c324d6d11, type: 2}
   _footwork: {fileID: 11400000, guid: c02325d40977c4df98b9ba06dadbc6a8, type: 2}
   _reactions: {fileID: 11400000, guid: 33acca2b95c814908bf1f1c5cb24dc52, type: 2}
   _finisher: {fileID: 11400000, guid: bcab2f3bf48c3499296ce91b605d3890, type: 2}

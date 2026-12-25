@@ -13,9 +13,61 @@ MonoBehaviour:
   m_Name: SideKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: side-kick
-  _clip: {fileID: -623603649343465320, guid: 88324903cf9a243438d30739794994a9, type: 3}
-  _hitTime: 0.45
-  _leaveTime: 0.55
-  _reach: 1.184
-  _mostStepBack: 0.6
+  _clip: {fileID: -623603649343465320, guid: d22a67057c0740978e705f3f869fe463, type: 3}
+  _hitTime: 0.26666668
+  _leaveTime: 0.31666666
+  _reach: 0.993
+  _mostStepBack: 0.2
+  _inPlaceAt: 0.55
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 1
+  _limb: 6
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: bed5b56775b349698ecd4d10381c542a, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 8
+      Look:
+        Shut: 0
+        Brow: 0.55
+        Effort: 0.35
+        Mouth: 0
+    - Frame: 16
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 1
+        Mouth: 0.55
+    - Frame: 22
+      Look:
+        Shut: 0.1
+        Brow: 0.7
+        Effort: 0.5
+        Mouth: 0.15
+    - Frame: 31
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

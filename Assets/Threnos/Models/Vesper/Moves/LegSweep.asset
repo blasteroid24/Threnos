@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77e9bc1d96f4f4f909d11628cc7a17a8, type: 3}
+  m_Name: LegSweep
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
+  _moveId: leg-sweep
+  _clip: {fileID: -623603649343465320, guid: cbab9f3c59374ca296afc6de37166d0d, type: 3}
+  _hitTime: 0.21666667
+  _leaveTime: 0.26666668
+  _reach: 0.8
+  _mostStepBack: 0.12
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 6
+      Look:
+        Shut: 0
+        Brow: 0.44000003
+        Effort: 0.28
+        Mouth: 0
+    - Frame: 13
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 0.8
+        Mouth: 0.44000003
+    - Frame: 19
+      Look:
+        Shut: 0.1
+        Brow: 0.7
+        Effort: 0.4
+        Mouth: 0.120000005
+    - Frame: 28
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

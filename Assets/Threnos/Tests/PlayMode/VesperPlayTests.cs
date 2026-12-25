@@ -164,10 +164,10 @@ namespace Threnos.Tests
             yield return Fight();
             var wrong = new List<string>();
             Try("lead-jab", "Hand.L", FighterButtons.Light);
-            Try("side-kick", "Foot.R", FighterButtons.Heavy);
+            Try("side-kick", "Foot.L", FighterButtons.Heavy);
             Try("low-kick", "Foot.R", FighterButtons.Down | FighterButtons.Heavy);
             Try("palm", "Hand.R", FighterButtons.Palm);
-            Try("uppercut", "Hand.L", FighterButtons.Forward | FighterButtons.Palm);
+            Try("uppercut", "Hand.R", FighterButtons.Forward | FighterButtons.Palm);
             Try("leg-sweep", "Foot.R", FighterButtons.Down | FighterButtons.Palm);
             Try("hook", "Hand.R", FighterButtons.Light, FighterButtons.Light);
             Try("short-elbow", "LowerArm.R", FighterButtons.Light, FighterButtons.Light, FighterButtons.Light);
@@ -354,6 +354,55 @@ namespace Threnos.Tests
                         if (slid > MostSlide) wrong.Add($"{toes[foot].name} {slid * 100f:F1} cm, {place}");
                     }
                 }
+            }
+        }
+
+        /// <summary>Combat pushes the body along under a strike, and the foot that carries it still stays where it is.</summary>
+        [UnityTest]
+        public IEnumerator HisFeet_NeverSlide_InAStrike()
+        {
+            const float OnTheFloor = 0.006f;
+            const float MostSlide = 0.02f;
+            yield return Fight();
+            var toes = new[] { Bone("Toes.L"), Bone("Toes.R") };
+            var rest = toes.Min(toe => toe.position.y);
+            var wrong = new List<string>();
+            foreach (var distance in new[] { 850, 1100, 2600 })
+            {
+                Strike(distance, FighterButtons.Light, FighterButtons.Light, FighterButtons.Light);
+                Strike(distance, FighterButtons.Heavy, FighterButtons.Heavy);
+                Strike(distance, FighterButtons.Down | FighterButtons.Heavy);
+                Strike(distance, FighterButtons.Palm);
+                Strike(distance, FighterButtons.Forward | FighterButtons.Palm);
+                Strike(distance, FighterButtons.Down | FighterButtons.Palm);
+            }
+
+            Assert.That(wrong, Is.Empty);
+
+            void Strike(int distance, params FighterButtons[] presses)
+            {
+                Rest();
+                _room.Fight.Reset();
+                StandAt(distance);
+                var next = 0;
+                for (var i = 0; i < 90; i++)
+                {
+                    var (left, right) = (toes[0].position, toes[1].position);
+                    var hits = Echo.ComboHits;
+                    Tick(next == 0 || (next < presses.Length && hits == next && _room.Fight.HitStop > 0) ? presses[next++] : None);
+                    var place = $"{distance} mm, press {next} of {presses[0]}, tick {i + 1}, {Vesper.Move?.Id} {Vesper.Frame}";
+                    Look(toes[0], left, place);
+                    Look(toes[1], right, place);
+                }
+            }
+
+            void Look(Transform toe, Vector3 last, string place)
+            {
+                var now = toe.position;
+                if (Mathf.Max(last.y, now.y) > rest + OnTheFloor) return;
+                last.y = now.y;
+                var slid = Vector3.Distance(last, now);
+                if (slid > MostSlide) wrong.Add($"{toe.name} {slid * 100f:F1} cm, {place}");
             }
         }
 

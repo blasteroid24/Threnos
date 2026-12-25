@@ -13,9 +13,61 @@ MonoBehaviour:
   m_Name: HookPunch
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: hook
-  _clip: {fileID: -623603649343465320, guid: c8cd51aa8e70749439ad197f9b543ef9, type: 3}
-  _hitTime: 0.4167
-  _leaveTime: 0.5167
-  _reach: 0.867
-  _mostStepBack: 0.3
+  _clip: {fileID: -623603649343465320, guid: fde711e4e225489c94ecccfff040f8df, type: 3}
+  _hitTime: 0.15
+  _leaveTime: 0.2
+  _reach: 0.707
+  _mostStepBack: 0.1
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 71f467961e3d4111bba346f4e6739f19, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 4
+      Look:
+        Shut: 0
+        Brow: 0.44000003
+        Effort: 0.28
+        Mouth: 0
+    - Frame: 9
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 0.8
+        Mouth: 0.44000003
+    - Frame: 15
+      Look:
+        Shut: 0.1
+        Brow: 0.7
+        Effort: 0.4
+        Mouth: 0.120000005
+    - Frame: 24
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

@@ -13,9 +13,61 @@ MonoBehaviour:
   m_Name: LeadJab
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: lead-jab
-  _clip: {fileID: -623603649343465320, guid: fb78300de58d84cf8bf2af9566fc0642, type: 3}
-  _hitTime: 0.2333
-  _leaveTime: 0.2833
-  _reach: 1.225
-  _mostStepBack: 0.3
+  _clip: {fileID: -623603649343465320, guid: 4c624ad2cdc0439083fb5693930afee5, type: 3}
+  _hitTime: 0.11666667
+  _leaveTime: 0.15
+  _reach: 0.863
+  _mostStepBack: 0.2
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 18b3c21f71bd4bc4a95b57348485d89d, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 3
+      Look:
+        Shut: 0
+        Brow: 0.1925
+        Effort: 0.122499995
+        Mouth: 0
+    - Frame: 7
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 0.35
+        Mouth: 0.1925
+    - Frame: 12
+      Look:
+        Shut: 0.1
+        Brow: 0.7
+        Effort: 0.175
+        Mouth: 0.052500002
+    - Frame: 21
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
