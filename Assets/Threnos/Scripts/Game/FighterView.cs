@@ -71,10 +71,6 @@ namespace Threnos.Game
         /// <summary>A finisher can catch somebody in the air, and holds them at another height.</summary>
         private const float LiftPerTick = 0.35f;
 
-        /// <summary>How slowly somebody held in a finisher turns to the one who comes from behind, in degrees a tick.</summary>
-        private const float StaggerPerTick = 6f;
-        private const int StaggerDelay = 4;
-
         /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
         private const int TrembleSideBit = 2;
 
@@ -91,7 +87,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Electricity on the body.")] private PlateArcs _arcs;
         [SerializeField, Tooltip("Optional. Rocks out of the floor, and stone that breaks off the body.")]
         private StoneSpecials _stone;
-        [SerializeField, Tooltip("Optional. A decoy, blades and copies of folded paper.")] private PaperSpecials _paper;
+        [SerializeField, Tooltip("Optional. Bombs, blades and copies of folded paper.")] private PaperSpecials _paper;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
@@ -122,7 +118,9 @@ namespace Threnos.Game
         private float _droppedFrom;
         private bool _wasCaught;
         private readonly FlightLean _lean = new FlightLean();
+        private bool _isHidden;
         private bool _isThrown;
+        private bool _isBlownAway;
         private Vector3 _thrownFrom;
         private readonly CarriedBody _carried = new CarriedBody();
         private bool _throws;
@@ -138,8 +136,8 @@ namespace Threnos.Game
             : _stone != null && _stone.StrikesFar ? _stone.Place
             : _paper != null && _paper.StrikesFar ? _paper.Place : _body.PointOf(_limb);
 
-        /// <summary>Where the strike of a paper decoy lands.</summary>
-        public Vector3 DecoyStrikePoint => _paper == null ? default : _paper.DecoyPlace;
+        /// <summary>Where a paper bomb is, or was when it burst.</summary>
+        public Vector3 BombPoint => _paper == null ? default : _paper.BombPlace;
 
         /// <summary>Meters off the floor, for somebody who was kicked into the air or is lifted by a finisher.</summary>
         public float Lift { get; private set; }
@@ -223,7 +221,12 @@ namespace Threnos.Game
 
         public void ResetTo(Fight fight, FighterState side)
         {
-            if (_paper != null) _paper.ResetTo();
+            if (_paper != null)
+            {
+                _paper.ResetTo();
+                HideTarget(false);
+            }
+
             _pose = PlaceholderPoses.Stance;
             _move = null;
             _lastFrame = 0;
@@ -232,6 +235,7 @@ namespace Threnos.Game
             _facing = Aside(FacingOf(side));
             _place = GroundSpace.ToWorld(side.Position);
             _isThrown = false;
+            _isBlownAway = false;
             _carried.Stop();
             _throws = false;
             _shift = Vector3.zero;
@@ -288,9 +292,17 @@ namespace Threnos.Game
             if (_arcs != null) _arcs.Tick(fight, side, _shownFrame, other);
             if (_stone != null) _stone.Tick(fight, side, _shownFrame, _body.PointOf(_limb));
             PlaceShadow();
-            if (_paper != null) _paper.Tick(fight, side, _shownFrame);
             ShowAfterimages(fight, side, before);
             ShowPower(side);
+        }
+
+        /// <summary>What the fighter puts on the other body. Call on each tick after both are shown, or it would trail behind.</summary>
+        public void ShowOnTarget(Fight fight, FighterState side)
+        {
+            if (_paper == null) return;
+
+            _paper.Tick(fight, side, _shownFrame, _target == null ? null : _target._body);
+            HideTarget(_paper.HoldsTarget);
         }
 
         /// <summary>Takes the whole figure out of the scene, with everything it left behind, or brings it back.</summary>
@@ -346,6 +358,15 @@ namespace Threnos.Game
 
             foreach (var captured in _target._captured)
                 if (captured.Grab != null) _body.Learn(captured.Grab.Target);
+        }
+
+        /// <summary>Whoever is inside a packet of paper is not drawn, and moves on all the same.</summary>
+        private void HideTarget(bool isHidden)
+        {
+            if (_target == null || !_target._isPrepared || _target._isHidden == isHidden) return;
+
+            _target._isHidden = isHidden;
+            foreach (var part in _target._renderers) part.forceRenderingOff = isHidden;
         }
 
         private AnimationClip VictimClip => _target == null || _target._finisher == null ? null : _target._finisher.Victim;
@@ -516,7 +537,6 @@ namespace Threnos.Game
         private void Turn(Fight fight, FighterState side)
         {
             // Nobody turns while they fly, lie on the floor or are held.
-            if (side.Action == FighterAction.Caught) TurnToWhoComesFromBehind(side.Opponent, side);
             if (side.Action is FighterAction.Caught or FighterAction.Airborne) return;
             if (side.Action == FighterAction.Down && FallPath.RiseAt(side.Frame, side.StunTicks) == 0f) return;
 
@@ -526,7 +546,7 @@ namespace Threnos.Game
             // The clip has turned around already, so on the screen nothing turns.
             if (ThrowsBehind(fight, side)) _facing = Quaternion.AngleAxis(180f, Vector3.up) * _facing;
             var wanted = Aside(FacingOf(side));
-            var most = PassesOpponent(fight, side) || TradesPlaces(fight, side) ? 180f
+            var most = PassesOpponent(fight, side) ? 180f
                 : GrabThrow.Holds(side) ? Quaternion.Angle(_facing, wanted) * TurnShareWhileRising(side)
                 : MostTurnPerTick;
             _facing = Quaternion.RotateTowards(_facing, wanted, most);
@@ -545,23 +565,6 @@ namespace Threnos.Game
         /// <summary>In a fight this changes nothing, not even the last digit.</summary>
         private Quaternion Aside(Quaternion facing) =>
             _aside == 0f ? facing : Quaternion.AngleAxis(_aside, Vector3.up) * facing;
-
-        /// <summary>Whoever ends a finisher behind the target is seen coming: the target staggers around in the silence.</summary>
-        private void TurnToWhoComesFromBehind(FighterState attacker, FighterState side)
-        {
-            var finisher = attacker.Data.Finisher;
-            if (finisher.Behind == 0 || attacker.Frame <= finisher.CrossFrame + StaggerDelay) return;
-
-            _facing = Quaternion.RotateTowards(_facing, FacingOf(side), StaggerPerTick * _pace);
-        }
-
-        /// <summary>True on the tick on which the fighter is where the decoy stood.</summary>
-        private static bool TradesPlaces(Fight fight, FighterState side)
-        {
-            for (var i = 0; i < fight.Events.Count; i++)
-                if (fight.Events[i].Kind == CombatEventKind.DecoySwapped && fight.Events[i].By == side) return true;
-            return false;
-        }
 
         private static bool PassesOpponent(Fight fight, FighterState side) => Lands(fight, side, MoveEffect.PassThrough);
 
@@ -592,7 +595,9 @@ namespace Threnos.Game
             var position = fight.IsSlow && fight.HasAdvanced ? Vector3.Lerp(last, _place, 0.5f) : _place;
             position += ShiftOf(fight, side, last);
             FollowThrow(side, last);
+            FollowBlow(side, last);
             if (_isThrown) position = ThrowArc.At(_thrownFrom, _place, _shownFrame);
+            if (_isBlownAway) position = Vector3.Lerp(_thrownFrom, _place, FlightShare(_shownFrame));
             FollowLift(fight, side);
             position += Vector3.up * Lift;
             FollowHands(side);
@@ -714,6 +719,24 @@ namespace Threnos.Game
                 _isThrown = true;
                 _thrownFrom = last;
             }
+        }
+
+        /// <summary>Combat has somebody who is blown away at the end of the way after a few ticks. Here it takes the whole flight.</summary>
+        private void FollowBlow(FighterState side, Vector3 last)
+        {
+            if (!FallPath.IsBlownAway(side) || side.Frame >= FallPath.LandTick) _isBlownAway = false;
+            else if (side.Frame == 0 && !_isBlownAway)
+            {
+                _isBlownAway = true;
+                _thrownFrom = last;
+            }
+        }
+
+        /// <summary>Fastest at first, for the air slows them down.</summary>
+        private static float FlightShare(float frame)
+        {
+            var left = 1f - Mathf.Clamp01(frame / FallPath.LandTick);
+            return 1f - left * left;
         }
 
         /// <summary>On the floor, under the middle of the body.</summary>
@@ -924,6 +947,10 @@ namespace Threnos.Game
             _afterimages.Tick();
             if (side.Action == FighterAction.Finisher)
             {
+                // Paper folds and leaves wind behind. Images of a body that is out of sight would give her away, and on the last kick
+                // they would lie over her.
+                if (_paper != null) return;
+
                 var progress = FinisherPath.DashProgress(side.Data.Finisher, side.Frame);
                 var isFast = progress > 0f && progress < 1f || (GoesAround(side) && StrikesNow(side.Data.Finisher, side.Frame));
                 if (isFast && fight.HasAdvanced && side.Frame % TicksPerAfterimage == 0) _afterimages.Leave();

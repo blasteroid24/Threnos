@@ -245,7 +245,7 @@ namespace Threnos.Game
         {
             TickFight(_fighterControls.Take());
             ShowFighters();
-            _effects.FighterDecoyStrike = _fighterView.DecoyStrikePoint;
+            _effects.FighterBombPoint = _fighterView.BombPoint;
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);
@@ -268,6 +268,8 @@ namespace Threnos.Game
             _fighterView.ShowTick(Fight, Fight.Fighter);
             if (!_isMatch) _dummyView.ShowTick(Fight);
             else if (!opponentFirst) _opponentView.ShowTick(Fight, Fight.Opponent);
+            _fighterView.ShowOnTarget(Fight, Fight.Fighter);
+            if (_isMatch) _opponentView.ShowOnTarget(Fight, Fight.Opponent);
         }
 
         private void TickFight(in FighterInput input)

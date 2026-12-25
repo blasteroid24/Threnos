@@ -88,7 +88,7 @@ namespace Threnos.Tests
                 ["quick-hand"] = "Light", ["back-hand"] = "Light", ["turning-elbow"] = "Light",
                 ["high-kick"] = "Heavy", ["wheel-kick"] = "Heavy", ["push-kick"] = "Forward + Heavy", ["low-kick"] = "Down + Heavy",
                 ["leaping-kick"] = "Dash, then...",
-                ["fold"] = "Fold", ["swap"] = "Fold", ["rising-palm"] = "Forward + Palm", ["low-sweep"] = "Down + Palm",
+                ["paper-bomb"] = "Paper bomb", ["burst"] = "Paper bomb", ["rising-palm"] = "Forward + Palm", ["low-sweep"] = "Down + Palm",
             };
             var oriel = Read("oriel-dace");
             Assert.That(oriel.Moves.Where(move => !move.IsSpecial).Select(move => move.Id), Is.EquivalentTo(lines.Keys));

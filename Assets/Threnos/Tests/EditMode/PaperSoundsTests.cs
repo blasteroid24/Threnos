@@ -22,14 +22,15 @@ namespace Threnos.Tests
 
         private static readonly (string Field, string Sound)[] Single =
         {
-            ("_warn", "warn"), ("_swap", "swap"), ("_bladesFold", "blades-fold"), ("_gone", "gone"), ("_gather", "gather"),
-            ("_lastPalm", "last-palm"), ("_sheetsFall", "sheets-fall"),
+            ("_bombFold", "bomb-fold"), ("_bombThrow", "bomb-throw"), ("_bombPull", "bomb-pull"), ("_bombBurst", "bomb-burst"),
+            ("_bombLost", "bomb-lost"), ("_bladesFold", "blades-fold"), ("_gone", "gone"), ("_copiesOpen", "copies-open"),
+            ("_packetCloses", "packet-close"), ("_packetBursts", "packet-burst"), ("_crash", "crash"),
         };
 
         private static readonly (string Field, string Sound, int Count)[] Several =
         {
-            ("_unfold", "unfold", 2), ("_copyHit", "copy-hit", 3), ("_crumple", "crumple", 2), ("_tear", "tear", 2),
-            ("_bladeFly", "blade-fly", 3), ("_bladeHit", "blade-hit", 3), ("_copyOpens", "copy-opens", 2), ("_strikes", "strike", 5),
+            ("_bombStick", "bomb-stick", 2), ("_bombSwell", "bomb-swell", 3), ("_bladeFly", "blade-fly", 3), ("_bladeHit", "blade-hit", 3),
+            ("_strikes", "strike", 5), ("_wrap", "wrap", 2), ("_packetCracks", "packet-crack", 3),
         };
 
         private Fight _fight;
@@ -51,61 +52,46 @@ namespace Threnos.Tests
             }));
 
         [Test]
-        public void TheFinisher_OpensAndCrumplesFiveCopies_ThenTheWind_ThenTheSheets()
+        public void TheBomb_FoldsBeforeItFlies_AndThePullIsHeardAtOnce()
+        {
+            Assert.That(CuesAfter(FighterButtons.Palm), Is.EqualTo(new[] { (2, PaperCue.BombFolds) }));
+            _fight.Reset();
+            WalkUp();
+            Press(FighterButtons.Palm);
+            while (Oriel.Action == FighterAction.Attack) _fight.Tick(default);
+            Assert.That(CuesAfter(FighterButtons.Palm).First(), Is.EqualTo((1, PaperCue.BombPulled)));
+        }
+
+        [Test]
+        public void TheFinisher_IsHeardStepByStep()
         {
             var cues = CuesAfter(FighterButtons.Special);
-            Assert.That(cues.Where(cue => cue.Cue == PaperCue.CopyOpens).Select(cue => cue.Frame), Is.EqualTo(new[] { 11, 29, 47, 65, 83 }));
-            Assert.That(cues.Where(cue => cue.Cue == PaperCue.CopyCrumples).Select(cue => cue.Frame), Is.EqualTo(new[] { 30, 48, 66, 84, 102 }));
-            Assert.That(cues.Where(cue => cue.Cue == PaperCue.SheetsGather).Select(cue => cue.Frame), Is.EqualTo(new[] { 100 }));
-            Assert.That(cues.Where(cue => cue.Cue == PaperCue.SheetsFall).Select(cue => cue.Frame), Is.EqualTo(new[] { 164 }));
+            int[] Of(PaperCue wanted) => cues.Where(cue => cue.Cue == wanted).Select(cue => cue.Frame).ToArray();
+            Assert.That(Of(PaperCue.CopiesOpen), Is.EqualTo(new[] { 4 }));
+            Assert.That(Of(PaperCue.SheetsWrap), Is.EqualTo(new[] { 29, 47, 65, 83, 101 }));
+            Assert.That(Of(PaperCue.PacketCloses), Is.EqualTo(new[] { 108 }));
+            Assert.That(Of(PaperCue.PacketCracks), Is.EqualTo(new[] { 131, 139, 147 }));
+            Assert.That(Of(PaperCue.TargetCrashes), Is.EqualTo(new[] { 180 }));
         }
 
+        /// <summary>They were made for what is seen, so neither may run into the next.</summary>
         [Test]
-        public void BeforeTheLastPalm_NothingIsLeftToHear()
+        public void WhatMustBeOver_IsOver()
         {
-            var finisher = Oriel.Data.Finisher;
-            var ends = finisher.BurstFrame - PaperPath.LiftBeforeBurst + Clip("gather").length * CombatClock.TicksPerSecond;
-            Assert.That(ends, Is.LessThan(finisher.BurstFrame - 8), "The silence must be heard.");
-        }
-
-        [Test]
-        public void TheDecoy_WarnsOnce_TwelveTicksBeforeItMoves_AndThenItsLimbIsHeard()
-        {
-            Press(FighterButtons.Heavy);
-            while (Oriel.Action == FighterAction.Attack) _fight.Tick(default);
-            Press(FighterButtons.Palm);
-            var warned = new List<int>();
-            var swung = new List<int>();
-            for (var i = 0; i < 120; i++)
-            {
-                _fight.Tick(default);
-                if (!_fight.HasAdvanced) continue;
-                if (PaperSounds.WarnsNow(Oriel)) warned.Add(Oriel.Decoy.Clock);
-                if (PaperSounds.DecoySwingsNow(Oriel)) swung.Add(Oriel.Decoy.StrikeFrame);
-            }
-
-            Assert.That(warned, Is.EqualTo(new[] { 29 }));
-            Assert.That(swung, Is.EqualTo(new[] { 8 }));
-        }
-
-        [Test]
-        public void ADecoyWithNothingToRepeat_DoesNotWarn()
-        {
-            Press(FighterButtons.Palm);
-            for (var i = 0; i < 80; i++)
-            {
-                _fight.Tick(default);
-                Assert.That(PaperSounds.WarnsNow(Oriel) || PaperSounds.DecoySwingsNow(Oriel), Is.False);
-            }
+            float Ticks(string sound) => Clip(sound).length * CombatClock.TicksPerSecond;
+            var release = Oriel.Data.FindMove("paper-bomb").Frames.FirstActiveFrame;
+            Assert.That(Ticks("bomb-fold"), Is.LessThan(release - PaperSounds.BombFoldsFrame));
+            for (var i = 1; i <= 3; i++) Assert.That(Ticks($"bomb-swell-{i}"), Is.LessThan(14), "The next swell or the burst must stand alone.");
+            Assert.That(Ticks("bomb-pull"), Is.LessThanOrEqualTo(Oriel.Data.FindMove("burst").Frames.FirstActiveFrame));
         }
 
         [Test]
         public void OnlyPaper_LosesTheSoundOfALimb()
         {
-            Assert.That(Oriel.Data.Moves.Where(PaperSounds.Covers).Select(move => move.Id), Is.EqualTo(new[] { "paper-blades" }));
+            Assert.That(Oriel.Data.Moves.Where(PaperSounds.Covers).Select(move => move.Id), Is.EquivalentTo(new[] { "burst", "paper-blades" }));
             Assert.That(
                 Oriel.Data.Moves.Where(PaperSounds.CoversSwing).Select(move => move.Id),
-                Is.EquivalentTo(new[] { "fold", "swap", "paper-blades" }));
+                Is.EquivalentTo(new[] { "paper-bomb", "burst", "paper-blades" }));
         }
 
         [TestCase("marrow-quill")]
@@ -132,7 +118,7 @@ namespace Threnos.Tests
             {
                 var sounds = Wired(made);
                 foreach (var press in new[]
-                         { FighterButtons.Heavy, FighterButtons.Palm, FighterButtons.Palm, FighterButtons.Special | FighterButtons.Down, FighterButtons.Special })
+                         { FighterButtons.Heavy, FighterButtons.Palm, FighterButtons.Special | FighterButtons.Down, FighterButtons.Special })
                 {
                     _fight.FillPower();
                     Press(press);

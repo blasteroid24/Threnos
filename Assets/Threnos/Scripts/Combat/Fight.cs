@@ -46,8 +46,8 @@ namespace Threnos.Combat
         /// <summary>A guarded hit pushes this many times less.</summary>
         internal const int BlockedPushShare = 2;
 
-        /// <summary>A paper decoy's hit freezes the fight this many times shorter.</summary>
-        private const int PaperFreezeShare = 2;
+        /// <summary>Whoever holds back this near to where a bomb reaches already guards.</summary>
+        private const int BombCaution = 200;
 
         private readonly List<CombatEvent> _events = new List<CombatEvent>(8);
         private readonly int _closestDistance;
@@ -97,7 +97,7 @@ namespace Threnos.Combat
         public bool IsInFinisher =>
             Fighter.Action == FighterAction.Finisher || Opponent.Action == FighterAction.Finisher;
 
-        /// <summary>Whether either side, or a paper decoy, is in the middle of a move.</summary>
+        /// <summary>Whether either side is in the middle of a move, or a paper bomb is still out.</summary>
         public bool IsInMove => IsMoving(Fighter) || IsMoving(Opponent);
 
         /// <summary>Endless, against a dummy that never moves and cannot lose.</summary>
@@ -165,13 +165,13 @@ namespace Threnos.Combat
         {
             ForgetPresses();
             DropRocks();
-            CrumpleBoth();
+            LoseBombs();
             if (Fighter.Detonator == null) Fighter.ClearMarks();
             if (Opponent.Detonator == null) Opponent.ClearMarks();
         }
 
         private static bool IsMoving(FighterState side) =>
-            side.Action == FighterAction.Attack || (side.Decoy != null && side.Decoy.IsStriking);
+            side.Action == FighterAction.Attack || (side.Bomb != null && side.Bomb.IsOut);
 
         private void DropRocks()
         {
@@ -207,8 +207,8 @@ namespace Threnos.Combat
             BurstMarks(Opponent);
             Advance(Fighter);
             Advance(Opponent);
-            PassDecoyTime(Fighter);
-            PassDecoyTime(Opponent);
+            PassBombTime(Fighter);
+            PassBombTime(Opponent);
 
             // Looked at before either side acts, so neither one sees more than the other.
             var fighterInDanger = IsInDanger(Fighter);
@@ -218,28 +218,28 @@ namespace Threnos.Combat
             StepIn(Fighter);
             StepIn(Opponent);
             Slide();
-            UsePaper(Fighter);
-            UsePaper(Opponent);
+            UseBomb(Fighter);
+            UseBomb(Opponent);
             MoveBoth();
             StrikeWithAll();
             Fighter.Buffer.Age();
             Opponent.Buffer.Age();
         }
 
-        /// <summary>Whom the decoys reach, and which of them are torn, is looked at before anybody strikes. So a copy that meets its target on
-        /// the same tick as it is torn, or as its fighter is hit, still counts, like any other trade.</summary>
+        /// <summary>Which bombs burst is looked at before anybody strikes. So one that goes off on the same tick as its target strikes still
+        /// counts, like any other trade.</summary>
         private void StrikeWithAll()
         {
-            var fighterCopies = Fighter.Decoy != null && Fighter.Decoy.Reaches(Opponent);
-            var opponentCopies = Opponent.Decoy != null && Opponent.Decoy.Reaches(Fighter);
-            TearDecoy(Fighter);
-            TearDecoy(Opponent);
+            Fighter.Bomb?.Follow(Opponent);
+            Opponent.Bomb?.Follow(Fighter);
+            var fighterBursts = Fighter.Bomb != null && Fighter.Bomb.IsDue(Opponent);
+            var opponentBursts = Opponent.Bomb != null && Opponent.Bomb.IsDue(Fighter);
             Strike();
             FlyRocks(Fighter);
             FlyRocks(Opponent);
             if (IsInFinisher) return;
-            if (fighterCopies) LandCopy(Fighter);
-            if (opponentCopies) LandCopy(Opponent);
+            if (fighterBursts) Burst(Fighter);
+            if (opponentBursts) Burst(Opponent);
         }
 
         /// <summary>Slow motion is every other tick standing still.</summary>
@@ -366,10 +366,10 @@ namespace Threnos.Combat
                 if (other.Rocks[i].IsNear(side)) return true;
             }
 
-            if (other.Decoy != null && other.Decoy.IsDangerous && IsNear(other.Decoy, side)) return true;
+            if (BombIsAboutToReach(side)) return true;
             if (other.LanternComesHome) return LanternRules.WillPassTheOpponent(other, LanternCaution);
             return other.Action == FighterAction.Attack && !other.HasHit &&
-                other.Move.Effect is not (MoveEffect.Catch or MoveEffect.Fold or MoveEffect.Swap) &&
+                other.Move.Effect is not (MoveEffect.Catch or MoveEffect.Toss or MoveEffect.Burst) &&
                 other.Move.Frames.PhaseAt(other.Frame) is MovePhase.Startup or MovePhase.Active &&
                 CouldReach(other);
         }
@@ -380,9 +380,16 @@ namespace Threnos.Combat
             return Distance <= move.Hit.Box.Reach + move.Advance + attacker.Opponent.Data.Movement.HurtRadius;
         }
 
-        private static bool IsNear(PaperDecoy decoy, FighterState target) =>
-            decoy.Place.DistanceTo(target.Position) <=
-            decoy.Copies.Hit.Box.Reach + decoy.Copies.Advance + target.Data.Movement.HurtRadius;
+        /// <summary>Whether the other side's bomb is close and bursts in a moment, by itself or because it is being pulled open.</summary>
+        private static bool BombIsAboutToReach(FighterState side)
+        {
+            var other = side.Opponent;
+            var bomb = other.Bomb;
+            if (bomb == null || !bomb.IsOut) return false;
+
+            var isPulled = other.Action == FighterAction.Attack && other.Move.Effect == MoveEffect.Burst;
+            return (isPulled || bomb.Warns) && bomb.IsNear(side, other.Data.FindMove(MoveEffect.Burst), BombCaution);
+        }
 
         private void Obey(FighterState side, in FighterInput input, bool inDanger)
         {
@@ -440,8 +447,7 @@ namespace Threnos.Combat
         private bool TryStart(FighterState side, MoveData move)
         {
             // The press waits in the buffer, in case it came only a little early.
-            if (move.Effect == MoveEffect.Fold && !side.Decoy.CanBeFolded) return false;
-            if (move.Effect == MoveEffect.Swap && !side.Decoy.HasTimeFor(move)) return false;
+            if (move.Effect == MoveEffect.Toss && !side.Bomb.CanBeThrown) return false;
 
             side.Buffer.Clear();
             if (move.Cost > side.Power)
@@ -523,7 +529,7 @@ namespace Threnos.Combat
             var before = side.Next.DistanceTo(from);
             side.Next = side.Next.AtDistanceFrom(from, before + step).Within(_radius);
             // A glide just ends at the edge. Only somebody who was hit there pushes back.
-            if (step < 0 || (side.Action == FighterAction.Attack && side.Move.Effect == MoveEffect.Fold)) return 0;
+            if (step < 0 || (side.Action == FighterAction.Attack && side.Move.Effect == MoveEffect.Toss)) return 0;
 
             // Rounding can cost a millimeter, which is not the edge.
             var lost = before + step - side.Next.DistanceTo(from);
@@ -535,7 +541,6 @@ namespace Threnos.Combat
         {
             Fighter.Next = Fighter.Next.Within(_radius);
             if (!Opponent.IsDummy) Opponent.Next = Opponent.Next.Within(_radius);
-            StepOffTheSameSpot();
             var distance = Fighter.Next.DistanceTo(Opponent.Next);
             if (distance < _closestDistance)
             {
@@ -550,16 +555,6 @@ namespace Threnos.Combat
             Opponent.Position = Opponent.Next;
             Fighter.ClosesIn = false;
             Opponent.ClosesIn = false;
-        }
-
-        /// <summary>A swap can end exactly where the other side stands. A millimeter back toward where it came from gives the two a line
-        /// to stand on, and they make room for each other along it.</summary>
-        private void StepOffTheSameSpot()
-        {
-            if (!Fighter.Next.Equals(Opponent.Next)) return;
-
-            var side = Fighter.Next.Equals(Fighter.Position) ? Opponent : Fighter;
-            side.Next = side.Next.MovedAlong(side.Next.To(side.Position), 1);
         }
 
         /// <summary>Shifts both together, so the distance between them stays.</summary>
@@ -675,13 +670,12 @@ namespace Threnos.Combat
             }
 
             KnockOutStored(target, move);
-            CrumpleDecoy(target);
 
             if (move.Effect == MoveEffect.Finisher)
             {
                 Freeze(hit.HitStop);
                 DropRocks();
-                CrumpleBoth();
+                LoseBombs();
                 side.StartFinisher();
                 if (!target.IsDummy) target.StartReaction(FighterAction.Caught, move, 0);
                 _events.Add(new CombatEvent(CombatEventKind.FinisherStarted, side, move, frame));
@@ -698,37 +692,34 @@ namespace Threnos.Combat
             else if (move.Effect == MoveEffect.Detonate && target.Marks > 0) target.SetOffMarks(move, MarkBurstGap);
         }
 
-        /// <param name="isByDecoy">Paper costs a guard no health, pushes nobody and gives no power.</param>
-        private void Block(FighterState side, MoveData move, int frame, bool isGuarded, bool isByDecoy = false)
+        private void Block(FighterState side, MoveData move, int frame, bool isGuarded, bool isByBomb = false)
         {
             var target = side.Opponent;
             var hit = move.Hit;
-            Freeze(isByDecoy ? hit.HitStop / PaperFreezeShare : hit.HitStop);
-            if (!isByDecoy) side.AddPower(hit.Power / 2);
-            var through = isByDecoy ? 0 : target.TakeBlockedHit(hit.BlockDamage);
+            Freeze(hit.HitStop);
+            side.AddPower(hit.Power / 2);
+            var through = target.TakeBlockedHit(hit.BlockDamage);
             target.StartReaction(FighterAction.BlockStun, move, hit.BlockStun);
-            target.PushLeft = isByDecoy ? 0 : hit.PushBack / BlockedPushShare;
-            _events.Add(new CombatEvent(CombatEventKind.HitBlocked, side, move, frame, through, 0, isByDecoy));
+            target.PushLeft = hit.PushBack / BlockedPushShare;
+            _events.Add(new CombatEvent(CombatEventKind.HitBlocked, side, move, frame, through, 0, isByBomb));
             if (isGuarded && target.Data.Store != null) Keep(target, move, hit.Damage);
         }
 
-        /// <summary>What a clean hit does to its target, whether a limb, a rock or a paper decoy brought it.</summary>
+        /// <summary>What a clean hit does to its target, whether a limb, a rock or a paper bomb brought it.</summary>
         /// <param name="isLast">Whether it is the last hit of its move. Only that one launches or throws down.</param>
-        /// <param name="isByDecoy">Paper pushes nobody and gives no power, and the fight freezes only half as long.</param>
         private void Hurt(
-            FighterState side, MoveData move, int frame, int returned, bool isRepeated, bool isLast, bool isByDecoy = false)
+            FighterState side, MoveData move, int frame, int returned, bool isRepeated, bool isLast, bool isByBomb = false)
         {
             var target = side.Opponent;
             var hit = move.Hit;
-            if (!isByDecoy) side.AddPower(hit.Power);
+            side.AddPower(hit.Power);
             target.AddMarks(hit.Marks);
             var hitsBefore = target.ComboHits;
-            var freeze = ComboRules.HitStopOf(move, hitsBefore);
-            Freeze(isByDecoy ? freeze / PaperFreezeShare : freeze);
+            Freeze(ComboRules.HitStopOf(move, hitsBefore));
             var hadArmor = target.ArmorLeft > 0;
             var partsLost = target.ArmorPartsLost;
             var damage = target.TakeHit(ComboRules.DamageOf(move, hitsBefore, returned));
-            _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, damage, 0, isByDecoy));
+            _events.Add(new CombatEvent(CombatEventKind.HitLanded, side, move, frame, damage, 0, isByBomb));
             ReportArmor(target, move, partsLost);
             if (target.IsDummy) return;
 
@@ -739,8 +730,7 @@ namespace Threnos.Combat
             else target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
             FallIfBeaten(target, move);
             if (throwsDown && target.Action == FighterAction.HitStun) target.FallDown(move, hit.Knockdown);
-            if (isByDecoy) target.PushLeft = 0;
-            else target.PushLeft = hadArmor ? hit.PushBack / target.Data.Armor.PushShare : hit.PushBack;
+            target.PushLeft = hadArmor ? hit.PushBack / target.Data.Armor.PushShare : hit.PushBack;
         }
 
         private void ReportArmor(FighterState side, MoveData move, int lostBefore)
@@ -788,12 +778,11 @@ namespace Threnos.Combat
             }
 
             KnockOutStored(target, move);
-            CrumpleDecoy(target);
             side.RememberThrown(move, isNewCombo: target.ComboHits == 0);
             Hurt(side, move, 0, 0, isRepeated: false, isLast: rock.Index == move.Hits - 1);
         }
 
-        /// <summary>A rock or a paper decoy was caught. Its fighter is not near enough to reel.</summary>
+        /// <summary>A rock or the burst of a bomb was caught. Its fighter is not near enough to reel.</summary>
         private void CatchFromAfar(FighterState side, MoveData strike)
         {
             var catching = side.Move;
@@ -804,76 +793,44 @@ namespace Threnos.Combat
             _events.Add(new CombatEvent(CombatEventKind.HitCaught, side, catching, frame, side.Stored));
         }
 
-        private void PassDecoyTime(FighterState side)
+        private void PassBombTime(FighterState side)
         {
-            var decoy = side.Decoy;
-            if (decoy == null) return;
+            var bomb = side.Bomb;
+            if (bomb == null) return;
 
-            if (decoy.PassTime(side.Opponent.Position)) CrumpleDecoy(side);
-            else if (decoy.IsStriking && decoy.StrikeFrame == 1)
-                _events.Add(new CombatEvent(CombatEventKind.DecoyStarted, side, decoy.Copies, 1));
+            var before = bomb.State;
+            bomb.PassTime(side.Opponent, _radius);
+            if (before != BombState.Flying || bomb.State == before) return;
+
+            var kind = bomb.State == BombState.Stuck ? CombatEventKind.BombStuck : CombatEventKind.BombLanded;
+            _events.Add(new CombatEvent(kind, side, side.Data.FindMove(MoveEffect.Toss), 0));
         }
 
-        /// <summary>On its first active frame a fold leaves the decoy where the fighter stands, and a swap trades places with it.</summary>
-        private void UsePaper(FighterState side)
+        /// <summary>On its first active frame a throw lets go of the bomb, and a pull sets it off.</summary>
+        private void UseBomb(FighterState side)
         {
             if (side.Action != FighterAction.Attack || side.Frame != side.Move.Frames.FirstActiveFrame) return;
 
-            var decoy = side.Decoy;
-            if (side.Move.Effect == MoveEffect.Fold)
+            if (side.Move.Effect == MoveEffect.Toss)
             {
-                decoy.Fold(side.Position, side.Aim, side.LastStrike);
-                side.PushLeft = side.Data.Decoy.Glide;
-                _events.Add(new CombatEvent(CombatEventKind.DecoyFolded, side, side.Move, side.Frame));
+                side.Bomb.Throw(side.Move, side.Position, side.Aim);
+                side.PushLeft = side.Data.Bomb.Glide;
+                _events.Add(new CombatEvent(CombatEventKind.BombThrown, side, side.Move, side.Frame));
             }
-            else if (side.Move.Effect == MoveEffect.Swap && decoy.Stands)
+            else if (side.Move.Effect == MoveEffect.Burst && side.Bomb.IsOut)
             {
-                side.Next = decoy.Place;
-                side.ClosesIn = true;
-                side.PushLeft = 0;
-                decoy.Place = side.Position;
-                _events.Add(new CombatEvent(CombatEventKind.DecoySwapped, side, side.Move, side.Frame));
+                side.Bomb.PullOpen();
             }
         }
 
-        /// <summary>Paper stops nothing: whatever goes through it flies or strikes on.</summary>
-        private void TearDecoy(FighterState side)
-        {
-            var decoy = side.Decoy;
-            if (decoy == null || !decoy.Stands) return;
-
-            var by = MoveThrough(decoy, side.Opponent, side.Data.Movement);
-            if (by == null) return;
-
-            decoy.Crumple();
-            _events.Add(new CombatEvent(CombatEventKind.DecoyTorn, side, by, 0));
-        }
-
-        /// <summary>The strike, lantern or rock that goes through it on this tick, or null.</summary>
-        private static MoveData MoveThrough(PaperDecoy decoy, FighterState other, MovementData body)
-        {
-            for (var i = 0; i < other.Rocks.Count; i++)
-            {
-                var rock = other.Rocks[i];
-                if (rock.IsFlying && rock.WillMeet(decoy.Place, body.HurtRadius, body.Height)) return rock.Move;
-            }
-
-            if (other.Action != FighterAction.Attack || other.Move.IsHarmless) return null;
-            if (other.LanternComesHome)
-                return LanternRules.Meets(other, decoy.Place, body.HurtRadius) ? other.Move : null;
-            if (other.Move.Frames.PhaseAt(other.Frame) != MovePhase.Active) return null;
-
-            var (ahead, aside) = other.Position.Locate(decoy.Place, other.Aim);
-            return other.Move.Hit.Box.Touches(ahead, aside, body.HurtRadius, body.Height) ? other.Move : null;
-        }
-
-        /// <summary>The copied strike has met the opponent. That was all the paper could do.</summary>
-        private void LandCopy(FighterState side)
+        private void Burst(FighterState side)
         {
             var target = side.Opponent;
-            var move = side.Decoy.Copies;
-            CrumpleDecoy(side);
-            if (!target.CanBeHit) return;
+            var move = side.Data.FindMove(MoveEffect.Burst);
+            var reaches = side.Bomb.Reaches(target, move);
+            side.Bomb.End();
+            _events.Add(new CombatEvent(CombatEventKind.BombBurst, side, move, 0, 0, 0, isByBomb: true));
+            if (!reaches) return;
 
             if (target.Catches(move))
             {
@@ -883,31 +840,29 @@ namespace Threnos.Combat
 
             if (target.IsBlocking)
             {
-                Block(side, move, 0, isGuarded: true, isByDecoy: true);
+                Block(side, move, 0, isGuarded: true, isByBomb: true);
                 return;
             }
 
             KnockOutStored(target, move);
-            CrumpleDecoy(target);
             var isNewCombo = target.ComboHits == 0;
             var isRepeated = !isNewCombo && side.HasLanded(move);
             side.RememberThrown(move, isNewCombo);
-            Hurt(side, move, 0, 0, isRepeated, isLast: true, isByDecoy: true);
+            Hurt(side, move, 0, 0, isRepeated, isLast: true, isByBomb: true);
         }
 
-        private void CrumpleDecoy(FighterState side)
+        private void LoseBombs()
         {
-            var decoy = side.Decoy;
-            if (decoy == null || !decoy.Stands) return;
-
-            decoy.Crumple();
-            _events.Add(new CombatEvent(CombatEventKind.DecoyCrumpled, side, decoy.Copies, 0));
+            LoseBomb(Fighter);
+            LoseBomb(Opponent);
         }
 
-        private void CrumpleBoth()
+        private void LoseBomb(FighterState side)
         {
-            CrumpleDecoy(Fighter);
-            CrumpleDecoy(Opponent);
+            if (side.Bomb == null || !side.Bomb.IsOut) return;
+
+            side.Bomb.End();
+            _events.Add(new CombatEvent(CombatEventKind.BombLost, side, side.Data.FindMove(MoveEffect.Toss), 0));
         }
 
         /// <summary>Brings the target to where the move wants it: along the floor like any other push, or at once over to the
@@ -935,19 +890,6 @@ namespace Threnos.Combat
             side.Position = side.Next;
             target.Position = target.Next;
             side.FaceOpponent();
-        }
-
-        /// <summary>For a finisher that ends on the far side. At the edge of the arena there is no room, and it ends where it began.</summary>
-        private void GoBehind(FighterState side, int distance)
-        {
-            var target = side.Opponent;
-            var place = side.Position.AtDistanceFrom(target.Position, -distance);
-            if (_isDuel && !place.Within(_radius).Equals(place)) return;
-
-            side.Position = place;
-            side.Next = place;
-            side.FaceOpponent();
-            if (!target.IsDummy) target.FaceOpponent();
         }
 
         private void FallIfBeaten(FighterState side, MoveData hitBy)
@@ -1011,10 +953,6 @@ namespace Threnos.Combat
                 _events.Add(new CombatEvent(
                     CombatEventKind.FinisherStrike, side, move, side.Frame, damage, strike));
                 ReportArmor(target, move, partsLost);
-            }
-            else if (side.Frame == finisher.CrossFrame && finisher.Behind > 0)
-            {
-                GoBehind(side, finisher.Behind);
             }
             else if (side.Frame == finisher.BurstFrame)
             {

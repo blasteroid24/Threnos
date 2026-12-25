@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: Finisher
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedFinisher
   _whole: {fileID: -623603649343465320, guid: 8b5d6d8f3cd544fbf98a616e1c93d0f1, type: 3}
-  _standOff: 0
+  _passesTarget: 1
+  _standOff: 1.52
   _targetLift: 0
-  _victim: {fileID: 0}
+  _victim: {fileID: -623603649343465320, guid: cdbcbcb78e4b24a81be7870d2456ba88, type: 3}
   _strikes:
-  - {fileID: 11400000, guid: 7e02f990f2a5c49c9a79b2c4315cb910, type: 2}
-  - {fileID: 11400000, guid: cba95db5c574841698306e5a77e7e125, type: 2}
   - {fileID: 11400000, guid: 32aee075dd3d945c984af9413f11741d, type: 2}
+  - {fileID: 11400000, guid: e2c7cc147f8db4513859c11c6c53fc40, type: 2}
+  - {fileID: 11400000, guid: cba95db5c574841698306e5a77e7e125, type: 2}
   - {fileID: 11400000, guid: 9a6a902ed0ad54ea59c7789c6517d8cc, type: 2}
   - {fileID: 11400000, guid: 241c02795febc45f181b5eae5c422539, type: 2}
   _ending: {fileID: 0}

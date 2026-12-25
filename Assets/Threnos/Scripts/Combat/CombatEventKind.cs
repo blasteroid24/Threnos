@@ -31,19 +31,19 @@ namespace Threnos.Combat
         /// <summary>A rock left the hand. The index says which one of the move.</summary>
         RockThrown,
 
-        /// <summary>A paper decoy stands. By the one who folded it, like everything a decoy does; the move is the fold.</summary>
-        DecoyFolded,
+        /// <summary>A paper bomb left the hand. By the one who threw it, like everything a bomb does.</summary>
+        BombThrown,
 
-        /// <summary>The fighter and the decoy have traded places.</summary>
-        DecoySwapped,
+        /// <summary>The bomb sticks to the opponent.</summary>
+        BombStuck,
 
-        /// <summary>The decoy begins to repeat the move.</summary>
-        DecoyStarted,
+        /// <summary>The bomb met nobody and lies on the floor.</summary>
+        BombLanded,
 
-        /// <summary>The decoy is gone: its strike is over, or its fighter was hit. The move is the one it copied, or null.</summary>
-        DecoyCrumpled,
+        /// <summary>The bomb burst. The move is the one with the numbers of the burst; whether it hit somebody is an event of its own.</summary>
+        BombBurst,
 
-        /// <summary>The opponent's move went through the decoy.</summary>
-        DecoyTorn,
+        /// <summary>The bomb fell apart without a burst: a finisher or the end of a round came first.</summary>
+        BombLost,
     }
 }

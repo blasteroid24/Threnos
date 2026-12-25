@@ -44,8 +44,8 @@ namespace Threnos.Combat
                     nameof(returnTicks), returnTicks, $"What move '{id}' throws has to be back before the move ends.");
 
             if (flySpeed < 0) throw new ArgumentOutOfRangeException(nameof(flySpeed), flySpeed, $"Move '{id}'.");
-            if (effect == MoveEffect.Rocks != flySpeed > 0)
-                throw new ArgumentException($"Move '{id}' needs a speed for its rocks, and only a move with rocks has one.", nameof(flySpeed));
+            if (effect is MoveEffect.Rocks or MoveEffect.Toss != flySpeed > 0)
+                throw new ArgumentException($"Move '{id}' needs a speed for what it throws, and only a move that throws has one.", nameof(flySpeed));
             if (effect == MoveEffect.Rocks && hits > MostRocks)
                 throw new ArgumentOutOfRangeException(nameof(hits), hits, $"Move '{id}' throws too many rocks.");
             if (effect == MoveEffect.Grab && hit.Knockdown == 0)
@@ -127,17 +127,17 @@ namespace Threnos.Combat
         /// It can still hit on the way back. 0 means it does not come back like that.</summary>
         public int ReturnTicks { get; }
 
-        /// <summary>For <see cref="MoveEffect.Rocks"/>: millimeters a tick.</summary>
+        /// <summary>For <see cref="MoveEffect.Rocks"/> and <see cref="MoveEffect.Toss"/>: millimeters a tick.</summary>
         public int FlySpeed { get; }
 
         /// <summary>Whether it is a plain strike of hand or foot: no special, no grab, and nothing that hits nobody.</summary>
-        public bool IsStrike => !IsSpecial && Effect is not (MoveEffect.Grab or MoveEffect.Fold or MoveEffect.Swap);
+        public bool IsStrike => !IsSpecial && Effect is not (MoveEffect.Grab or MoveEffect.Toss or MoveEffect.Burst);
 
         /// <summary>Whether the fighter's own body never hits anybody with it.</summary>
-        public bool IsHarmless => Effect is MoveEffect.Catch or MoveEffect.Rocks or MoveEffect.Fold or MoveEffect.Swap;
+        public bool IsHarmless => Effect is MoveEffect.Catch or MoveEffect.Rocks or MoveEffect.Toss or MoveEffect.Burst;
 
-        /// <summary>Whether it is only there while the fighter has something out for it: a stored strike, or a decoy.</summary>
-        internal bool NeedsSomethingOut => Effect is MoveEffect.Return or MoveEffect.Swap;
+        /// <summary>Whether it is only there while the fighter has something out for it: a stored strike, or a bomb.</summary>
+        internal bool NeedsSomethingOut => Effect is MoveEffect.Return or MoveEffect.Burst;
 
         /// <summary>
         /// Whether this move, while it is active, catches <paramref name="strike"/>. A strike that stays below its box goes under

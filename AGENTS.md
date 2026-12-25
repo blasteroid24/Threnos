@@ -1,11 +1,12 @@
 # Threnos: rules for every contributor, human or AI
 
 Threnos is an original 3D fighting game for Android and iOS, built in Unity. A Roblox version comes later.
-Current goal: **two finished fighters, Marrow Quill and Vesper Lune, against an opponent that fights back in three arenas, the bell
-foundry, the drowned amphitheater and the night market train, plus a plain white training room with a dummy that never moves.** The
-opponent has one difficulty. The user has also started four more fighters: Tamsin Rook, Bako Thorne, Oriel Dace and
-Isolde Kray (D123, D125). Do not build a seventh fighter, a fourth arena, other difficulties or online play until that is done. The
-screens around the fight (intro, menu, pause, result, settings, credits, controls) are part of it.
+Current goal: **V1: 15 finished fighters and online one-on-one fights, at random or with a friend, in three arenas, the bell foundry,
+the drowned amphitheater and the night market train.** Playing against the opponent, Echo, and Practice stay. Six fighters are built:
+Marrow Quill, Vesper Lune, Tamsin Rook, Bako Thorne, Isolde Kray and Oriel Dace.
+Order (D157, D159): the core of online play with these six first, then the nine approved fighters in `docs/V1_PLAN.md`. Do not build a
+seventh fighter before that core works, and in V1 no sixteenth fighter, fourth arena or other difficulties. The screens around the fight
+(intro, menu, pause, result, settings, credits, controls) are part of it.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.

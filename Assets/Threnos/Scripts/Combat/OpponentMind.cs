@@ -20,8 +20,8 @@ namespace Threnos.Combat
         private const int QuickStartup = 12;
         private const int LeastOpening = 4;
 
-        /// <summary>Paper this far beside the line to the player still seems to stand in the way.</summary>
-        private const int PaperAside = 300;
+        /// <summary>When it knows that a bomb is about to burst, its guard goes up so many ticks before.</summary>
+        private const int GuardBeforeBurst = 14;
 
         /// <summary>Added to its chance to guard when it gets up from the floor.</summary>
         private const int CareWhenRising = 30;
@@ -77,12 +77,9 @@ namespace Threnos.Combat
         private bool _wasGrabbed;
         private bool _doubtsStaying;
 
-        /// <summary>Whether it saw a paper decoy on the last tick, and whether it sees through this one.</summary>
-        private bool _sawPaper;
-        private bool _seesThroughPaper;
-
-        /// <summary>Whether it has noticed that the decoy is about to strike.</summary>
-        private bool _noticedPaper;
+        /// <summary>Whether it saw a paper bomb burning on the last tick, and whether it will guard against this one.</summary>
+        private bool _sawBomb;
+        private bool _mindsBomb;
         private bool _decided;
         private bool _hasPressed;
         private int _ticksSinceStrike;
@@ -117,9 +114,8 @@ namespace Threnos.Combat
             _recognizes = false;
             _wasGrabbed = false;
             _doubtsStaying = false;
-            _sawPaper = false;
-            _seesThroughPaper = false;
-            _noticedPaper = false;
+            _sawBomb = false;
+            _mindsBomb = false;
             _attack = null;
             _special = null;
             _lastMove = null;
@@ -197,28 +193,30 @@ namespace Threnos.Combat
                 NextReaction();
                 var roll = _random.Next(100);
                 var block = _data.BlockChance + _wariness;
-                if (roll < block)
+                var isBomb = seen.Move.Effect == MoveEffect.Toss;
+                if (roll < block && !isBomb)
                 {
                     _intent = Intent.Retreat;
                     _ticksLeft = TicksOfDanger(seen);
                     _doubtsStaying = _wasGrabbed;
                 }
-                else if (roll < block + _data.DodgeChance)
+                else if (roll < block + (isBomb ? 0 : _data.DodgeChance) && (!isBomb || KnowsBombs(self) || _random.Chance(_data.RecognizeChance)))
                 {
+                    // A guard does not keep a bomb from sticking to it.
                     return Sidestep();
                 }
             }
 
-            // Decided once for each decoy, so that it is fooled by some of them.
-            if (seen.HasPaper && !_sawPaper) _seesThroughPaper = _random.Chance(_data.RecognizeChance);
-            _sawPaper = seen.HasPaper;
-            if (seen.PaperDanger > 0 && _seesThroughPaper && !_noticedPaper && _random.Chance(_data.BlockChance + _wariness))
+            // Decided once for each bomb, so that some of them catch it.
+            if (seen.BombTicks > 0 && !_sawBomb) _mindsBomb = _random.Chance(_data.BlockChance + _wariness);
+            _sawBomb = seen.BombTicks > 0;
+            var burstsIn = seen.BombTicks - _reaction;
+            if (_sawBomb && _mindsBomb && (burstsIn <= GuardBeforeBurst || KnowsBombs(self)))
             {
                 _intent = Intent.Retreat;
-                _ticksLeft = seen.PaperDanger;
+                _ticksLeft = Math.Max(1, burstsIn + 1);
             }
 
-            _noticedPaper = seen.PaperDanger > 0;
             if (self.Action is FighterAction.Sidestep or FighterAction.BlockStun or FighterAction.DashForward or
                 FighterAction.DashBack) return Hold();
             if (IsOpen(seen) && seen.Attacks > _attacksPunished)
@@ -275,33 +273,20 @@ namespace Threnos.Combat
                 Move = player.Action == FighterAction.Attack ? player.Move : null,
                 Frame = player.Frame,
                 Distance = distance,
-                Nearest = Math.Min(distance, PaperInTheWay(player)),
-                HasPaper = player.Decoy != null && player.Decoy.Stands,
-                PaperDanger = PaperDanger(player),
+                BombTicks = BombTicks(player),
             };
         }
 
-        /// <summary>How far away the player's decoy stands, if it stands between the two. Otherwise nothing is in the way.</summary>
-        private static int PaperInTheWay(FighterState player)
+        private static int BombTicks(FighterState player)
         {
-            var decoy = player.Decoy;
-            if (decoy == null || !decoy.Stands) return int.MaxValue;
-
-            var self = player.Opponent.Position;
-            var (ahead, aside) = self.Locate(decoy.Place, self.To(player.Position));
-            return ahead > 0 && aside <= PaperAside ? ahead : int.MaxValue;
+            var bomb = player.Bomb;
+            if (bomb == null || !(bomb.State is BombState.Stuck or BombState.Lying)) return 0;
+            return bomb.IsNear(player.Opponent, player.Data.FindMove(MoveEffect.Burst), Caution) ? bomb.FuseLeft + 1 : 0;
         }
 
-        /// <summary>For how many more ticks the player's decoy can hit, once it shows that it will. 0 if it is too far away.</summary>
-        private static int PaperDanger(FighterState player)
-        {
-            var decoy = player.Decoy;
-            if (decoy == null || !(decoy.Warns || decoy.IsDangerous)) return 0;
-
-            var strike = decoy.Copies;
-            if (decoy.Place.DistanceTo(player.Opponent.Position) > strike.Hit.Box.Reach + strike.Advance + Caution) return 0;
-            return player.Data.Decoy.Wait + strike.Frames.Startup + strike.Frames.Active - decoy.Clock;
-        }
+        /// <summary>Whoever has been caught by a few bursts no longer trusts the fuse: the next one can be pulled open at any moment.</summary>
+        private bool KnowsBombs(FighterState self) =>
+            TimesCaughtBy(self.Opponent.Data.FindMove(MoveEffect.Burst)) >= _data.RecognizeAfter;
 
         private bool IsDanger(in Glimpse seen) => seen.Move != null &&
             seen.Distance <= seen.Move.Hit.Box.Reach + seen.Move.Advance + Caution;
@@ -462,11 +447,9 @@ namespace Threnos.Combat
                 return Hold();
             }
 
-            // Paper that stands in the way is as good a target as the player.
-            var nearest = _seesThroughPaper && seen.HasPaper ? seen.Nearest : seen.Distance;
-            var habits = HabitsAt(nearest);
+            var habits = HabitsAt(seen.Distance);
             var roll = _random.Next(habits.Total);
-            if ((roll -= habits.Attack) < 0 && TryAttack(self, nearest, int.MaxValue)) return StartAttack(self);
+            if ((roll -= habits.Attack) < 0 && TryAttack(self, seen.Distance, int.MaxValue)) return StartAttack(self);
             if (roll < 0)
             {
                 Keep(Intent.Approach);
@@ -542,7 +525,7 @@ namespace Threnos.Combat
         {
             var move = attack.Special != null ? self.Data.FindMove(attack.Special) : Starter(self, attack.Presses[0]);
             if (attack.Special == null && EndsARow(attack.Presses[0])) return false;
-            if (move == null) return false;
+            if (move == null || (move.Effect == MoveEffect.Toss && !self.Bomb.CanBeThrown)) return false;
 
             var startup = move.Frames.Startup + (move.Direction == MoveDirection.Dash ? FlickTicks : 0);
             return distance <= attack.Farthest && move.Cost <= self.Power && startup <= mostStartup;
@@ -552,7 +535,7 @@ namespace Threnos.Combat
         private bool EndsARow(FighterButtons press) =>
             press == FighterButtons.Light && _intent == Intent.Approach && _ticksSinceStrike <= CommandReader.LongestGap;
 
-        /// <summary>How long a guard has to stay up: rocks still have to fly after they are thrown.</summary>
+        /// <summary>How long a guard has to stay up: what is thrown still has to fly.</summary>
         private static int TicksOfDanger(in Glimpse seen)
         {
             var frames = seen.Move.Frames;
@@ -596,13 +579,8 @@ namespace Threnos.Combat
             public int Frame;
             public int Distance;
 
-            /// <summary>The distance to the player, or to a paper decoy in front of them.</summary>
-            public int Nearest;
-
-            public bool HasPaper;
-
-            /// <summary>For how many more ticks the player's decoy could hit.</summary>
-            public int PaperDanger;
+            /// <summary>Ticks until the player's bomb bursts by itself and reaches it. 0 without one.</summary>
+            public int BombTicks;
 
             /// <summary>How many attacks the player had started by then in this round.</summary>
             public int Attacks;

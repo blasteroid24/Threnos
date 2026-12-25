@@ -18,12 +18,12 @@ namespace Threnos.Game
         private const float FullTurns = 720f;
 
         /// <summary>With more ticks than this between its strikes a fighter does not dash.</summary>
-        private const int LongestDashGap = 20;
+        private const int LongestDashGap = 17;
         private const int StepBackAfterBurst = 14;
         private const int StepBackTicks = 34;
 
-        /// <summary>Whether the fighter does not run around the target. Somebody who ends behind it is not even seen on the way.</summary>
-        public static bool StaysInFront(FinisherData finisher) => finisher.StrikeGap > LongestDashGap || finisher.Behind > 0;
+        /// <summary>Whether the fighter does not run around the target.</summary>
+        public static bool StaysInFront(FinisherData finisher) => finisher.StrikeGap > LongestDashGap;
 
         /// <param name="frame">In slow motion it can lie between two.</param>
         /// <param name="startRadius">Meters from the target where the finisher began, and where it ends.</param>
@@ -32,7 +32,6 @@ namespace Threnos.Game
         public static (float Angle, float Radius) At(
             FinisherData finisher, float frame, float startRadius, float standOff = 0f)
         {
-            if (finisher.Behind > 0) return (0f, startRadius);
             if (StaysInFront(finisher)) return (0f, SteppedUp(finisher, frame, startRadius, standOff));
 
             var toFirst = frame - (finisher.FirstStrike - DashLeadTicks);

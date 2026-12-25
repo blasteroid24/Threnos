@@ -6,12 +6,10 @@ namespace Threnos.Game
     /// <summary>A small thing folded out of paper, about one meter long along its forward axis. Every facet has corners of its own.</summary>
     internal sealed class PaperShape
     {
-        private const int BallBands = 4;
-        private const int BallSides = 6;
-
-        private static readonly Color32 Paper = new Color32(222, 217, 205, 255);
-        private static readonly Color32 Shade = new Color32(196, 192, 184, 255);
-        private static readonly Color32 Coral = new Color32(214, 72, 74, 255);
+        public static readonly Color32 Paper = new Color32(222, 217, 205, 255);
+        public static readonly Color32 Shade = new Color32(196, 192, 184, 255);
+        public static readonly Color32 Coral = new Color32(214, 72, 74, 255);
+        public static readonly Color32 Ink = new Color32(34, 33, 38, 255);
 
         private readonly List<Vector3> _places = new List<Vector3>();
         private readonly List<Color32> _colors = new List<Color32>();
@@ -22,6 +20,13 @@ namespace Threnos.Game
 
         public Vector3[] Places { get; private set; }
         public Color32[] Colors { get; private set; }
+
+        /// <summary>The same paper with a coral back.</summary>
+        public static Color32 WithCoralBack(Color32 color)
+        {
+            color.a = 0;
+            return color;
+        }
 
         /// <summary>A long sharp sheet with a fold along its middle, coral below: what she throws.</summary>
         public static PaperShape Blade()
@@ -44,46 +49,22 @@ namespace Threnos.Game
         }
 
         /// <summary>A torn corner with one fold.</summary>
-        public static PaperShape Scrap(bool isCoral)
+        public static PaperShape Scrap(Color32 color)
         {
             var shape = new PaperShape();
             Vector3 front = new Vector3(0.05f, 0f, 0.5f), back = new Vector3(-0.08f, 0f, -0.45f);
-            shape.Add(front, new Vector3(-0.36f, 0.12f, 0.06f), back, isCoral ? Coral : Paper);
-            shape.Add(front, new Vector3(0.3f, 0.14f, -0.1f), back, isCoral ? Coral : Shade);
+            shape.Add(front, new Vector3(-0.36f, 0.12f, 0.06f), back, WithCoralBack(color));
+            shape.Add(front, back, new Vector3(0.3f, 0.14f, -0.1f), WithCoralBack(color));
             return shape.Finished();
         }
 
-        /// <summary>A crumpled sheet.</summary>
-        public static PaperShape Ball()
+        /// <summary>A whole small sheet, folded once from corner to corner.</summary>
+        public static PaperShape Sheet(Color32 color)
         {
             var shape = new PaperShape();
-            var dice = new Dice(5381);
-            var corners = new Vector3[BallBands + 1, BallSides];
-            for (var band = 0; band <= BallBands; band++)
-            {
-                var up = Mathf.PI * band / BallBands;
-                for (var side = 0; side < BallSides; side++)
-                {
-                    var around = 2f * Mathf.PI * (side + 0.5f * (band % 2)) / BallSides;
-                    var isPole = band is 0 or BallBands;
-                    var reach = isPole ? 0.44f : dice.Between(0.33f, 0.52f);
-                    corners[band, side] = reach * new Vector3(
-                        Mathf.Sin(up) * Mathf.Cos(around), Mathf.Cos(up), Mathf.Sin(up) * Mathf.Sin(around));
-                }
-            }
-
-            for (var band = 0; band < BallBands; band++)
-            {
-                for (var side = 0; side < BallSides; side++)
-                {
-                    var next = (side + 1) % BallSides;
-                    var color = dice.Roll() < 0.12f ? Coral : dice.Roll() < 0.5f ? Paper : Shade;
-                    if (band > 0) shape.Add(corners[band, side], corners[band, next], corners[band + 1, side], color);
-                    if (band < BallBands - 1)
-                        shape.Add(corners[band, next], corners[band + 1, next], corners[band + 1, side], color);
-                }
-            }
-
+            Vector3 left = new Vector3(-0.5f, 0f, 0.5f), right = new Vector3(0.5f, 0f, -0.5f);
+            shape.Add(left, new Vector3(0.5f, 0.3f, 0.5f), right, WithCoralBack(color));
+            shape.Add(left, right, new Vector3(-0.5f, 0.3f, -0.5f), WithCoralBack(color));
             return shape.Finished();
         }
 

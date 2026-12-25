@@ -4,17 +4,16 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>
-    /// A figure of flat folded paper on Oriel's skeleton. It plays her clips in small stiff steps, unfolds from one line, trembles, is
-    /// torn and crumples into a ball. It knows nothing of the fight.
+    /// A paper copy of Oriel: her own body with few flat faces, on her skeleton. It plays her clips and folds shut like a fan. It knows
+    /// nothing of the fight.
     /// </summary>
     internal sealed class PaperFigure : MonoBehaviour
     {
         /// <summary>A sheet folded shut still has the thickness of its layers.</summary>
         public const float Thinnest = 0.03f;
 
-        private static readonly int BallId = Shader.PropertyToID("_Ball");
-        private static readonly int RipId = Shader.PropertyToID("_Rip");
-        private static readonly int RustleId = Shader.PropertyToID("_Rustle");
+        private static readonly int PleatId = Shader.PropertyToID("_Pleat");
+        private static readonly int OpenId = Shader.PropertyToID("_Open");
 
         [SerializeField, Tooltip("On the object clips are made for: the parent of the hips.")] private Animator _animator;
         [SerializeField] private Transform _hips;
@@ -25,17 +24,14 @@ namespace Threnos.Game
         private ClipPlayer _player;
         private Quaternion _shadowFlat;
         private float _shadowHeight;
-        private Vector4 _ball;
-        private Vector4 _rip;
-        private Vector4 _rustle;
 
         public bool IsShown => gameObject.activeSelf;
 
-        /// <summary>In the world. Where the ball is when it crumples.</summary>
+        /// <summary>In the world.</summary>
         public Vector3 Middle => _hips.position;
 
-        /// <summary>From 0, spread out, to 1, a ball.</summary>
-        internal float Crumpled => _ball.w;
+        /// <summary>0 is folded shut to a line, 1 is all of it.</summary>
+        internal float Open { get; private set; }
 
         /// <summary>Call once, before anything is shown.</summary>
         public void Prepare(IEnumerable<AnimationClip> clips)
@@ -52,47 +48,26 @@ namespace Threnos.Game
             // When a scene is left, its objects go in any order.
             if (this == null) return;
 
-            // Off, not only out of sight: most fights have no paper in them.
+            // Off, not only out of sight: most of a fight has no copies in it.
             gameObject.SetActive(false);
-            _ball = _rip = _rustle = Vector4.zero;
         }
 
         /// <summary>Puts it into one moment of a clip.</summary>
         /// <param name="open">0 is folded shut to a line, 1 is all of it.</param>
-        /// <param name="lean">Degrees toward where it looks.</param>
         /// <param name="shadow">The shadow under the fighters, which each arena has its own of.</param>
-        public void Show(AnimationClip clip, float seconds, in Pose place, float open, float lean, Material shadow)
+        public void Show(AnimationClip clip, float seconds, in Pose place, float open, Material shadow)
         {
-            transform.SetPositionAndRotation(place.position, place.rotation * Quaternion.Euler(lean, 0f, 0f));
-            transform.localScale = new Vector3(1f, 1f, Mathf.Max(Thinnest, open));
+            transform.SetPositionAndRotation(place.position, place.rotation);
             if (!IsShown) gameObject.SetActive(true);
             _player.Show(clip, seconds);
             _shadow.sharedMaterial = shadow;
             var middle = Middle;
             _shadow.transform.SetPositionAndRotation(new Vector3(middle.x, _shadowHeight, middle.z), _shadowFlat);
-        }
 
-        /// <param name="middle">Where the ball is.</param>
-        /// <param name="share">From 0, spread out, to 1, a ball.</param>
-        public void Crumple(Vector3 middle, float share)
-        {
-            _ball = middle;
-            _ball.w = share;
-        }
-
-        /// <param name="apart">Each half is moved this far, one of them the other way.</param>
-        public void Rip(Vector3 apart) => _rip = apart;
-
-        /// <param name="meters">How far its corners tremble.</param>
-        /// <param name="turn">Another number gives another tremble.</param>
-        public void Rustle(float meters, float turn) => _rustle = new Vector4(meters, turn);
-
-        /// <summary>Hands the shape over to be drawn. Call last on each tick on which it is shown.</summary>
-        public void Upload()
-        {
-            _properties.SetVector(BallId, _ball);
-            _properties.SetVector(RipId, _rip);
-            _properties.SetVector(RustleId, _rustle);
+            Open = open;
+            var ahead = place.forward;
+            _properties.SetVector(PleatId, new Vector4(place.position.x, place.position.z, ahead.x, ahead.z));
+            _properties.SetFloat(OpenId, open);
             _paper.SetPropertyBlock(_properties);
         }
 

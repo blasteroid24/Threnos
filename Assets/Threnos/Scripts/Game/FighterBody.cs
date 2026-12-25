@@ -39,5 +39,8 @@ namespace Threnos.Game
 
         /// <summary>Where a striking limb is now, in the world.</summary>
         public abstract Vector3 PointOf(StrikeLimb limb);
+
+        /// <summary>For something that is put on the body from outside. Null for a body without a skeleton.</summary>
+        public virtual Transform JointOf(BodyJoint joint) => null;
     }
 }

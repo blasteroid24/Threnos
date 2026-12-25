@@ -11,19 +11,18 @@ using Object = UnityEngine.Object;
 
 namespace Threnos.Tests
 {
-    /// <summary>Oriel's prefab with her paper on it: the decoy, the swap, the blades, the finisher, and what a reset leaves.</summary>
+    /// <summary>Oriel's prefab with her paper on it: the bomb, the blades, the finisher, and what a reset leaves.</summary>
     public sealed class PaperSpecialsTests
     {
         private const string Prefab = "Assets/Threnos/Prefabs/Oriel.prefab";
         private const string Figure = "Assets/Threnos/Prefabs/OrielPaper.prefab";
         private const FighterButtons None = FighterButtons.None;
         private const int Near = 950;
-        private const int MostFigureTriangles = 400;
-
-        /// <summary>A ball of paper lies this long at most, with room for a freeze.</summary>
-        private const int BallIsGoneAfter = 90;
+        private const int MostFigureTriangles = 2500;
 
         private GameObject _oriel;
+        private GameObject _marrow;
+        private FighterBody _body;
         private PaperSpecials _paper;
         private Fight _fight;
 
@@ -34,6 +33,8 @@ namespace Threnos.Tests
         {
             _oriel = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab));
             _paper = _oriel.GetComponent<PaperSpecials>();
+            _marrow = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Threnos/Prefabs/Marrow.prefab"));
+            _body = _marrow.GetComponentInChildren<FighterBody>();
             _fight = Fight.Duel(Load("oriel-dace"), Load("marrow-quill"));
             while (_fight.Distance > Near) _fight.Tick(new FighterInput(FighterButtons.Forward, None));
             for (var i = 0; i < 30; i++) _fight.Tick(default);
@@ -48,6 +49,7 @@ namespace Threnos.Tests
         {
             Call("OnDestroy");
             Object.DestroyImmediate(_oriel);
+            Object.DestroyImmediate(_marrow);
         }
 
         [Test]
@@ -63,15 +65,6 @@ namespace Threnos.Tests
             var known = Enumerable.Range(0, view.FindProperty("_captured").arraySize)
                 .Select(i => ((CapturedMove)view.FindProperty("_captured").GetArrayElementAtIndex(i).objectReferenceValue).MoveId);
             Assert.That(known, Is.EquivalentTo(Oriel.Data.Moves.Select(move => move.Id)), "Every move has its own clip.");
-        }
-
-        [Test]
-        public void TheDecoy_CanShowEveryStrikeSheHas()
-        {
-            var strikes = new SerializedObject(_paper).FindProperty("_strikes");
-            var shown = Enumerable.Range(0, strikes.arraySize)
-                .Select(i => ((CapturedMove)strikes.GetArrayElementAtIndex(i).objectReferenceValue).MoveId);
-            Assert.That(shown, Is.EquivalentTo(Oriel.Data.Moves.Where(move => move.IsStrike).Select(move => move.Id)));
         }
 
         [Test]
@@ -99,70 +92,79 @@ namespace Threnos.Tests
             Assert.That(skins[0].sharedMesh.triangles.Length / 3, Is.LessThanOrEqualTo(MostFigureTriangles));
             Assert.That(skins[0].sharedMaterials, Has.Length.EqualTo(1));
             Assert.That(skins[0].sharedMaterial.renderQueue, Is.LessThan(2500), "Solid, never see-through.");
-            Assert.That(_paper.Figures, Has.Length.EqualTo(2));
+            Assert.That(_paper.Figures, Has.Length.EqualTo(5));
         }
 
         [Test]
-        public void TheDecoy_StandsWhereCombatSays_AndCrumples()
+        public void TheVictimsClip_LandsWhenCombatPutsThemOnTheFloor()
         {
-            FoldAfterAKick();
-            var figure = _paper.Figures[0];
-            Assert.That(figure.IsShown, Is.True);
+            var clip = AssetDatabase.LoadAssetAtPath<CapturedFinisher>("Assets/Threnos/Models/Oriel/Moves/Finisher.asset").Victim;
+            var finisher = Oriel.Data.Finisher;
+            Assert.That(clip.length * CombatClock.TicksPerSecond, Is.EqualTo(finisher.Total).Within(0.6f));
+            var rig = _marrow.GetComponentInChildren<Animator>().gameObject;
+            float HipsAt(int tick)
+            {
+                clip.SampleAnimation(rig, tick / (float)CombatClock.TicksPerSecond);
+                return _body.JointOf(BodyJoint.Hips).position.y;
+            }
+
+            Assert.That(HipsAt(finisher.BurstFrame), Is.GreaterThan(1.2f), "In the packet they hang in the air.");
+            Assert.That(HipsAt(finisher.BurstFrame + FallPath.LandTick + 2), Is.LessThan(0.35f));
+        }
+
+        [Test]
+        public void TheBomb_LeavesHerHand_AndHoldsOnToTheirChest()
+        {
+            Press(FighterButtons.Palm);
+            RunUntil(() => Oriel.Bomb.State == BombState.Flying);
+            Assert.That(_paper.Sheets.Shown, Is.GreaterThan(30), "The packet.");
+            Assert.That(_paper.Wind.Count, Is.GreaterThan(0));
+            RunUntil(() => Oriel.Bomb.State == BombState.Stuck);
+            for (var i = 0; i < 6; i++) Tick();
+            var chest = _body.JointOf(BodyJoint.Chest);
+            Assert.That(Vector3.Distance(_paper.BombPlace, chest.position), Is.LessThan(0.4f));
             Assert.That(
-                Vector3.Distance(figure.transform.position, GroundSpace.ToWorld(Oriel.Decoy.Place)), Is.LessThan(0.01f));
+                Vector3.Distance(_paper.BombPlace, _oriel.transform.position + Vector3.up * chest.position.y),
+                Is.LessThan(Vector3.Distance(chest.position, _oriel.transform.position + Vector3.up * chest.position.y)), "On her side.");
 
-            RunUntil(() => !Oriel.Decoy.Stands);
-            Assert.That(_paper.Sheets.Count, Is.GreaterThan(0), "Scraps come off it.");
-            var last = 0f;
-            for (var i = 0; i < 9; i++)
-            {
-                Tick();
-                Assert.That(figure.Crumpled, Is.GreaterThanOrEqualTo(last));
-                last = figure.Crumpled;
-            }
-
-            for (var i = 0; i < BallIsGoneAfter; i++) Tick();
-            Assert.That(figure.IsShown, Is.False);
-        }
-
-        [Test]
-        public void ATornDecoy_FliesApart()
-        {
-            _fight.Tick(new FighterInput(FighterButtons.Palm, FighterButtons.Palm));
-            Show();
-            RunUntil(() => Oriel.Decoy.Stands);
+            RunUntil(() => _paper.Bomb.Swells == 3);
             var scraps = _paper.Sheets.Count;
-            var torn = false;
-            for (var i = 0; i < 200 && !torn; i++)
-            {
-                var press = i % 40 == 0 ? FighterButtons.Heavy : None;
-                _fight.Tick(default, new FighterInput(FighterButtons.Forward | press, press));
-                Show();
-                torn = _fight.Events.Any(what => what.Kind == CombatEventKind.DecoyTorn);
-            }
-
-            Assert.That(torn, Is.True);
-            Assert.That(_paper.Sheets.Count, Is.GreaterThan(scraps + 10));
+            RunUntil(() => !Oriel.Bomb.IsOut);
+            Assert.That(_paper.Sheets.Count, Is.GreaterThan(scraps + 40));
+            for (var i = 0; i < 200; i++) Tick();
+            Assert.That(_paper.Sheets.Count + _paper.Sheets.Shown + _paper.Wind.Count, Is.Zero, "Nothing stays.");
         }
 
         [Test]
-        public void ASwap_FoldsHerToALine_AndOpensHerAgain()
+        public void ABombThatMeetsNobody_ComesToLieOnTheFloor()
         {
-            FoldAfterAKick();
-            RunUntil(() => Oriel.Action == FighterAction.Idle);
-            _fight.Tick(new FighterInput(FighterButtons.Palm, FighterButtons.Palm));
-            Show();
-            Assert.That(Oriel.Move.Effect, Is.EqualTo(MoveEffect.Swap));
-            var thinnest = 1f;
-            while (Oriel.Action == FighterAction.Attack)
-            {
-                Tick();
-                thinnest = Mathf.Min(thinnest, _oriel.transform.localScale.z);
-                Assert.That(_oriel.transform.localScale.y, Is.EqualTo(1f));
-            }
+            Press(FighterButtons.Palm);
+            RunUntil(() => Oriel.Bomb.State == BombState.Flying);
+            foreach (var place in new[] { "Position", "Next" })
+                typeof(FighterState).GetProperty(place, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .SetValue(_fight.Opponent, new GroundPosition(0, 3000));
+            RunUntil(() => Oriel.Bomb.State == BombState.Lying);
+            for (var i = 0; i < 12; i++) Tick();
+            Assert.That(_paper.BombPlace.y, Is.InRange(0.05f, 0.25f));
+            Assert.That(
+                Vector3.Distance(_paper.BombPlace, GroundSpace.ToWorld(Oriel.Bomb.Place) + Vector3.up * _paper.BombPlace.y), Is.LessThan(0.02f));
+        }
 
-            Assert.That(thinnest, Is.LessThan(0.2f));
-            Assert.That(_oriel.transform.localScale, Is.EqualTo(Vector3.one));
+        [Test]
+        public void ADummyWithoutJoints_IsBombedAndWrappedToo()
+        {
+            _body = null;
+            Press(FighterButtons.Palm);
+            RunUntil(() => Oriel.Bomb.IsOut);
+            RunUntil(() => !Oriel.Bomb.IsOut);
+            for (var i = 0; i < 100; i++) Tick();
+            _fight.FillPowerOfBoth();
+            WalkUp();
+            Press(FighterButtons.Special);
+            RunUntil(() => Oriel.Action == FighterAction.Finisher && Oriel.Frame == 110);
+            Assert.That(_paper.Finale.Wrap.Count, Is.GreaterThan(30));
+            Assert.That(_paper.HoldsTarget, Is.False, "Nobody hides a dummy.");
+            RunUntil(() => Oriel.Action != FighterAction.Finisher);
         }
 
         [Test]
@@ -180,25 +182,34 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void TheFinisher_StrikesFiveTimes_WhileSheIsGone()
+        public void TheFinisher_StrikesFiveTimes_WrapsThem_AndHoldsThemUntilTheBurst()
         {
             Press(FighterButtons.Special);
             RunUntil(() => Oriel.Action == FighterAction.Finisher);
             var strikes = new List<int>();
             var gone = new List<int>();
+            var held = new List<int>();
+            var mostCopies = 0;
+            var wrapped = new List<int>();
             while (Oriel.Action == FighterAction.Finisher)
             {
                 Tick();
                 if (_paper.StrikesFar) strikes.Add(Oriel.Frame);
                 if (_paper.IsGone) gone.Add(Oriel.Frame);
+                if (_paper.HoldsTarget) held.Add(Oriel.Frame);
+                mostCopies = Mathf.Max(mostCopies, _paper.Figures.Count(figure => figure.IsShown));
+                if (Oriel.Frame is 40 or 58 or 76 or 94 or 112) wrapped.Add(_paper.Finale.Wrap.Count);
             }
 
-            var finisher = Oriel.Data.Finisher;
+            var burst = Oriel.Data.Finisher.BurstFrame;
             Assert.That(strikes, Is.EqualTo(new[] { 24, 42, 60, 78, 96 }));
-            Assert.That(gone.First(), Is.EqualTo(PaperPath.GoneFrame));
-            Assert.That(gone.Last(), Is.EqualTo(finisher.BurstFrame - PaperPath.OutBeforeBurst));
+            Assert.That(mostCopies, Is.EqualTo(5), "She stands around them five times.");
+            Assert.That(wrapped, Is.Ordered);
+            Assert.That(wrapped, Is.Unique, "Each copy wraps one more part.");
+            Assert.That((gone.First(), gone.Last()), Is.EqualTo((PaperPath.GoneFrame, burst - PaperPath.BackFrom)));
+            Assert.That((held.First(), held.Last()), Is.EqualTo((burst - PaperPath.HoldsFrom, burst - 1)));
             Assert.That(_paper.Figures.Any(figure => figure.IsShown), Is.False);
-            Assert.That(_paper.IsGone, Is.False);
+            Assert.That(_paper.IsGone || _paper.HoldsTarget, Is.False);
             Assert.That(_oriel.transform.localScale, Is.EqualTo(Vector3.one));
         }
 
@@ -216,7 +227,8 @@ namespace Threnos.Tests
         [Test]
         public void HiddenPaper_IsNotThere()
         {
-            FoldAfterAKick();
+            Press(FighterButtons.Palm);
+            RunUntil(() => Oriel.Bomb.IsOut);
             _paper.IsVisible = false;
             ExpectNoPaper();
             Tick();
@@ -226,6 +238,7 @@ namespace Threnos.Tests
         [Test]
         public void ATick_AllocatesNothing()
         {
+            var sawFinisher = false;
             // Twice: the first time everything is made that is used again and again.
             for (var round = 0; round < 2; round++)
             {
@@ -234,38 +247,47 @@ namespace Threnos.Tests
                 for (var i = 0; i < 26; i++) _fight.Tick(default);
                 _fight.FillPowerOfBoth();
                 _paper.ResetTo();
-                for (var i = 0; i < 420; i++)
+                for (var i = 0; i < 560; i++)
                 {
                     var press = i switch
                     {
                         0 => FighterButtons.Heavy,
                         44 => FighterButtons.Palm,
-                        130 => FighterButtons.Special | FighterButtons.Down,
+                        170 => FighterButtons.Special | FighterButtons.Down,
+                        330 => FighterButtons.Special,
                         _ => None,
                     };
-                    _fight.Tick(new FighterInput(press, press & FighterButtons.Attacks));
+                    if (i == 300) _fight.FillPowerOfBoth();
+                    var walks = i is > 240 and < 325 && _fight.Distance > Near ? FighterButtons.Forward : None;
+                    _fight.Tick(new FighterInput(press | walks, press & FighterButtons.Attacks));
+                    sawFinisher |= Oriel.Action == FighterAction.Finisher;
                     var before = GC.GetAllocatedBytesForCurrentThread();
                     _paper.Unfold();
-                    _paper.Tick(_fight, Oriel, Oriel.Frame);
+                    _paper.Tick(_fight, Oriel, Oriel.Frame, _body);
                     if (round == 1) Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero, $"tick {i}");
                 }
             }
+
+            Assert.That(sawFinisher, Is.True);
         }
 
         private void ExpectNoPaper()
         {
             Assert.That(_paper.Figures.Any(figure => figure.gameObject.activeSelf), Is.False, "Off, not only out of sight.");
-            Assert.That(_paper.Sheets.Count + _paper.Sheets.Shown, Is.Zero);
+            Assert.That(_paper.Sheets.Count + _paper.Sheets.Shown + _paper.Wind.Count, Is.Zero);
             if (_oriel.activeInHierarchy) Assert.That(_paper.IsGone, Is.False);
         }
 
-        private void FoldAfterAKick()
+        private void WalkUp()
         {
-            Press(FighterButtons.Heavy);
-            RunUntil(() => Oriel.Action == FighterAction.Idle);
-            Press(FighterButtons.Palm);
-            RunUntil(() => Oriel.Decoy.Stands);
-            Assert.That(Oriel.Decoy.Copies.Id, Is.EqualTo("high-kick"));
+            for (var i = 0; _fight.Distance > Near || Oriel.Action == FighterAction.Attack; i++)
+            {
+                Assert.That(i, Is.LessThan(400));
+                _fight.Tick(new FighterInput(_fight.Distance > Near ? FighterButtons.Forward : None, None));
+                Show();
+            }
+
+            for (var i = 0; i < 30; i++) Tick();
         }
 
         private void RunUntil(Func<bool> isSo)
@@ -294,7 +316,11 @@ namespace Threnos.Tests
             _paper.Unfold();
             _oriel.transform.SetPositionAndRotation(
                 GroundSpace.ToWorld(Oriel.Position), Quaternion.LookRotation(GroundSpace.ToWorld(Oriel.Aim), Vector3.up));
-            _paper.Tick(_fight, Oriel, Oriel.Frame);
+            var other = _fight.Opponent.Position;
+            _marrow.transform.SetPositionAndRotation(
+                GroundSpace.ToWorld(other),
+                Quaternion.LookRotation(GroundSpace.ToWorld(Oriel.Position) - GroundSpace.ToWorld(other), Vector3.up));
+            _paper.Tick(_fight, Oriel, Oriel.Frame, _body);
         }
 
         private void Call(string method) =>

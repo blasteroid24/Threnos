@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>The paper of a fighter who folds a decoy: the decoy, trading places with it, the blades and the finisher.
+    /// <summary>The paper of a fighter who throws paper bombs: the bomb, the blades and the finisher.
     /// <see cref="FightSounds"/> plays what every fighter has, and leaves to this what it <see cref="Covers"/>.</summary>
     internal sealed class PaperSounds : MonoBehaviour
     {
@@ -11,49 +11,51 @@ namespace Threnos.Game
         /// <summary>A blade is heard this long before it arrives.</summary>
         internal const int BladeLeadTicks = 4;
 
-        /// <summary>The decoy's limb goes through the air this long before it hits.</summary>
-        internal const int DecoySwingLeadTicks = 5;
-        internal const int FallAfterBurstTicks = 8;
+        /// <summary>The bomb begins to fold on this frame of the throw.</summary>
+        internal const int BombFoldsFrame = 2;
+        internal const int CopiesOpenFrame = 4;
 
-        private const float UnfoldVolume = 0.85f;
-        private const float CrumpleVolume = 0.7f;
-        // The next copy opens at nearly the same moment.
-        private const float CopyCrumpleVolume = 0.45f;
-        private const float CopyOpensVolume = 0.8f;
-        private const float DecoySwingVolume = 0.6f;
-        private const float DecoyHitVolume = 0.65f;
-        private const float TearVolume = 0.65f;
+        private const float LandVolume = 0.5f;
+        private const float LostVolume = 0.6f;
+        private const float SwellVolume = 0.8f;
+        private const float CrashVolume = 0.7f;
+        private const float WrapVolume = 0.75f;
         private const float BladeHitVolume = 0.8f;
         private const float StrikeVolume = 0.85f;
-        private const float LastPalmVolume = 0.62f;
+        private const float GreatBurstVolume = 0.8f;
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
-        [SerializeField, Tooltip("The decoy stands up.")] private AudioClip[] _unfold;
-        [SerializeField, Tooltip("The decoy trembles before it moves.")] private AudioClip _warn;
-        [SerializeField, Tooltip("The decoy meets a body.")] private AudioClip[] _copyHit;
-        [SerializeField, Tooltip("The decoy or a copy falls into a ball.")] private AudioClip[] _crumple;
-        [SerializeField, Tooltip("Somebody strikes through the decoy.")] private AudioClip[] _tear;
-        [SerializeField, Tooltip("She and the decoy trade places.")] private AudioClip _swap;
+        [SerializeField, Tooltip("Sheets fold to a bomb in her hand.")] private AudioClip _bombFold;
+        [SerializeField, Tooltip("The bomb leaves her hand.")] private AudioClip _bombThrow;
+        [SerializeField, Tooltip("It holds on to somebody, or comes to lie.")] private AudioClip[] _bombStick;
+        [SerializeField, Tooltip("It swells, tighter each time.")] private AudioClip[] _bombSwell;
+        [SerializeField, Tooltip("She pulls it open.")] private AudioClip _bombPull;
+        [SerializeField] private AudioClip _bombBurst;
+        [SerializeField, Tooltip("It falls apart and nothing happens.")] private AudioClip _bombLost;
         [SerializeField] private AudioClip _bladesFold;
         [SerializeField, Tooltip("A blade on its way.")] private AudioClip[] _bladeFly;
         [SerializeField, Tooltip("A blade meets a body.")] private AudioClip[] _bladeHit;
         [SerializeField, Tooltip("The finisher took hold, and she folds herself away.")] private AudioClip _gone;
-        [SerializeField, Tooltip("A copy opens in the finisher. Also the decoy's limb in the air.")] private AudioClip[] _copyOpens;
+        [SerializeField, Tooltip("Five copies open around the target.")] private AudioClip _copiesOpen;
         [SerializeField, Tooltip("Light to heavy: the copies of the finisher.")] private AudioClip[] _strikes;
-        [SerializeField, Tooltip("In the silence of the finisher.")] private AudioClip _gather;
-        [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _lastPalm;
-        [SerializeField, Tooltip("After the end of the finisher.")] private AudioClip _sheetsFall;
+        [SerializeField, Tooltip("The sheets of a copy fly onto the target.")] private AudioClip[] _wrap;
+        [SerializeField, Tooltip("The wrapping closes to one packet.")] private AudioClip _packetCloses;
+        [SerializeField, Tooltip("The packet cracks, wider each time.")] private AudioClip[] _packetCracks;
+        [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _packetBursts;
+        [SerializeField, Tooltip("The target comes down, and the paper after it.")] private AudioClip _crash;
 
         private readonly SoundVersions _versions = new();
+        private int _swellsOfFighter;
+        private int _swellsOfOpponent;
 
-        internal static bool HasPaper(FighterData fighter) => fighter.Decoy != null;
+        internal static bool HasPaper(FighterData fighter) => fighter.Bomb != null;
 
         /// <summary>Whether a hit of this move is one of paper and not of a limb.</summary>
-        internal static bool Covers(MoveData move) => move.Effect == MoveEffect.Blades;
+        internal static bool Covers(MoveData move) => move.Effect is MoveEffect.Blades or MoveEffect.Burst;
 
         /// <summary>Whether the move sounds of paper instead of the whoosh of a limb.</summary>
-        internal static bool CoversSwing(MoveData move) => move.Effect is MoveEffect.Fold or MoveEffect.Swap or MoveEffect.Blades;
+        internal static bool CoversSwing(MoveData move) => move.Effect is MoveEffect.Toss or MoveEffect.Burst or MoveEffect.Blades;
 
         /// <summary>What can be heard on this frame of a side, whether it meets somebody or not.</summary>
         internal static PaperCue CueOf(FighterState side)
@@ -64,21 +66,13 @@ namespace Threnos.Game
 
             return side.Move.Effect switch
             {
-                MoveEffect.Swap when side.Frame == 1 => PaperCue.Swap,
+                MoveEffect.Toss when side.Frame == BombFoldsFrame => PaperCue.BombFolds,
+                MoveEffect.Burst when side.Frame == 1 => PaperCue.BombPulled,
                 MoveEffect.Blades when side.Frame == 1 => PaperCue.BladesFold,
                 MoveEffect.Blades when SendsBlade(side.Move, side.Frame) => PaperCue.BladeFlies,
                 _ => PaperCue.None,
             };
         }
-
-        /// <summary>Whether the decoy of this side begins to tremble on this tick.</summary>
-        internal static bool WarnsNow(FighterState side) =>
-            HasPaper(side.Data) && side.Decoy.Warns && side.Decoy.Clock == side.Data.Decoy.Wait - side.Data.Decoy.Warning + 1;
-
-        /// <summary>Whether the limb of the decoy is heard in the air from this tick on.</summary>
-        internal static bool DecoySwingsNow(FighterState side) =>
-            HasPaper(side.Data) && side.Decoy.IsStriking &&
-            side.Decoy.StrikeFrame == Mathf.Max(1, side.Decoy.Copies.Frames.FirstActiveFrame - DecoySwingLeadTicks);
 
         private static bool SendsBlade(MoveData move, int frame)
         {
@@ -88,17 +82,22 @@ namespace Threnos.Game
 
         private static PaperCue CueOf(FinisherData finisher, int frame)
         {
-            if (frame == finisher.BurstFrame - PaperPath.LiftBeforeBurst) return PaperCue.SheetsGather;
-            if (frame == finisher.BurstFrame + FallAfterBurstTicks) return PaperCue.SheetsFall;
+            if (frame == CopiesOpenFrame) return PaperCue.CopiesOpen;
+            if (frame == finisher.BurstFrame - PaperPath.ClosesFrom) return PaperCue.PacketCloses;
+            if (frame == finisher.BurstFrame + FallPath.LandTick) return PaperCue.TargetCrashes;
+            if (CrackAt(finisher, frame) >= 0) return PaperCue.PacketCracks;
 
             for (var i = 0; i < finisher.Strikes; i++)
-            {
-                var strike = finisher.FirstStrike + i * finisher.StrikeGap;
-                if (frame == strike - PaperPath.CopyLead) return PaperCue.CopyOpens;
-                if (frame == strike + PaperPath.CopyStays) return PaperCue.CopyCrumples;
-            }
-
+                if (frame == finisher.FirstStrike + i * finisher.StrikeGap + PaperPath.CopyStays) return PaperCue.SheetsWrap;
             return PaperCue.None;
+        }
+
+        /// <returns>Which crack of the packet falls on this frame, or -1.</returns>
+        private static int CrackAt(FinisherData finisher, int frame)
+        {
+            for (var i = 0; i < PaperPath.CrackCount; i++)
+                if (frame == PaperPath.CrackFrame(finisher, i)) return i;
+            return -1;
         }
 
         /// <summary>Call once per tick.</summary>
@@ -106,22 +105,28 @@ namespace Threnos.Game
         {
             if (fight.HasAdvanced)
             {
-                ShowMotion(fight.Fighter);
-                ShowMotion(fight.Opponent);
+                ShowMotion(fight.Fighter, ref _swellsOfFighter);
+                ShowMotion(fight.Opponent, ref _swellsOfOpponent);
             }
 
             for (var i = 0; i < fight.Events.Count; i++) React(fight.Events[i]);
         }
 
-        private void ShowMotion(FighterState side)
+        private void ShowMotion(FighterState side, ref int swells)
         {
-            if (WarnsNow(side)) Play(_warn, 1f);
-            if (DecoySwingsNow(side)) PlayNext(_copyOpens, DecoySwingVolume);
+            if (!HasPaper(side.Data)) return;
+
+            var now = PaperPath.SwellsOf(side.Bomb, side.Data.Bomb);
+            if (now > swells) Play(_bombSwell[Mathf.Min(now, _bombSwell.Length) - 1], SwellVolume);
+            swells = now;
 
             switch (CueOf(side))
             {
-                case PaperCue.Swap:
-                    Play(_swap, 1f);
+                case PaperCue.BombFolds:
+                    Play(_bombFold, 1f);
+                    break;
+                case PaperCue.BombPulled:
+                    Play(_bombPull, 1f);
                     break;
                 case PaperCue.BladesFold:
                     Play(_bladesFold, 1f);
@@ -129,17 +134,20 @@ namespace Threnos.Game
                 case PaperCue.BladeFlies:
                     PlayNext(_bladeFly, 1f);
                     break;
-                case PaperCue.CopyOpens:
-                    PlayNext(_copyOpens, CopyOpensVolume);
+                case PaperCue.CopiesOpen:
+                    Play(_copiesOpen, 1f);
                     break;
-                case PaperCue.CopyCrumples:
-                    PlayNext(_crumple, CopyCrumpleVolume);
+                case PaperCue.SheetsWrap:
+                    PlayNext(_wrap, WrapVolume);
                     break;
-                case PaperCue.SheetsGather:
-                    Play(_gather, 1f);
+                case PaperCue.PacketCloses:
+                    Play(_packetCloses, 1f);
                     break;
-                case PaperCue.SheetsFall:
-                    Play(_sheetsFall, 1f);
+                case PaperCue.PacketCracks:
+                    Play(_packetCracks[Mathf.Min(CrackAt(side.Data.Finisher, side.Frame), _packetCracks.Length - 1)], 1f);
+                    break;
+                case PaperCue.TargetCrashes:
+                    Play(_crash, CrashVolume);
                     break;
             }
         }
@@ -150,19 +158,22 @@ namespace Threnos.Game
 
             switch (combatEvent.Kind)
             {
-                case CombatEventKind.DecoyFolded:
-                    PlayNext(_unfold, UnfoldVolume);
+                case CombatEventKind.BombThrown:
+                    Play(_bombThrow, 1f);
                     break;
-                case CombatEventKind.DecoyCrumpled:
-                    PlayNext(_crumple, CrumpleVolume);
+                case CombatEventKind.BombStuck:
+                    PlayNext(_bombStick, 1f);
                     break;
-                case CombatEventKind.DecoyTorn:
-                    PlayNext(_tear, TearVolume);
+                case CombatEventKind.BombLanded:
+                    PlayNext(_bombStick, LandVolume);
                     break;
-                case CombatEventKind.HitLanded when combatEvent.IsByDecoy:
-                    PlayNext(_copyHit, DecoyHitVolume);
+                case CombatEventKind.BombBurst:
+                    Play(_bombBurst, 1f);
                     break;
-                case CombatEventKind.HitLanded when Covers(combatEvent.Move):
+                case CombatEventKind.BombLost:
+                    Play(_bombLost, LostVolume);
+                    break;
+                case CombatEventKind.HitLanded when combatEvent.Move.Effect == MoveEffect.Blades:
                     PlayNext(_bladeHit, BladeHitVolume);
                     break;
                 case CombatEventKind.FinisherStarted:
@@ -172,7 +183,7 @@ namespace Threnos.Game
                     Play(_strikes[Mathf.Min(combatEvent.Index, _strikes.Length - 1)], StrikeVolume);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    Play(_lastPalm, LastPalmVolume);
+                    Play(_packetBursts, GreatBurstVolume);
                     break;
             }
         }

@@ -1,12 +1,15 @@
 namespace Threnos.Game
 {
-    /// <summary>What a fighter with a paper decoy does on a tick that can be heard, apart from hitting somebody.</summary>
+    /// <summary>What can be heard of Oriel's paper on one of her frames, whether it meets somebody or not.</summary>
     internal enum PaperCue
     {
         None,
 
-        /// <summary>Both sheets begin to shut, to trade places.</summary>
-        Swap,
+        /// <summary>Sheets fold themselves to a bomb in her hand.</summary>
+        BombFolds,
+
+        /// <summary>Her hand goes out to pull a bomb open.</summary>
+        BombPulled,
 
         /// <summary>The first fold of the blades.</summary>
         BladesFold,
@@ -14,16 +17,19 @@ namespace Threnos.Game
         /// <summary>A blade is on its way.</summary>
         BladeFlies,
 
-        /// <summary>A copy opens in the finisher.</summary>
-        CopyOpens,
+        /// <summary>In the finisher all copies open around the target.</summary>
+        CopiesOpen,
 
-        /// <summary>A copy has struck, and crumples.</summary>
-        CopyCrumples,
+        /// <summary>A copy has struck, and its sheets wrap the target.</summary>
+        SheetsWrap,
 
-        /// <summary>In the silence the crumpled sheets lift off the floor.</summary>
-        SheetsGather,
+        /// <summary>The wrapping closes to one packet.</summary>
+        PacketCloses,
 
-        /// <summary>After the end of the finisher, what is left of them comes down.</summary>
-        SheetsFall,
+        /// <summary>The packet can hardly hold what is in it.</summary>
+        PacketCracks,
+
+        /// <summary>After the burst the target comes down.</summary>
+        TargetCrashes,
     }
 }

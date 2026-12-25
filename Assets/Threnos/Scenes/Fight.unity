@@ -3820,7 +3820,7 @@ MonoBehaviour:
     _light: {r: 0.36, g: 0.85, b: 0.22, a: 1}
   - _file: {fileID: 4900000, guid: f3bc199bb2e2741fbadc497bc76de6e4, type: 3}
     _view: {fileID: 1553995185}
-    _style: Paper-decoy trickster
+    _style: Paper-bomb trickster
     _portrait: {fileID: 2800000, guid: 14aa756bf027e497ca7f312d07454769, type: 3}
     _light: {r: 0.8, g: 0.88, b: 1, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
@@ -4447,21 +4447,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PaperSounds
   _source: {fileID: 1078830835}
   _volume: 0.8
-  _unfold:
-  - {fileID: 8300000, guid: b306803dba0f54c44b2ca098037ffa7c, type: 3}
-  - {fileID: 8300000, guid: e333c047f5f08427bb0a451090583798, type: 3}
-  _warn: {fileID: 8300000, guid: ddc9b104fa74a4a4a91f2055eacaf3de, type: 3}
-  _copyHit:
-  - {fileID: 8300000, guid: 696fe8d43415c4d81af1e8981b39a832, type: 3}
-  - {fileID: 8300000, guid: 6dde793d1472c4a0bb9ddecfd4a43911, type: 3}
-  - {fileID: 8300000, guid: 245a88e1b5cdf4ce0b4402eb69d5ed17, type: 3}
-  _crumple:
-  - {fileID: 8300000, guid: 8c0fdeafe1abe4b54a15141cf727e594, type: 3}
-  - {fileID: 8300000, guid: 99674b2eca5634b39a7e4ef42aec4c6d, type: 3}
-  _tear:
-  - {fileID: 8300000, guid: ff90da77eaf7f4f4e8f7dbda244d2489, type: 3}
-  - {fileID: 8300000, guid: e7d1878c90b18401c84266fcc1743994, type: 3}
-  _swap: {fileID: 8300000, guid: 22f54605fed6b4fb886b15ca2980c9aa, type: 3}
+  _bombFold: {fileID: 8300000, guid: 838523de4623b483b93bcc1c5513ac93, type: 3}
+  _bombThrow: {fileID: 8300000, guid: e9de785f13bf74e87a3e645c979563be, type: 3}
+  _bombStick:
+  - {fileID: 8300000, guid: c2c13b1b298eb45799ae9737b08c9397, type: 3}
+  - {fileID: 8300000, guid: 7fb70ec3e92d549c4934ff4373fbfa2d, type: 3}
+  _bombSwell:
+  - {fileID: 8300000, guid: 6ea518992deff4cebb5bda528201ee30, type: 3}
+  - {fileID: 8300000, guid: 0d7d727f10cdc470ba715afe0cfb12ee, type: 3}
+  - {fileID: 8300000, guid: a6766376f0db448d79fb4a491b0ac130, type: 3}
+  _bombPull: {fileID: 8300000, guid: ac7aace9b71b542e9b4c5c0cddb01f76, type: 3}
+  _bombBurst: {fileID: 8300000, guid: d162637b92f4f4ad2b853a463d58c77b, type: 3}
+  _bombLost: {fileID: 8300000, guid: 9458a99893600409c87b2daadfd69e6f, type: 3}
   _bladesFold: {fileID: 8300000, guid: 43415e1f1d001495a99e295846a5ddee, type: 3}
   _bladeFly:
   - {fileID: 8300000, guid: 55a82813b89604fd4828ee07bde3216b, type: 3}
@@ -4472,18 +4469,23 @@ MonoBehaviour:
   - {fileID: 8300000, guid: bb7b070afada544cea801c33a8a2750e, type: 3}
   - {fileID: 8300000, guid: e7bf6de98809c4f6681078a9e04b0442, type: 3}
   _gone: {fileID: 8300000, guid: d422e867bfa4e4d08b1070bb08f76406, type: 3}
-  _copyOpens:
-  - {fileID: 8300000, guid: 2f358d56e3ce44c0dbe592fea2fce872, type: 3}
-  - {fileID: 8300000, guid: 6fb85daeb282943b998bbb4a6035a5c1, type: 3}
+  _copiesOpen: {fileID: 8300000, guid: 0a4f53dee09dc4670a139709e216f989, type: 3}
   _strikes:
   - {fileID: 8300000, guid: c4b43bd6a431e483f91607f4c319575a, type: 3}
   - {fileID: 8300000, guid: bcaf6e2d0322f4e1a84126c827b04fd6, type: 3}
   - {fileID: 8300000, guid: ff51578efd9134746aae610fa08ac65a, type: 3}
   - {fileID: 8300000, guid: d447055529b2a4c6bb0c5a9dacb4efb5, type: 3}
   - {fileID: 8300000, guid: 5f91a08f24fc84bda81e55d52ffba5a4, type: 3}
-  _gather: {fileID: 8300000, guid: 4a105d586f6054307a1604a0262c543b, type: 3}
-  _lastPalm: {fileID: 8300000, guid: cee17f2f99f3a44d6ae33a7363339160, type: 3}
-  _sheetsFall: {fileID: 8300000, guid: c9bb35860241f458ea2c5b522b7504ae, type: 3}
+  _wrap:
+  - {fileID: 8300000, guid: a0f1d1294f12d440798c39c31a588cf7, type: 3}
+  - {fileID: 8300000, guid: 2cc06987133bd4533aa179ed0094c432, type: 3}
+  _packetCloses: {fileID: 8300000, guid: e65e99e2ed8704f88a22f15d323a9832, type: 3}
+  _packetCracks:
+  - {fileID: 8300000, guid: b084f55a7004343c6a7bc46d320ab586, type: 3}
+  - {fileID: 8300000, guid: d5ecac30e5845405dbea4672a29ce17a, type: 3}
+  - {fileID: 8300000, guid: 1db08f7cd0b924485bf72f96db977765, type: 3}
+  _packetBursts: {fileID: 8300000, guid: 074612ba4aaf848b1b241cffa5b4ee25, type: 3}
+  _crash: {fileID: 8300000, guid: af1a3ca2aa9194c168f993f7decfa5ae, type: 3}
 --- !u!1 &1183876671
 GameObject:
   m_ObjectHideFlags: 0

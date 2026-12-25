@@ -111,8 +111,8 @@ namespace Threnos.Game
         /// <summary>Whether the player's specials are paper. The fighter brings the scraps along, so no sparks fly.</summary>
         public bool FighterIsOfPaper { private get; set; }
 
-        /// <summary>Where the strike of the player's paper decoy lands on this tick.</summary>
-        public Vector3 FighterDecoyStrike { private get; set; }
+        /// <summary>Where the player's paper bomb is, or was when it burst.</summary>
+        public Vector3 FighterBombPoint { private get; set; }
 
         /// <summary>The player's own choice: 0 leaves only a faint flash, 1 is all of it.</summary>
         public float FlashShare { get; set; } = 1f;
@@ -179,7 +179,7 @@ namespace Threnos.Game
                 var isPlayers = combatEvent.By == fight.Fighter;
                 React(
                     fight, combatEvent, isPlayers ? _fighterTraces : _opponentTraces,
-                    combatEvent.IsByDecoy ? FighterDecoyStrike : isPlayers ? fighterStrike : opponentStrike, TowardCamera(combatEvent.By.Opponent, camera));
+                    combatEvent.IsByBomb ? FighterBombPoint : isPlayers ? fighterStrike : opponentStrike, TowardCamera(combatEvent.By.Opponent, camera));
             }
 
             EndTick(fight.Fighter, _fighterTraces);
@@ -470,7 +470,7 @@ namespace Threnos.Game
                     side.Move.Effect is not (
                         MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch or MoveEffect.Flare or
                         MoveEffect.Recall or MoveEffect.Rocks or
-                        MoveEffect.Grab or MoveEffect.Fold or MoveEffect.Swap or MoveEffect.Blades) &&
+                        MoveEffect.Grab or MoveEffect.Toss or MoveEffect.Burst or MoveEffect.Blades) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,
                 // There the plates strike, from all sides, or the floor does, or paper.

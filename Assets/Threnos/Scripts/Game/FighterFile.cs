@@ -21,7 +21,7 @@ namespace Threnos.Game
             return new FighterData(
                 file.name, file.health, file.maxPower, file.powerPerSecond, movement,
                 file.moves.Select(ToMove), ToFinisher(file.finisher), ToStore(file.store),
-                ToArmor(file.armor), ToDecoy(file.decoy));
+                ToArmor(file.armor), ToBomb(file.bomb));
         }
 
         private static FinisherData ToFinisher(FinisherEntry entry)
@@ -30,7 +30,7 @@ namespace Threnos.Game
             if (entry == null || entry.strikes == 0) return null;
             return new FinisherData(
                 entry.strikes, entry.strikeDamage, entry.firstStrike, entry.strikeGap, entry.silence, entry.ending,
-                entry.behind, entry.slamTicks);
+                entry.slamTicks);
         }
 
         private static StoreData ToStore(StoreEntry entry) =>
@@ -41,9 +41,9 @@ namespace Threnos.Game
             : new ArmorData(
                 entry.parts, entry.partHealth, entry.damageShare, entry.pushShare, entry.speedPerPart, entry.bareHeadStart);
 
-        private static DecoyData ToDecoy(DecoyEntry entry) => entry == null || entry.wait == 0
+        private static BombData ToBomb(BombEntry entry) => entry == null || entry.fuse == 0
             ? null
-            : new DecoyData(entry.wait, entry.rest, entry.glide, entry.warning);
+            : new BombData(entry.fuse, entry.floorFuse, entry.rest, entry.glide, entry.warning);
 
         private static MoveData ToMove(MoveEntry move) => new MoveData(
             move.id, move.name,
@@ -89,13 +89,14 @@ namespace Threnos.Game
             public FinisherEntry finisher;
             public StoreEntry store;
             public ArmorEntry armor;
-            public DecoyEntry decoy;
+            public BombEntry bomb;
         }
 
         [Serializable]
-        private sealed class DecoyEntry
+        private sealed class BombEntry
         {
-            public int wait;
+            public int fuse;
+            public int floorFuse;
             public int rest;
             public int glide;
             public int warning;
@@ -128,7 +129,6 @@ namespace Threnos.Game
             public int strikeGap;
             public int silence;
             public int ending;
-            public int behind;
             public int slamTicks;
         }
 

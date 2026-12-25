@@ -46,12 +46,12 @@ namespace Threnos.Combat
         /// <summary>Hits nobody by itself, but throws rocks that fly on alone: one for each of its hits.</summary>
         Rocks,
 
-        /// <summary>Hits nobody. Leaves a paper decoy on the spot, and the fighter glides away from it.</summary>
-        Fold,
+        /// <summary>Hits nobody by itself. Throws the paper bomb, and the fighter slides back.</summary>
+        Toss,
 
-        /// <summary>Hits nobody. Trades places with the decoy. While one stands, it takes the place of another move on the same
-        /// button.</summary>
-        Swap,
+        /// <summary>Pulls the paper bomb open at once. Its numbers are those of the burst, also when the bomb goes off by itself. While
+        /// one is out, it takes the place of another move on the same button.</summary>
+        Burst,
 
         /// <summary>Sends sharp sheets of paper out on a gust.</summary>
         Blades,

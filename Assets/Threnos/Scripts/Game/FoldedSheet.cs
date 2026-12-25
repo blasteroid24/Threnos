@@ -4,8 +4,8 @@ using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
-    /// <summary>A sheet of paper beside the power bar, for a fighter with a decoy. Three shapes: a folded packet when the decoy can be
-    /// folded, a small standing figure while it is out, and an open sheet that folds up slowly until the next one.</summary>
+    /// <summary>A sheet of paper beside the power bar, for a fighter with a bomb. Three shapes: a folded packet when a bomb can be
+    /// thrown, a packet with open folds while one is out, and an open sheet that folds up slowly until the next one.</summary>
     [UxmlElement]
     internal sealed partial class FoldedSheet : VisualElement
     {
@@ -15,10 +15,12 @@ namespace Threnos.Game
         private static readonly Vector2[] Sheet = { new(0.08f, 0.12f), new(0.92f, 0.12f), new(0.92f, 0.88f), new(0.08f, 0.88f) };
         private static readonly Vector2[] Packet = { new(0.5f, 0.06f), new(0.94f, 0.5f), new(0.5f, 0.94f), new(0.06f, 0.5f) };
         private static readonly Vector2[] PacketFlap = { new(0.06f, 0.5f), new(0.94f, 0.5f), new(0.5f, 0.72f) };
-        private static readonly Vector2[] FigureHead = { new(0.5f, 0.02f), new(0.62f, 0.14f), new(0.5f, 0.28f), new(0.38f, 0.14f) };
-        private static readonly Vector2[] FigureBody = { new(0.22f, 0.3f), new(0.78f, 0.3f), new(0.64f, 0.62f), new(0.36f, 0.62f) };
-        private static readonly Vector2[] FigureLeft = { new(0.36f, 0.62f), new(0.5f, 0.62f), new(0.34f, 0.98f), new(0.22f, 0.98f) };
-        private static readonly Vector2[] FigureRight = { new(0.5f, 0.62f), new(0.64f, 0.62f), new(0.78f, 0.98f), new(0.66f, 0.98f) };
+        private static readonly Vector2[] Burst =
+        {
+            new(0.5f, 0f), new(0.62f, 0.28f), new(0.93f, 0.12f), new(0.76f, 0.44f), new(1f, 0.64f), new(0.7f, 0.68f), new(0.66f, 1f),
+            new(0.46f, 0.74f), new(0.14f, 0.92f), new(0.24f, 0.6f), new(0f, 0.4f), new(0.3f, 0.34f), new(0.24f, 0.06f), new(0.42f, 0.24f),
+        };
+        private static readonly Vector2[] Core = { new(0.5f, 0.3f), new(0.7f, 0.5f), new(0.5f, 0.7f), new(0.3f, 0.5f) };
 
         private static readonly CustomStyleProperty<Color> PaperColor = new("--sheet-paper");
         private static readonly CustomStyleProperty<Color> InsideColor = new("--sheet-inside");
@@ -39,7 +41,7 @@ namespace Threnos.Game
             RegisterCallback<CustomStyleResolvedEvent>(_ => ReadColors());
         }
 
-        /// <summary>How far the next sheet is folded, from 0 to 1. With 1 the decoy can be folded.</summary>
+        /// <summary>How far the next sheet is folded, from 0 to 1. With 1 a bomb can be thrown.</summary>
         [UxmlAttribute]
         public float Share
         {
@@ -53,7 +55,7 @@ namespace Threnos.Game
             }
         }
 
-        /// <summary>Whether the decoy stands in the arena.</summary>
+        /// <summary>Whether a bomb is out.</summary>
         [UxmlAttribute]
         public bool IsOut
         {
@@ -70,8 +72,8 @@ namespace Threnos.Game
         /// <summary>Call once per combat tick.</summary>
         public void Tick(FighterState side)
         {
-            IsOut = side.Decoy.Stands;
-            Share = IsOut ? 0f : 1f - side.Decoy.RestLeft / (float)side.Data.Decoy.Rest;
+            IsOut = side.Bomb.IsOut;
+            Share = IsOut ? 0f : 1f - side.Bomb.RestLeft / (float)side.Data.Bomb.Rest;
         }
 
         private void ReadColors()
@@ -88,7 +90,7 @@ namespace Threnos.Game
             var painter = context.painter2D;
             painter.lineWidth = EdgeWidth;
             painter.lineJoin = LineJoin.Round;
-            if (_isOut) DrawFigure(painter);
+            if (_isOut) DrawBurst(painter);
             else if (_share >= 1f) DrawPacket(painter);
             else DrawFolding(painter);
         }
@@ -102,12 +104,10 @@ namespace Threnos.Game
             painter.Stroke();
         }
 
-        private void DrawFigure(Painter2D painter)
+        private void DrawBurst(Painter2D painter)
         {
-            Fill(painter, FigureHead, _paper);
-            Fill(painter, FigureBody, _paper);
-            Fill(painter, FigureLeft, _paper);
-            Fill(painter, FigureRight, _paper);
+            Fill(painter, Burst, _inside);
+            Fill(painter, Core, _paper);
         }
 
         /// <summary>One corner comes over and covers more and more of the sheet.</summary>

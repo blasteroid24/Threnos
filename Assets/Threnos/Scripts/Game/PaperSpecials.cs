@@ -6,32 +6,34 @@ using UnityEngine.SceneManagement;
 namespace Threnos.Game
 {
     /// <summary>
-    /// Oriel's paper: the decoy, trading places with it, the blades and the finisher. It only shows what combat did, on combat ticks:
-    /// two draws, and one more for each figure's shadow. At most two figures are there at once.
+    /// Oriel's paper: the bomb, the blades and the finisher. It only shows what combat did, on combat ticks: one draw for all loose
+    /// paper, one for the wind, and in the finisher one for each copy and its shadow.
     /// </summary>
     internal sealed class PaperSpecials : MonoBehaviour
     {
         /// <summary>While a hit freezes the fight, what flies off it nearly hangs in the air.</summary>
         private const float FrozenPace = 0.22f;
         private const float SlowPace = 0.5f;
-        private const int FigureCount = 2;
-        private const int MostCopies = 5;
         private const float RehearsalDistance = 0.6f;
+
+        /// <summary>From the wrist to the middle of what the hand holds, in meters.</summary>
+        private const float PalmReach = 0.13f;
 
         [SerializeField] private PaperFigure _figurePrefab;
         [SerializeField] private Material _sheet;
-        [SerializeField] private Transform _hips;
+        [SerializeField] private Material _air;
         [SerializeField] private Transform _leftHand;
         [SerializeField] private Transform _rightHand;
         [SerializeField, Tooltip("At her feet. Each arena gives it its own look.")] private Renderer _shadow;
         [SerializeField] private AnimationClip _stance;
-        [SerializeField, Tooltip("Every strike the decoy can repeat.")] private CapturedMove[] _strikes;
         [SerializeField] private CapturedFinisher _finisher;
 
-        private readonly PaperFigure[] _figures = new PaperFigure[FigureCount];
+        private readonly PaperFigure[] _figures = new PaperFigure[PaperWrap.Groups];
         private Renderer[] _body;
         private PaperSheets _sheets;
-        private DecoyPaper _decoy;
+        private WindLines _wind;
+        private PaperPacket _packet;
+        private BombPaper _bomb;
         private PaperBlades _blades;
         private PaperFinale _finale;
         private bool _isVisible = true;
@@ -51,11 +53,17 @@ namespace Threnos.Game
         /// <summary>Where that was.</summary>
         public Vector3 Place => _finale.HasHit ? _finale.Place : _blades.Place;
 
-        /// <summary>Where the decoy's own strike lands.</summary>
-        public Vector3 DecoyPlace => _decoy.StrikePlace;
+        /// <summary>Where the bomb is, or was when it burst.</summary>
+        public Vector3 BombPlace => _bomb.Place;
+
+        /// <summary>Whether the target is inside of a packet, where nobody sees it.</summary>
+        public bool HoldsTarget => _finale.HoldsTarget;
 
         internal PaperFigure[] Figures => _figures;
         internal PaperSheets Sheets => _sheets;
+        internal WindLines Wind => _wind;
+        internal BombPaper Bomb => _bomb;
+        internal PaperFinale Finale => _finale;
         internal bool IsGone { get; private set; }
 
         public void ResetTo()
@@ -71,44 +79,47 @@ namespace Threnos.Game
             Hide(false);
         }
 
-        /// <summary>Draws everything once, so the first decoy of a fight comes without a pause.</summary>
+        /// <summary>Draws everything once, so the first bomb of a fight comes without a pause.</summary>
         public void Rehearse()
         {
             var at = transform.position + transform.forward * RehearsalDistance;
-            foreach (var figure in _figures)
-            {
-                figure.Show(_stance, 0f, new Pose(at, transform.rotation), 1f, 0f, _shadow.sharedMaterial);
-                figure.Upload();
-            }
+            foreach (var figure in _figures) figure.Show(_stance, 0f, new Pose(at, transform.rotation), 1f, _shadow.sharedMaterial);
 
             _sheets.Tick(0f);
             _sheets.Show(_sheets.Blade, new Pose(at + Vector3.up, Quaternion.identity), 1f);
+            _packet.Show(_sheets, at + Vector3.up, Quaternion.identity, 0.2f, 0.5f, 1f);
             _sheets.Scatter(at, Vector3.up, 1f, 3, 0.1f, 1f);
             _sheets.Upload();
+            _wind.Out(at + Vector3.up, 3, 0.5f, 0.05f, 10, 0.5f);
+            _wind.Tick(3f);
+            _wind.Upload();
         }
 
-        /// <summary>Call once per combat tick, when the body has its pose.</summary>
+        /// <summary>Call once per combat tick, when both bodies have their pose.</summary>
         /// <param name="frame">The frame to show, which in slow motion can lie between two.</param>
-        public void Tick(Fight fight, FighterState side, float frame)
+        /// <param name="target">The other body, or null for a dummy.</param>
+        public void Tick(Fight fight, FighterState side, float frame, FighterBody target)
         {
             if (!_isVisible) return;
 
+            // Only a body with joints can be wrapped where it is.
+            if (target != null && target.JointOf(BodyJoint.Hips) == null) target = null;
             var pace = fight.HitStop > 0 ? FrozenPace : fight.IsSlow ? SlowPace : 1f;
-            var shadow = _shadow.sharedMaterial;
             _sheets.Tick(pace);
-            if (side.Action != FighterAction.Finisher) _decoy.Tick(fight, side, frame, pace, shadow);
+            _wind.Tick(pace);
+            _bomb.Tick(fight, side, frame, pace, Palm(_rightHand), target);
             _blades.Tick(fight, side, frame, (_leftHand.position + _rightHand.position) * 0.5f);
-            _finale.Tick(side, frame, pace, _hips.position, shadow);
+            _finale.Tick(side, frame, pace, transform.position, target, _shadow.sharedMaterial);
             FoldBody(side, frame);
             _sheets.Upload();
+            _wind.Upload();
         }
 
         private void Awake()
         {
             _body = GetComponentsInChildren<Renderer>(true);
-            var clips = _strikes.Select(strike => strike.Clip).Append(_stance).Append(_finisher.Whole)
-                .Concat(Enumerable.Range(0, _strikes.Length).Select(index => _finisher.StrikeAt(index).Clip)).ToArray();
-            for (var i = 0; i < FigureCount; i++)
+            var clips = Enumerable.Range(0, _figures.Length).Select(index => _finisher.StrikeAt(index).Clip).Append(_stance).ToArray();
+            for (var i = 0; i < _figures.Length; i++)
             {
                 // At the top of the fighter's own scene: she moves on, and it must not. The active scene is the arena's.
                 _figures[i] = Instantiate(_figurePrefab);
@@ -117,9 +128,11 @@ namespace Threnos.Game
             }
 
             _sheets = new PaperSheets(transform, _sheet);
-            _decoy = new DecoyPaper(_figures[0], _sheets, _strikes, _stance);
+            _wind = new WindLines(transform, _air);
+            _packet = new PaperPacket();
+            _bomb = new BombPaper(_sheets, _wind, _packet);
             _blades = new PaperBlades(_sheets);
-            _finale = new PaperFinale(_figures, _sheets, _finisher, MostCopies);
+            _finale = new PaperFinale(_figures, _sheets, _wind, _packet, _finisher, _stance);
         }
 
         private void OnDisable()
@@ -130,6 +143,7 @@ namespace Threnos.Game
         private void OnDestroy()
         {
             _sheets?.Dispose();
+            _wind?.Dispose();
             foreach (var figure in _figures)
             {
                 if (figure == null) continue;
@@ -138,21 +152,18 @@ namespace Threnos.Game
             }
         }
 
+        private static Vector3 Palm(Transform hand) =>
+            hand.position + (hand.position - hand.parent.position).normalized * PalmReach;
+
         /// <summary>Folds her own body to a line, or away.</summary>
         private void FoldBody(FighterState side, float frame)
         {
-            var open = 1f;
-            if (side.Action == FighterAction.Finisher)
-            {
-                open = PaperPath.OpenInFinisher(side.Data.Finisher, frame);
-                Hide(PaperPath.IsGone(side.Data.Finisher, frame));
-            }
-            else if (side.Action == FighterAction.Attack && side.Move.Effect == MoveEffect.Swap)
-            {
-                open = PaperPath.OpenInSwap(frame, side.Move.Frames.FirstActiveFrame);
-            }
+            if (side.Action != FighterAction.Finisher) return;
 
-            if (open < 1f) transform.localScale = new Vector3(1f, 1f, Mathf.Max(PaperFigure.Thinnest, open));
+            var open = PaperPath.OpenInFinisher(side.Data.Finisher, frame);
+            Hide(PaperPath.IsGone(side.Data.Finisher, frame));
+            if (open < 1f)
+                transform.localScale = new Vector3(Mathf.Lerp(0.35f, 1f, open), 1f, Mathf.Max(PaperFigure.Thinnest, open));
         }
 
         private void Hide(bool isGone)
@@ -166,7 +177,8 @@ namespace Threnos.Game
         private void HideAll()
         {
             _sheets.Clear();
-            _decoy.Forget();
+            _wind.Clear();
+            _bomb.Forget();
             _blades.Forget();
             _finale.Forget();
             foreach (var figure in _figures)

@@ -5,7 +5,7 @@ namespace Threnos.Combat
     {
         public CombatEvent(
             CombatEventKind kind, FighterState by, MoveData move, int frame, int damage = 0, int index = 0,
-            bool isByDecoy = false)
+            bool isByBomb = false)
         {
             Kind = kind;
             By = by;
@@ -13,7 +13,7 @@ namespace Threnos.Combat
             Frame = frame;
             Damage = damage;
             Index = index;
-            IsByDecoy = isByDecoy;
+            IsByBomb = isByBomb;
         }
 
         public CombatEventKind Kind { get; }
@@ -29,7 +29,7 @@ namespace Threnos.Combat
         /// <summary>Which strike or mark in a series, counted from 0.</summary>
         public int Index { get; }
 
-        /// <summary>Whether the fighter's paper decoy hit, and not the fighter.</summary>
-        public bool IsByDecoy { get; }
+        /// <summary>Whether the fighter's paper bomb hit, and not the fighter.</summary>
+        public bool IsByBomb { get; }
     }
 }

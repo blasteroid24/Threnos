@@ -772,8 +772,8 @@
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--palm" />
                         <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Fold" class="move__name" />
-                        <ui:Label text="Leaves a decoy. Again: swap places" class="move__text" />
+                        <ui:Label text="Paper bomb" class="move__name" />
+                        <ui:Label text="Thrown. Again: burst it at once" class="move__text" />
                     </ui:VisualElement>
                     <ui:VisualElement class="move">
                         <ui:VisualElement class="move__icon move__icon--palm" />
@@ -819,7 +819,7 @@
                             <Threnos.Game.FoldedSheet is-out="true" class="marks__sheet" />
                             <Threnos.Game.FoldedSheet share="0.5" class="marks__sheet" />
                         </ui:VisualElement>
-                        <ui:Label text="THE DECOY: strike first, then fold. A moment later the paper repeats that one strike by itself. Any hit tears it. Beside your power bar you see whether it is ready, standing, or being folded again." class="marks__text" />
+                        <ui:Label text="THE PAPER BOMB: it sticks to whoever it meets, swells three times and bursts. If it misses, it bursts on the floor. Step aside or guard the burst to beat it. Beside your power bar you see whether it is ready, out, or being folded again." class="marks__text" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

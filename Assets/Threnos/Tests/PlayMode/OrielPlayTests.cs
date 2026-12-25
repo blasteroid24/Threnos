@@ -131,45 +131,55 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator Palm_LeavesADecoy_ThatRepeatsHerKick_AndTheSheetShowsIt()
+        public IEnumerator Palm_ThrowsABomb_ThatBurstsOnEcho_AndTheSheetShowsIt()
         {
             yield return FightUpClose();
             var (oriel, echo) = (_room.Fight.Fighter, _room.Fight.Opponent);
             var sheet = _panel.Q<FoldedSheet>("folded-sheet");
             Assert.That((sheet.IsOut, sheet.Share), Is.EqualTo((false, 1f)));
 
-            yield return Arena.Press(_keyboard, Key.K);
-            yield return WaitUntil(() => echo.TotalDamage > 0 && oriel.Action == FighterAction.Idle, "The kick never landed.");
             yield return Arena.Press(_keyboard, Key.L);
-            yield return WaitUntil(() => oriel.Decoy.Stands, "The decoy never stood.");
+            yield return WaitUntil(() => oriel.Bomb.IsOut, "She never threw it.");
+            yield return WaitUntil(() => oriel.Bomb.State == BombState.Stuck, "It never stuck.");
             yield return null;
-            Assert.That(oriel.Decoy.Copies.Id, Is.EqualTo("high-kick"));
             Assert.That(sheet.IsOut, Is.True);
-            var figures = Object.FindObjectsByType<PaperFigure>();
-            Assert.That(figures.Count(figure => figure.IsShown), Is.EqualTo(1));
+            Assert.That(echo.TotalDamage, Is.Zero);
 
-            yield return WaitUntil(() => !oriel.Decoy.Stands, "The decoy never struck.");
+            yield return WaitUntil(() => !oriel.Bomb.IsOut, "It never burst.");
             yield return null;
+            Assert.That(echo.TotalDamage, Is.EqualTo(oriel.Data.FindMove("burst").Hit.Damage));
             Assert.That(sheet.IsOut, Is.False);
             Assert.That(sheet.Share, Is.LessThan(1f));
             yield return WaitUntil(() => sheet.Share == 1f, "The next sheet was never ready.");
         }
 
         [UnityTest]
-        public IEnumerator PalmAgain_TradesPlacesWithTheDecoy()
+        public IEnumerator PalmAgain_BurstsItAtOnce()
         {
             yield return FightUpClose();
             var oriel = _room.Fight.Fighter;
             yield return Arena.Press(_keyboard, Key.L);
-            yield return WaitUntil(() => oriel.Decoy.Stands && oriel.Action == FighterAction.Idle, "The decoy never stood.");
-            var (hers, its) = (oriel.Position, oriel.Decoy.Place);
-            Assert.That(hers.DistanceTo(its), Is.GreaterThan(300));
-
+            yield return WaitUntil(() => oriel.Bomb.State == BombState.Stuck && oriel.Action == FighterAction.Idle, "It never stuck.");
             yield return Arena.Press(_keyboard, Key.L);
-            yield return WaitUntil(() => oriel.Action == FighterAction.Attack, "She never swapped.");
-            Assert.That(oriel.Move.Effect, Is.EqualTo(MoveEffect.Swap));
-            yield return WaitUntil(() => oriel.Action == FighterAction.Idle, "The swap never ended.");
-            Assert.That(oriel.Position.DistanceTo(its), Is.LessThan(100));
+            yield return WaitUntil(() => oriel.Action == FighterAction.Attack, "She never pulled.");
+            Assert.That(oriel.Move.Effect, Is.EqualTo(MoveEffect.Burst));
+            yield return WaitUntil(() => !oriel.Bomb.IsOut, "It never burst.");
+            Assert.That(oriel.Action, Is.EqualTo(FighterAction.Attack), "By her hand, not by its fuse.");
+        }
+
+        [UnityTest]
+        public IEnumerator InTheFinisher_EchoIsOutOfSightInThePacket_AndBackAfterIt()
+        {
+            yield return FightUpClose();
+            var oriel = _room.Fight.Fighter;
+            var echo = Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent");
+            bool IsHidden() => echo.GetComponentsInChildren<Renderer>().All(part => part.forceRenderingOff);
+            yield return Arena.Press(_keyboard, Key.I);
+            yield return WaitUntil(() => oriel.Action == FighterAction.Finisher && oriel.Frame > 130, "The finisher never caught Echo.");
+            Assert.That(IsHidden(), Is.True);
+            yield return WaitUntil(() => oriel.Frame > oriel.Data.Finisher.BurstFrame + 1, "It never burst.");
+            Assert.That(echo.GetComponentsInChildren<Renderer>().Any(part => part.forceRenderingOff), Is.False);
+            yield return WaitUntil(() => !_room.Fight.IsInFinisher, "It never ended.");
         }
 
         [UnityTest]
@@ -232,7 +242,7 @@ namespace Threnos.Tests
             var standing = Object.FindObjectsByType<FighterView>().Where(view => view.name != "Opponent").Select(view => view.name);
             Assert.That(standing, Is.EqualTo(new[] { "Oriel" }));
             Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo("ORIEL DACE"));
-            Assert.That(_panel.Q<Label>("menu-fighter-style").text, Is.EqualTo("Paper-decoy trickster"));
+            Assert.That(_panel.Q<Label>("menu-fighter-style").text, Is.EqualTo("Paper-bomb trickster"));
         }
 
         private void Press(string button) => typeof(GameScreens).GetMethod("Press", Hidden).Invoke(_screens, new object[] { button });

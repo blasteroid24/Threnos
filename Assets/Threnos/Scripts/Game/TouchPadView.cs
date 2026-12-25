@@ -49,12 +49,12 @@ namespace Threnos.Game
                 Add("touch-reset", pad.Reset);
             }
 
-            // While a strike is stored, the palm button gives it back. While a decoy stands, it trades places with it.
+            // While a strike is stored, the palm button gives it back. While a bomb is out, it bursts it.
             var press = data.FindStarter(FighterButtons.Palm, FighterButtons.None, hasOut: true);
             _palm = root.Q("touch-palm");
             _palmName = _palm.Q<Label>();
             var palm = data.FindStarter(FighterButtons.Palm, FighterButtons.None);
-            _palmWord = palm.Effect is MoveEffect.Cast or MoveEffect.Fold ? palm.Name : "Palm";
+            _palmWord = palm.Effect is MoveEffect.Cast or MoveEffect.Toss ? palm.Name : "Palm";
             _returnWord = press.Name;
             _palmName.text = _palmWord;
             _palm.EnableInClassList(ReadyClass, false);

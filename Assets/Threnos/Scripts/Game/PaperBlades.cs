@@ -77,7 +77,7 @@ namespace Threnos.Game
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var hit = fight.Events[i];
-                if (hit.By != side || hit.IsByDecoy || hit.Move != _move ||
+                if (hit.By != side || hit.IsByBomb || hit.Move != _move ||
                     hit.Kind is not (CombatEventKind.HitLanded or CombatEventKind.HitBlocked)) continue;
 
                 var blade = BladeAt(_move, side.Frame);

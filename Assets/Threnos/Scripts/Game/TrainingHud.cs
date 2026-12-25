@@ -70,9 +70,9 @@ namespace Threnos.Game
             lantern.style.display = hasLantern ? DisplayStyle.Flex : DisplayStyle.None;
             _lantern = hasLantern ? lantern : null;
 
-            // The same place again, for a fighter with a paper decoy.
+            // The same place again, for a fighter with paper bombs.
             var sheet = root.Q<FoldedSheet>();
-            var folds = fight.Fighter.Data.Decoy != null;
+            var folds = fight.Fighter.Data.Bomb != null;
             sheet.style.display = folds ? DisplayStyle.Flex : DisplayStyle.None;
             _sheet = folds ? sheet : null;
         }

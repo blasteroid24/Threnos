@@ -107,6 +107,27 @@ namespace Threnos.Game
             _ => Beyond(_rightLeg, FootReach),
         };
 
+        public override Transform JointOf(BodyJoint joint) => joint switch
+        {
+            BodyJoint.Hips => _hips,
+            BodyJoint.Chest => _chest,
+            BodyJoint.Neck => _neck,
+            BodyJoint.Head => _head,
+            BodyJoint.LeftUpperArm => _leftArm.Upper,
+            BodyJoint.LeftLowerArm => _leftArm.Lower,
+            BodyJoint.LeftHand => _leftArm.End,
+            BodyJoint.RightUpperArm => _rightArm.Upper,
+            BodyJoint.RightLowerArm => _rightArm.Lower,
+            BodyJoint.RightHand => _rightArm.End,
+            BodyJoint.LeftUpperLeg => _leftLeg.Upper,
+            BodyJoint.LeftLowerLeg => _leftLeg.Lower,
+            BodyJoint.LeftFoot => _leftLeg.End,
+            BodyJoint.RightUpperLeg => _rightLeg.Upper,
+            BodyJoint.RightLowerLeg => _rightLeg.Lower,
+            BodyJoint.RightFoot => _rightLeg.End,
+            _ => throw new ArgumentOutOfRangeException(nameof(joint), joint, null),
+        };
+
         public override void Forget()
         {
             _hasShown = false;

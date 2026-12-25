@@ -68,7 +68,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("For whoever strikes with a lantern.")] private LanternSounds _lantern;
         [SerializeField, Tooltip("For whoever strikes with magnets.")] private MagnetSounds _magnets;
         [SerializeField, Tooltip("For whoever is made of stone.")] private StoneSounds _stone;
-        [SerializeField, Tooltip("For whoever folds a paper decoy.")] private PaperSounds _paper;
+        [SerializeField, Tooltip("For whoever throws a paper bomb.")] private PaperSounds _paper;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _fight;
         [SerializeField, Tooltip("The announcer. Only for a match.")] private AudioClip _knockout;
 
@@ -202,7 +202,7 @@ namespace Threnos.Game
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
-                    PlayHit(combatEvent.By, combatEvent.Move, combatEvent.IsByDecoy);
+                    PlayHit(combatEvent.By, combatEvent.Move, combatEvent.IsByBomb);
                     PlayWeight(fight, combatEvent.By.Opponent);
                     break;
                 case CombatEventKind.HitBlocked:
@@ -239,7 +239,7 @@ namespace Threnos.Game
                         Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    // The burst of the lamps, the lightning, the last stone of the arch and the palm out of the paper already have a blow in them.
+                    // The burst of the lamps, the lightning, the last stone of the arch and the packet of paper already have a blow in them.
                     if (!hasOwnFinisher)
                     {
                         PlayNext(_kickHeavy, FinisherHitVolume);
@@ -259,7 +259,7 @@ namespace Threnos.Game
             if (target.Health == 0 && !target.IsDummy) Play(_toll, 1f);
         }
 
-        private void PlayHit(FighterState by, MoveData move, bool isByDecoy)
+        private void PlayHit(FighterState by, MoveData move, bool isByBomb)
         {
             // Fire has no fist in it, and neither has a hand that takes hold.
             if (move.Effect is MoveEffect.Flare or MoveEffect.Grab) return;
@@ -276,7 +276,7 @@ namespace Threnos.Game
             var hard = move.Hit.HitStop >= HardHitStop;
             var volume = HitVolumeOf(move);
             // Its own sound already has a blow in it.
-            if (isByDecoy || SoundOf(move) != null || IsCovered(by, move)) volume *= UnderOwnSound;
+            if (isByBomb || SoundOf(move) != null || IsCovered(by, move)) volume *= UnderOwnSound;
             if (IsKick(move)) PlayNext(hard ? _kickHeavy : _kickLight, volume);
             else PlayNext(hard ? _punchHeavy : _punchLight, volume);
         }

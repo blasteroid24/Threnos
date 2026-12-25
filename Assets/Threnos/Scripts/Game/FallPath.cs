@@ -12,6 +12,8 @@ namespace Threnos.Game
         /// <summary>A beaten fighter spins and drops to the knees first, unless somebody throws them.</summary>
         public const int KnockoutLandTick = 44;
 
+        /// <summary>In millimeters. Whoever is pushed less than this only falls over.</summary>
+        private const int LeastFlight = 1000;
         private const int BounceTicks = 10;
         private const float Bounce = 0.05f;
 
@@ -19,12 +21,17 @@ namespace Threnos.Game
         public static int LandTickOf(FighterState side) =>
             side.FellFromAir ? 0
             : IsRiddenDown(side) ? side.Opponent.Data.Finisher.SlamTicks
-            : side.GetsUp || GrabThrow.Holds(side) ? LandTick : KnockoutLandTick;
+            : side.GetsUp || GrabThrow.Holds(side) || IsBlownAway(side) ? LandTick : KnockoutLandTick;
 
         /// <summary>Whether the last blow of a finisher takes them to the floor with the other one on top.</summary>
         public static bool IsRiddenDown(FighterState side) =>
             side.Action == FighterAction.Down && !side.FellFromAir && side.HitBy != null &&
             side.HitBy.Effect == MoveEffect.Finisher && side.Opponent.Data.Finisher.SlamTicks > 0;
+
+        /// <summary>Whether the last blow of a finisher sends them flying. In combat they are at the end of the way after a few ticks.</summary>
+        public static bool IsBlownAway(FighterState side) =>
+            side.Action == FighterAction.Down && !side.FellFromAir && side.HitBy != null &&
+            side.HitBy.Effect == MoveEffect.Finisher && side.HitBy.Hit.PushBack >= LeastFlight;
 
         /// <summary>True on the one frame on which this side reaches the floor with them. A dummy does not fall, and is still hit.</summary>
         public static bool SlamsNow(FighterState side) =>

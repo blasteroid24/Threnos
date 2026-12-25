@@ -8,9 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
-from make_bako import crest, dies, grows
-from make_blows import OUT, RATE, band, blow, body, close, drive, fade, fit, hall, heavy, level, mix, write
-from make_tamsin import FREESOUND, TICK, cut, lasting
+from make_bako import crest, grows
+from make_blows import OUT, RATE, band, blow, body, close, drive, fade, fit, hall, heavy, loudness_on_a_phone, mix, write
+from make_tamsin import FREESOUND, TICK, cut
 
 UNFOLDING = FREESOUND / "344369__brokenphono__paper-unfolding-refolding.mp3"
 CREASING = FREESOUND / "118606__krb21__creasing-paper.mp3"
@@ -31,10 +31,12 @@ FLAPS = (1.525, 2.225, 1.241, 2.316, 6.134, 6.441)
 CRUMPLES = (0.242, 1.455, 0.674, 1.028, 1.712, 1.196)
 SLAP = 0.013
 
-SWAP_HAPPENS = 5
+# Ticks from the start of a sound to what is seen.
+BOMB_IS_FOLDED = 10
+BOMB_IS_PULLED = 8
 BLADE_ARRIVES = 4
-COPY_IS_OPEN = 6
-GATHERED = 32
+COPIES_ARE_OPEN = (11, 14, 16, 19, 21)
+PACKET_IS_CLOSED = 19
 
 
 # --- Layers -----------------------------------------------------------------------------------------------------
@@ -81,77 +83,105 @@ def across(sound, side):
     return sound * np.array([1 - side, 1 + side])
 
 
-# --- The decoy --------------------------------------------------------------------------------------------------
-
-def unfold(number):
-    """The sheet stretches out, locks at tick six and settles."""
-    lock = COPY_IS_OPEN * TICK
-    return close(mix((opens(number, 0.156, 0.88), 0.82, 0),
-                     (flap(4 + number, 0.115, 1.04), 0.44, 0.012),
-                     (snap(number, 0.082, 0.82), 1.15, lock - 0.006),
-                     (opens(6 + number, 0.076, 0.78), 0.29, lock + 0.048)), 0.32, 0.21, 700 + number)
+def spread(*layers):
+    """Pan separate sheets by level only. Their sum in mono stays the same."""
+    return np.stack([mix(*((sound, gain * (1 + side * pan), at) for sound, gain, at, pan in layers))
+                     for side in (-1, 1)], axis=1)
 
 
-def warn():
-    """Four dry shivers. Leave an audible gap after each even on a small speaker."""
-    beats = []
-    for i, at in enumerate((0, 0.058, 0.108, 0.151)):
-        speed = 1.28 + 0.1 * i
-        flick = mix((flap(i, 0.036, speed), 0.85, 0),
-                    (crease((1, 5, 0, 3)[i], 0.027, speed), 0.72, 0.003))
-        beats.append((flick, (0.91, 0.73, 0.88, 1.08)[i], at))
-    return close(mix(*beats), 0.18, 0.15, 710)
+def palm(seconds, speed):
+    """Just the flat contact of the newspaper, before the second beat."""
+    return paper(NEWSPAPER, 0.015, seconds, speed, 190, 5200, 0.0005, 0.55)
 
 
-def copy_hits(number):
-    """The game supplies the blow. Leave the sheet's recoil exposed over it."""
-    # Keep the loudest part of the kick clear around 30 ms.
-    contact = snap((2, 0, 1)[number], 0.024, 0.88 + 0.08 * number)
-    recoil = mix((opens((2, 5, 3)[number], 0.151, 0.88), 0.84, 0),
-                 (crumples(3 + number, 0.154, 1.04), 0.77, 0.02),
-                 (flap(number, 0.081, 1.15), 0.39, 0.073),
-                 (opens((5, 0, 1)[number], 0.103, 1.15), 0.85, 0.124))
-    return close(mix((contact, 0.89, 0), (drive(recoil, 2.2), 1, 0.051)), 0.32, 0.2, 720 + number)
+def rush(first, seconds, speed, peak):
+    """A short gust with the broader scrape of paper sliding through it."""
+    air = gust(first, seconds, speed)
+    edge = paper(SLIDE, 0.26, seconds, speed * 0.86, 600, 5800, 0.004)
+    return crest(mix((air, 1, 0), (edge, 0.54, 0)), peak)
 
 
-def crumple(number):
-    """A continuous scrunch, then a tight little crunch as the ball closes."""
-    return close(mix((crumples(number, 0.146, 1.18), 1, 0),
-                     (crumples(4 + number, 0.094, 0.73), 0.72, 0.049),
-                     (crease(2 + number, 0.048, 0.68), 0.59, 0.104 + number * 0.017)), 0.27, 0.17, 730 + number)
+# --- The bomb ---------------------------------------------------------------------------------------------------
+
+def bomb_folds():
+    """Four narrowing folds and a lock inside the single tick left before release."""
+    lock = BOMB_IS_FOLDED * TICK
+    folds = [(crease(n, 0.042 - 0.005 * i, 0.86 + 0.11 * i), 0.55 + 0.09 * i, at)
+             for i, (n, at) in enumerate(((5, 0), (0, 0.055), (1, 0.1), (4, 0.134)))]
+    # A dense, short contact survives the writer's fade across the lock.
+    latch = mix((palm(0.019, 1.06), 0.7, 0), (snap(1, 0.018, 1.08), 1, 0.001))
+    return mix(*folds, (flap(1, 0.045, 1.1), 0.26, 0), (opens(4, 0.038, 0.92), 0.38, 0.055),
+               (drive(latch, 2.25), 1.85, lock - 0.004))
 
 
-def torn(number):
-    """Catch, pull through the fibres and let the two loose ends spring apart."""
-    # Keep the whole uneven pull and its sudden release on each take.
-    stretch = ((4.323, 4.842), (1.272, 1.693))[number]
-    length = (0.385, 0.332)[number]
-    tear = lasting(TEARING, stretch, length, 230, 7350, (0.002, 0.018))
-    grain = paper(RIP, 3.261, length, 0.66 + 0.13 * number, 220, 3850, 0.003, 0.16)
-    pull = mix((crease(3 + number, 0.059, 0.88), 0.76, 0),
-               (drive(tear, 1.45), 1, 0.009),
-               (crest(grain, (0.68, 0.45)[number]), 0.43, 0.007),
-               (crumples(2 + number, 0.152, 0.72), 0.42, 0.028),
-               (opens((3, 0)[number], 0.225, 0.76), 0.46, 0.133))
-    free = length - 0.032
-    ends = mix((snap(1 + number, 0.075, 0.79), 0.72, free),
-               (flap(3 + number, 0.064, 1.2), 0.16, free + 0.011),
-               (opens(6 - number, 0.107, 0.81), 0.4, free + 0.079))
-    return close(mix((pull, 1, 0), (ends, 1, 0)), 0.33, 0.2, 740 + number)
+def bomb_flies():
+    """Most of the push fits in two ticks. Only the corners turning in air trail behind."""
+    layers = [(opens(7, 0.036, 1.12), 1, 0, 0), (rush(1.48, 0.067, 1.26, 0.24), 0.96, 0, 0),
+              (flap(0, 0.032, 1.3), 0.58, 0, 0)]
+    for i, (at, gain, side) in enumerate(((0.052, 0.31, -0.18), (0.119, 0.23, 0.22),
+                                          (0.198, 0.15, -0.2), (0.291, 0.085, 0.17))):
+        speed = 1.28 - 0.115 * i
+        layers.extend(((flap((1, 3, 0, 2)[i], 0.038, speed), gain * 0.83, at, side),
+                       (opens((2, 1, 6, 3)[i], 0.048, speed), gain * 1.03, at + 0.009, side)))
+    return spread(*layers)
 
 
-# --- Trading places ---------------------------------------------------------------------------------------------
+def bomb_sticks(number):
+    """A flat slap, then the four corners take hold individually."""
+    speed = 1.02 - 0.12 * number
+    layers = [(palm(0.039, speed), 1, 0, 0), (snap(1 - number, 0.028, speed), 0.76, 0, 0),
+              (flap(2 + number, 0.029, 0.88), 0.33, 0, 0)]
+    times = ((0.038, 0.067, 0.093, 0.116), (0.035, 0.06, 0.09, 0.118))[number]
+    for i, at in enumerate(times):
+        fold = (0, 1, 4, 5)[(i + number) % 4]
+        layers.append((crease(fold, 0.021, speed + 0.05 * i), (0.66, 0.59, 0.53, 0.72)[i], at, (-1) ** i * 0.14))
+    return spread(*layers)
 
-def swap():
-    """One sheet shuts into the other. Put the crossing itself on tick five."""
-    now = SWAP_HAPPENS * TICK
-    rush = gust(1.418, 0.236, 1.25)
-    return close(mix((crease(4, 0.046, 0.9), 0.55, 0),
-                     (opens(2, now, 0.96)[::-1], 0.71, 0),
-                     (crest(rush, now / 0.236), 0.66, 0),
-                     (snap(2, 0.078, 0.94), 1.18, now - 0.004),
-                     (slap(0.07, 1.18), 0.5, now),
-                     (opens(3, 0.174, 1.24), 0.65, now + 0.024)), 0.47, 0.26, 750)
+
+def bomb_swells(number):
+    """One recognisable flex and snap. Shorten the intake, raise the whole sheet and choke the release."""
+    speed = (0.69, 0.94, 1.32)[number]
+    catch = (0.032, 0.019, 0.009)[number]
+    flex = flap(0, catch + 0.012, speed * 1.14)
+    split = mix((snap(1, 0.041 / speed, speed), 1, 0), (crease(0, 0.034 / speed, speed), 0.87, 0),
+                (palm(0.031 / speed, speed), 0.74 - 0.11 * number, 0),
+                (opens(7, 0.068 / speed, speed), 0.63 + 0.13 * number, 0.004))
+    return mix((flex[::-1], 0.4, 0), (crumples(0, catch + 0.01, speed), 0.28, 0),
+               (split, 1, catch), (flap(3, 0.059 / speed, speed), 0.24, catch + 0.005))
+
+
+def bomb_pulled():
+    """A small tug, then the edges and air suck in together and stop short of the pop."""
+    end = BOMB_IS_PULLED * TICK - 0.018
+    edge = paper(SLIDE, 0.31, end, 1.16, 550, 6200, 0.003, 0.06)
+    air = paper(WIND, 1.51, end, 1.27, 340, 4700, 0.004, 0.12)
+    return mix((opens(4, 0.028, 1.08), 0.19, 0), (grows(air[::-1], 1.5), 0.85, 0),
+               (grows(edge, 2.6), 0.88, 0), (opens(7, 0.061, 1.12)[::-1], 1.25, end - 0.074))
+
+
+def bomb_bursts():
+    """A dry pop with room underneath for the game's own punch. The split blows out into separate leaves."""
+    pop = mix((palm(0.039, 0.89), 1.06, 0), (snap(0, 0.035, 0.85), 1.1, 0),
+              (paper(RIP, 4.832, 0.067, 0.91, 240, 3700), 0.8, 0),
+              (fade(band(blow(2, 0.4, 1.02), 160, 3900), 0.018, 0.074), 0.86, 0))
+    burst = spread((drive(pop, 2.85), 1, 0, 0),
+                   (paper(RIP, 3.28, 0.115, 1.05, 460, 7300), 0.55, 0.011, -0.12),
+                   (opens(2, 0.104, 0.9), 0.58, 0.052, 0.21),
+                   (rush(1.415, 0.238, 1.14, 0.37), 0.44, 0.038, 0),
+                   (opens(5, 0.092, 0.83), 0.45, 0.104, -0.32),
+                   (flap(1, 0.058, 1.12), 0.24, 0.123, -0.28),
+                   (opens(0, 0.122, 0.94), 0.31, 0.178, 0.37),
+                   (flap(3, 0.067, 0.86), 0.13, 0.211, 0.32),
+                   (opens(6, 0.106, 0.96), 0.17, 0.261, -0.22))
+    # Leave peak headroom where the rip, pop and the separate punch coincide.
+    return drive(burst, 1.2)
+
+
+def bomb_lost():
+    """A seam slips, then the slack sheet droops and drops away."""
+    return mix((crumples(3, 0.073, 0.89), 0.85, 0), (opens(6, 0.079, 0.87), 0.54, 0.008),
+               (flap(1, 0.054, 0.91), 0.32, 0.069), (opens(3, 0.107, 0.71), 0.42, 0.14),
+               (flap(3, 0.078, 0.73), 0.17, 0.153))
 
 
 # --- Paper Blades -----------------------------------------------------------------------------------------------
@@ -188,21 +218,31 @@ def blade_hits(number):
 # --- A Thousand Folds -------------------------------------------------------------------------------------------
 
 def gone():
-    """Shorter folds close in on the last snap at tick thirteen."""
-    shut = 13 * TICK
-    folds = mix(*((crease(i, 0.056 - i * 0.006, 0.91 + 0.08 * i), 0.65 + 0.08 * i, at)
-                  for i, at in enumerate((0, 0.066, 0.12, 0.163, 0.19))))
-    return close(mix((folds, 1, 0), (grows(gust(1.45, shut, 1.22)[::-1], 1.3), 0.55, 0),
-                     (snap(3, 0.045, 1.0), 1.39, shut - 0.005)), 0.25, 0.16, 790)
+    """The wind and folds narrow to a single line at tick ten."""
+    shut = 10 * TICK
+    folds = [(crease(n, 0.042 - i * 0.005, 0.8 + 0.14 * i), 0.45 + 0.06 * i, at, side)
+             for i, (n, at, side) in enumerate(((0, 0, -0.38), (5, 0.049, 0.3), (4, 0.088, -0.23),
+                                               (1, 0.119, 0.15), (3, 0.143, -0.08)))]
+    return spread(*folds, (rush(1.44, shut, 1.19, 0.8), 0.41, 0, 0),
+                  (opens(1, 0.061, 1.12)[::-1], 0.53, shut - 0.061, 0),
+                  (snap(3, 0.033, 1.09), 1.19, shut - 0.002, 0),
+                  (palm(0.041, 1.16), 1, shut - 0.005, 0))
 
 
-def copy_opens(number):
-    """The previous copy crumples one tick into this sound. Lift out of it late."""
-    rise = gust(1.383 + 0.102 * number, 0.199, 1.31 - 0.22 * number)
-    return close(mix((crease(1 + number, 0.037, 1.18), 0.37, 0),
-                     (crest(rise, 0.69), 0.62, 0),
-                     (opens(4 + number, 0.093, 1.12), 0.84, 0.103),
-                     (flap(1 + number, 0.064, 1.21), 0.46, 0.122)), 0.23, 0.16, 800 + number)
+def copies_open():
+    """Air draws back. Five quick openings walk around the target, yielding to the first strike."""
+    layers = [(opens(6, 0.068, 0.85), 0.24, 0, 0), (rush(1.4, 0.184, 1.16, 0.75), 0.29, 0, 0)]
+    for i, tick in enumerate(COPIES_ARE_OPEN):
+        at = tick * TICK
+        side = (-0.36, 0.33, -0.18, 0.28, -0.32)[i]
+        gain = (1, 1.03, 1.02, 0.76, 0.73)[i]
+        speed = 0.9 + 0.065 * i
+        sheet = mix((opens((7, 4, 1, 2, 7)[i], 0.027, speed), 1.05, 0),
+                    (snap((1, 0, 1, 3, 0)[i], 0.024, speed), 0.86, 0),
+                    (palm(0.022, speed), 0.64, 0))
+        layers.extend(((flap(i % 4, 0.022, speed)[::-1], 0.21 * gain, at - 0.021, side),
+                       (sheet, gain, at - 0.003, side)))
+    return spread(*layers)
 
 
 def copy_strikes(number):
@@ -219,63 +259,122 @@ def copy_strikes(number):
     return across(room, (-0.16, 0.16, -0.13, 0.13, -0.09)[number])
 
 
-def gather():
-    """Five balls open in a single rising breath. No room tail into the pause."""
-    seconds = GATHERED * TICK
-    lift = mix(*((crumples(i, 0.118, 0.81 + 0.08 * i)[::-1], 0.52, at)
-                 for i, at in enumerate((0, 0.117, 0.223, 0.314, 0.402))))
-    wind = lasting(WIND, (1.386, 1.93), seconds, 250, 3800, (0.025, 0.02))[::-1]
-    figure = mix((wind, 0.55, 0), (lift, 1, 0),
-                 (opens(3, 0.165, 1.08)[::-1], 0.45, seconds - 0.165))
-    # The remaining 24 ticks are silence in the game.
-    return grows(figure[:int(seconds * RATE)], 1.42)
+def wraps(number):
+    """Leave the attack to the strike. Short brushes of air turn into soft, staggered contacts."""
+    side = 0.23 if number else -0.23
+    layers = [(paper(SLIDE, 0.2, 0.087, 0.81, 520, 3900), 0.12, 0, side),
+              (rush(1.51, 0.078, 0.96, 0.54), 0.52, 0, side)]
+    times = ((4.1, 7.9, 10.1, 14.3, 17.6), (4.4, 7.1, 11.4, 13.7, 17.1))[number]
+    for i, tick in enumerate(times):
+        at = tick * TICK
+        gain = (0.67, 0.39, 0.32, 0.26, 0.19)[i]
+        speed = 0.83 + 0.07 * ((i * 2 + number) % 5)
+        edge = paper(UNFOLDING, OPENINGS[(i + 2 * number) % 8], 0.041, speed, 450, 4200, 0.003)
+        layers.extend(((flap((i + number) % 4, 0.028, speed)[::-1], gain * 0.55, at - 0.024, side),
+                       (edge, gain * 0.72, at, -side), (palm(0.021, speed), gain * 0.39, at, 0)))
+    return spread(*layers)
 
 
-def last_palm():
-    """The real palm lands dead centre. A fan of loose sheets follows the contact."""
-    palm = mix((blow(3, 1, 0.78, 2.6), 1, 0),
-               (body(1, 1.03), 0.61, 0.006), (heavy(2, 0.74), 0.51, 0.002),
-               (slap(0.12, 0.82), 0.92, 0), (snap(0, 0.084, 0.7), 0.98, 0))
-    burst = mix((paper(RIP, 3.263, 0.22, 0.83, 380, 7800), 0.54, 0.015),
-                (opens(2, 0.164, 0.78), 0.83, 0.046),
-                (opens(5, 0.128, 0.71), 0.62, 0.102),
-                (opens(0, 0.23, 1.13), 0.45, 0.169),
-                (gust(1.49, 0.31), 0.37, 0.041))
-    strike = hall(mix((dies(palm, 0.048, 0.086), 1, 0), (burst, 1, 0)), 1.06, 0.32, 840)
-    return dies(strike.T, 0.128, 0.2).T
+def packet_closes():
+    """Stack larger folds from both sides, then shut the whole stack together and cut to quiet."""
+    shut = PACKET_IS_CLOSED * TICK
+    layers = [(rush(1.425, 0.203, 0.93, 0.72), 0.32, 0.092, 0)]
+    for i, at in enumerate((0, 0.077, 0.142, 0.198, 0.243, 0.279)):
+        speed = 0.69 + 0.062 * i
+        side = (-1) ** i * (0.35 - 0.055 * i)
+        gain = 0.36 + i * 0.059
+        layers.extend(((crease((0, 5, 2, 1, 4, 3)[i], 0.052 - 0.005 * i, speed), gain, at, side),
+                       (flap(i % 4, 0.05 - 0.004 * i, speed), gain * 0.56, at, side)))
+    lock = mix((snap(0, 0.04, 0.74), 1.13, 0), (palm(0.053, 0.71), 1.1, 0),
+               (paper(RIP, 4.832, 0.049, 0.74, 220, 3200), 0.77, 0),
+               (fade(body(1, 1.22), 0.021, 0.053), 1.12, 0))
+    layers.append((drive(lock, 2.1), 1.42, shut - 0.004, 0))
+    return spread(*layers)
 
 
-def sheets_fall():
-    """Let individual corners catch the air as the sheets settle."""
-    layers = [(dies(gust(1.42, 0.68, 0.71), 0.05, 0.22), 0.29, 0)]
-    # Vary both the time between landings and the stiffness of each sheet.
-    landings = ((0, 1, 0.92, 3), (0.12, 0.72, 1.21, 6), (0.221, 0.81, 0.87, 0),
-                (0.398, 0.57, 1.05, 2), (0.543, 0.38, 0.79, 5), (0.759, 0.28, 0.89, 4))
-    for i, (at, loud, speed, sheet) in enumerate(landings):
-        layers.extend(((flap(i, 0.107, speed), 0.31 * loud, at),
-                       (opens(sheet, 0.132, speed), 0.69 * loud, at + 0.016),
-                       (crumples(i, 0.103, speed), 0.52 * loud, at + 0.047)))
-    return close(mix(*layers), 0.42, 0.27, 850)
+def packet_cracks(number):
+    """A buckling sheet at the centre. Each split travels farther, in time and across the packet."""
+    speed = 0.93 - 0.105 * number
+    width = (0.12, 0.34, 0.56)[number]
+    length = (0.053, 0.079, 0.107)[number]
+    tear = paper(TEARING, (1.353, 4.61, 0.265)[number], length, speed, 380, 6600)
+    return spread((fade(body(number, 1.31 - 0.09 * number), 0.021, length), 0.53 + 0.082 * number, 0, 0),
+                  (palm(0.028, speed), 0.73, 0, 0), (crumples(4 - number, 0.043, speed), 0.61, 0, 0),
+                  (snap((3, 1, 0)[number], 0.027, speed), 0.94, 0.006, 0),
+                  (tear, 0.6, 0.008, -width),
+                  (opens((1, 2, 7)[number], length * 0.72, speed), 0.93, length * 0.35, width),
+                  (crease((4, 0, 5)[number], 0.031, speed), 0.63, length * 0.69, width))
+
+
+def packet_bursts():
+    """The heel and both sides of the tear hit together. Let the storm break up before the fall."""
+    heel = mix((fade(band(blow(3, 1, 0.84, 2.5), 110), 0.039, 0.131), 1, 0),
+               (fade(body(1, 1.17), 0.036, 0.099), 0.72, 0),
+               (palm(0.048, 0.75), 1.14, 0), (snap(0, 0.044, 0.72), 1.19, 0),
+               (paper(RIP, 4.832, 0.081, 0.8, 220, 4200), 0.95, 0))
+    layers = [(drive(heel, 2.35), 1.25, 0, 0), (opens(7, 0.036, 0.94), 0.78, 0, 0),
+              (paper(RIP, 3.292, 0.162, 0.76, 320, 7800), 0.77, 0, -0.19),
+              (paper(TEARING, 5.927, 0.118, 0.71, 320, 7200), 0.72, 0.002, 0.3),
+              (rush(1.395, 0.324, 0.91, 0.34), 0.69, 0.027, 0)]
+    for i, at in enumerate((0.028, 0.061, 0.106, 0.137, 0.183, 0.232, 0.264, 0.318)):
+        side = (-1) ** i * (0.2 + 0.042 * i)
+        gain = (0.85, 0.72, 0.68, 0.62, 0.54, 0.44, 0.35, 0.22)[i]
+        speed = 0.74 + 0.09 * ((i * 3) % 5)
+        layers.extend(((opens((3, 7, 5, 0, 2, 6, 1, 4)[i], 0.105, speed), gain, at, side),
+                       (flap(i % 4, 0.058, speed), gain * 0.59, at + 0.01, side)))
+    return spread(*layers)
+
+
+def crash():
+    """Low floor contact, a broad slap above it, then a small fountain of paper settling unevenly."""
+    fall = mix((fade(band(heavy(1, 0.93), 100), 0.04, 0.141), 0.93, 0),
+               (fade(body(0, 1.13), 0.041, 0.147), 0.88, 0),
+               (slap(0.097, 0.77, 3800), 0.99, 0), (opens(7, 0.049, 0.73), 0.58, 0))
+    layers = [(drive(fall, 2.1), 1, 0, 0), (crumples(2, 0.101, 0.82), 0.37, 0.015, -0.15),
+              (flap(0, 0.075, 1.14)[::-1], 0.27, 0.05, 0.17)]
+    landings = ((0.124, 0.49, 1.08, 3), (0.183, 0.37, 0.96, 6), (0.293, 0.3, 0.85, 0),
+                (0.448, 0.2, 0.91, 2), (0.637, 0.115, 0.73, 4))
+    for i, (at, gain, speed, sheet) in enumerate(landings):
+        side = (-0.38, 0.31, 0.14, -0.23, 0.41)[i]
+        layers.extend(((flap(i % 4, 0.059, speed), 0.56 * gain, at, side),
+                       (opens(sheet, 0.11, speed), gain, at + 0.005, side),
+                       (crumples(i, 0.082, speed), 0.45 * gain, at + 0.026, side)))
+    return spread(*layers)
 
 
 # Name: how it is made, and how loud its loudest 50 ms are on a phone at full volume (LUFS).
 SOUNDS = {
-    **{f"oriel-unfold-{i + 1}": (unfold, (i,), -12.0) for i in range(2)},
-    "oriel-warn": (warn, (), -13.5),
-    **{f"oriel-copy-hit-{i + 1}": (copy_hits, (i,), -9.5) for i in range(3)},
-    **{f"oriel-crumple-{i + 1}": (crumple, (i,), -13.5) for i in range(2)},
-    **{f"oriel-tear-{i + 1}": (torn, (i,), -10.0) for i in range(2)},
-    "oriel-swap": (swap, (), -10.5),
+    "oriel-bomb-fold": (bomb_folds, (), -14.0),
+    "oriel-bomb-throw": (bomb_flies, (), -13.7),
+    **{f"oriel-bomb-stick-{i + 1}": (bomb_sticks, (i,), -11.5) for i in range(2)},
+    **{f"oriel-bomb-swell-{i + 1}": (bomb_swells, (i,), -13.3 + 1.55 * i) for i in range(3)},
+    "oriel-bomb-pull": (bomb_pulled, (), -15.0),
+    "oriel-bomb-burst": (bomb_bursts, (), -6.2),
+    "oriel-bomb-lost": (bomb_lost, (), -16.4),
     "oriel-blades-fold": (blades_fold, (), -14.0),
     **{f"oriel-blade-fly-{i + 1}": (blade_flies, (i,), -14.0) for i in range(3)},
     **{f"oriel-blade-hit-{i + 1}": (blade_hits, (i,), -9.5) for i in range(3)},
     "oriel-gone": (gone, (), -11.5),
-    **{f"oriel-copy-opens-{i + 1}": (copy_opens, (i,), -14.5) for i in range(2)},
+    "oriel-copies-open": (copies_open, (), -12.5),
     **{f"oriel-strike-{i + 1}": (copy_strikes, (i,), -13.0 + 1.3 * i) for i in range(5)},
-    "oriel-gather": (gather, (), -19.0),
-    "oriel-last-palm": (last_palm, (), -5.8),
-    "oriel-sheets-fall": (sheets_fall, (), -17.0),
+    **{f"oriel-wrap-{i + 1}": (wraps, (i,), -16.0) for i in range(2)},
+    "oriel-packet-close": (packet_closes, (), -10.8),
+    **{f"oriel-packet-crack-{i + 1}": (packet_cracks, (i,), -12.5 + 1.5 * i) for i in range(3)},
+    "oriel-packet-burst": (packet_bursts, (), -4.45),
+    "oriel-crash": (crash, (), -9.0),
 }
+
+
+def balance(sides, loudness):
+    """Remove low rumble after drive, and account for write's fade on short, late accents."""
+    clean = np.stack([band(side, 75) for side in sides.T], 1)
+    ramp, tail = int(0.0005 * RATE), min(int(0.03 * RATE), len(clean) // 4)
+    envelope = np.ones((len(clean), 1))
+    envelope[:ramp, 0] = np.linspace(0, 1, ramp)
+    envelope[-tail:, 0] = np.linspace(1, 0, tail)
+    clean -= np.average(clean, axis=0, weights=envelope[:, 0])
+    gain = 10 ** ((loudness - loudness_on_a_phone(clean * envelope)) / 20)
+    return clean * min(gain, 0.9199 / np.abs(clean).max())
 
 
 def main():
@@ -283,7 +382,10 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     for name, (make, details, loudness) in SOUNDS.items():
         sound = make(*details)
-        write(folder / f"{name}.wav", fit(sound if sound.ndim == 2 else np.stack([sound, sound], 1), loudness))
+        sides = fit(sound if sound.ndim == 2 else np.stack([sound, sound], 1), loudness)
+        if make not in (blades_fold, blade_flies, blade_hits, copy_strikes):
+            sides = balance(sides, loudness)
+        write(folder / f"{name}.wav", sides)
 
 
 if __name__ == "__main__":

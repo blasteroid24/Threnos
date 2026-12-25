@@ -1,6 +1,6 @@
-// Folded paper: every facet is flat, its folds are a little lighter, and it lets some light through. For the paper figure, which can be
-// crumpled into a ball and torn in two, and for loose sheets, which are one mesh that is already in world space.
-// Corners: color as painted, uv = which corner of its facet, uv2 = where it goes in the ball, and which half of a torn sheet it is on.
+// Folded paper: every facet is flat, its folds are a little lighter, and it lets some light through. For Oriel's copies, which are her own
+// body with few flat faces and fold shut like a fan, and for loose sheets, which are one mesh that is already in world space.
+// Corners of loose sheets: color as painted, with alpha 0 when the back is coral, and uv = which corner of its facet.
 Shader "Threnos/Paper"
 {
     Properties
@@ -9,9 +9,11 @@ Shader "Threnos/Paper"
         _Fold ("How much lighter the folds are", Range(0, 1)) = 0.3
         _Through ("How much light comes through", Range(0, 1)) = 0.35
         _Smoothness ("Shine", Range(0, 1)) = 0.12
-        [HideInInspector] _Ball ("Middle of the ball, and how crumpled", Vector) = (0, 0, 0, 0)
-        [HideInInspector] _Rip ("How far the halves are apart", Vector) = (0, 0, 0, 0)
-        [HideInInspector] _Rustle ("How far the paper trembles, and which way", Vector) = (0, 0, 0, 0)
+        [NoScaleOffset] _BaseMap ("What a copy looks like", 2D) = "white" {}
+        _Paper ("The color of the sheet a copy is made of", Color) = (0.87, 0.85, 0.8, 1)
+        _PaperShare ("How much of it shows through", Range(0, 1)) = 0.12
+        [HideInInspector] _Pleat ("Where a copy stands, and which way it looks", Vector) = (0, 0, 0, 1)
+        [HideInInspector] _Open ("0 is folded shut, 1 is all of it", Float) = 1
     }
     SubShader
     {
@@ -22,34 +24,45 @@ Shader "Threnos/Paper"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
-            float4 _Ball;
-            float4 _Rip;
-            float4 _Rustle;
+            float4 _Pleat;
+            half4 _Paper;
+            float _Open;
+            half _PaperShare;
             half _InWorld;
             half _Fold;
             half _Through;
             half _Smoothness;
         CBUFFER_END
 
+        TEXTURE2D(_BaseMap);
+        SAMPLER(sampler_BaseMap);
+
         struct Attributes
         {
             float4 position : POSITION;
             half4 color : COLOR;
-            float2 corner : TEXCOORD0;
-            float4 ball : TEXCOORD1;
+            float2 uv : TEXCOORD0;
         };
+
+        // A folding screen that stands: it gets thin along the way it looks, and its folds go left and right.
+        float3 Pleated(float3 world)
+        {
+            float shut = 1 - _Open;
+            float2 ahead = _Pleat.zw;
+            float2 across = float2(ahead.y, -ahead.x);
+            float2 from = world.xz - _Pleat.xy;
+            float deep = dot(from, ahead);
+            float wide = dot(from, across);
+            float fold = abs(frac(deep * 2.5) * 2 - 1) - 0.5;
+            deep *= 1 - 0.97 * shut;
+            wide = wide * (1 - 0.65 * shut) + fold * 0.16 * shut * min(1, _Open * 4 + 0.3);
+            world.xz = _Pleat.xy + ahead * deep + across * wide;
+            return world;
+        }
 
         float3 PlaceOf(Attributes input)
         {
-            if (_InWorld > 0.5h) return input.position.xyz;
-
-            float3 world = TransformObjectToWorld(input.position.xyz);
-            world += _Rustle.x * sin(input.ball.zxy * 90 + _Rustle.y);
-            // The corners do not all give way at once.
-            float late = frac(input.ball.x * 57.3 + input.ball.y * 31.7) * 0.35;
-            float crumpled = smoothstep(late, 0.65 + late, _Ball.w);
-            world = lerp(world, _Ball.xyz + input.ball.xyz, crumpled);
-            return world + _Rip.xyz * input.ball.w;
+            return _InWorld > 0.5h ? input.position.xyz : Pleated(TransformObjectToWorld(input.position.xyz));
         }
         ENDHLSL
 
@@ -69,7 +82,7 @@ Shader "Threnos/Paper"
             {
                 float4 position : SV_POSITION;
                 float3 world : TEXCOORD0;
-                float2 corner : TEXCOORD1;
+                float2 uv : TEXCOORD1;
                 half4 color : COLOR;
             };
 
@@ -78,21 +91,31 @@ Shader "Threnos/Paper"
                 Varyings output;
                 output.world = PlaceOf(input);
                 output.position = TransformWorldToHClip(output.world);
-                output.corner = input.corner;
-                output.color = half4(SRGBToLinear(input.color.rgb), 1);
+                output.uv = input.uv;
+                output.color = half4(SRGBToLinear(input.color.rgb), input.color.a);
                 return output;
             }
 
-            half4 Frag(Varyings input) : SV_Target
+            half4 Frag(Varyings input, bool isFront : SV_IsFrontFace) : SV_Target
             {
                 float3 view = GetWorldSpaceNormalizeViewDir(input.world);
                 float3 normal = normalize(cross(ddy(input.world), ddx(input.world)));
                 normal = dot(normal, view) < 0 ? -normal : normal;
 
-                float3 toEdge = float3(input.corner, 1 - input.corner.x - input.corner.y);
-                float3 wide = fwidth(toEdge) * 1.3 + 0.012;
-                float3 near = smoothstep(0, wide, toEdge);
-                half fold = 1 - min(near.x, min(near.y, near.z));
+                half3 albedo;
+                if (_InWorld > 0.5h)
+                {
+                    float3 toEdge = float3(input.uv, 1 - input.uv.x - input.uv.y);
+                    float3 wide = fwidth(toEdge) * 1.3 + 0.012;
+                    float3 near = smoothstep(0, wide, toEdge);
+                    half fold = 1 - min(near.x, min(near.y, near.z));
+                    albedo = isFront || input.color.a > 0.5h ? input.color.rgb : half3(0.672, 0.065, 0.069);
+                    albedo = lerp(albedo, sqrt(albedo), fold * _Fold);
+                }
+                else
+                {
+                    albedo = lerp(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb, _Paper.rgb, _PaperShare);
+                }
 
                 InputData place = (InputData)0;
                 place.positionWS = input.world;
@@ -108,7 +131,7 @@ Shader "Threnos/Paper"
                 place.preExposureMultiplier = 1;
 
                 SurfaceData surface = (SurfaceData)0;
-                surface.albedo = lerp(input.color.rgb, sqrt(input.color.rgb), fold * _Fold);
+                surface.albedo = albedo;
                 surface.smoothness = _Smoothness;
                 surface.occlusion = 1;
                 surface.alpha = 1;

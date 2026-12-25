@@ -165,7 +165,7 @@ GameObject:
   - component: {fileID: 7447713514270930951}
   - component: {fileID: 5499056355447254809}
   - component: {fileID: 114300711358676305}
-  - component: {fileID: 1588742713961245134}
+  - component: {fileID: 6843191925392248182}
   m_Layer: 0
   m_Name: Oriel
   m_TagString: Untagged
@@ -317,8 +317,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 863f4d211cac74fa7946df9fb62a1f2f, type: 2}
   - {fileID: 11400000, guid: 4c2a55eb7c83f4e2d8bade4331866e9f, type: 2}
   - {fileID: 11400000, guid: 9a6a902ed0ad54ea59c7789c6517d8cc, type: 2}
-  - {fileID: 11400000, guid: 8fefcb0950865401593ebf0ce78e96e6, type: 2}
-  - {fileID: 11400000, guid: fd8867267bc5c46b39bc5873a9cd6e82, type: 2}
+  - {fileID: 11400000, guid: fc6b949be1b204a98ae9cd2109f3af75, type: 2}
+  - {fileID: 11400000, guid: 50bcac3bec329403aa077058464bb859, type: 2}
   - {fileID: 11400000, guid: fd063390379264f2788f9b766f1e537d, type: 2}
   - {fileID: 11400000, guid: 161ea9906198648ce8d63a03e9d588bd, type: 2}
   - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
@@ -330,7 +330,7 @@ MonoBehaviour:
   _fire: {fileID: 0}
   _arcs: {fileID: 0}
   _stone: {fileID: 0}
-  _paper: {fileID: 1588742713961245134}
+  _paper: {fileID: 6843191925392248182}
   _shadow: {fileID: 8907824656783480997}
 --- !u!114 &5499056355447254809
 MonoBehaviour:
@@ -504,7 +504,7 @@ MonoBehaviour:
     Radius: 0.064
   _follow: 0.4
   _farthest: 0.06
---- !u!114 &1588742713961245134
+--- !u!114 &6843191925392248182
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -518,22 +518,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PaperSpecials
   _figurePrefab: {fileID: 6871139985960406765, guid: 43b3b87d14ae548b681df35528071efe, type: 3}
   _sheet: {fileID: 2100000, guid: 57913253f4264442b8a6774ace44209a, type: 2}
-  _hips: {fileID: 3864237112192392755}
+  _air: {fileID: 2100000, guid: 05af10cd396ab4249b59304cd791a31e, type: 2}
   _leftHand: {fileID: 5381689743964438004}
   _rightHand: {fileID: 8308890494269649532}
   _shadow: {fileID: 79938915815620147}
   _stance: {fileID: -623603649343465320, guid: 379e2b60ad52849f083141f740b7097e, type: 3}
-  _strikes:
-  - {fileID: 11400000, guid: 7e02f990f2a5c49c9a79b2c4315cb910, type: 2}
-  - {fileID: 11400000, guid: cba95db5c574841698306e5a77e7e125, type: 2}
-  - {fileID: 11400000, guid: 32aee075dd3d945c984af9413f11741d, type: 2}
-  - {fileID: 11400000, guid: 241c02795febc45f181b5eae5c422539, type: 2}
-  - {fileID: 11400000, guid: 95b53f877d3b74459b352f82e7be0b6f, type: 2}
-  - {fileID: 11400000, guid: e2c7cc147f8db4513859c11c6c53fc40, type: 2}
-  - {fileID: 11400000, guid: 863f4d211cac74fa7946df9fb62a1f2f, type: 2}
-  - {fileID: 11400000, guid: 4c2a55eb7c83f4e2d8bade4331866e9f, type: 2}
-  - {fileID: 11400000, guid: 9a6a902ed0ad54ea59c7789c6517d8cc, type: 2}
-  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
   _finisher: {fileID: 11400000, guid: 25cd28e0f2652491dacaa4922383c58f, type: 2}
 --- !u!1 &6626361619203142415
 GameObject:
