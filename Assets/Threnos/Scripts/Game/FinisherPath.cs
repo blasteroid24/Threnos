@@ -19,7 +19,9 @@ namespace Threnos.Game
 
         /// <summary>With more ticks than this between its strikes a fighter does not dash.</summary>
         private const int LongestDashGap = 17;
-        private const int StepBackAfterBurst = 14;
+
+        /// <summary>Ticks after the burst until the winner steps back.</summary>
+        public const int UsualStepBack = 14;
         private const int StepBackTicks = 34;
 
         /// <summary>Whether the fighter does not run around the target.</summary>
@@ -28,11 +30,13 @@ namespace Threnos.Game
         /// <param name="frame">In slow motion it can lie between two.</param>
         /// <param name="startRadius">Meters from the target where the finisher began, and where it ends.</param>
         /// <param name="standOff">Meters from the target for someone who strikes from farther away. 0 is up close.</param>
+        /// <param name="stepBackAfter">Ticks from the burst until someone who stayed in front steps back.</param>
         /// <returns>Degrees around the target from where combat has the fighter, and meters from it.</returns>
         public static (float Angle, float Radius) At(
-            FinisherData finisher, float frame, float startRadius, float standOff = 0f)
+            FinisherData finisher, float frame, float startRadius, float standOff = 0f,
+            int stepBackAfter = UsualStepBack)
         {
-            if (StaysInFront(finisher)) return (0f, SteppedUp(finisher, frame, startRadius, standOff));
+            if (StaysInFront(finisher)) return (0f, SteppedUp(finisher, frame, startRadius, standOff, stepBackAfter));
 
             var toFirst = frame - (finisher.FirstStrike - DashLeadTicks);
             if (toFirst <= 0) return (0f, startRadius);
@@ -62,10 +66,11 @@ namespace Threnos.Game
             return ticks <= DashTicks ? ticks / (float)DashTicks : 0f;
         }
 
-        private static float SteppedUp(FinisherData finisher, float frame, float startRadius, float standOff)
+        private static float SteppedUp(
+            FinisherData finisher, float frame, float startRadius, float standOff, int stepBackAfter)
         {
             var near = Mathf.SmoothStep(0f, 1f, frame / (float)finisher.FirstStrike);
-            var back = Mathf.SmoothStep(0f, 1f, (frame - finisher.BurstFrame - StepBackAfterBurst) / (float)StepBackTicks);
+            var back = Mathf.SmoothStep(0f, 1f, (frame - finisher.BurstFrame - stepBackAfter) / (float)StepBackTicks);
             var radius = standOff > 0f ? standOff : Mathf.Min(startRadius, StrikeRadius);
             return Mathf.Lerp(startRadius, radius, near * (1f - back));
         }

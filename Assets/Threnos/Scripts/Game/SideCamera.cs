@@ -74,8 +74,12 @@ namespace Threnos.Game
         private float _flight;
         private float _climb;
         private bool _needsRoom;
+        private float _fieldOfView;
 
         public Camera Camera => _camera;
+
+        /// <summary>Where a finisher wants the view. Set it on each tick.</summary>
+        public FinisherShot Shot { private get; set; }
 
         /// <summary>The player's own choice: 0 is a still camera, 1 is all of it.</summary>
         public float ShakeShare { get; set; } = 1f;
@@ -86,6 +90,7 @@ namespace Threnos.Game
 
         public void SnapTo(Fight fight)
         {
+            Shot = default;
             _side = Vector3.Cross(Vector3.up, ToOpponent(fight)).normalized;
             _jolt.Stop();
             _push = 0f;
@@ -171,10 +176,20 @@ namespace Threnos.Game
             var side = Vector3.Cross(Vector3.up, toOpponent).normalized;
             if (Vector3.Dot(side, _side) < 0f) side = -side;
 
-            var halfView = Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * _camera.aspect;
+            var halfView = Mathf.Tan(_fieldOfView * 0.5f * Mathf.Deg2Rad) * _camera.aspect;
             var distance = Mathf.Max(_nearest, (toOpponent.magnitude * 0.5f + _sideMargin + (_needsRoom ? RoomAround : 0f)) / halfView);
             if (fight.IsInFinisher && !_needsRoom) distance *= FinisherDistance;
             return (middle, side, distance);
+        }
+
+        private void Awake() => _fieldOfView = _camera.fieldOfView;
+
+        private Vector3 WithinWalls(in FinisherShot shot)
+        {
+            if (shot.IsInSky || _farthestOut <= 0f) return shot.Position;
+
+            var level = Vector3.ClampMagnitude(new Vector3(shot.Position.x, 0f, shot.Position.z), _farthestOut);
+            return new Vector3(level.x, shot.Position.y, level.z);
         }
 
         private void Place()
@@ -186,6 +201,13 @@ namespace Threnos.Game
             var up = ThrowRise * _rise + ClimbShare * _climb;
             position += Vector3.up * (_height + up);
             var target = _middle + Vector3.up * (_lookHeight + up);
+            if (Shot.Share > 0f)
+            {
+                position = Vector3.Lerp(position, WithinWalls(Shot), Shot.Share);
+                target = Vector3.Lerp(target, Shot.Target, Shot.Share);
+            }
+
+            _camera.fieldOfView = Mathf.Lerp(_fieldOfView, Shot.FieldOfView, Shot.Share);
             var rotation = Quaternion.LookRotation(target - position, Vector3.up);
 
             position += rotation * new Vector3(JoltAside * _jolt.Height, _jolt.Height, 0f);

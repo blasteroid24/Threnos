@@ -244,7 +244,13 @@ namespace Threnos.Game
         private void Tick()
         {
             TickFight(_fighterControls.Take());
+            var viewPoint = _sideCamera.Camera.transform.position;
+            _fighterView.ViewPoint = viewPoint;
+            if (_isMatch) _opponentView.ViewPoint = viewPoint;
             ShowFighters();
+            var shot = _isMatch && Fight.Opponent.Action == FighterAction.Finisher ? _opponentView.Shot : _fighterView.Shot;
+            _sideCamera.Shot = shot;
+            _roomLight.IsInSky = shot.IsInSky;
             _effects.FighterBombPoint = _fighterView.BombPoint;
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);

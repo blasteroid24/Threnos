@@ -1,3 +1,4 @@
+using System;
 using Threnos.Combat;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ namespace Threnos.Game
     {
         private const float DarkenPerTick = 1f / 24f;
         private const float BrightenPerTick = 1f / 40f;
+        private const float LightInSky = 0.35f;
 
         [SerializeField] private Camera _camera;
         [SerializeField, Tooltip("Everything around the fighters. Their shaders need a _BaseColor. An arena brings its own.")]
@@ -25,6 +27,10 @@ namespace Threnos.Game
         private int _colorId;
         private float _darkness;
         private float _rest;
+        private Renderer[] _everything = Array.Empty<Renderer>();
+        private Light _light;
+        private float _lightInArena;
+        private bool _isInSky;
 
         private void Awake()
         {
@@ -38,11 +44,38 @@ namespace Threnos.Game
             set => _rest = value ? _menuDarkness : 0f;
         }
 
-        public void ResetTo() => Show(_rest);
+        /// <summary>
+        /// A finisher that leaves the arena: nothing of it is drawn, and the fighters are dark against what is behind them. It changes
+        /// at once, because the camera cuts there.
+        /// </summary>
+        public bool IsInSky
+        {
+            set
+            {
+                if (_isInSky == value) return;
+
+                _isInSky = value;
+                for (var i = 0; i < _everything.Length; i++)
+                    if (_everything[i] != null) _everything[i].forceRenderingOff = value;
+                if (_light != null) _light.intensity = _lightInArena * (value ? LightInSky : 1f);
+            }
+        }
+
+        public void ResetTo()
+        {
+            IsInSky = false;
+            Show(_rest);
+        }
 
         /// <summary>Another arena stands around the fighters now.</summary>
-        public void Surround(Renderer[] surfaces, Color background)
+        /// <param name="everything">All that has to go when a finisher leaves the arena.</param>
+        /// <param name="light">The main light, already as bright as this arena wants it.</param>
+        public void Surround(Renderer[] surfaces, Color background, Renderer[] everything, Light light)
         {
+            IsInSky = false;
+            _everything = everything;
+            _light = light;
+            _lightInArena = light.intensity;
             _surfaces = surfaces;
             _background = background;
             Show(_darkness);

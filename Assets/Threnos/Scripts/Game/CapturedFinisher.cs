@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Threnos.Combat;
 using UnityEngine;
 
 namespace Threnos.Game
@@ -18,6 +19,11 @@ namespace Threnos.Game
         private float _targetLift;
         [SerializeField, Tooltip("Optional. The target during all of it, one frame for each combat tick. Always on the spot.")]
         private AnimationClip _victim;
+        [SerializeField, Tooltip("Optional. Which limb lands each strike, and then the burst. Only for one whole clip.")]
+        private StrikeLimb[] _limbs;
+        [SerializeField, Tooltip("Ticks after the burst until the winner steps back. 0: at the usual time.")]
+        private int _stepBackAfter;
+        [SerializeField, Tooltip("Optional. The expressions during all of it, by combat ticks.")] private FaceTrack _face;
         [SerializeField, Tooltip("One for each strike, in order.")] private CapturedMove[] _strikes;
         [SerializeField, Tooltip("Turns away from the target and stays there, or is the last blow.")]
         private AnimationClip _ending;
@@ -30,6 +36,9 @@ namespace Threnos.Game
         public float StandOff => _standOff;
         public float TargetLift => _targetLift;
         public AnimationClip Victim => _victim;
+        public int StepBackAfter => _stepBackAfter > 0 ? _stepBackAfter : FinisherPath.UsualStepBack;
+        public FaceTrack Face => _face;
+        public bool HasLimbs => _limbs != null && _limbs.Length > 0;
         public AnimationClip Ending => _ending;
         public float RestTime => _restTime;
         public bool EndsWithBlow => _endsWithBlow;
@@ -40,6 +49,13 @@ namespace Threnos.Game
                 var own = _whole != null ? new[] { _whole } : _strikes.Select(strike => strike.Clip).Append(_ending);
                 return _victim != null ? own.Append(_victim) : own;
             }
+        }
+
+        /// <summary>The limb of the strike that lands on this frame, or of the next one.</summary>
+        public StrikeLimb LimbAt(FinisherData finisher, int frame)
+        {
+            var strike = Mathf.CeilToInt((frame - finisher.FirstStrike) / (float)finisher.StrikeGap);
+            return _limbs[Mathf.Clamp(strike, 0, _limbs.Length - 1)];
         }
 
         public CapturedMove StrikeAt(int index) => _strikes[index % _strikes.Length];

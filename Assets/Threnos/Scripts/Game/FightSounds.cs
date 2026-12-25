@@ -236,7 +236,10 @@ namespace Threnos.Game
                         combatEvent.Index >= combatEvent.By.Data.Finisher.Strikes - WholeBodyStrikes ? _kickHeavy : _punchHeavy,
                         hasOwnFinisher ? UnderOwnFinisherVolume : FinisherHitVolume);
                     if (!hasOwnFinisher)
-                        Play(StepAt(Tolls(combatEvent.By) ? _tolls : _strikes, combatEvent.Index), 0.9f);
+                        Play(
+                            Tolls(combatEvent.By)
+                                ? _tolls[combatEvent.Index * _tolls.Length / combatEvent.By.Data.Finisher.Strikes]
+                                : StepAt(_strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     // The burst of the lamps, the lightning, the last stone of the arch and the packet of paper already have a blow in them.

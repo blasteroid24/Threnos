@@ -98,6 +98,7 @@ namespace Threnos.Game
         private StoneSpecials _stone;
         [SerializeField, Tooltip("Optional. Bombs, blades and copies of folded paper.")] private PaperSpecials _paper;
         [SerializeField, Tooltip("Optional. A stored hit that runs along the arms.")] private ArmSound _armSound;
+        [SerializeField, Tooltip("Optional. A finisher that brings the moon down.")] private Moonfall _moonfall;
         [SerializeField, Tooltip("Optional. Expressions.")] private FaceShapes _face;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
@@ -165,6 +166,18 @@ namespace Threnos.Game
         /// <summary>Whether a finisher takes the fighter over and around the target, far to both sides.</summary>
         public bool NeedsRoom { get; private set; }
 
+        /// <summary>Where a finisher wants the camera.</summary>
+        public FinisherShot Shot => _moonfall == null ? default : _moonfall.Shot;
+
+        /// <summary>Where the camera is now.</summary>
+        public Vector3 ViewPoint
+        {
+            set
+            {
+                if (_moonfall != null) _moonfall.ViewPoint = value;
+            }
+        }
+
         /// <summary>On the floor, under the middle of the body.</summary>
         public Vector3 FloorPoint => new Vector3(_body.Middle.x, 0f, _body.Middle.z);
 
@@ -209,6 +222,7 @@ namespace Threnos.Game
                 if (_stone != null) _stone.IsVisible = value;
                 if (_paper != null) _paper.IsVisible = value;
                 if (_armSound != null) _armSound.IsVisible = value;
+                if (_moonfall != null) _moonfall.IsVisible = value;
             }
         }
 
@@ -221,6 +235,7 @@ namespace Threnos.Game
                 if (_arcs != null) _arcs.FlashShare = value;
                 if (_stone != null) _stone.FlashShare = value;
                 if (_armSound != null) _armSound.FlashShare = value;
+                if (_moonfall != null) _moonfall.FlashShare = value;
             }
         }
 
@@ -275,6 +290,7 @@ namespace Threnos.Game
             if (_arcs != null) _arcs.Forget();
             if (_stone != null) _stone.ResetTo(side);
             if (_armSound != null) _armSound.Forget();
+            if (_moonfall != null) _moonfall.Forget();
             if (_face != null) _face.Forget();
             PlaceShadow();
             _storeLight = StoreLightOf(side);
@@ -324,6 +340,7 @@ namespace Threnos.Game
             if (_catch.IsOn && _target != null && _target._struckWith != null)
                 _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
             if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body);
+            if (_moonfall != null) _moonfall.Tick(fight, side, _shownFrame, _pace, _finisher.StandOff, _body);
             if (_paper == null) return;
 
             _paper.Tick(fight, side, _shownFrame, _target == null ? null : _target._body);
@@ -348,6 +365,7 @@ namespace Threnos.Game
             if (_arcs != null) _arcs.Rehearse();
             if (_stone != null) _stone.Rehearse();
             if (_paper != null) _paper.Rehearse();
+            if (_moonfall != null) _moonfall.Rehearse();
         }
 
         private void Awake()
@@ -509,6 +527,7 @@ namespace Threnos.Game
             if (_catch.IsOn) return _catching.CatchFace.At(_catch.Ticks);
             if (side.Action == FighterAction.Down) return _face.Lying;
             if (IsReacting(side)) return _face.Hurt;
+            if (side.Action == FighterAction.Finisher) return _finisher == null ? default : _finisher.Face.At(_shownFrame);
             if (side.Action != FighterAction.Attack) return default;
 
             var captured = CapturedFor(side.Move.Id);
@@ -605,19 +624,15 @@ namespace Threnos.Game
             _seams.Show(_storeLight);
         }
 
-        /// <summary>A fighter who stores hits wears the stored one as light. In the finisher every toll fills it further,
-        /// and the burst empties it.</summary>
-        private static float StoreLightOf(FighterState side)
+        /// <summary>A fighter who stores hits wears the stored one as light. In the finisher it leaves to become the moon.</summary>
+        private float StoreLightOf(FighterState side)
         {
             var store = side.Data.Store;
             if (store == null) return 0f;
             if (side.Action != FighterAction.Finisher)
                 return side.Stored == 0 ? 0f : Mathf.Lerp(FaintestStore, 1f, side.Stored / (float)store.Most);
 
-            var finisher = side.Data.Finisher;
-            if (side.Frame < finisher.FirstStrike || side.Frame >= finisher.BurstFrame) return 0f;
-            var tolls = Mathf.Min(finisher.Strikes, 1 + (side.Frame - finisher.FirstStrike) / finisher.StrikeGap);
-            return Mathf.Lerp(FaintestStore, 1f, tolls / (float)finisher.Strikes);
+            return _moonfall == null ? 0f : Moonfall.CollarAt(_shownFrame);
         }
 
         /// <summary>The way combat has the fighter turned: along an attack's line, or else to the opponent.</summary>
@@ -978,6 +993,7 @@ namespace Threnos.Game
             PlaceForFinisher(fight, side, _shownFrame);
             if (_finisher != null && _finisher.Whole != null)
             {
+                if (_finisher.HasLimbs) _limb = _finisher.LimbAt(finisher, frame);
                 _pose = PlaceholderPoses.Stance;
                 return;
             }
@@ -1014,7 +1030,8 @@ namespace Threnos.Game
             var target = GroundSpace.ToWorld(side.Opponent.Position);
             var away = GroundSpace.ToWorld(side.Position) - target;
             var (angle, radius) = FinisherPath.At(
-                finisher, frame, away.magnitude, _finisher != null ? _finisher.StandOff : 0f);
+                finisher, frame, away.magnitude, _finisher != null ? _finisher.StandOff : 0f,
+                _finisher != null ? _finisher.StepBackAfter : FinisherPath.UsualStepBack);
             var last = _finisherPlace;
             _finisherPlace = target + Quaternion.Euler(0f, angle, 0f) * away.normalized * radius;
             // Whoever is beaten slides away from the blow, and the winner keeps the distance.
@@ -1043,8 +1060,8 @@ namespace Threnos.Game
             if (side.Action == FighterAction.Finisher)
             {
                 // Paper folds and leaves wind behind. Images of a body that is out of sight would give her away, and on the last kick
-                // they would lie over her.
-                if (_paper != null) return;
+                // they would lie over her. In front of the moon a body has to be one clear outline.
+                if (_paper != null || _moonfall != null) return;
 
                 var progress = FinisherPath.DashProgress(side.Data.Finisher, side.Frame);
                 var isFast = progress > 0f && progress < 1f || (GoesAround(side) && StrikesNow(side.Data.Finisher, side.Frame));

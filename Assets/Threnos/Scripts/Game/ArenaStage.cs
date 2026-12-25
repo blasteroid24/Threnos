@@ -70,7 +70,7 @@ namespace Threnos.Game
 
             var scene = _look.gameObject.scene;
             _sound.Forget();
-            _roomLight.Surround(Array.Empty<Renderer>(), _look.Background);
+            _roomLight.Surround(Array.Empty<Renderer>(), _look.Background, Array.Empty<Renderer>(), _mainLight);
             _look = null;
             SceneManager.SetActiveScene(gameObject.scene);
             yield return SceneManager.UnloadSceneAsync(scene);
@@ -91,9 +91,16 @@ namespace Threnos.Game
             _look.SideLight.ApplyTo(_sideLight);
             _embers.Color = _look.SideLight.Color;
             foreach (var shadow in _softShadows) shadow.sharedMaterial = _look.SoftShadow;
-            _roomLight.Surround(_look.Surfaces, _look.Background);
+            _roomLight.Surround(_look.Surfaces, _look.Background, RenderersOf(scene), _mainLight);
             _sound.Begin(_look.Ambience, _look.AmbienceVolume);
             _fightSounds.StandOn(_look.Steps, _look.Falls);
+        }
+
+        private static Renderer[] RenderersOf(Scene scene)
+        {
+            var found = new List<Renderer>();
+            foreach (var root in scene.GetRootGameObjects()) found.AddRange(root.GetComponentsInChildren<Renderer>(true));
+            return found.ToArray();
         }
 
         private static ArenaLook LookOf(Scene scene)

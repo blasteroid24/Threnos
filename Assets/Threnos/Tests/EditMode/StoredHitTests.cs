@@ -44,7 +44,7 @@ namespace Threnos.Tests
             Assert.That(_vesperData.Health, Is.EqualTo(320));
             Assert.That((_vesperData.Store.Most, _vesperData.Store.Ticks), Is.EqualTo((25, 300)));
             Assert.That(_vesperData.Moves.Count, Is.EqualTo(14));
-            Assert.That(_vesperData.Finisher.Total, Is.EqualTo(198));
+            Assert.That(_vesperData.Finisher.Total, Is.EqualTo(420));
             Assert.That(_marrowData.Store, Is.Null);
         }
 
@@ -318,19 +318,19 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void FullMoon_TakesSixty_InThreeTollsAndABurst()
+        public void FullMoon_TakesSixty_InSixBlowsAndABurst()
         {
             _fight.FillPowerOfBoth();
             var damage = new List<int>();
             Tick(Special, Special, None);
-            for (var i = 0; i < 260; i++)
+            for (var i = 0; i < 460; i++)
             {
                 Tick(None, None, None);
                 damage.AddRange(_fight.Events
                     .Where(e => e.Kind is CombatEventKind.FinisherStrike or CombatEventKind.FinisherBurst).Select(e => e.Damage));
             }
 
-            Assert.That(damage, Is.EqualTo(new[] { 8, 8, 8, 36 }));
+            Assert.That(damage, Is.EqualTo(new[] { 4, 4, 4, 4, 4, 4, 36 }));
             Assert.That(Marrow.Health, Is.EqualTo(240));
         }
 

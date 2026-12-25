@@ -25,6 +25,12 @@ namespace Threnos.Tests
         /// <summary>Meters from the wrist to the joint of the foot. Both have flesh around them.</summary>
         private const float MostGapToThePalm = 0.2f;
 
+        /// <summary>Meters from a wrist or an ankle to the nearest joint of Echo. The flesh of both is in between.</summary>
+        private const float MostGapToAJoint = 0.27f;
+
+        /// <summary>All of Full Moon with the catch before it and the freezes in it.</summary>
+        private const int FinisherTicks = 480;
+
         /// <summary>48 dp on a phone that is 360 dp high, where the screen is 1080 units high.</summary>
         private const float SmallestTarget = 144f;
 
@@ -194,28 +200,106 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator FullMoon_TouchesEchoWithEveryToll_AndNeverGoesAround()
+        public IEnumerator FullMoon_TouchesEchoWithEveryBlow_AndNeverGoesAround()
         {
             yield return Fight();
             _room.Fight.FillPowerOfBoth();
             StandAt(950);
             var side = Forward();
-            var joints = new[] { "Hand.R", "Hand.R", "LowerArm.R" };
-            var tolls = 0;
+            var joints = new[] { "Hand.R", "Foot.R", "Foot.R", "Foot.R", "Foot.R", "Hand.R" };
+            var blows = 0;
             Tick(FighterButtons.Special);
-            for (var i = 0; i < 260; i++)
+            for (var i = 0; i < FinisherTicks; i++)
             {
                 Tick(None);
                 Assert.That(Vector3.Angle(side, Forward()), Is.LessThan(5f), "He goes around.");
-                foreach (var hit in _room.Fight.Events.Where(e => e.Kind == CombatEventKind.FinisherStrike).ToArray())
+                foreach (var hit in _room.Fight.Events.ToArray())
                 {
-                    Assert.That(GapTo(joints[hit.Index]), Is.InRange(0f, 0.14f), $"Toll {hit.Index}");
-                    tolls++;
+                    if (hit.Kind == CombatEventKind.FinisherStrike)
+                    {
+                        Assert.That(GapToAnyJoint(joints[hit.Index]), Is.LessThan(MostGapToAJoint), $"Blow {hit.Index}");
+                        blows++;
+                    }
+                    else if (hit.Kind == CombatEventKind.FinisherBurst)
+                    {
+                        Assert.That(GapToAnyJoint("Hand.R"), Is.LessThan(MostGapToAJoint), "The landing");
+                    }
                 }
             }
 
-            Assert.That(tolls, Is.EqualTo(3));
+            Assert.That(blows, Is.EqualTo(6));
             Assert.That(Vesper.Action, Is.EqualTo(FighterAction.Idle));
+        }
+
+        /// <summary>Between two pictures of one shot no hand and no foot may be somewhere else.</summary>
+        [UnityTest]
+        public IEnumerator FullMoon_MovesNoLimbInAJump()
+        {
+            const float MostMetersPerTick = 0.65f;
+            var cuts = new[] { MoonfallShots.Moon, MoonfallShots.FromBelow, MoonfallShots.Kick, MoonfallShots.Silence,
+                MoonfallShots.Face, MoonfallShots.Fall, MoonfallShots.Burst };
+            yield return Fight();
+            _room.Fight.FillPowerOfBoth();
+            StandAt(950);
+            var limbs = new[] { "Hand.L", "Hand.R", "Foot.L", "Foot.R", "Head" };
+            var bones = limbs.Select(Bone).Concat(limbs.Select(EchoBone)).ToArray();
+            Tick(FighterButtons.Special);
+            while (Vesper.Action != FighterAction.Finisher) Tick(None);
+            while (Vesper.Action == FighterAction.Finisher)
+            {
+                var before = bones.Select(bone => bone.position).ToArray();
+                Tick(None);
+                if (cuts.Contains(Vesper.Frame)) continue;
+                for (var i = 0; i < bones.Length; i++)
+                    Assert.That(
+                        Vector3.Distance(before[i], bones[i].position), Is.LessThan(MostMetersPerTick),
+                        $"{(i < limbs.Length ? "Vesper" : "Echo")} {bones[i].name} at {Vesper.Frame}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FullMoon_LeavesTheArena_AndPutsEverythingBack()
+        {
+            yield return Fight();
+            _room.Fight.FillPowerOfBoth();
+            StandAt(950);
+            var moon = Figure().GetComponentInChildren<Moonfall>();
+            var camera = Object.FindAnyObjectByType<SideCamera>().Camera;
+            var fieldOfView = camera.fieldOfView;
+            var arena = Object.FindObjectsByType<Renderer>().Where(part => part.gameObject.scene != _room.gameObject.scene).ToArray();
+            Assert.That(arena, Is.Not.Empty);
+            Tick(FighterButtons.Special);
+            while (Vesper.Action != FighterAction.Finisher) Tick(None);
+            while (Vesper.Action == FighterAction.Finisher)
+            {
+                var isInSky = Vesper.Frame is >= MoonfallShots.Moon and < MoonfallShots.Fall;
+                Assert.That(arena.All(part => part.forceRenderingOff == isInSky), Is.True, $"Arena at {Vesper.Frame}");
+                if (isInSky) Assert.That(moon.ShowsMoon, Is.True, $"Moon at {Vesper.Frame}");
+                Assert.That(moon.ShowsMoon && moon.ShowsPieces, Is.False, $"Whole and broken at {Vesper.Frame}");
+                Tick(None);
+            }
+
+            Assert.That(moon.ShowsMoon || moon.ShowsPieces, Is.False);
+            Assert.That(camera.fieldOfView, Is.EqualTo(fieldOfView).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator FullMoon_AllocatesNoMemory()
+        {
+            yield return Fight();
+            Finish();
+            Rest();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            Finish();
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+
+            void Finish()
+            {
+                _room.Fight.FillPowerOfBoth();
+                StandAt(950);
+                Tick(FighterButtons.Special);
+                for (var i = 0; i < FinisherTicks; i++) Tick(None);
+            }
         }
 
         [UnityTest]
@@ -429,6 +513,17 @@ namespace Threnos.Tests
 
         private Transform Bone(string name) =>
             Figure().GetComponentInChildren<SkinnedMeshRenderer>().bones.Single(bone => bone.name == name);
+
+        private Transform EchoBone(string name) => EchoBones().Single(bone => bone.name == name);
+
+        private static Transform[] EchoBones() => Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent")
+            .GetComponentInChildren<SkinnedMeshRenderer>().bones;
+
+        private float GapToAnyJoint(string joint)
+        {
+            var place = Bone(joint).position;
+            return EchoBones().Min(bone => Vector3.Distance(bone.position, place));
+        }
 
         private float MoonLight() => Figure().GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials
             .Single(material => material.HasFloat("_Power")).GetFloat("_Power");

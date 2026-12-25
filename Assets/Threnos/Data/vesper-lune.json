@@ -113,6 +113,6 @@
     }
   ],
   "finisher": {
-    "strikes": 3, "strikeDamage": 8, "firstStrike": 24, "strikeGap": 26, "silence": 60, "ending": 62
+    "strikes": 6, "strikeDamage": 4, "firstStrike": 36, "strikeGap": 28, "silence": 104, "ending": 140, "slamTicks": 1
   }
 }

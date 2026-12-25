@@ -88,6 +88,18 @@ namespace Threnos.Tests
             Assert.That(Radius(_finisher.Total), Is.EqualTo(StartRadius).Within(0.001f));
         }
 
+        [Test]
+        public void WhoHoldsOnAfterTheBurst_StepsBackLater()
+        {
+            const float StandOff = 0.86f;
+            const int HoldsOn = 106;
+            _finisher = FighterFile.Parse(
+                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/vesper-lune.json").text).Finisher;
+            float Radius(int frame) => FinisherPath.At(_finisher, frame, StartRadius, StandOff, HoldsOn).Radius;
+            Assert.That(Radius(_finisher.BurstFrame + HoldsOn), Is.EqualTo(StandOff).Within(0.001f));
+            Assert.That(Radius(_finisher.Total), Is.EqualTo(StartRadius).Within(0.001f));
+        }
+
         private Vector3 Spot(int frame)
         {
             var (angle, radius) = FinisherPath.At(_finisher, frame, StartRadius);
