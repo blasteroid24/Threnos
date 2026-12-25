@@ -161,7 +161,7 @@ namespace Threnos.Tests
 
         private ClipMoment Show(ReactionPlayer player, AnimationClip victim = null)
         {
-            Assert.That(player.TryTick(Marrow, _fight.HitStop, Marrow.Frame, false, victim, out var moment), Is.True);
+            Assert.That(player.TryTick(Marrow, _fight.HitStop, Marrow.Frame, false, victim, default, out var moment), Is.True);
             return moment;
         }
 

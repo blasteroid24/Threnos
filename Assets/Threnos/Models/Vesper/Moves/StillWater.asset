@@ -13,9 +13,81 @@ MonoBehaviour:
   m_Name: StillWater
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: still-water
-  _clip: {fileID: -623603649343465320, guid: 505dbbe30b18e4f1880eabeb044a3141, type: 3}
-  _hitTime: 0.2667
-  _leaveTime: 0.5
+  _clip: {fileID: -623603649343465320, guid: 7e0f337e40394845933a685c963c033d, type: 3}
+  _hitTime: 0.06666667
+  _leaveTime: 0.31666666
   _reach: 0.6
   _mostStepBack: 0
   _worksFromAfar: 1
+  _isMirrored: 0
+  _hasOwnLimb: 1
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: dfd25a310f2e4deba91b837771ac53de, type: 3}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: -623603649343465320, guid: 77acecccfb4648e3811ff5cf11401628, type: 3}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 4
+      Look:
+        Shut: 1
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 18
+      Look:
+        Shut: 1
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 24
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys:
+    - Frame: 0
+      Look:
+        Shut: 1
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 7
+      Look:
+        Shut: 1
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 11
+      Look:
+        Shut: 0
+        Brow: 0.6
+        Effort: 0
+        Mouth: 0
+    - Frame: 24
+      Look:
+        Shut: 0
+        Brow: 0.4
+        Effort: 0
+        Mouth: 0
+    - Frame: 38
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0

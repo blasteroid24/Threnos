@@ -40,6 +40,12 @@ namespace Threnos.Game
         /// <summary>Where a striking limb is now, in the world.</summary>
         public abstract Vector3 PointOf(StrikeLimb limb);
 
+        /// <summary>Takes the left palm to a place, after the body is shown. Without a skeleton it stays where it is.</summary>
+        /// <param name="amount">0 leaves the arm as it is, 1 takes the palm all the way, as far as the arm reaches.</param>
+        public virtual void MeetWithPalm(Vector3 point, float amount)
+        {
+        }
+
         /// <summary>For something that is put on the body from outside. Null for a body without a skeleton.</summary>
         public virtual Transform JointOf(BodyJoint joint) => null;
     }

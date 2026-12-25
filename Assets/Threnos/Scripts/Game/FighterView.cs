@@ -59,6 +59,15 @@ namespace Threnos.Game
         private const float FaintestStore = 0.4f;
         private const float StoreGlidePerTick = 0.07f;
 
+        /// <summary>From this part of the most he can keep on, a stored hit goes back as a heavy one.</summary>
+        private const float HeavyStoreShare = 0.5f;
+
+        /// <summary>Meters a body gives way at least when its strike is caught, so the arm does not fold up.</summary>
+        private const float LeastCaughtStepBack = 0.2f;
+
+        /// <summary>Meters in one tick. Less is only the rounding of a place.</summary>
+        private const float LeastStep = 0.0001f;
+
         /// <summary>Meters in one tick. Nobody gets that far without being thrown.</summary>
         private const float LeastThrow = 0.8f;
 
@@ -88,6 +97,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Rocks out of the floor, and stone that breaks off the body.")]
         private StoneSpecials _stone;
         [SerializeField, Tooltip("Optional. Bombs, blades and copies of folded paper.")] private PaperSpecials _paper;
+        [SerializeField, Tooltip("Optional. A stored hit that runs along the arms.")] private ArmSound _armSound;
+        [SerializeField, Tooltip("Optional. Expressions.")] private FaceShapes _face;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
         private PlaceholderPose _pose = PlaceholderPoses.Stance;
@@ -123,6 +134,9 @@ namespace Threnos.Game
         private bool _isBlownAway;
         private Vector3 _thrownFrom;
         private readonly CarriedBody _carried = new CarriedBody();
+        private readonly CatchPlayer _catch = new CatchPlayer();
+        private CapturedMove _catching;
+        private CapturedMove _struckWith;
         private bool _throws;
         private int _carriedFrame;
         private int _firstFrame;
@@ -194,6 +208,7 @@ namespace Threnos.Game
                 if (_arcs != null) _arcs.IsVisible = value;
                 if (_stone != null) _stone.IsVisible = value;
                 if (_paper != null) _paper.IsVisible = value;
+                if (_armSound != null) _armSound.IsVisible = value;
             }
         }
 
@@ -205,6 +220,7 @@ namespace Threnos.Game
                 if (_fire != null) _fire.FlashShare = value;
                 if (_arcs != null) _arcs.FlashShare = value;
                 if (_stone != null) _stone.FlashShare = value;
+                if (_armSound != null) _armSound.FlashShare = value;
             }
         }
 
@@ -237,6 +253,8 @@ namespace Threnos.Game
             _isThrown = false;
             _isBlownAway = false;
             _carried.Stop();
+            _catch.Stop();
+            _struckWith = null;
             _throws = false;
             _shift = Vector3.zero;
             _lift = 0f;
@@ -256,6 +274,8 @@ namespace Threnos.Game
             if (_fire != null) _fire.Forget();
             if (_arcs != null) _arcs.Forget();
             if (_stone != null) _stone.ResetTo(side);
+            if (_armSound != null) _armSound.Forget();
+            if (_face != null) _face.Forget();
             PlaceShadow();
             _storeLight = StoreLightOf(side);
             ShowPower(side);
@@ -282,7 +302,9 @@ namespace Threnos.Game
                 else ShowStance(side.Action, Vector3.Distance(before, transform.position));
             }
 
+            BeginCatch(fight, side);
             ShowBody(fight, side, Vector3.Distance(before, transform.position));
+            if (_face != null) _face.Tick(LookOf(side), _pace);
             LeapLift = side.LeapHeight * GroundSpace.MetersPerUnit;
             NeedsRoom = GoesAround(side);
             Climb = LeapLift > 0f || NeedsRoom ? Mathf.Max(0f, _body.Middle.y - UsualHips) : 0f;
@@ -299,6 +321,9 @@ namespace Threnos.Game
         /// <summary>What the fighter puts on the other body. Call on each tick after both are shown, or it would trail behind.</summary>
         public void ShowOnTarget(Fight fight, FighterState side)
         {
+            if (_catch.IsOn && _target != null && _target._struckWith != null)
+                _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
+            if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body);
             if (_paper == null) return;
 
             _paper.Tick(fight, side, _shownFrame, _target == null ? null : _target._body);
@@ -338,8 +363,7 @@ namespace Threnos.Game
             if (_finisher != null) _finale = new FinisherPlayer(_finisher);
             if (_reactions != null) _flinches = new ReactionPlayer(_reactions);
 
-            var clips = _captured.Select(captured => captured.Clip)
-                .Concat(_captured.Where(captured => captured.Grab != null).Select(captured => captured.Grab.Miss));
+            var clips = _captured.SelectMany(captured => captured.OwnClips);
             if (_footwork != null) clips = clips.Concat(_footwork.Clips);
             if (_finisher != null) clips = clips.Concat(_finisher.Clips);
             if (_reactions != null) clips = clips.Concat(_reactions.Clips);
@@ -357,7 +381,7 @@ namespace Threnos.Game
             if (_target == null) return;
 
             foreach (var captured in _target._captured)
-                if (captured.Grab != null) _body.Learn(captured.Grab.Target);
+                foreach (var clip in captured.TargetClips) _body.Learn(clip);
         }
 
         /// <summary>Whoever is inside a packet of paper is not drawn, and moves on all the same.</summary>
@@ -374,8 +398,13 @@ namespace Threnos.Game
         private void ShowBody(Fight fight, FighterState side, float moved)
         {
             var action = side.Action;
+            if (_footwork != null) _pose.OpenHands = Mathf.Max(_pose.OpenHands, _footwork.OpenHands);
             if (IsReacting(side))
             {
+                _catch.Stop();
+                if (TryHoldStrike(fight, side)) return;
+
+                _struckWith = null;
                 _feet?.Settle();
                 _finale?.Stop();
                 if (_carried.IsOn)
@@ -385,7 +414,8 @@ namespace Threnos.Game
                 }
 
                 if (_flinches != null && _flinches.TryTick(
-                        side, fight.HitStop, _shownFrame, _droppedFrom > LeastDrop, _wasCaught ? VictimClip : null, out var moment))
+                        side, fight.HitStop, _shownFrame, _droppedFrom > LeastDrop, _wasCaught ? VictimClip : null,
+                        VictimOf(side), out var moment))
                     _body.Apply(
                         _pose, moment,
                         side.Action is FighterAction.Down or FighterAction.Airborne or FighterAction.Caught
@@ -395,6 +425,14 @@ namespace Threnos.Game
             }
 
             _flinches?.Stop();
+            _struckWith = null;
+            var isCatching = _catch.TryTick(side, fight.HitStop > 0, moved > LeastStep, _pace, out var catching);
+            if (isCatching)
+            {
+                _feet?.Settle();
+                _body.Apply(_pose, catching, SurfaceOf(side));
+                return;
+            }
 
             var attacks = action == FighterAction.Attack || action == FighterAction.Finisher;
             if (!attacks && _feet != null)
@@ -415,9 +453,66 @@ namespace Threnos.Game
             }
 
             _finale?.Stop();
+            _struckWith = captured;
             if (captured == null) _body.Apply(_pose);
             else if (captured.Grab != null && Throws(side)) _body.Apply(_pose, ThrowFrameOf(captured, rest, side));
             else _body.Apply(_pose, FrameOf(captured, rest, side));
+        }
+
+        private void BeginCatch(Fight fight, FighterState side)
+        {
+            for (var i = 0; i < fight.Events.Count; i++)
+            {
+                var happened = fight.Events[i];
+                if (happened.Kind != CombatEventKind.HitCaught || happened.By != side) continue;
+
+                _catching = CapturedFor(happened.Move.Id);
+                if (_catching == null || _catching.Catch == null) continue;
+
+                _catch.Start(_catching.Catch);
+                _limb = _catching.LimbOr(_limb);
+                _pose.OpenHands = 1f;
+            }
+        }
+
+        /// <summary>A strike that was caught stays out for the freeze, against the palm that holds it.</summary>
+        private bool TryHoldStrike(Fight fight, FighterState side)
+        {
+            if (_struckWith == null || fight.HitStop == 0 || side.Action != FighterAction.HitStun ||
+                side.HitBy.Effect != MoveEffect.Catch) return false;
+
+            var distance = side.Position.DistanceTo(side.Opponent.Position) * GroundSpace.MetersPerUnit;
+            var surface = CatchPlayer.StrikeStopsAt(distance);
+            var stepBack = Mathf.Clamp(
+                _struckWith.Reach - surface, 0f, Mathf.Max(LeastCaughtStepBack, _struckWith.MostStepBack));
+            var clip = _struckWith.Grab != null ? _struckWith.Grab.Miss : _struckWith.Clip;
+            _body.Apply(_pose, new CapturedFrame(
+                new ClipMoment(clip, _struckWith.HitTime, 0f, 0), default, false, 1f, stepBack, surface));
+            return true;
+        }
+
+        /// <summary>What the move that hit this side has made for it. Mostly nothing.</summary>
+        private Reactions.Flinch VictimOf(FighterState side)
+        {
+            if (side.Action != FighterAction.HitStun || _target == null || side.HitBy == null) return default;
+
+            var captured = _target.CapturedFor(side.HitBy.Id);
+            return captured == null ? default : captured.VictimFor(IsHeavy(side.Opponent));
+        }
+
+        /// <summary>Whether a heavy stored hit goes back, or just did.</summary>
+        private static bool IsHeavy(FighterState side) =>
+            side.Data.Store != null && side.Returned >= side.Data.Store.Most * HeavyStoreShare;
+
+        private FaceLook LookOf(FighterState side)
+        {
+            if (_catch.IsOn) return _catching.CatchFace.At(_catch.Ticks);
+            if (side.Action == FighterAction.Down) return _face.Lying;
+            if (IsReacting(side)) return _face.Hurt;
+            if (side.Action != FighterAction.Attack) return default;
+
+            var captured = CapturedFor(side.Move.Id);
+            return captured == null ? default : captured.FaceFor(IsHeavy(side)).At(_shownFrame);
         }
 
         private CapturedMove CapturedFor(string moveId)
@@ -471,7 +566,7 @@ namespace Threnos.Game
                 : Mathf.Min(1f, (frames.Total - frame) / (frames.Recovery * ReturnShare));
             return new CapturedFrame(
                 new ClipMoment(
-                    captured.Grab != null ? captured.Grab.Miss : captured.Clip, time, step,
+                    captured.Grab != null ? captured.Grab.Miss : captured.ClipFor(IsHeavy(side)), time, step,
                     frames.FirstActiveFrame / CaptureEaseShare),
                 rest, _moveStarts, fadeOut,
                 stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);

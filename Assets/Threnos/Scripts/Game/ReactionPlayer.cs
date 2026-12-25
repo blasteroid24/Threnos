@@ -9,6 +9,9 @@ namespace Threnos.Game
         private const float TickSeconds = 1f / CombatClock.TicksPerSecond;
         private const int EaseTicks = 2;
 
+        /// <summary>From a strike that was held back into the fall past it.</summary>
+        private const int ReleaseEaseTicks = 6;
+
         /// <summary>The body whips from upright to fully bent in this many ticks, inside the freeze.</summary>
         private const int SnapTicks = 3;
         private const float SnapFrom = 0.35f;
@@ -59,11 +62,13 @@ namespace Threnos.Game
         /// <param name="frame">The frame to show, which in slow motion can lie between two.</param>
         /// <param name="isLifted">Whether a finisher holds them off the floor, or did until it let go.</param>
         /// <param name="victim">Made for the finisher that holds them, one frame for each of its ticks. Can be null.</param>
+        /// <param name="made">Made for the move that hit them. Without a clip the usual reactions do.</param>
         /// <param name="moment">What to show.</param>
         /// <returns>False when there is no clip for this, and a pose has to do.</returns>
-        public bool TryTick(FighterState side, int freeze, float frame, bool isLifted, AnimationClip victim, out ClipMoment moment)
+        public bool TryTick(FighterState side, int freeze, float frame, bool isLifted, AnimationClip victim,
+            in Reactions.Flinch made, out ClipMoment moment)
         {
-            var starts = Begin(side, freeze, isLifted);
+            var starts = Begin(side, freeze, isLifted, made);
             moment = default;
             if (victim != null && side.Action is FighterAction.Caught or FighterAction.Down)
             {
@@ -85,7 +90,8 @@ namespace Threnos.Game
 
             var before = _time;
             var clip = _flinch.Clip;
-            var easeTicks = EaseTicks;
+            // Whoever bends from the very first moment comes out of a strike and not out of a hit.
+            var easeTicks = _flinch.Peak > 0f ? EaseTicks : ReleaseEaseTicks;
             if (_reels && frame > 0f)
             {
                 _reels = false;
@@ -114,14 +120,14 @@ namespace Threnos.Game
         /// <summary>For somebody who is thrown by the hands of another, until they get up.</summary>
         public ClipMoment Carried(FighterState side, int freeze, CarriedBody body, float frame, float pace)
         {
-            Begin(side, freeze, false);
+            Begin(side, freeze, false, default);
             var seconds = body.Seconds(frame);
             var step = frame > 0f ? seconds - body.Seconds(Mathf.Max(0f, frame - pace)) : 0f;
             return new ClipMoment(body.Clip, Mathf.Min(body.Clip.length, seconds), step, GripEaseTicks, body.Starts);
         }
 
         /// <returns>Whether this is another reaction than on the last tick.</returns>
-        private bool Begin(FighterState side, int freeze, bool isLifted)
+        private bool Begin(FighterState side, int freeze, bool isLifted, in Reactions.Flinch made)
         {
             var starts = side.Action != _action || side.Frame < _lastFrame;
             _action = side.Action;
@@ -130,7 +136,9 @@ namespace Threnos.Game
             {
                 _ticks = 0;
                 _time = 0f;
-                _flinch = isLifted ? _reactions.AirHit : Pick(side, freeze);
+                _flinch = isLifted ? _reactions.AirHit
+                    : made.Clip != null && side.Action == FighterAction.HitStun ? made
+                    : Pick(side, freeze);
                 _reels = side.Action == FighterAction.Down && !side.GetsUp;
                 _comesDown = false;
                 _hasLanded = false;

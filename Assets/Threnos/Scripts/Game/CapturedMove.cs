@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Threnos.Combat;
 using UnityEngine;
 
@@ -29,6 +30,17 @@ namespace Threnos.Game
         [SerializeField] private StrikeLimb _limb;
         [SerializeField, Tooltip("Only for a grab. The clip above is then the throw.")] private CapturedGrab _grab;
 
+        [Header("Optional")]
+        [SerializeField, Tooltip("Instead of the clip when a heavy stored hit goes back. It hits and pulls back at the same moments.")]
+        private AnimationClip _heavyClip;
+        [SerializeField, Tooltip("How somebody who stands takes it. The peak is where they are bent the farthest.")]
+        private Reactions.Flinch _victim;
+        [SerializeField, Tooltip("The same for a heavy stored hit.")] private Reactions.Flinch _heavyVictim;
+        [SerializeField, Tooltip("Goes on from the tick on which the move caught a blow.")] private AnimationClip _catch;
+        [SerializeField, Tooltip("By the frames of the move.")] private FaceTrack _face;
+        [SerializeField, Tooltip("The same for a heavy stored hit.")] private FaceTrack _heavyFace;
+        [SerializeField, Tooltip("By the ticks since the blow was caught.")] private FaceTrack _catchFace;
+
         public string MoveId => _moveId;
         public AnimationClip Clip => _clip;
         public float Reach => _reach;
@@ -41,6 +53,46 @@ namespace Threnos.Game
 
         /// <summary>Null for everything that is not a grab.</summary>
         public CapturedGrab Grab => _grab;
+
+        /// <summary>Seconds into the clip when the strike is fully out.</summary>
+        public float HitTime => _hitTime;
+
+        /// <summary>Null for a move that catches nothing.</summary>
+        public AnimationClip Catch => _catch;
+
+        public FaceTrack CatchFace => _catchFace;
+
+        /// <summary>Every clip the fighter shows for this move.</summary>
+        public IEnumerable<AnimationClip> OwnClips
+        {
+            get
+            {
+                yield return _clip;
+                if (_heavyClip != null) yield return _heavyClip;
+                if (_catch != null) yield return _catch;
+                if (_grab != null) yield return _grab.Miss;
+            }
+        }
+
+        /// <summary>Every clip the other body shows for this move.</summary>
+        public IEnumerable<AnimationClip> TargetClips
+        {
+            get
+            {
+                if (_victim.Clip != null) yield return _victim.Clip;
+                if (_heavyVictim.Clip != null) yield return _heavyVictim.Clip;
+                if (_grab != null) yield return _grab.Target;
+            }
+        }
+
+        /// <param name="isHeavy">Whether a heavy stored hit goes back with it.</param>
+        public AnimationClip ClipFor(bool isHeavy) => isHeavy && _heavyClip != null ? _heavyClip : _clip;
+
+        /// <summary>Without a clip for most moves. Then the usual reactions do.</summary>
+        public Reactions.Flinch VictimFor(bool isHeavy) =>
+            isHeavy && _heavyVictim.Clip != null ? _heavyVictim : _victim;
+
+        public FaceTrack FaceFor(bool isHeavy) => isHeavy && _heavyClip != null ? _heavyFace : _face;
 
         /// <param name="usual">What <see cref="PlaceholderPoses.StrikeFor"/> says it strikes with.</param>
         public StrikeLimb LimbOr(StrikeLimb usual) => _hasOwnLimb ? _limb : usual;

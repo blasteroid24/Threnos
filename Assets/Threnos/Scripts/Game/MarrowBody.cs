@@ -12,6 +12,9 @@ namespace Threnos.Game
     {
         private const float FistReach = 0.07f;
         private const float ForearmDepth = 0.05f;
+
+        /// <summary>From the bones of the hand to the skin of the palm, in meters.</summary>
+        private const float PalmDepth = 0.03f;
         private const float FootReach = 0.07f;
         private const float ShoulderDepth = 0.14f;
         private const float MostHipDrop = 0.12f;
@@ -29,6 +32,9 @@ namespace Threnos.Game
 
         /// <summary>Higher than this the left ankle belongs to a kick. Below, it is the front foot of the stance.</summary>
         private const float RaisedFoot = 0.35f;
+
+        /// <summary>Its place among the finger bones: three for each finger, and it is the second finger.</summary>
+        private const int MiddleKnuckle = 3;
 
         /// <summary>From the joint of the head.</summary>
         private static readonly Vector3 Forehead = new Vector3(0f, 0.1f, 0.12f);
@@ -174,6 +180,18 @@ namespace Threnos.Game
                 StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface);
             BendHands(pose.OpenHands);
             SwingLooseParts();
+        }
+
+        public override void MeetWithPalm(Vector3 point, float amount)
+        {
+            var hand = _leftArm.End;
+            var wrist = hand.position;
+            var palm = (wrist + _leftFingers[MiddleKnuckle].position) / 2f + transform.forward * PalmDepth;
+            var elbow = _leftArm.Lower.position - (_leftArm.Upper.position + wrist) / 2f;
+            var hang = transform.TransformDirection(Vector3.left + Vector3.down) * StraightElbowHang;
+            var handTurn = hand.rotation;
+            BendLimb(_leftArm, wrist + (point - palm) * amount, elbow + hang);
+            hand.rotation = handTurn;
         }
 
         /// <summary>Remembers how the body looks when it goes from one clip to another, or to poses.</summary>

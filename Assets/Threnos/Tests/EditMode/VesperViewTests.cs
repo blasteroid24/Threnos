@@ -1,0 +1,104 @@
+using System.Linq;
+using NUnit.Framework;
+using Threnos.Game;
+using UnityEditor;
+using UnityEngine;
+
+namespace Threnos.Tests
+{
+    /// <summary>Vesper's own clips for Still Water and Answer, his face and where a caught blow stops.</summary>
+    public sealed class VesperViewTests
+    {
+        private const string Models = "Assets/Threnos/Models/Vesper";
+        private const float Tick = 1f / 60f;
+
+        /// <summary>A forearm that rolls farther than this in one tick is seen as a glitch.</summary>
+        private const float MostRollPerTick = 90f;
+
+        private static readonly string[] Shapes = { "Shut", "Brow", "Effort", "Mouth" };
+
+        [Test]
+        public void Answer_HasTheSameLength_FaintOrHeavy()
+        {
+            var answer = Move("Answer");
+            Assert.That(answer.ClipFor(true), Is.Not.EqualTo(answer.ClipFor(false)));
+            Assert.That(answer.ClipFor(true).length, Is.EqualTo(answer.ClipFor(false).length).Within(0.001f));
+            Assert.That(answer.VictimFor(true).Clip, Is.Not.EqualTo(answer.VictimFor(false).Clip));
+        }
+
+        [Test]
+        public void AMoveWithoutAHeavyClip_ShowsItsUsualOne()
+        {
+            var jab = Move("LeadJab");
+            Assert.That(jab.ClipFor(true), Is.EqualTo(jab.Clip));
+            Assert.That(jab.VictimFor(true).Clip == null, Is.True);
+            Assert.That(jab.Catch == null, Is.True);
+        }
+
+        [TestCase("StillWaterWait")]
+        [TestCase("StillWaterCatch")]
+        [TestCase("AnswerFaint")]
+        [TestCase("AnswerFull")]
+        public void Forearms_NeverRollAroundThemselves_InOneTick(string file)
+        {
+            var clip = AssetDatabase.LoadAllAssetsAtPath($"{Models}/Moves/{file}.fbx").OfType<AnimationClip>()
+                .First(found => !found.name.StartsWith("__"));
+            var body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/Vesper.fbx"));
+            try
+            {
+                var bones = body.GetComponentsInChildren<Transform>();
+                var rig = bones.Single(bone => bone.name == "Hips").parent.gameObject;
+                foreach (var side in new[] { "L", "R" })
+                {
+                    var arm = bones.Single(bone => bone.name == $"LowerArm.{side}");
+                    var hand = bones.Single(bone => bone.name == $"Hand.{side}");
+                    clip.SampleAnimation(rig, 0f);
+                    var (turn, way) = (arm.rotation, hand.position - arm.position);
+                    for (var time = Tick; time < clip.length; time += Tick)
+                    {
+                        clip.SampleAnimation(rig, time);
+                        var next = hand.position - arm.position;
+                        var roll = Quaternion.Angle(Quaternion.FromToRotation(way, next) * turn, arm.rotation);
+                        Assert.That(roll, Is.LessThan(MostRollPerTick), $"{arm.name} at {time:F3} s");
+                        (turn, way) = (arm.rotation, next);
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        [Test]
+        public void Face_GoesFromKeyToKey_AndHoldsTheLast()
+        {
+            var track = JsonUtility.FromJson<FaceTrack>(
+                "{\"_keys\":[{\"Frame\":4,\"Look\":{\"Shut\":1}},{\"Frame\":8,\"Look\":{\"Brow\":1}}]}");
+            Assert.That((track.At(1f).Shut, track.At(4f).Shut), Is.EqualTo((1f, 1f)));
+            Assert.That((track.At(6f).Shut, track.At(6f).Brow), Is.EqualTo((0.5f, 0.5f)));
+            Assert.That((track.At(50f).Shut, track.At(50f).Brow), Is.EqualTo((0f, 1f)));
+            Assert.That(default(FaceTrack).At(3f).Shut, Is.Zero);
+        }
+
+        [Test]
+        public void Model_HasEveryFaceShape_AndKeepsTheBudget()
+        {
+            var skin = AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/Vesper.fbx")
+                .GetComponentInChildren<SkinnedMeshRenderer>();
+            foreach (var shape in Shapes) Assert.That(skin.sharedMesh.GetBlendShapeIndex(shape), Is.Not.Negative, shape);
+            Assert.That(skin.sharedMesh.triangles.Length / 3, Is.LessThanOrEqualTo(25000));
+            Assert.That(skin.sharedMaterials, Has.Length.LessThanOrEqualTo(2));
+        }
+
+        /// <summary>Meters apart, and how far from the one who strikes the palm waits.</summary>
+        [TestCase(0.5f, 0.25f)]
+        [TestCase(0.8f, 0.3f)]
+        [TestCase(1.4f, 0.85f)]
+        public void ACaughtStrike_StopsAtThePalm(float distance, float stops) =>
+            Assert.That(CatchPlayer.StrikeStopsAt(distance), Is.EqualTo(stops).Within(0.0001f));
+
+        private static CapturedMove Move(string file) =>
+            AssetDatabase.LoadAssetAtPath<CapturedMove>($"{Models}/Moves/{file}.asset");
+    }
+}

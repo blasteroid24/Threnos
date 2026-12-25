@@ -22,6 +22,9 @@ namespace Threnos.Tests
         private const FighterButtons None = FighterButtons.None;
         private const float OpponentRadius = 0.18f;
 
+        /// <summary>Meters from the wrist to the joint of the foot. Both have flesh around them.</summary>
+        private const float MostGapToThePalm = 0.2f;
+
         /// <summary>48 dp on a phone that is 360 dp high, where the screen is 1080 units high.</summary>
         private const float SmallestTarget = 144f;
 
@@ -261,6 +264,46 @@ namespace Threnos.Tests
             Assert.Fail("They never hit each other on the same tick.");
         }
 
+        /// <summary>The palm has to be on the kick for the whole freeze, or the blow stops in the air.</summary>
+        [UnityTest]
+        public IEnumerator StillWater_HoldsTheKickInTheOpenPalm_AndTheSoundRunsUpTheArm()
+        {
+            yield return Fight();
+            CatchAKick();
+            var opponent = Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent");
+            var sound = Figure().GetComponent<ArmSound>();
+            var face = Figure().GetComponent<FaceShapes>();
+            var lit = 0;
+            for (var held = 0; _room.Fight.HitStop > 0; held++)
+            {
+                Assert.That(
+                    Vector3.Distance(Bone("Hand.L").position, opponent.StrikePoint), Is.LessThan(MostGapToThePalm), $"tick {held}");
+                if (sound.IsLit) lit++;
+                Tick(None);
+            }
+
+            Assert.That(lit, Is.GreaterThan(5));
+            Assert.That(face.Shown.Shut, Is.GreaterThan(0.5f), "He listens with closed eyes.");
+            Rest();
+            Assert.That(sound.IsLit, Is.False);
+            Assert.That(face.Shown.Shut, Is.Zero);
+        }
+
+        /// <summary>Combat lets him act at once after a catch, so the picture may not hold him back.</summary>
+        [UnityTest]
+        public IEnumerator AfterACatch_TheAnswerIsShownAtOnce()
+        {
+            yield return Fight();
+            CatchAKick();
+            while (_room.Fight.HitStop > 0) Tick(None);
+            Tick(FighterButtons.Palm);
+            Assert.That(Vesper.Move.Id, Is.EqualTo("answer"));
+            var hand = Bone("Hand.R").position;
+            for (var i = 0; i < 4; i++) Tick(None);
+            Assert.That(Vector3.Distance(hand, Bone("Hand.R").position), Is.GreaterThan(0.1f));
+            Assert.That(Figure().GetComponent<ArmSound>().IsLit, Is.True);
+        }
+
         /// <summary>Everything one tick shows, with stores, answers, catches and tolls in it.</summary>
         [UnityTest]
         public IEnumerator ShowingTheFight_AllocatesNoMemory()
@@ -360,6 +403,24 @@ namespace Threnos.Tests
             _room.Fight.Tick(guard, new FighterInput(FighterButtons.Heavy, FighterButtons.Heavy));
             while (Vesper.Stored == 0) _room.Fight.Tick(guard, default);
             for (var i = 0; i < 90; i++) Tick(None);
+        }
+
+        /// <summary>Echo kicks and Vesper catches it with Still Water.</summary>
+        private void CatchAKick()
+        {
+            StandAt(1000);
+            _room.Fight.FillPowerOfBoth();
+            var echo = (InputBuffer)typeof(FighterState).GetProperty("Buffer", Hidden).GetValue(Echo);
+            echo.Record(new FighterInput(FighterButtons.Heavy, FighterButtons.Heavy));
+            for (var i = 0; i < 8; i++) Tick(None);
+            Tick(FighterButtons.Down | FighterButtons.Special);
+            for (var i = 0; i < 20; i++)
+            {
+                if (_room.Fight.Events.Any(e => e.Kind == CombatEventKind.HitCaught)) return;
+                Tick(None);
+            }
+
+            Assert.Fail("Nothing was caught.");
         }
 
         private Vector3 Forward() => Figure().transform.forward;

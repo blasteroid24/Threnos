@@ -21,6 +21,9 @@ namespace Threnos.Game
         [SerializeField] private AnimationClip _dashForward;
         [SerializeField] private AnimationClip _dashBack;
 
+        [SerializeField, Range(0f, 1f), Tooltip("0 makes fists between moves, 1 holds the hands wide open.")]
+        private float _openHands;
+
         [Header("When a foot comes down that should be heard, as a share of the clip")]
         // Fighters walk so fast that both feet would rattle, so only one of them is heard.
         [SerializeField, Range(0f, 1f)] private float _forwardStep = 0.56f;
@@ -30,6 +33,7 @@ namespace Threnos.Game
         [SerializeField, Range(0f, 1f)] private float _dashForwardLanding = 0.5f;
         [SerializeField, Range(0f, 1f)] private float _dashBackLanding = 0.56f;
 
+        public float OpenHands => _openHands;
         public AnimationClip Stance => _stance;
         public AnimationClip Guard => _guard;
         public AnimationClip WalkForward => _walkForward;

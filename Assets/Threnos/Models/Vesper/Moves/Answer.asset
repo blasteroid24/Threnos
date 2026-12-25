@@ -13,9 +13,111 @@ MonoBehaviour:
   m_Name: Answer
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: answer
-  _clip: {fileID: -623603649343465320, guid: f7a2c10263954446fb3dc0907d57380e, type: 3}
-  _hitTime: 0.4333
-  _leaveTime: 0.5333
+  _clip: {fileID: -623603649343465320, guid: 17a308d9aec848c9ab2eb230060add38, type: 3}
+  _hitTime: 0.26666668
+  _leaveTime: 0.3
   _reach: 1.089
   _mostStepBack: 0
   _worksFromAfar: 1
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: -623603649343465320, guid: 4349c8e892e74d2a8acee513f223b49e, type: 3}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 5a7538d9f78e433884c28a906735638f, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: -623603649343465320, guid: 3fed930e46f04f3e9da87cd05f0ce5ec, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 4
+      Look:
+        Shut: 0.5
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 11
+      Look:
+        Shut: 0.2
+        Brow: 0.5
+        Effort: 0
+        Mouth: 0
+    - Frame: 16
+      Look:
+        Shut: 0
+        Brow: 0.9
+        Effort: 0.6
+        Mouth: 0
+    - Frame: 24
+      Look:
+        Shut: 0
+        Brow: 0.6
+        Effort: 0.3
+        Mouth: 0
+    - Frame: 40
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 4
+      Look:
+        Shut: 0.7
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 11
+      Look:
+        Shut: 0.15
+        Brow: 0.8
+        Effort: 0.4
+        Mouth: 0
+    - Frame: 13
+      Look:
+        Shut: 0.15
+        Brow: 1
+        Effort: 0.6
+        Mouth: 0
+    - Frame: 16
+      Look:
+        Shut: 0
+        Brow: 1
+        Effort: 0.8
+        Mouth: 1
+    - Frame: 25
+      Look:
+        Shut: 0
+        Brow: 1
+        Effort: 0.7
+        Mouth: 0.7
+    - Frame: 33
+      Look:
+        Shut: 0.3
+        Brow: 0.3
+        Effort: 0.1
+        Mouth: 0
+    - Frame: 50
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _catchFace:
+    _keys: []

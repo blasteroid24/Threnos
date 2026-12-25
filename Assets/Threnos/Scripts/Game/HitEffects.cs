@@ -58,6 +58,18 @@ namespace Threnos.Game
 
         /// <summary>Rings along the way of a returned strike, so it reads as sound and not as a beam.</summary>
         private const int AnswerRings = 4;
+        private const int FaintAnswerRings = 2;
+
+        /// <summary>Meters across, for the ring at the hand. Each next one is wider.</summary>
+        private const float AnswerRing = 0.3f;
+        private const float AnswerRingGrowth = 0.2f;
+
+        /// <summary>How thick the line of the weakest stored hit is, against that of the strongest.</summary>
+        private const float FaintAnswer = 0.35f;
+
+        /// <summary>Meters across. The rest of a catch happens on the arm.</summary>
+        private const float CatchRing = 0.7f;
+        private const float SwallowRing = 0.32f;
 
         /// <summary>Meters above the floor. Whoever is hit there folds over it.</summary>
         private const float SoundHeight = 1.05f;
@@ -261,16 +273,18 @@ namespace Threnos.Game
                     // Whoever is hit on the same tick is reeling already, so nothing has shown the sound going out.
                     if (side.Action != FighterAction.Attack) LetSoundOut(side, combatEvent.Move, by, strikePoint);
                     var met = SoundEnd(side, combatEvent.Move) + towardCamera * TowardView;
-                    StrikeSpecial(met, through, special, 1f);
+                    StrikeSpecial(met, through, special, Mathf.Lerp(FaintAnswer, 1f, StoredShare(side)));
                     if (target.Health == 0 && !target.IsDummy) ShowKnockout(met, through, ground);
                     break;
                 case CombatEventKind.HitStored:
-                    // The sound of the blow is drawn in.
-                    AddPulse(MarkPoints.World(side, 0, towardCamera), special, 1.5f, 0.2f, SwallowTicks);
+                    // The sound of the blow is drawn in. One that was caught is seen running up the arm instead.
+                    if (!WasCaught(fight))
+                        AddPulse(
+                            MarkPoints.World(side, 0, towardCamera), special, SwallowRing, 0.1f, SwallowTicks);
                     break;
                 case CombatEventKind.HitCaught:
-                    AddPulse(point, special, 2.2f, 0.2f, SwallowTicks);
-                    Glint(point, through, special, 1.4f);
+                    AddPulse(point, special, 0.15f, CatchRing, SwallowTicks);
+                    Glint(point, through, special, 0.6f);
                     RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, 4, 1.1f);
                     break;
                 case CombatEventKind.StoredHitLost when combatEvent.Move != null:
@@ -518,6 +532,17 @@ namespace Threnos.Game
                 Vector3.up * SoundHeight;
         }
 
+        /// <summary>How strong the hit is that goes back, 0 to 1.</summary>
+        private static float StoredShare(FighterState side) =>
+            side.Data.Store == null ? 1f : Mathf.Clamp01(side.Returned / (float)side.Data.Store.Most);
+
+        private static bool WasCaught(Fight fight)
+        {
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].Kind == CombatEventKind.HitCaught) return true;
+            return false;
+        }
+
         private static bool HitsAllAround(HitBox box) => box.Width >= box.Reach;
 
         /// <summary>What a move of sound looks like on the frame it goes off, whether it hits somebody or not.</summary>
@@ -528,11 +553,14 @@ namespace Threnos.Game
             {
                 var from = hand;
                 var end = SoundEnd(side, move);
-                DrawLine(traces, from, end);
-                for (var i = 0; i < AnswerRings; i++)
+                var share = StoredShare(side);
+                DrawLine(traces, from, end, Mathf.Lerp(FaintAnswer, 1f, share));
+                var rings = Mathf.RoundToInt(Mathf.Lerp(FaintAnswerRings, AnswerRings, share));
+                for (var i = 0; i < rings; i++)
                     AddPulse(
-                        Vector3.Lerp(from, end, i / (AnswerRings - 1f)), traces.Color, 0.1f, 0.5f + 0.25f * i, SwallowTicks + 2 * i);
-                Add(_flash, from, end - from, traces.Color, FlashSize, FlashSize, FlashTicks);
+                        Vector3.Lerp(from, end, i / (rings - 1f)), traces.Color, 0.1f,
+                        (AnswerRing + AnswerRingGrowth * i) * Mathf.Lerp(0.7f, 1.3f, share), SwallowTicks + 2 * i);
+                Glint(from, end - from, traces.Color, share);
             }
             else if (HitsAllAround(move.Hit.Box))
             {
@@ -548,7 +576,8 @@ namespace Threnos.Game
             DrawLine(traces, GroundSpace.ToWorld(side.Position) + height, traces.Before + height);
         }
 
-        private void DrawLine(Traces traces, Vector3 from, Vector3 end)
+        /// <param name="width">1 for the usual one.</param>
+        private void DrawLine(Traces traces, Vector3 from, Vector3 end, float width = 1f)
         {
             _properties.Clear();
             _properties.SetColor(_colorId, traces.Color);
@@ -557,6 +586,7 @@ namespace Threnos.Game
             traces.Line.SetPosition(1, end);
             traces.Line.enabled = true;
             traces.LineTicksLeft = LineTicks;
+            traces.LineWidth = width;
         }
 
         private MeshRenderer MakeQuad(Material material)
@@ -588,6 +618,7 @@ namespace Threnos.Game
             public Vector3 Before;
             private Vector3 _limb;
             public int LineTicksLeft;
+            public float LineWidth = 1f;
 
             /// <summary>How the fist or foot moved on the last tick outside a freeze.</summary>
             public Vector3 StrikeWay { get; private set; }
@@ -629,7 +660,7 @@ namespace Threnos.Game
             {
                 if (LineTicksLeft == 0) return;
 
-                Line.widthMultiplier = _lineWidth * LineTicksLeft / LineTicks;
+                Line.widthMultiplier = _lineWidth * LineWidth * LineTicksLeft / LineTicks;
                 LineTicksLeft--;
                 if (LineTicksLeft == 0) Line.enabled = false;
             }
