@@ -21,6 +21,9 @@ namespace Threnos.Game
         private const float FlatFootHeight = 0.09f;
         private const float BallOfFootLength = 0.12f;
         private const float FootLeavesGround = 0.24f;
+
+        /// <summary>The ball of a standing foot is at most this far above where it rests, in meters.</summary>
+        private const float LiftedBall = 0.012f;
         private const float FootFollowsShin = 0.42f;
         private const float ForearmRoll = 60f;
         private const float HandRoll = 30f;
@@ -97,6 +100,15 @@ namespace Threnos.Game
         private bool _hasShown;
         private Carryover _carryover;
         private bool _changes;
+        private readonly FootPlanter _planter = new FootPlanter();
+        private readonly BodyWeight _weight = new BodyWeight();
+        private Quaternion _leftToesRest;
+        private Quaternion _rightToesRest;
+        private float _ballHeight;
+        private Vector3 _shownLeftBall;
+        private Vector3 _shownRightBall;
+        private Vector3 _shownShift;
+        private Vector3 _lastPlace;
         private int _easeTicks;
         private int _easeTicksLeft;
 
@@ -138,6 +150,9 @@ namespace Threnos.Game
         {
             _hasShown = false;
             _easeTicksLeft = 0;
+            _planter.Forget();
+            _weight.Forget();
+            _shownShift = Vector3.zero;
         }
 
         public override Vector3 Middle => _hips.position;
@@ -148,25 +163,38 @@ namespace Threnos.Game
 
         public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
         {
+            LetGoOfFloor();
             ChangeTo(null, easeTicks);
             Pose(pose);
             if (_changes) _carryover.Measure();
             Ease();
             SwingLooseParts();
+            RememberFeet();
         }
 
         public override void Apply(in PlaceholderPose pose, in ClipMoment moment, float surface)
         {
-            ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
-            Sample(moment);
-            Ease();
+            if (moment.Feet != FootRule.Free)
+            {
+                ApplyPlanted(moment);
+            }
+            else
+            {
+                LetGoOfFloor();
+                ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
+                Sample(moment);
+                Ease();
+            }
+
             StopAt(surface);
             BendHands(pose.OpenHands);
             SwingLooseParts();
+            RememberFeet();
         }
 
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
         {
+            LetGoOfFloor();
             ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts);
             if (captured.Rest.Clip != null) Show(captured.Rest.Clip, captured.Rest.Time);
             else Pose(pose);
@@ -180,6 +208,119 @@ namespace Threnos.Game
                 StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface);
             BendHands(pose.OpenHands);
             SwingLooseParts();
+            RememberFeet();
+        }
+
+        /// <summary>Like any clip, but the feet stay on the floor where they stand, and the hips have weight.</summary>
+        private void ApplyPlanted(in ClipMoment moment)
+        {
+            var wasPlanted = _planter.IsOn;
+            var shownLeft = StandOf(_leftToes, _leftToesRest);
+            var shownRight = StandOf(_rightToes, _rightToesRest);
+            _weight.Tick(wasPlanted ? transform.position - _lastPlace : Vector3.zero);
+            if (_hasShown)
+            {
+                // The body was moved since, and took the bones along.
+                shownLeft = new FootPlanter.Stand(_shownLeftBall, shownLeft.Turn, shownLeft.IsDown);
+                shownRight = new FootPlanter.Stand(_shownRightBall, shownRight.Turn, shownRight.IsDown);
+            }
+
+            // The weight is added again below, so it must not also count as a difference between two clips.
+            _hips.localPosition -= _shownShift;
+            ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
+            Sample(moment);
+            var left = new ClipFoot(_leftLeg.End, _leftToes);
+            var right = new ClipFoot(_rightLeg.End, _rightToes);
+            var clipLeft = StandOf(_leftToes, _leftToesRest);
+            var clipRight = StandOf(_rightToes, _rightToesRest);
+            Ease();
+
+            if (_changes) _planter.Take(shownLeft, shownRight, clipLeft, clipRight);
+            _planter.Tick(moment.Feet, clipLeft, clipRight);
+
+            var before = _hips.localPosition;
+            _hips.position += _weight.Shift;
+            _shownShift = _hips.localPosition - before;
+            var leftAnkle = left.AnkleWith(_planter.Of(0), out var leftTurn);
+            var rightAnkle = right.AnkleWith(_planter.Of(1), out var rightTurn);
+            _hips.position += Vector3.down * Mathf.Clamp(
+                Mathf.Max(LacksHeight(_leftLegRest, leftAnkle), LacksHeight(_rightLegRest, rightAnkle)), 0f, MostHipDrop);
+            Stand(_leftLeg, _leftToes, leftAnkle, leftTurn, left);
+            Stand(_rightLeg, _rightToes, rightAnkle, rightTurn, right);
+            _lastPlace = transform.position;
+        }
+
+        private void RememberFeet()
+        {
+            _shownLeftBall = _leftToes.position;
+            _shownRightBall = _rightToes.position;
+        }
+
+        private void LetGoOfFloor()
+        {
+            _planter.Forget();
+            _weight.Forget();
+            _shownShift = Vector3.zero;
+        }
+
+        private FootPlanter.Stand StandOf(Transform toes, Quaternion rest)
+        {
+            var forward = toes.rotation * Quaternion.Inverse(rest) * Vector3.forward;
+            return new FootPlanter.Stand(
+                toes.position, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg,
+                toes.position.y - transform.position.y < _ballHeight + LiftedBall);
+        }
+
+        /// <summary>How far the hips have to come down for a leg to reach its foot.</summary>
+        private static float LacksHeight(in RestLimb leg, Vector3 ankle)
+        {
+            var hip = leg.Bones.Upper.position;
+            var across = new Vector2(hip.x - ankle.x, hip.z - ankle.z).sqrMagnitude;
+            var reach = (leg.UpperLength + leg.LowerLength) * 0.998f;
+            return hip.y - ankle.y - Mathf.Sqrt(Mathf.Max(0f, reach * reach - across));
+        }
+
+        /// <summary>Bends the knee and turns the thigh by just as much as the foot needs, so the clip's own look stays.</summary>
+        private static void Stand(in Limb leg, Transform toes, Vector3 ankle, Quaternion turn, in ClipFoot foot)
+        {
+            var hip = leg.Upper.position;
+            var toHip = hip - leg.Lower.position;
+            var toFoot = leg.End.position - leg.Lower.position;
+            float upper = toHip.magnitude, lower = toFoot.magnitude;
+            var length = Mathf.Clamp(
+                Vector3.Distance(hip, ankle), Mathf.Abs(upper - lower) + 0.05f, (upper + lower) * 0.9995f);
+            var wanted = Mathf.Acos(Mathf.Clamp(
+                (upper * upper + lower * lower - length * length) / (2f * upper * lower), -1f, 1f)) * Mathf.Rad2Deg;
+            var axis = Vector3.Cross(toHip, toFoot);
+            if (axis.sqrMagnitude > 1e-8f)
+                leg.Lower.rotation = Quaternion.AngleAxis(wanted - Vector3.Angle(toHip, toFoot), axis) * leg.Lower.rotation;
+            leg.Upper.rotation = Quaternion.FromToRotation(leg.End.position - hip, ankle - hip) * leg.Upper.rotation;
+            leg.End.rotation = turn * foot.AnkleTurn;
+            toes.rotation = turn * foot.ToesTurn;
+        }
+
+        /// <summary>Where a clip has a foot, before anything else is added to it.</summary>
+        private readonly struct ClipFoot
+        {
+            private readonly Vector3 _ankle;
+            private readonly Vector3 _ball;
+
+            public ClipFoot(Transform ankle, Transform toes)
+            {
+                _ankle = ankle.position;
+                _ball = toes.position;
+                AnkleTurn = ankle.rotation;
+                ToesTurn = toes.rotation;
+            }
+
+            public Quaternion AnkleTurn { get; }
+            public Quaternion ToesTurn { get; }
+
+            public Vector3 AnkleWith(in FootPlanter.Change change, out Quaternion turn)
+            {
+                turn = Quaternion.AngleAxis(change.Turn, Vector3.up);
+                return _ball + change.Way + turn * (_ankle - _ball);
+            }
         }
 
         public override void MeetWithPalm(Vector3 point, float amount)
@@ -348,6 +489,10 @@ namespace Threnos.Game
             _chestRest = new RestBone(transform, _chest);
             _neckRest = new RestBone(transform, _neck);
             _headRest = new RestBone(transform, _head);
+
+            _leftToesRest = Quaternion.Inverse(transform.rotation) * _leftToes.rotation;
+            _rightToesRest = Quaternion.Inverse(transform.rotation) * _rightToes.rotation;
+            _ballHeight = _leftToes.position.y - transform.position.y;
 
             // Bent elbows point back and bent knees point forward from the resting position.
             _leftArmRest = new RestLimb(transform, _leftArm, Vector3.left, Vector3.back);

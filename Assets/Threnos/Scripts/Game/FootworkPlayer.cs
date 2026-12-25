@@ -13,6 +13,9 @@ namespace Threnos.Game
         private const int SidestepEaseTicks = 8;
         private const int DashEaseTicks = 4;
 
+        /// <summary>The other foot comes down half a loop later.</summary>
+        private const float OtherFoot = 0.5f;
+
         private readonly Footwork _footwork;
         private AnimationClip _clip;
         private float _time;
@@ -56,14 +59,14 @@ namespace Threnos.Game
                     Land(fighter, fighter.Data.Movement.DashBackTicks, _footwork.DashBackLanding, Footfall.Landing);
                     return Once(_footwork.DashBack, fighter.Frame, fighter.Data.Movement.DashBackTicks, DashEaseTicks);
                 case FighterAction.Guard:
-                    return Loop(_footwork.Guard, TickSeconds, GuardEaseTicks);
+                    return Loop(_footwork.Guard, TickSeconds, FootRule.Stands, GuardEaseTicks);
                 // Pushing against the dummy goes nowhere, so the feet stay put.
                 case FighterAction.WalkForward when moved > LeastMove:
                     return Walk(_footwork.WalkForward, moved / _footwork.ForwardStride, _footwork.ForwardStep);
                 case FighterAction.WalkBack when moved > LeastMove:
                     return Walk(_footwork.WalkBack, moved / _footwork.BackStride, _footwork.BackStep);
                 default:
-                    return Loop(_footwork.Stance, TickSeconds);
+                    return Loop(_footwork.Stance, TickSeconds, FootRule.Stands);
             }
         }
 
@@ -79,23 +82,26 @@ namespace Threnos.Game
         {
             var before = clip == _clip ? _time / clip.length : 0f;
             // Also true when the loop starts again on the way.
-            if (Mathf.Repeat(step - before, 1f) < loops) Footfall = Footfall.Step;
-            return Loop(clip, clip.length * loops);
+            if (Mathf.Repeat(step - before, 1f) < loops ||
+                _footwork.HearsBothFeet && Mathf.Repeat(step + OtherFoot - before, 1f) < loops) Footfall = Footfall.Step;
+            return Loop(clip, clip.length * loops, FootRule.Steps);
         }
 
         private ClipMoment Once(AnimationClip clip, int frame, int ticks, int easeTicks)
         {
             _clip = null;
             var step = clip.length / ticks;
-            return new ClipMoment(clip, step * frame, step, easeTicks, frame == 1);
+            return new ClipMoment(clip, step * frame, step, easeTicks, frame == 1, Planted(FootRule.Steps));
         }
 
-        private ClipMoment Loop(AnimationClip clip, float seconds, int easeTicks = StepEaseTicks)
+        private ClipMoment Loop(AnimationClip clip, float seconds, FootRule feet, int easeTicks = StepEaseTicks)
         {
             _frame = 0;
             _time = clip == _clip ? Mathf.Repeat(_time + seconds, clip.length) : seconds;
             _clip = clip;
-            return new ClipMoment(clip, _time, seconds, easeTicks);
+            return new ClipMoment(clip, _time, seconds, easeTicks, false, Planted(feet));
         }
+
+        private FootRule Planted(FootRule feet) => _footwork.PlantsFeet ? feet : FootRule.Free;
     }
 }

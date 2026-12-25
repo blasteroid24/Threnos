@@ -24,8 +24,12 @@ namespace Threnos.Game
         [SerializeField, Range(0f, 1f), Tooltip("0 makes fists between moves, 1 holds the hands wide open.")]
         private float _openHands;
 
+        [SerializeField, Tooltip("On: a standing foot stays where it is on the floor, and the weight of the body runs on.")]
+        private bool _plantsFeet;
+        [SerializeField, Tooltip("On: the walks are slow enough to hear both feet.")] private bool _hearsBothFeet;
+
         [Header("When a foot comes down that should be heard, as a share of the clip")]
-        // Fighters walk so fast that both feet would rattle, so only one of them is heard.
+        // Most fighters walk so fast that both feet would rattle, so only one of them is heard.
         [SerializeField, Range(0f, 1f)] private float _forwardStep = 0.56f;
         [SerializeField, Range(0f, 1f)] private float _backStep = 0.9f;
         [SerializeField, Range(0f, 1f)] private float _sidestepLeftStep = 0.5f;
@@ -34,6 +38,8 @@ namespace Threnos.Game
         [SerializeField, Range(0f, 1f)] private float _dashBackLanding = 0.56f;
 
         public float OpenHands => _openHands;
+        public bool PlantsFeet => _plantsFeet;
+        public bool HearsBothFeet => _hearsBothFeet;
         public AnimationClip Stance => _stance;
         public AnimationClip Guard => _guard;
         public AnimationClip WalkForward => _walkForward;

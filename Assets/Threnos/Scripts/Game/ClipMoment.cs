@@ -5,13 +5,15 @@ namespace Threnos.Game
     /// <summary>One moment of an animation clip.</summary>
     internal readonly struct ClipMoment
     {
-        public ClipMoment(AnimationClip clip, float time, float step, int easeTicks, bool starts = false)
+        public ClipMoment(AnimationClip clip, float time, float step, int easeTicks, bool starts = false,
+            FootRule feet = FootRule.Free)
         {
             Clip = clip;
             Time = time;
             Step = step;
             EaseTicks = easeTicks;
             Starts = starts;
+            Feet = feet;
         }
 
         public AnimationClip Clip { get; }
@@ -27,5 +29,8 @@ namespace Threnos.Game
 
         /// <summary>Whether the clip begins anew, even if it was already showing.</summary>
         public bool Starts { get; }
+
+        /// <summary>Only for a fighter who plants the feet.</summary>
+        public FootRule Feet { get; }
     }
 }
