@@ -15,6 +15,7 @@ namespace Threnos.Game
         private const int FadeOutTicks = 9;
         private const int NoPart = -1;
         private const int WholePart = -2;
+        private const float NothingInTheWay = 10f;
         private const float TickSeconds = 1f / CombatClock.TicksPerSecond;
 
         private readonly CapturedFinisher _clips;
@@ -76,7 +77,8 @@ namespace Threnos.Game
             _part = WholePart;
             return new CapturedFrame(
                 new ClipMoment(_clips.Whole, frame * TickSeconds, pace * TickSeconds, EndingEaseTicks), rest, starts,
-                Mathf.SmoothStep(0f, 1f, (finisher.Total - frame) / FadeOutTicks), 0f, surface);
+                Mathf.SmoothStep(0f, 1f, (finisher.Total - frame) / FadeOutTicks), 0f,
+                _clips.PassesTarget ? NothingInTheWay : surface);
         }
 
         private static CapturedFrame StrikeFrame(

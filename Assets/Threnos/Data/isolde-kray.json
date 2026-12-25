@@ -87,21 +87,23 @@
       "knockdown": 64
     },
     {
-      "id": "live-wire", "name": "Live Wire", "button": "Special", "direction": "Down", "chainsTo": [],
-      "cost": 25, "effect": "LiveWire",
-      "startup": 20, "active": 4, "recovery": 26, "damage": 10, "power": 0, "hitStop": 8, "marks": 0,
-      "reach": 2300, "advance": 0, "hitBottom": 0, "hitTop": 300,
-      "hitWidth": 130, "hitStun": 26, "blockStun": 12, "pushBack": 0, "blockDamage": 2,
+      "id": "dead-drop", "name": "Dead Drop", "button": "Special", "direction": "Down", "chainsTo": [],
+      "cost": 25, "effect": "DeadDrop",
+      "hits": 2, "hitGap": 6,
+      "leapHeight": 1900, "leaves": 7, "lands": 31,
+      "startup": 24, "active": 8, "recovery": 28, "damage": 7, "power": 0, "hitStop": 8, "marks": 0,
+      "reach": 900, "advance": 1100, "advanceAfter": 7, "hitBottom": 0, "hitTop": 1700,
+      "hitWidth": 150, "hitStun": 26, "blockStun": 14, "pushBack": 100, "blockDamage": 1,
       "launch": 80
     },
     {
-      "id": "polarity", "name": "Polarity", "button": "Special", "direction": "Forward", "chainsTo": [],
-      "cost": 50, "effect": "Polarity", "pullTo": 900,
-      "hits": 3, "hitGap": 12,
-      "startup": 18, "active": 26, "recovery": 30, "damage": 9, "power": 0, "hitStop": 6, "marks": 0,
-      "reach": 1500, "advance": 0, "hitBottom": 300, "hitTop": 2600,
-      "hitWidth": 200, "hitStun": 30, "blockStun": 14, "pushBack": 100, "blockDamage": 1,
-      "knockdown": 64, "launch": 70
+      "id": "railshot", "name": "Railshot", "button": "Special", "direction": "Forward", "chainsTo": [],
+      "cost": 50, "effect": "Railshot",
+      "leapHeight": 500, "leaves": 16, "lands": 36,
+      "startup": 20, "active": 3, "recovery": 36, "damage": 28, "power": 0, "hitStop": 11, "marks": 0,
+      "reach": 850, "advance": 1600, "advanceAfter": 16, "hitBottom": 700, "hitTop": 1700,
+      "hitWidth": 150, "hitStun": 30, "blockStun": 16, "pushBack": 1900, "blockDamage": 4,
+      "knockdown": 64
     },
     {
       "id": "grounded", "name": "Grounded", "button": "Special", "direction": "Any", "chainsTo": [],
@@ -112,6 +114,6 @@
     }
   ],
   "finisher": {
-    "strikes": 4, "strikeDamage": 6, "firstStrike": 24, "strikeGap": 24, "silence": 60, "ending": 62
+    "strikes": 4, "strikeDamage": 6, "firstStrike": 24, "strikeGap": 24, "silence": 60, "ending": 62, "slamTicks": 7
   }
 }

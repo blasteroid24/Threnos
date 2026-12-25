@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Finisher
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedFinisher
   _whole: {fileID: -623603649343465320, guid: b7f9beb3f221f47c09146d9ee43f9314, type: 3}
+  _passesTarget: 1
   _standOff: 0
-  _targetLift: 1.3
+  _targetLift: 1.12
   _victim: {fileID: -623603649343465320, guid: e847f0804d53340eb9d5d0dddfadcf62, type: 3}
   _strikes: []
   _ending: {fileID: 0}

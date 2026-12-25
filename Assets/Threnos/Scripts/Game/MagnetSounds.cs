@@ -20,10 +20,7 @@ namespace Threnos.Game
         internal const int HomeBeforeEnd = 4;
         internal const int FinisherHomeBeforeEnd = 10;
 
-        /// <summary>From the boot on the floor until the current arrives.</summary>
-        internal const int CurrentTicks = 7;
-
-        /// <summary>The magnets pull this long before the first hit.</summary>
+        /// <summary>The rails load this long before they shoot.</summary>
         internal const int DrawInTicks = 12;
 
         /// <summary>The plates are nearest this long after their sound starts, when the strike lands.</summary>
@@ -33,6 +30,7 @@ namespace Threnos.Game
         private const float SparkVolume = 0.7f;
         private const float BlockedVolume = 0.4f;
         private const float PlateHitVolume = 0.7f;
+        private const float ShotShockVolume = 0.6f;
         private const float CircleVolume = 0.85f;
         private const float StrikeVolume = 0.9f;
 
@@ -46,21 +44,23 @@ namespace Threnos.Game
         [SerializeField, Tooltip("On top of every hit.")] private AudioClip[] _spark;
         [SerializeField, Tooltip("The plates fly out.")] private AudioClip _leave;
         [SerializeField, Tooltip("They fly back and clamp to her.")] private AudioClip _home;
-        [SerializeField, Tooltip("The stamp, and the current along the floor.")] private AudioClip _current;
+        [SerializeField, Tooltip("She springs off the floor.")] private AudioClip _leap;
+        [SerializeField, Tooltip("Both boots on the floor, and the current along it.")] private AudioClip _current;
         [SerializeField, Tooltip("The current goes through somebody.")] private AudioClip[] _shock;
-        [SerializeField, Tooltip("The magnets take hold.")] private AudioClip _drawIn;
-        [SerializeField, Tooltip("Light to heavy: the plates close on somebody.")] private AudioClip[] _grip;
-        [SerializeField, Tooltip("The last hit, that tears them down.")] private AudioClip _pullDown;
+        [SerializeField, Tooltip("The rails load.")] private AudioClip _drawIn;
+        [SerializeField, Tooltip("They shoot her out.")] private AudioClip _launch;
+        [SerializeField, Tooltip("Light to heavy: iron on somebody.")] private AudioClip[] _grip;
+        [SerializeField, Tooltip("A hit that tears them off their feet, or down with her.")] private AudioClip _pullDown;
         [SerializeField, Tooltip("Somebody comes down from high up.")] private AudioClip _land;
         [SerializeField, Tooltip("Before each strike of the finisher.")] private AudioClip[] _circle;
         [SerializeField, Tooltip("Light to heavy: the strikes of the finisher.")] private AudioClip[] _strikes;
-        [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _lightning;
+        [SerializeField, Tooltip("The end of the finisher, when it reaches the floor.")] private AudioClip _lightning;
 
         private readonly SoundVersions _versions = new();
 
         /// <summary>Whether a move of this side sounds of iron and current and not of a limb.</summary>
         internal static bool Covers(MoveData move) =>
-            move.Effect is MoveEffect.Recall or MoveEffect.LiveWire or MoveEffect.Polarity;
+            move.Effect is MoveEffect.Recall or MoveEffect.DeadDrop or MoveEffect.Railshot;
 
         internal static bool HasMagnets(FighterData fighter)
         {
@@ -73,21 +73,23 @@ namespace Threnos.Game
         internal static MagnetCue CueOf(FighterState side)
         {
             if (!HasMagnets(side.Data)) return MagnetCue.None;
+            if (FallPath.SlamsNow(side)) return MagnetCue.Lightning;
             if (side.Action == FighterAction.Finisher) return CueOf(side.Data.Finisher, side.Frame);
             if (side.Action != FighterAction.Attack || !Covers(side.Move)) return MagnetCue.None;
 
             var frames = side.Move.Frames;
-            var (cue, lead) = side.Move.Effect switch
-            {
-                MoveEffect.LiveWire => (MagnetCue.Current, CurrentTicks),
-                MoveEffect.Polarity => (MagnetCue.DrawIn, DrawInTicks),
-                _ => (MagnetCue.PlatesLeave, PlatesOutTicks),
-            };
-            if (side.Frame == frames.FirstActiveFrame - lead) return cue;
-            if (cue == MagnetCue.Current) return MagnetCue.None;
+            var isRecall = side.Move.Effect == MoveEffect.Recall;
+            var home = isRecall ? frames.FirstActiveFrame + RecallHomeTicks : frames.Total - HomeBeforeEnd;
+            if (side.Frame == home - PlatesHomeTicks) return MagnetCue.PlatesComeHome;
+            if (isRecall) return side.Frame == frames.FirstActiveFrame - PlatesOutTicks ? MagnetCue.PlatesLeave : MagnetCue.None;
 
-            var home = cue == MagnetCue.PlatesLeave ? frames.FirstActiveFrame + RecallHomeTicks : frames.Total - HomeBeforeEnd;
-            return side.Frame == home - PlatesHomeTicks ? MagnetCue.PlatesComeHome : MagnetCue.None;
+            var leaves = side.Move.Leap.Leaves + 1;
+            if (side.Move.Effect == MoveEffect.Railshot)
+                return side.Frame == leaves - DrawInTicks ? MagnetCue.DrawIn
+                    : side.Frame == leaves ? MagnetCue.Launch : MagnetCue.None;
+
+            return side.Frame == leaves ? MagnetCue.Leap
+                : side.Frame == frames.FirstActiveFrame + (side.Move.Hits - 1) * side.Move.HitGap ? MagnetCue.Current : MagnetCue.None;
         }
 
         private static MagnetCue CueOf(FinisherData finisher, int frame)
@@ -132,14 +134,23 @@ namespace Threnos.Game
                 case MagnetCue.PlatesComeHome:
                     Play(_home, 1f);
                     break;
+                case MagnetCue.Leap:
+                    Play(_leap, 1f);
+                    break;
                 case MagnetCue.Current:
                     Play(_current, 1f);
                     break;
                 case MagnetCue.DrawIn:
                     Play(_drawIn, 1f);
                     break;
+                case MagnetCue.Launch:
+                    Play(_launch, 1f);
+                    break;
                 case MagnetCue.Circle:
                     PlayNext(_circle, CircleVolume);
+                    break;
+                case MagnetCue.Lightning:
+                    Play(_lightning, LightningVolume);
                     break;
             }
         }
@@ -154,7 +165,7 @@ namespace Threnos.Game
                     PlayHit(combatEvent);
                     break;
                 case CombatEventKind.HitBlocked:
-                    PlayNext(combatEvent.Move.Effect == MoveEffect.LiveWire ? _shock : _spark, BlockedVolume);
+                    PlayNext(Covers(combatEvent.Move) ? _shock : _spark, BlockedVolume);
                     break;
                 case CombatEventKind.FinisherStarted:
                     PlayNext(_spark, 1f);
@@ -163,7 +174,8 @@ namespace Threnos.Game
                     Play(StepAt(_strikes, combatEvent.Index), StrikeVolume);
                     break;
                 case CombatEventKind.FinisherBurst:
-                    Play(_lightning, LightningVolume);
+                    // The lightning waits for the floor.
+                    Play(_pullDown, StrikeVolume);
                     break;
             }
         }
@@ -176,12 +188,12 @@ namespace Threnos.Game
                 case MoveEffect.Recall:
                     Play(_grip[0], PlateHitVolume);
                     break;
-                case MoveEffect.LiveWire:
-                    PlayNext(_shock, 1f);
+                case MoveEffect.DeadDrop:
+                    Play(StepAt(_grip, HitOf(move, combatEvent.Frame)), 1f);
                     break;
-                case MoveEffect.Polarity:
-                    var hit = HitOf(move, combatEvent.Frame);
-                    Play(hit == move.Hits - 1 ? _pullDown : StepAt(_grip, hit), 1f);
+                case MoveEffect.Railshot:
+                    Play(_pullDown, 1f);
+                    PlayNext(_shock, ShotShockVolume);
                     break;
                 default:
                     PlayNext(_spark, SparkVolume);

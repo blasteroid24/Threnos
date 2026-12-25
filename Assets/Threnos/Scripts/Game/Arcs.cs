@@ -118,9 +118,11 @@ namespace Threnos.Game
         /// <param name="jag">How far a joint leaves the straight line, as a share of the piece it breaks.</param>
         /// <param name="isPart">On: it keeps its width and its light to the end, where the next part goes on.</param>
         /// <param name="lowest">No joint goes below this height.</param>
+        /// <param name="highest">Or above this one, for lines that lie flat on the floor.</param>
         public void Reach(
             Vector3 from, Vector3 to, float width, int life, Color color, float jag, bool isPart = false,
-            float lowest = float.MinValue) => Begin(from, to, width, life, color, jag, isPart, lowest);
+            float lowest = float.MinValue, float highest = float.MaxValue) =>
+            Begin(from, to, width, life, color, jag, isPart, lowest, highest);
 
         /// <summary>Lines that jump from a blow to all sides, most of them across the way it went.</summary>
         public void Discharge(Vector3 at, Vector3 way, int count, float length, float width, int life, Color color)
@@ -208,13 +210,13 @@ namespace Threnos.Game
 
         private int Begin(
             Vector3 from, Vector3 to, float width, int life, Color color, float jag, bool isPart = false,
-            float lowest = float.MinValue)
+            float lowest = float.MinValue, float highest = float.MaxValue)
         {
             var index = _next;
             _next = (_next + 1) % _poolSize;
             _arcs[index] = new Arc
             {
-                Color = color, Width = width, Life = life, TicksLeft = life, Jag = jag, IsPart = isPart, Lowest = lowest,
+                Color = color, Width = width, Life = life, TicksLeft = life, Jag = jag, IsPart = isPart, Lowest = lowest, Highest = highest,
             };
             _joints[index * Joints] = from;
             _joints[index * Joints + Pieces] = to;
@@ -234,7 +236,7 @@ namespace Threnos.Game
                     var from = _joints[first + i];
                     var to = _joints[first + i + step];
                     var joint = (from + to) / 2f + Aside() * (Vector3.Distance(from, to) * arc.Jag);
-                    joint.y = Mathf.Max(joint.y, arc.Lowest);
+                    joint.y = Mathf.Clamp(joint.y, arc.Lowest, arc.Highest);
                     _joints[first + i + step / 2] = joint;
                 }
             }
@@ -248,6 +250,7 @@ namespace Threnos.Game
             public float Width;
             public float Jag;
             public float Lowest;
+            public float Highest;
             public bool IsPart;
             public int Life;
             public int TicksLeft;

@@ -212,7 +212,9 @@ namespace Threnos.Game
         private static float VictimFallAt(float frame, int lands)
         {
             var waits = lands - FallPath.LandTick;
-            if (waits <= 0 || frame >= lands) return frame - waits;
+            // Whoever is ridden down has a clip that knows when.
+            if (waits <= 0) return frame;
+            if (frame >= lands) return frame - waits;
 
             var sagged = waits * VictimSagSpeed;
             return frame < waits

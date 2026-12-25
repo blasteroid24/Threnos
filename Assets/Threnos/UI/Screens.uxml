@@ -585,7 +585,7 @@
                                 <ui:Label name="special-1-cost" class="move__cost" />
                             </ui:VisualElement>
                             <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Current on the floor. Lifts them up" class="move__text" />
+                            <ui:Label text="Both boots, from above. Throws them up" class="move__text" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="move move--special">
@@ -597,7 +597,7 @@
                                 <ui:Label name="special-2-cost" class="move__cost" />
                             </ui:VisualElement>
                             <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="Holds them up, then slams them down" class="move__text" />
+                            <ui:Label text="Shoots you through them, knee first" class="move__text" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="move move--special">

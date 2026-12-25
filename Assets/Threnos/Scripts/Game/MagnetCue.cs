@@ -11,13 +11,22 @@ namespace Threnos.Game
         /// <summary>They fly back, and clamp to her.</summary>
         PlatesComeHome,
 
-        /// <summary>She stamps, and current runs along the floor.</summary>
+        /// <summary>She springs off the floor.</summary>
+        Leap,
+
+        /// <summary>Both boots are on the floor, and current runs off along it.</summary>
         Current,
 
         /// <summary>The magnets take hold.</summary>
         DrawIn,
 
+        /// <summary>The rails shoot her out.</summary>
+        Launch,
+
         /// <summary>The plates pass before one of the strikes of the finisher.</summary>
         Circle,
+
+        /// <summary>The finisher reaches the floor.</summary>
+        Lightning,
     }
 }

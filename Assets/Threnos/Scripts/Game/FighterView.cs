@@ -23,6 +23,13 @@ namespace Threnos.Game
         private const int PassAfterimages = 4;
         private const int TurnBackTicks = 24;
 
+        /// <summary>Copies hang behind a leap from this long before it hits, and behind each strike of a finisher that goes around the target.</summary>
+        private const int ImageLeadTicks = 8;
+        private const int ImageAfterTicks = 4;
+
+        /// <summary>Meters the hips are up in the highest flight that the camera shows without climbing.</summary>
+        private const float UsualHips = 1.3f;
+
         private const int CaptureEaseShare = 2;
         private const int CaptureFadeOutTicks = 9;
         private const float ReturnShare = 0.5f;
@@ -137,6 +144,15 @@ namespace Threnos.Game
         /// <summary>Meters off the floor, for somebody who was kicked into the air or is lifted by a finisher.</summary>
         public float Lift { get; private set; }
 
+        /// <summary>Meters off the floor in a leap of the fighter's own. The clip leaves the floor by itself.</summary>
+        public float LeapLift { get; private set; }
+
+        /// <summary>Meters above a usual flight, in a leap or a finisher that goes over the target's head.</summary>
+        public float Climb { get; private set; }
+
+        /// <summary>Whether a finisher takes the fighter over and around the target, far to both sides.</summary>
+        public bool NeedsRoom { get; private set; }
+
         /// <summary>On the floor, under the middle of the body.</summary>
         public Vector3 FloorPoint => new Vector3(_body.Middle.x, 0f, _body.Middle.z);
 
@@ -220,6 +236,9 @@ namespace Threnos.Game
             _throws = false;
             _shift = Vector3.zero;
             _lift = 0f;
+            LeapLift = 0f;
+            Climb = 0f;
+            NeedsRoom = false;
             _droppedFrom = 0f;
             _wasCaught = false;
             _lean.Forget();
@@ -260,6 +279,9 @@ namespace Threnos.Game
             }
 
             ShowBody(fight, side, Vector3.Distance(before, transform.position));
+            LeapLift = side.LeapHeight * GroundSpace.MetersPerUnit;
+            NeedsRoom = GoesAround(side);
+            Climb = LeapLift > 0f || NeedsRoom ? Mathf.Max(0f, _body.Middle.y - UsualHips) : 0f;
             Vector3? other = Target == null ? null : Target._body.Middle;
             if (_lantern != null) _lantern.Tick(fight, side, _shownFrame, other);
             if (_fire != null) _fire.Tick(fight, side, _lantern.Place, _lantern.IsOut, other);
@@ -903,7 +925,15 @@ namespace Threnos.Game
             if (side.Action == FighterAction.Finisher)
             {
                 var progress = FinisherPath.DashProgress(side.Data.Finisher, side.Frame);
-                if (progress > 0f && progress < 1f && side.Frame % TicksPerAfterimage == 0) _afterimages.Leave();
+                var isFast = progress > 0f && progress < 1f || (GoesAround(side) && StrikesNow(side.Data.Finisher, side.Frame));
+                if (isFast && fight.HasAdvanced && side.Frame % TicksPerAfterimage == 0) _afterimages.Leave();
+                return;
+            }
+
+            if (side.LeapHeight > 0 && fight.HasAdvanced && IsNear(side.Frame, side.Move.Frames.FirstActiveFrame) &&
+                side.Frame % TicksPerAfterimage == 0)
+            {
+                _afterimages.Leave();
                 return;
             }
 
@@ -912,6 +942,19 @@ namespace Threnos.Game
                 side.Frame % TicksPerDashImage == 0)
                 _afterimages.Leave();
         }
+
+        private bool GoesAround(FighterState side) =>
+            side.Action == FighterAction.Finisher && _finisher != null && _finisher.PassesTarget;
+
+        private static bool StrikesNow(FinisherData finisher, int frame)
+        {
+            if (IsNear(frame, finisher.BurstFrame)) return true;
+            for (var strike = 0; strike < finisher.Strikes; strike++)
+                if (IsNear(frame, finisher.FirstStrike + strike * finisher.StrikeGap)) return true;
+            return false;
+        }
+
+        private static bool IsNear(int frame, int hit) => frame >= hit - ImageLeadTicks && frame <= hit + ImageAfterTicks;
 
         private void ShowStance(FighterAction action, float moved)
         {

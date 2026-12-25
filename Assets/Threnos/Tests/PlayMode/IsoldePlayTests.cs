@@ -73,9 +73,9 @@ namespace Threnos.Tests
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_panel.Q("power-lantern").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-            Assert.That(page.Q<Label>("special-1-name").text, Is.EqualTo("LIVE WIRE"));
+            Assert.That(page.Q<Label>("special-1-name").text, Is.EqualTo("DEAD DROP"));
             Assert.That(page.Q<Label>("special-1-presses").text, Is.EqualTo("Down + Special"));
-            Assert.That(page.Q<Label>("special-2-name").text, Is.EqualTo("POLARITY"));
+            Assert.That(page.Q<Label>("special-2-name").text, Is.EqualTo("RAILSHOT"));
             Assert.That(page.Q<Label>("special-2-presses").text, Is.EqualTo("Forward + Special"));
             Assert.That(page.Q<Label>("special-3-cost").text, Is.EqualTo("100 POWER"));
 
@@ -128,6 +128,44 @@ namespace Threnos.Tests
             Assert.That(highest - standing, Is.GreaterThan(0.8f));
         }
 
+        /// <summary>She leaps over heads, and hangs from a wall in the air above one. The picture has to go up with her.</summary>
+        [UnityTest]
+        public IEnumerator InHerLeapsAndHerFinisher_BothStayInThePicture(
+            [Values(FighterButtons.Down | FighterButtons.Special, FighterButtons.Forward | FighterButtons.Special, FighterButtons.Special)]
+            FighterButtons press)
+        {
+            yield return Fight();
+            _room.enabled = false;
+            var (tick, held, pressed) = Hands();
+            var camera = Object.FindAnyObjectByType<SideCamera>();
+            var bones = Object.FindObjectsByType<FighterView>().SelectMany(view => view.GetComponentsInChildren<Transform>())
+                .Where(bone => bone.name is "Head" or "Chest" or "Hips" or "Foot.L" or "Foot.R").ToArray();
+            while (_room.Match.Phase != MatchPhase.Fighting) tick();
+            WalkUp(tick, held);
+            for (var i = 0; i < 26; i++) tick();
+            _room.Fight.FillPower();
+            held(press);
+            pressed(FighterButtons.Special);
+            var highest = 0f;
+            for (var i = 0; i < 300; i++)
+            {
+                tick();
+                held(None);
+                pressed(None);
+                camera.Follow(_room.Fight, 1f / CombatClock.TicksPerSecond);
+                yield return null;
+                foreach (var bone in bones)
+                {
+                    highest = Mathf.Max(highest, bone.position.y);
+                    var seen = camera.Camera.WorldToViewportPoint(bone.position);
+                    Assert.That(seen.y, Is.InRange(0f, 1f), $"{bone.name} on tick {i}, {bone.position.y:F2} m up");
+                    Assert.That(seen.x, Is.InRange(0f, 1f), $"{bone.name} on tick {i}");
+                }
+            }
+
+            Assert.That(highest, Is.GreaterThan(press == (FighterButtons.Forward | FighterButtons.Special) ? 1.8f : 3f));
+        }
+
         [UnityTest]
         public IEnumerator HerFight_AllocatesNothing()
         {
@@ -156,7 +194,8 @@ namespace Threnos.Tests
                         80 => FighterButtons.Heavy,
                         104 => FighterButtons.Heavy,
                         210 => FighterButtons.Down | FighterButtons.Special,
-                        262 => FighterButtons.Palm,
+                        // As soon as Dead Drop is over, while they are still in the air.
+                        280 => FighterButtons.Palm,
                         330 => FighterButtons.Forward | FighterButtons.Special,
                         _ => None
                     };

@@ -59,6 +59,7 @@ namespace Threnos.Game
         private Floating[] _left;
         private Floating[] _right;
         private Floating _shoulder;
+        private Transform[] _joints;
 
         /// <summary>How many plates float around each shin.</summary>
         public int PerLeg => _leftLeg.Plates.Length;
@@ -83,11 +84,18 @@ namespace Threnos.Game
 
         public Vector3 FootOf(bool left) => (left ? _leftLeg : _rightLeg).Foot.position;
 
+        public Vector3 Trunk => _spine.position;
+
+        /// <summary>One of the places on the body between which current can jump.</summary>
+        /// <param name="share">0 to 1, picks which one.</param>
+        public Vector3 JointAt(float share) => _joints[Mathf.Min(_joints.Length - 1, (int)(share * _joints.Length))].position;
+
         /// <summary>Takes a plate away from the body for this tick. Call after <see cref="Tick"/>, which brings it home.</summary>
-        /// <param name="outward">Where its outer side looks. Only the direction on the floor counts.</param>
+        /// <param name="facing">Where its outer side looks, in any direction.</param>
+        /// <param name="size">1 is as it is on the body. Far from it a plate would look like a splinter.</param>
         /// <param name="share">0 is at home, 1 is there.</param>
-        public void Carry(int plate, Vector3 place, Vector3 outward, float share) =>
-            At(plate).Carry(place, outward, share);
+        public void Set(int plate, Vector3 place, Vector3 facing, float size, float share) =>
+            At(plate).Carry(place, facing, size, share);
 
         public override void Tick()
         {
@@ -107,6 +115,10 @@ namespace Threnos.Game
             _left = Float(_leftLeg.Plates);
             _right = Float(_rightLeg.Plates);
             _shoulder = new Floating(_shoulderPlate, transform);
+            _joints = new[]
+            {
+                _leftLeg.Foot, _rightLeg.Foot, _leftLeg.Shin, _rightLeg.Shin, _leftLeg.Thigh, _spine, _neck, _head, _lowerArm, _hand,
+            };
         }
 
         private Floating At(int plate) =>
@@ -142,6 +154,7 @@ namespace Threnos.Game
             private readonly Vector3 _home;
             private readonly Vector3[] _points;
             private readonly Quaternion _homeTurn;
+            private readonly Vector3 _homeSize;
 
             /// <summary>How it is turned when its outer side looks forward, as seen by the figure.</summary>
             private readonly Quaternion _facingForward;
@@ -153,6 +166,7 @@ namespace Threnos.Game
                 _limb = plate.Bone.parent;
                 _home = plate.Bone.localPosition;
                 _homeTurn = plate.Bone.localRotation;
+                _homeSize = plate.Bone.localScale;
                 var outward = Quaternion.Inverse(figure.rotation) * (plate.Bone.position - _limb.position);
                 outward.y = 0f;
                 _facingForward = Quaternion.Inverse(Quaternion.LookRotation(outward)) * Quaternion.Inverse(figure.rotation) *
@@ -162,11 +176,11 @@ namespace Threnos.Game
 
             public Vector3 Center => _plate.Bone.position;
 
-            public void Carry(Vector3 place, Vector3 outward, float share)
+            public void Carry(Vector3 place, Vector3 facing, float size, float share)
             {
                 var bone = _plate.Bone;
-                outward.y = 0f;
-                var turn = outward == Vector3.zero ? bone.rotation : Quaternion.LookRotation(outward) * _facingForward;
+                bone.localScale = _homeSize * Mathf.Lerp(1f, size, share);
+                var turn = facing == Vector3.zero ? bone.rotation : Quaternion.LookRotation(facing) * _facingForward;
                 bone.SetPositionAndRotation(
                     Vector3.Lerp(bone.position, place, share), Quaternion.Slerp(bone.rotation, turn, share));
             }
@@ -177,6 +191,7 @@ namespace Threnos.Game
                 var bone = _plate.Bone;
                 bone.localPosition = _home;
                 bone.localRotation = _homeTurn;
+                bone.localScale = _homeSize;
                 for (var i = 0; i < _points.Length; i++) _points[i] = bone.TransformPoint(_plate.Points[i]);
 
                 var aside = GivingWay.WayOut(_points, _limb.rotation * (_aside * KeptPerTick), body, floor);

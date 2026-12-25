@@ -658,7 +658,7 @@ namespace Threnos.Combat
 
             var body = side.Opponent.Data.Movement;
             var (ahead, aside) = side.Position.Locate(side.Opponent.Position, side.Aim);
-            return side.Move.Hit.Box.Touches(ahead, aside, body.HurtRadius, body.Height, side.Opponent.Height);
+            return side.Move.Hit.Box.Touches(ahead, aside, body.HurtRadius, body.Height, side.Opponent.OffTheFloor);
         }
 
         private void Land(FighterState side, MoveData move, int frame, int returned, bool isTrade, bool clash)
@@ -713,7 +713,7 @@ namespace Threnos.Combat
         }
 
         /// <summary>What a clean hit does to its target, whether a limb, a rock or a paper decoy brought it.</summary>
-        /// <param name="isLast">Whether it is the last hit of its move. Only that one throws down.</param>
+        /// <param name="isLast">Whether it is the last hit of its move. Only that one launches or throws down.</param>
         /// <param name="isByDecoy">Paper pushes nobody and gives no power, and the fight freezes only half as long.</param>
         private void Hurt(
             FighterState side, MoveData move, int frame, int returned, bool isRepeated, bool isLast, bool isByDecoy = false)
@@ -733,8 +733,9 @@ namespace Threnos.Combat
             if (target.IsDummy) return;
 
             var throwsDown = hit.Knockdown > 0 && isLast;
-            if (target.Action == FighterAction.Airborne || (hit.Launch > 0 && !throwsDown))
-                target.Launch(move, throwsDown ? -AirRules.SlamSpeed : AirRules.RiseOf(move, target.AirHits, isRepeated));
+            if (target.Action == FighterAction.Airborne || target.LeapHeight > 0 || (hit.Launch > 0 && isLast))
+                target.Launch(
+                    move, throwsDown ? -AirRules.SlamSpeed : AirRules.RiseOf(move, target.AirHits, isRepeated, isLast));
             else target.StartReaction(FighterAction.HitStun, move, ComboRules.StunOf(move, hitsBefore, isRepeated));
             FallIfBeaten(target, move);
             if (throwsDown && target.Action == FighterAction.HitStun) target.FallDown(move, hit.Knockdown);
@@ -1027,7 +1028,7 @@ namespace Threnos.Combat
 
                 // Both can act again on the same tick, unless this was the end.
                 target.FallDown(move, target.Health > 0 ? finisher.Ending : 0);
-                target.PushLeft = move.Hit.PushBack;
+                target.PushLeft = finisher.SlamTicks > 0 ? 0 : move.Hit.PushBack;
                 if (target.Health == 0) KnockOut();
             }
             else if (side.Frame > finisher.BurstFrame)

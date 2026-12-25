@@ -8,7 +8,8 @@ namespace Threnos.Combat
     /// </summary>
     public sealed class FinisherData
     {
-        public FinisherData(int strikes, int strikeDamage, int firstStrike, int strikeGap, int silence, int ending, int behind = 0)
+        public FinisherData(int strikes, int strikeDamage, int firstStrike, int strikeGap, int silence, int ending, int behind = 0,
+            int slamTicks = 0)
         {
             if (strikes < 1) throw new ArgumentOutOfRangeException(nameof(strikes));
             if (strikeDamage < 0) throw new ArgumentOutOfRangeException(nameof(strikeDamage));
@@ -19,6 +20,8 @@ namespace Threnos.Combat
 
             if (behind < 0) throw new ArgumentOutOfRangeException(nameof(behind));
 
+            if (slamTicks < 0 || slamTicks > ending) throw new ArgumentOutOfRangeException(nameof(slamTicks));
+
             Strikes = strikes;
             StrikeDamage = strikeDamage;
             FirstStrike = firstStrike;
@@ -26,6 +29,7 @@ namespace Threnos.Combat
             Silence = silence;
             Ending = ending;
             Behind = behind;
+            SlamTicks = slamTicks;
         }
 
         public int Strikes { get; }
@@ -37,6 +41,10 @@ namespace Threnos.Combat
 
         /// <summary>How far behind the target the final burst comes from, in millimeters. 0: from where the fighter stood.</summary>
         public int Behind { get; }
+
+        /// <summary>For a fighter who rides the target down to the floor with the burst: how long that takes. The target is nailed to
+        /// the spot and does not slide away. 0: they fall by themselves.</summary>
+        public int SlamTicks { get; }
 
         public int LastStrike => FirstStrike + (Strikes - 1) * StrikeGap;
 

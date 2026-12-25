@@ -33,11 +33,11 @@ namespace Threnos.Combat
         /// <summary>Sends the iron plates out and back. Whoever is in the air is dragged along; feet on the floor hold.</summary>
         Recall,
 
-        /// <summary>Sends current along the floor.</summary>
-        LiveWire,
+        /// <summary>A leap that ends with both boots on the target, and then on the floor, where the current goes off.</summary>
+        DeadDrop,
 
-        /// <summary>Holds the target in the air between the magnets, then pulls it down.</summary>
-        Polarity,
+        /// <summary>The plates line up as two rails and fire the fighter along them, knee first.</summary>
+        Railshot,
 
         /// <summary>Takes hold of the target. A guard does not help, but nobody who reels, guards a strike or falls can be grabbed, and
         /// a strike that lands on the same tick wins.</summary>

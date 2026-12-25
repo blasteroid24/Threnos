@@ -49,7 +49,7 @@ namespace Threnos.Tests
             Assert.That(_isoldeData.Finisher.Total, Is.EqualTo(218));
             Assert.That(
                 _isoldeData.Moves.Where(move => move.Hit.Launch > 0).Select(move => move.Id),
-                Is.EqualTo(new[] { "crane-kick", "live-wire", "polarity" }), "Only moves with a risk or a price launch.");
+                Is.EqualTo(new[] { "crane-kick", "dead-drop" }), "Only moves with a risk or a price launch.");
         }
 
         [Test]
@@ -164,13 +164,15 @@ namespace Threnos.Tests
         [Test]
         public void Recall_DragsInWhoeverIsInTheAir()
         {
-            WalkTo(2000);
+            // So far away that Dead Drop only just gets there, and leaves them out of reach of her fists.
+            WalkTo(1900);
             _fight.FillPower();
             Press(Special | Down);
-            Assert.That(Marrow.Action, Is.EqualTo(FighterAction.Airborne));
-            Assert.That(_fight.Distance, Is.EqualTo(2000).Within(60));
-            // Live Wire is a special, so nothing cuts it short. She has just enough time once it is over.
-            Until(() => Isolde.Action == FighterAction.Idle);
+            Until(() => Marrow.Action == FighterAction.Airborne);
+            // It is a special, so nothing cuts it short. She has just enough time once it is over.
+            // Pressed a little early, which the buffer keeps.
+            Until(() => Isolde.Frame >= Isolde.Move.Frames.Total - 4);
+            Assert.That(_fight.Distance, Is.GreaterThan(PulledTo + 50));
             Press(Palm);
             Assert.That(Marrow.HitBy.Id, Is.EqualTo("recall"));
             Assert.That(Marrow.Action, Is.EqualTo(FighterAction.Airborne));
@@ -190,26 +192,16 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void Polarity_HoldsThemUpTwice_AndThrowsThemDownWithTheThirdHit()
+        public void Railshot_ShootsWhoeverIsInTheAir_ToTheFloor()
         {
-            WalkTo(1300);
+            LaunchUpClose();
             _fight.FillPower();
-            Tick(Special | Forward);
-            var frames = new List<int>();
-            var rises = new List<int>();
-            for (var i = 0; i < 120 && frames.Count < 3; i++)
-            {
-                Tick();
-                if (!Landed("polarity")) continue;
-
-                frames.Add(Isolde.Frame);
-                rises.Add(Marrow.RiseSpeed);
-            }
-
-            Assert.That(frames, Is.EqualTo(new[] { 19, 31, 43 }));
-            Assert.That(rises, Is.EqualTo(new[] { 70, 64, -AirRules.SlamSpeed }));
-            Assert.That(Marrow.Health, Is.EqualTo(300 - 27));
-            Assert.That(_fight.Distance, Is.EqualTo(PulledTo).Within(Rounding));
+            Until(() => Isolde.Action == FighterAction.Idle);
+            Press(Special | Forward);
+            Assert.That(Marrow.HitBy.Id, Is.EqualTo("railshot"));
+            Assert.That(Marrow.RiseSpeed, Is.EqualTo(-AirRules.SlamSpeed));
+            Until(() => Marrow.Action == FighterAction.Down);
+            Assert.That(Marrow.FellFromAir, Is.True);
         }
 
         [TestCase(Heavy | Forward)]
@@ -267,6 +259,18 @@ namespace Threnos.Tests
             Assert.That(Isolde.Action, Is.EqualTo(FighterAction.Finisher));
             Assert.That(Marrow.Action, Is.EqualTo(FighterAction.Caught));
             Assert.That(Marrow.Height, Is.Zero);
+        }
+
+        [Test]
+        public void TheFinisher_NailsThemToTheSpot()
+        {
+            WalkTo(Close);
+            _fight.FillPower();
+            Press(Special);
+            var before = Marrow.Position;
+            Until(() => Marrow.Action == FighterAction.Down);
+            for (var i = 0; i < 60; i++) Tick();
+            Assert.That(Marrow.Position, Is.EqualTo(before));
         }
 
         [Test]
@@ -341,7 +345,7 @@ namespace Threnos.Tests
 
         private void Until(Func<bool> isSo)
         {
-            for (var i = 0; i < 200; i++)
+            for (var i = 0; i < 300; i++)
             {
                 if (isSo()) return;
                 Tick();

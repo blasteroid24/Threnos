@@ -23,12 +23,13 @@ namespace Threnos.Combat
         /// <param name="airHits">How often they were hit since they left the floor, with the hit that launched them.</param>
         /// <param name="isRepeated">Whether the same move already landed in this combo. Then it lifts nobody, so nobody can be
         /// kept in the air with one strike.</param>
+        /// <param name="isLast">Whether it is the last hit of its move. Only that one launches.</param>
         /// <returns>The speed upward after a hit.</returns>
-        public static int RiseOf(MoveData move, int airHits, bool isRepeated)
+        public static int RiseOf(MoveData move, int airHits, bool isRepeated, bool isLast = true)
         {
             if (isRepeated) return 0;
 
-            var rise = move.Hit.Launch > 0 ? move.Hit.Launch : Lift;
+            var rise = move.Hit.Launch > 0 && isLast ? move.Hit.Launch : Lift;
             return Math.Max(0, rise - LiftLossPerHit * airHits);
         }
 

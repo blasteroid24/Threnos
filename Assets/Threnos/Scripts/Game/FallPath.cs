@@ -17,7 +17,19 @@ namespace Threnos.Game
 
         /// <summary>The frame of the fall on which the body meets the floor. Whoever comes down out of the air is there at once.</summary>
         public static int LandTickOf(FighterState side) =>
-            side.FellFromAir ? 0 : side.GetsUp || GrabThrow.Holds(side) ? LandTick : KnockoutLandTick;
+            side.FellFromAir ? 0
+            : IsRiddenDown(side) ? side.Opponent.Data.Finisher.SlamTicks
+            : side.GetsUp || GrabThrow.Holds(side) ? LandTick : KnockoutLandTick;
+
+        /// <summary>Whether the last blow of a finisher takes them to the floor with the other one on top.</summary>
+        public static bool IsRiddenDown(FighterState side) =>
+            side.Action == FighterAction.Down && !side.FellFromAir && side.HitBy != null &&
+            side.HitBy.Effect == MoveEffect.Finisher && side.Opponent.Data.Finisher.SlamTicks > 0;
+
+        /// <summary>True on the one frame on which this side reaches the floor with them. A dummy does not fall, and is still hit.</summary>
+        public static bool SlamsNow(FighterState side) =>
+            side.Action == FighterAction.Finisher && side.Data.Finisher.SlamTicks > 0 &&
+            side.Frame == side.Data.Finisher.BurstFrame + side.Data.Finisher.SlamTicks;
 
         /// <summary>True on the one frame on which somebody comes down out of the air.</summary>
         public static bool LandsFromAir(FighterState side) =>

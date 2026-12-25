@@ -33,12 +33,12 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void TheCurrentAndThePull_AreHeardOnTheWayToTheirHit()
+        public void TheLeapAndTheRails_AreHeardWhenSheLeaves_AndTheCurrentWhenSheLands()
         {
             WalkTo(1300);
-            Assert.That(CuesAfter(FighterButtons.Special | FighterButtons.Down), Is.EqualTo(new[] { (14, MagnetCue.Current) }));
+            Assert.That(CuesAfter(FighterButtons.Special | FighterButtons.Down), Is.EqualTo(new[] { (8, MagnetCue.Leap), (31, MagnetCue.Current), (46, MagnetCue.PlatesComeHome) }));
             WalkTo(1300);
-            Assert.That(CuesAfter(FighterButtons.Special | FighterButtons.Forward), Is.EqualTo(new[] { (7, MagnetCue.DrawIn), (60, MagnetCue.PlatesComeHome) }));
+            Assert.That(CuesAfter(FighterButtons.Special | FighterButtons.Forward), Is.EqualTo(new[] { (5, MagnetCue.DrawIn), (17, MagnetCue.Launch), (45, MagnetCue.PlatesComeHome) }));
         }
 
         [Test]
@@ -48,7 +48,7 @@ namespace Threnos.Tests
             Assert.That(CuesAfter(FighterButtons.Special), Is.EqualTo(new[]
             {
                 (12, MagnetCue.Circle), (36, MagnetCue.Circle), (60, MagnetCue.Circle), (84, MagnetCue.Circle),
-                (198, MagnetCue.PlatesComeHome)
+                (163, MagnetCue.Lightning), (198, MagnetCue.PlatesComeHome)
             }));
 
             var finisher = _fight.Fighter.Data.Finisher;
@@ -56,11 +56,26 @@ namespace Threnos.Tests
             Assert.That(rings, Is.LessThan(finisher.Silence * 0.6f), "The silence must be heard.");
         }
 
-        [TestCase(19, 0)]
+        [Test]
+        public void TheLightning_ComesOnTheTickTheyMeetTheFloor_AndIsHeardOnADummyToo()
+        {
+            WalkTo(1000);
+            var frames = new List<(int, int)>();
+            Play(FighterButtons.Special, () =>
+            {
+                if (MagnetSounds.CueOf(_fight.Fighter) == MagnetCue.Lightning) frames.Add((_fight.Fighter.Frame, _fight.Opponent.Frame));
+            });
+            Assert.That(frames, Is.EqualTo(new[] { (163, 7) }));
+
+            _fight = Fight.Practice(Load("isolde-kray"));
+            WalkTo(1000);
+            Assert.That(CuesAfter(FighterButtons.Special), Has.Member((163, MagnetCue.Lightning)));
+        }
+
+        [TestCase(25, 0)]
         [TestCase(31, 1)]
-        [TestCase(43, 2)]
-        public void EachHitOfPolarity_HasItsOwnSound(int frame, int hit) =>
-            Assert.That(MagnetSounds.HitOf(Isolde("polarity"), frame), Is.EqualTo(hit));
+        public void EachHitOfDeadDrop_HasItsOwnSound(int frame, int hit) =>
+            Assert.That(MagnetSounds.HitOf(Isolde("dead-drop"), frame), Is.EqualTo(hit));
 
         [Test]
         public void ALanding_IsHeardOnce_AndHeavierAfterASlam()
@@ -68,11 +83,14 @@ namespace Threnos.Tests
             WalkTo(900);
             var fell = LandingsAfter(FighterButtons.Heavy | FighterButtons.Forward);
             WalkTo(900);
-            var slammed = LandingsAfter(FighterButtons.Special | FighterButtons.Forward);
+            var slammed = LandingsAfter(FighterButtons.Heavy | FighterButtons.Forward, FighterButtons.Special | FighterButtons.Forward);
+            WalkTo(900);
+            var dropped = LandingsAfter(FighterButtons.Special | FighterButtons.Down);
             WalkTo(900);
             var grounded = LandingsAfter(FighterButtons.Special);
-            Assert.That(new[] { fell.Count, slammed.Count, grounded.Count }, Is.All.EqualTo(1));
+            Assert.That(new[] { fell.Count, slammed.Count, dropped.Count, grounded.Count }, Is.All.EqualTo(1));
             Assert.That(slammed[0], Is.GreaterThan(fell[0]));
+            Assert.That(dropped[0], Is.EqualTo(fell[0]));
             Assert.That(grounded[0], Is.EqualTo(slammed[0]));
         }
 
@@ -178,25 +196,28 @@ namespace Threnos.Tests
             return cues;
         }
 
-        private List<float> LandingsAfter(FighterButtons press)
+        /// <param name="next">Pressed as soon as the first move is over.</param>
+        private List<float> LandingsAfter(FighterButtons press, FighterButtons next = None)
         {
             var landings = new List<float>();
             Play(press, () =>
             {
                 var landing = MagnetSounds.LandingOf(_fight.Opponent);
                 if (landing > 0f) landings.Add(landing);
-            });
+            }, next);
             return landings;
         }
 
-        private void Play(FighterButtons press, Action onEachStep)
+        private void Play(FighterButtons press, Action onEachStep, FighterButtons next = None)
         {
             _fight.FillPower();
             _fight.Tick(new FighterInput(press, press & FighterButtons.Attacks));
             for (var i = 0; i < 400; i++)
             {
                 if (_fight.HasAdvanced) onEachStep();
-                _fight.Tick(default);
+                var isNow = next != None && _fight.Fighter.Action == FighterAction.Idle;
+                _fight.Tick(isNow ? new FighterInput(next, next & FighterButtons.Attacks) : default);
+                if (isNow) next = None;
             }
         }
     }

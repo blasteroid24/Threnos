@@ -129,7 +129,7 @@ namespace Threnos.Tests
             while (Marrow.Frame < FallPath.LandTickOf(Marrow)) _fight.Tick(default);
             var lands = Show(player, victim);
             Assert.That(lands.Clip, Is.SameAs(victim));
-            Assert.That(lands.Time, Is.EqualTo((finisher.BurstFrame + FallPath.LandTick) * Tick).Within(0.001f));
+            Assert.That(lands.Time, Is.EqualTo((finisher.BurstFrame + finisher.SlamTicks) * Tick).Within(0.001f));
 
             while (FallPath.RiseAt(Marrow.Frame, Marrow.StunTicks) == 0f) _fight.Tick(default);
             Assert.That(Show(player, victim).Clip, Is.SameAs(_reactions.GetUp));

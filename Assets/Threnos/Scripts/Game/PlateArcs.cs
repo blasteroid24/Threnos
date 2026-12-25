@@ -5,8 +5,8 @@ namespace Threnos.Game
 {
     /// <summary>
     /// The electricity on Isolde: small arcs between the plates, now and then while standing, all the time during a special,
-    /// and the specials themselves (<see cref="ElectricSpecials"/>). All of it is one draw. It only shows what combat did, on
-    /// combat ticks. What a hit throws off is in <see cref="HitEffects"/>.
+    /// and the specials themselves (<see cref="ElectricSpecials"/>). Lines, rings and cracks are one draw each. It only shows
+    /// what combat did, on combat ticks. What a hit throws off is in <see cref="HitEffects"/>.
     /// </summary>
     internal sealed class PlateArcs : MonoBehaviour
     {
@@ -17,14 +17,20 @@ namespace Threnos.Game
         private const float Width = 0.02f;
         private const float SpecialWidth = 0.032f;
 
+        /// <summary>In meters. Plates that are farther apart are not on the leg now, and a line between them would cross the picture.</summary>
+        private const float LongestJump = 0.6f;
+
         /// <summary>The lightning of the finisher with everything around it.</summary>
         private const int Lines = 64;
 
         [SerializeField] private MagnetPlates _plates;
         [SerializeField] private Material _arc;
+        [SerializeField, Tooltip("Cracks in the floor, with light in them.")] private Material _crack;
         [SerializeField] private Color _color = new Color(0.1f, 0.32f, 1f);
 
         private Arcs _arcs;
+        private ArcRings _rings;
+        private FloorCracks _cracks;
         private ElectricSpecials _specials;
         private int _wait;
         private bool _isVisible = true;
@@ -37,7 +43,7 @@ namespace Threnos.Game
             set
             {
                 _isVisible = value;
-                if (!value) _arcs.Clear();
+                if (!value) HideAll();
             }
         }
 
@@ -54,7 +60,7 @@ namespace Threnos.Game
 
         public void Forget()
         {
-            _arcs.Clear();
+            HideAll();
             _specials.Forget();
             _wait = TicksBetween;
         }
@@ -63,7 +69,9 @@ namespace Threnos.Game
         public void Rehearse()
         {
             Jump(true, Width);
-            _arcs.Upload(1f);
+            _rings.Spread(transform.position, Width, 1f, Width, Life);
+            _cracks.Open(transform.position, 1f, Life);
+            Upload(1f);
         }
 
         /// <summary>Call once per combat tick, after the plates have their places.</summary>
@@ -73,7 +81,10 @@ namespace Threnos.Game
         {
             if (!_isVisible) return;
 
+            var pace = fight.IsSlow ? 0.5f : 1f;
             _arcs.Tick();
+            _rings.Tick();
+            _cracks.Tick(pace);
             _specials.Tick(fight, side, frame, body);
             var isSpecial = side.Action == FighterAction.Finisher ||
                 side.Action == FighterAction.Attack && side.Move.IsSpecial;
@@ -86,23 +97,46 @@ namespace Threnos.Game
                 _wait = most;
             }
 
-            _arcs.Upload(HitEffects.LightLeft(FlashShare));
+            Upload(HitEffects.LightLeft(FlashShare));
+        }
+
+        private void Upload(float strength)
+        {
+            _arcs.Upload(strength);
+            _rings.Upload(strength);
+            _cracks.Upload(strength);
+        }
+
+        private void HideAll()
+        {
+            _arcs.Clear();
+            _rings.Clear();
+            _cracks.Clear();
         }
 
         private void Awake()
         {
             _arcs = new Arcs(transform, _arc, Lines);
-            _specials = new ElectricSpecials(_plates, _arcs, _color);
+            _rings = new ArcRings(transform, _arc, _color);
+            _cracks = new FloorCracks(transform, _crack);
+            _specials = new ElectricSpecials(_plates, _arcs, _rings, _cracks, _color);
         }
 
-        private void OnDestroy() => _arcs?.Dispose();
+        private void OnDestroy()
+        {
+            _arcs?.Dispose();
+            _rings?.Dispose();
+            _cracks?.Dispose();
+        }
 
         /// <summary>From one plate to the next around the shin.</summary>
         private void Jump(bool left, float width)
         {
             var from = (int)(_arcs.Roll() * _plates.PerLeg);
             var to = (from + 1) % _plates.PerLeg;
-            _arcs.Strike(_plates.EdgeOf(left, from, _arcs.Roll()), _plates.EdgeOf(left, to, _arcs.Roll()), width, Life, _color);
+            var start = _plates.EdgeOf(left, from, _arcs.Roll());
+            var end = _plates.EdgeOf(left, to, _arcs.Roll());
+            if (Vector3.Distance(start, end) < LongestJump) _arcs.Strike(start, end, width, Life, _color);
         }
     }
 }

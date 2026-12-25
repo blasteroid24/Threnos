@@ -30,7 +30,7 @@ namespace Threnos.Game
             if (entry == null || entry.strikes == 0) return null;
             return new FinisherData(
                 entry.strikes, entry.strikeDamage, entry.firstStrike, entry.strikeGap, entry.silence, entry.ending,
-                entry.behind);
+                entry.behind, entry.slamTicks);
         }
 
         private static StoreData ToStore(StoreEntry entry) =>
@@ -58,7 +58,8 @@ namespace Threnos.Game
             string.IsNullOrEmpty(move.effect) ? MoveEffect.None : ToEnum<MoveEffect>(move.effect, move.id),
             move.damagePerMark, move.command?.Select(press => ToEnum<FighterButtons>(press, move.id)).ToArray(),
             // A file without 'hits' means one.
-            Math.Max(1, move.hits), move.hitGap, move.storeBonus, move.pullTo, move.returnTicks, move.flySpeed);
+            Math.Max(1, move.hits), move.hitGap, move.storeBonus, move.pullTo, move.returnTicks, move.flySpeed,
+            move.advanceAfter, move.leapHeight == 0 ? default : new Leap(move.leapHeight, move.leaves, move.lands));
 
         private static T ToEnum<T>(string value, string moveId) where T : struct
         {
@@ -128,6 +129,7 @@ namespace Threnos.Game
             public int silence;
             public int ending;
             public int behind;
+            public int slamTicks;
         }
 
         [Serializable]
@@ -166,6 +168,10 @@ namespace Threnos.Game
             public int pullTo;
             public int returnTicks;
             public int flySpeed;
+            public int advanceAfter;
+            public int leapHeight;
+            public int leaves;
+            public int lands;
         }
     }
 }

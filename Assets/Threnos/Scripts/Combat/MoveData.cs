@@ -14,7 +14,7 @@ namespace Threnos.Combat
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
             IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0,
-            int pullTo = 0, int returnTicks = 0, int flySpeed = 0)
+            int pullTo = 0, int returnTicks = 0, int flySpeed = 0, int advanceAfter = 0, Leap leap = default)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("A move needs an id.", nameof(id));
             if (!IsOneAttack(button))
@@ -30,8 +30,14 @@ namespace Threnos.Combat
             if (hits > 1 && (hitGap < 1 || (hits - 1) * hitGap >= frames.Active))
                 throw new ArgumentException($"Move '{id}' has no time for {hits} hits.", nameof(hitGap));
 
-            if (hits == 1 && hit.Launch > 0 && hit.Knockdown > 0)
+            if (hit.Launch > 0 && hit.Knockdown > 0)
                 throw new ArgumentException($"Move '{id}' cannot launch and throw down with the same hit.", nameof(hit));
+
+            if (advanceAfter < 0 || (advanceAfter > 0 && advanceAfter >= frames.Startup))
+                throw new ArgumentOutOfRangeException(
+                    nameof(advanceAfter), advanceAfter, $"Move '{id}' has to step in before it hits.");
+            if (leap.Lands > frames.Total)
+                throw new ArgumentException($"Move '{id}' ends before its leap does.", nameof(leap));
 
             if (returnTicks < 0 || returnTicks > frames.Recovery)
                 throw new ArgumentOutOfRangeException(
@@ -68,6 +74,8 @@ namespace Threnos.Combat
             PullTo = pullTo;
             ReturnTicks = returnTicks;
             FlySpeed = flySpeed;
+            AdvanceAfter = advanceAfter;
+            Leap = leap;
         }
 
         public string Id { get; }
@@ -84,8 +92,14 @@ namespace Threnos.Combat
         public MoveFrames Frames { get; }
         public MoveHit Hit { get; }
 
-        /// <summary>How far the fighter steps in during startup.</summary>
+        /// <summary>How far the fighter steps or flies in during startup.</summary>
         public int Advance { get; }
+
+        /// <summary>The frames at the start on which the fighter still gathers and does not step in.</summary>
+        public int AdvanceAfter { get; }
+
+        /// <summary>When the fighter's own feet leave the floor, and how high. Empty for most moves.</summary>
+        public Leap Leap { get; }
 
         /// <summary>Power spent when the move starts. A special is a move that costs power.</summary>
         public int Cost { get; }
@@ -141,7 +155,9 @@ namespace Threnos.Combat
 
         /// <summary>All the steps up to and with this startup frame.</summary>
         internal int AdvanceUpTo(int frame) =>
-            Frames.Startup == 0 ? 0 : Advance * Math.Min(frame, Frames.Startup) / Frames.Startup;
+            Frames.Startup == 0
+                ? 0
+                : Advance * Math.Max(0, Math.Min(frame, Frames.Startup) - AdvanceAfter) / (Frames.Startup - AdvanceAfter);
 
         /// <summary>The rock it throws on this frame, counted from 0, or -1.</summary>
         internal int RockOn(int frame)

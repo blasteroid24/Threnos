@@ -331,8 +331,9 @@ namespace Threnos.Game
                     RaiseDust(ground, Vector3.zero, 6, 1.8f);
                     break;
                 case CombatEventKind.FinisherBurst when IsElectric(by):
-                    Add(_flash, ground, Vector3.right, special, LightningStart, LightningEnd, LightningTicks);
-                    RaiseDust(ground, Vector3.zero, 6, 1.6f);
+                    // The lightning comes with the floor, a moment later.
+                    StrikeSpecial(point, Vector3.down, special, 1.5f);
+                    Discharge(by, point, Vector3.down, 1f, true);
                     break;
                 case CombatEventKind.FinisherBurst:
                     // A fighter who stores hits leaves no marks that could burst.
@@ -442,6 +443,13 @@ namespace Threnos.Game
                 RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, isThrown ? 5 : 3, isThrown ? 1.5f : 1.1f);
             }
 
+            if (fight.HasAdvanced && FighterIsElectric && side == fight.Fighter && FallPath.SlamsNow(side))
+            {
+                var ground = GroundSpace.ToWorld(side.Opponent.Position);
+                Add(_flash, ground, Vector3.right, _fighterTraces.Color, LightningStart, LightningEnd, LightningTicks);
+                RaiseDust(ground, Vector3.zero, 6, 1.6f);
+            }
+
             traces.FollowLimb(strikePoint, fight.HitStop > 0);
             if (fight.HasAdvanced && side.Action == FighterAction.Attack && side.Frame == side.Move.Frames.FirstActiveFrame)
                 LetSoundOut(side, side.Move, traces, strikePoint);
@@ -461,7 +469,7 @@ namespace Threnos.Game
                 FighterAction.Attack =>
                     side.Move.Effect is not (
                         MoveEffect.Detonate or MoveEffect.Return or MoveEffect.Catch or MoveEffect.Flare or
-                        MoveEffect.Recall or MoveEffect.LiveWire or MoveEffect.Polarity or MoveEffect.Rocks or
+                        MoveEffect.Recall or MoveEffect.Rocks or
                         MoveEffect.Grab or MoveEffect.Fold or MoveEffect.Swap or MoveEffect.Blades) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,

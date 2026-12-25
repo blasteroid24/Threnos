@@ -59,7 +59,7 @@ namespace Threnos.Combat
 
         /// <summary>Whether it met this side on the way it flew this tick, so that not even a fast one can skip somebody.</summary>
         internal bool Meets(FighterState side) =>
-            IsOnTheWay(side.Position, side.Data.Movement.HurtRadius, side.Data.Movement.Height, side.Height, _before, Flown);
+            IsOnTheWay(side.Position, side.Data.Movement.HurtRadius, side.Data.Movement.Height, side.OffTheFloor, _before, Flown);
 
         /// <summary>Whether it goes through something on the floor on its next tick.</summary>
         internal bool WillMeet(GroundPosition place, int radius, int height) =>

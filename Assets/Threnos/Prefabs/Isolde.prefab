@@ -351,6 +351,7 @@ MonoBehaviour:
   - {fileID: 3158440563347110707}
   _hanging: {fileID: 2272738629018712439}
   _stone: {fileID: 0}
+  _rightFistReach: 0.07
   _ownPlaces: []
 --- !u!114 &6206984338151303705
 MonoBehaviour:
@@ -378,9 +379,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 381f0c3c876f0401cb3bb68dee2a78b6, type: 2}
   - {fileID: 11400000, guid: 3095a1e076a054e8c87d778bd036dbe2, type: 2}
   - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
-  - {fileID: 11400000, guid: 5ad29f7ca4c3247b0b7eca155f1b00dd, type: 2}
-  - {fileID: 11400000, guid: 9b16f809de42d48c783e89039ab4629e, type: 2}
   - {fileID: 11400000, guid: 342faf329bd1b4ff993d3931c6b90b16, type: 2}
+  - {fileID: 11400000, guid: a4f5da6730f7449bbb9b2097336b7ea3, type: 2}
+  - {fileID: 11400000, guid: ed0d54df3370c496a9233a9730e248b8, type: 2}
   _footwork: {fileID: 11400000, guid: a6af7e58a3891420ca16468e82e5c409, type: 2}
   _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
   _finisher: {fileID: 11400000, guid: 8cf2df102bfe74a769c44e47e5832e74, type: 2}
@@ -388,6 +389,8 @@ MonoBehaviour:
   _lantern: {fileID: 0}
   _fire: {fileID: 0}
   _arcs: {fileID: 6684827017863546637}
+  _stone: {fileID: 0}
+  _paper: {fileID: 0}
   _shadow: {fileID: 3074435482139914366}
 --- !u!114 &9182640745993470767
 MonoBehaviour:
@@ -402,6 +405,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Afterimages
   _body: {fileID: 4379509132074005919}
+  _parts: []
   _material: {fileID: 2100000, guid: 6ddc46c1a7b364966b13430305eaed70, type: 2}
 --- !u!114 &2272738629018712439
 MonoBehaviour:
@@ -591,6 +595,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PlateArcs
   _plates: {fileID: 2272738629018712439}
   _arc: {fileID: 2100000, guid: 9634ee80791004c2b83c8bfc44f5e8c4, type: 2}
+  _crack: {fileID: 2100000, guid: 7b5ee7022dec543409480cf2cbc110c4, type: 2}
   _color: {r: 0.1, g: 0.32, b: 1, a: 1}
 --- !u!1 &4286151274077949079
 GameObject:

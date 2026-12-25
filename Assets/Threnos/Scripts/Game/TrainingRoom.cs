@@ -254,7 +254,9 @@ namespace Threnos.Game
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
             var height = _isMatch ? Mathf.Max(_fighterView.Lift, _opponentView.Lift) : 0f;
-            _sideCamera.ShowTick(Fight, Mathf.Max(height, _fighterView.Headroom));
+            _sideCamera.ShowTick(
+                Fight, Mathf.Max(height, _fighterView.Headroom, _fighterView.LeapLift), _fighterView.Climb,
+                _fighterView.NeedsRoom);
             _hud.ShowTick(Fight);
         }
 

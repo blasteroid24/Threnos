@@ -68,6 +68,12 @@ namespace Threnos.Combat
         /// <summary>Millimeters off the floor. 0 for everybody who was not launched.</summary>
         public int Height { get; private set; }
 
+        /// <summary>Millimeters off the floor in a leap of this side's own. 0 for everybody who does not leap.</summary>
+        public int LeapHeight => Action == FighterAction.Attack ? Move.Leap.HeightAt(Frame) : 0;
+
+        /// <summary>Millimeters off the floor, whoever's doing it is.</summary>
+        public int OffTheFloor => Height + LeapHeight;
+
         /// <summary>Millimeters a tick upward. Below 0 they are coming down.</summary>
         public int RiseSpeed { get; private set; }
 
@@ -176,9 +182,9 @@ namespace Threnos.Combat
         /// <summary>The frame the current move started on: later than 1 for a strike without the weight of the stone.</summary>
         internal int FirstFrame { get; private set; }
 
-        /// <summary>Nobody is grabbed out of a stun, so a grab is never part of a combo.</summary>
+        /// <summary>Nobody is grabbed out of a stun, so a grab is never part of a combo. Nor out of a leap: the hands close below.</summary>
         internal bool CanBeGrabbed => CanBeHit &&
-            Action is not (FighterAction.HitStun or FighterAction.BlockStun or FighterAction.Airborne);
+            Action is not (FighterAction.HitStun or FighterAction.BlockStun or FighterAction.Airborne) && LeapHeight == 0;
 
         internal bool IsBlocking => Action is FighterAction.Guard or FighterAction.BlockStun;
 
@@ -353,11 +359,11 @@ namespace Threnos.Combat
             GetsUp = getUpAfter > 0;
         }
 
-        /// <summary>Off the floor, or on with the flight after another hit.</summary>
+        /// <summary>Off the floor, or on with the flight after another hit. Whoever leaps is hit where they are.</summary>
         /// <param name="rise">Speed upward. Below 0 slams them down.</param>
         internal void Launch(MoveData hitBy, int rise)
         {
-            var height = Height;
+            var height = OffTheFloor;
             var airHits = AirHits;
             StartReaction(FighterAction.Airborne, hitBy, AirRules.TicksToLand(height, rise));
             GetsUp = true;

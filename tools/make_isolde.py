@@ -103,15 +103,20 @@ def home():
                      (discharge(1, 0.1), 0.35, way)), 0.35, 0.3, 234)
 
 
-# --- Live Wire --------------------------------------------------------------------------------------------------
+# --- Dead Drop --------------------------------------------------------------------------------------------------
 
 def stamp(number, weight, speed):
     """A heavy boot on the floor."""
     return drive(mix((blow(number, weight, speed), 1, 0), (plank(1, 0.75, 0.2), 0.55, 0.002), (deep(number, 0.8), 0.4, 0.003)), 2.0)
 
 
+def leap():
+    """The magnets push her off the floor, and she is gone. The iron goes up with her."""
+    return close(mix((stamp(1, 0.45, 1.05), 0.7, 0), (discharge(3, 0.2), 0.8, 0), (flies(0.3, 235, 0.18), 0.9, 0.01), (clack(1, 1.1, 0.05), 0.35, 0.03)), 0.45, 0.3, 236)
+
+
 def live_wire():
-    """She stamps, and the current runs off along the floor. It grows until it arrives after 7 ticks, and dies away there."""
+    """Both boots land, and the current runs off along the floor. It grows for 7 ticks, and dies away."""
     way = 7 * TICK
     return close(mix((stamp(2, 0.7, 0.86), 1, 0), (clack(2, 0.82, 0.055), 0.55, 0.002),
                      (sparks(way - 0.02, 240, 420, 900, 6500, 6)[::-1], 0.65, 0.01), (tear(way - 0.015, 241, 600, 5500, 8)[::-1], 0.8, 0.015),
@@ -123,10 +128,10 @@ def shock(number):
     return close(mix((discharge(number, 0.24), 0.65, 0), (tear(0.26, 250 + number, 300, 4500, 11), 1, 0.003)), 0.4, 0.3, 252 + number)
 
 
-# --- Polarity ---------------------------------------------------------------------------------------------------
+# --- Railshot ---------------------------------------------------------------------------------------------------
 
 def draw_in():
-    """The magnets take hold. It swells for 12 ticks and ends in the first hit."""
+    """The rails load. It swells for 12 ticks and ends in the shot."""
     seconds = 12 * TICK
     swell = np.linspace(0.02, 1, int(seconds * RATE)) ** 2
     pull = band(np.random.default_rng(260).standard_normal(len(swell)), 180, 1800) * swell
@@ -134,14 +139,20 @@ def draw_in():
                      (drawn_in(1, 0.16), 0.5, seconds - 0.16)), 0.3, 0.25, 262)
 
 
+def rail():
+    """The rails shoot her out. She hits after 4 ticks, so all of it is in the first moment."""
+    return close(mix((level(air(0.04, 265, 900, 11000, 70)), 1, 0), (tear(0.2, 266, 500, 8500, 16), 0.9, 0.001), (clack(0, 0.75, 0.08), 0.7, 0),
+                     (blow(2, 0.8, 0.8, 2.2), 0.7, 0.002), (flies(0.22, 267, 0.2), 0.7, 0.005)), 0.6, 0.35, 268)
+
+
 def grip(number):
-    """The plates close on them in the air."""
+    """Iron soles on somebody."""
     return close(mix((blow(number, 0.35 + 0.2 * number, 0.95 - 0.05 * number), 0.9, 0), (clack(number, 0.8, 0.09), 0.7, 0), (clack(number + 1, 0.95), 0.45, 0.022),
                      (discharge(number, 0.2), 0.7, 0)), 0.5, 0.35, 270 + number)
 
 
 def pull_down():
-    """The last hit. They are torn down to the floor, where they meet it 10 to 13 ticks later."""
+    """The knee of the Railshot, and the end of the finisher, which takes them down to the floor."""
     return close(mix((blow(3, 0.9, 0.8, 2.6), 1, 0), (band(chain_falls(0.9, 0.12), 140, IRON_RINGS_FROM, 4), 0.5, 0.002), (discharge(2, 0.22), 0.65, 0), (flies(0.24, 280, 0.75), 0.4, 0.06)), 0.6, 0.4, 281)
 
 
@@ -166,8 +177,7 @@ def strike(number):
 
 
 def lightning():
-    """One stroke, and nothing after it but thunder. After about 0.6 s the body meets the floor, and by then this must have
-    made room for it."""
+    """One stroke, and nothing after it but thunder. It strikes when the body meets the floor."""
     first = int(THUNDER_BREAKS * RATE)
     thunder = whole(THUNDER)[first:first + int(1.25 * RATE)]
     time = np.arange(len(thunder)) / RATE
@@ -183,9 +193,11 @@ SOUNDS = {
     **{f"isolde-spark-{i + 1}": (spark, (i,), -15.5) for i in range(3)},
     "isolde-leave": (leave, (), -13.0),
     "isolde-home": (home, (), -13.5),
+    "isolde-leap": (leap, (), -12.0),
     "isolde-live-wire": (live_wire, (), -9.5),
     **{f"isolde-shock-{i + 1}": (shock, (i,), -10.5) for i in range(2)},
     "isolde-draw-in": (draw_in, (), -13.5),
+    "isolde-rail": (rail, (), -9.0),
     **{f"isolde-grip-{i + 1}": (grip, (i,), -10.5 + i) for i in range(2)},
     "isolde-pull-down": (pull_down, (), -8.4),
     "isolde-land": (land, (), -8.7),
