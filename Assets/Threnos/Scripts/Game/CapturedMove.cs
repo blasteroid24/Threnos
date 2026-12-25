@@ -21,6 +21,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Meters from the fighter to the end of the strike at the hit.")] private float _reach;
         [SerializeField, Tooltip("Meters the body may give way up close. A limb that is still too long folds.")]
         private float _mostStepBack;
+        [SerializeField, Range(0f, 1f), Tooltip("Optional. The share of the startup after which the body stands where it strikes from, for a clip that steps first. At 0 only at the hit.")]
+        private float _inPlaceAt;
         [SerializeField, Tooltip("On: it works without the limb touching anybody, so the body stays in its place.")]
         private bool _worksFromAfar;
         [SerializeField, Tooltip("On: it strikes with the other arm or leg than another fighter's move of the same name.")]
@@ -47,6 +49,9 @@ namespace Threnos.Game
         public AnimationClip Clip => _clip;
         public float Reach => _reach;
         public float MostStepBack => _mostStepBack;
+
+        /// <summary>The share of the startup in which the body gives way or steps in.</summary>
+        public float InPlaceAt => _inPlaceAt > 0f ? _inPlaceAt : 1f;
 
         /// <summary>Whether it strikes with the other arm or leg than <see cref="PlaceholderPoses.StrikeFor"/> says.</summary>
         public bool IsMirrored => _isMirrored;

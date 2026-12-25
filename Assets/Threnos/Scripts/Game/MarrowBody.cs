@@ -109,6 +109,11 @@ namespace Threnos.Game
         private Vector3 _shownRightBall;
         private Vector3 _shownShift;
         private Vector3 _lastPlace;
+        private Quaternion _shownLeftAnkle;
+        private Quaternion _shownRightAnkle;
+        private Quaternion _leftAnkleCarry = Quaternion.identity;
+        private Quaternion _rightAnkleCarry = Quaternion.identity;
+        private float _easeShare;
         private int _easeTicks;
         private int _easeTicksLeft;
 
@@ -194,7 +199,12 @@ namespace Threnos.Game
 
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
         {
-            LetGoOfFloor();
+            var plants = captured.Moment.Feet != FootRule.Free;
+            var (shownLeft, shownRight) = plants ? ShownFeet() : default;
+            // A strike brings its own weight along. What was left of the last steps goes with the change of clip.
+            _weight.Forget();
+            _shownShift = Vector3.zero;
+            if (!plants) _planter.Forget();
             ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts);
             if (captured.Rest.Clip != null) Show(captured.Rest.Clip, captured.Rest.Time);
             else Pose(pose);
@@ -202,10 +212,24 @@ namespace Threnos.Game
             Sample(captured.Moment);
             _hips.position -= transform.forward * captured.StepBack;
             _posed.BlendIn(1f - captured.FadeOut);
-            Ease();
-            StopAt(captured.Surface);
+            if (plants)
+            {
+                var feet = new ClipFeet(this);
+                Ease();
+                // The clip of a strike does not know that combat moves the body, nor that it gives way.
+                var place = transform.position - transform.forward * captured.StepBack;
+                var carried = _planter.IsOn ? place - _lastPlace : Vector3.zero;
+                StandOnFloor(captured.Moment.Feet, shownLeft, shownRight, feet, carried);
+                _lastPlace = place;
+            }
+            else
+            {
+                Ease();
+            }
+
+            StopAt(captured.Surface, plants);
             if (transform.InverseTransformPoint(_leftLeg.End.position).y > RaisedFoot)
-                StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface);
+                StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface, plants);
             BendHands(pose.OpenHands);
             SwingLooseParts();
             RememberFeet();
@@ -214,41 +238,67 @@ namespace Threnos.Game
         /// <summary>Like any clip, but the feet stay on the floor where they stand, and the hips have weight.</summary>
         private void ApplyPlanted(in ClipMoment moment)
         {
-            var wasPlanted = _planter.IsOn;
-            var shownLeft = StandOf(_leftToes, _leftToesRest);
-            var shownRight = StandOf(_rightToes, _rightToesRest);
-            _weight.Tick(wasPlanted ? transform.position - _lastPlace : Vector3.zero);
-            if (_hasShown)
-            {
-                // The body was moved since, and took the bones along.
-                shownLeft = new FootPlanter.Stand(_shownLeftBall, shownLeft.Turn, shownLeft.IsDown);
-                shownRight = new FootPlanter.Stand(_shownRightBall, shownRight.Turn, shownRight.IsDown);
-            }
+            var (shownLeft, shownRight) = ShownFeet();
+            _weight.Tick(_planter.IsOn ? transform.position - _lastPlace : Vector3.zero);
 
             // The weight is added again below, so it must not also count as a difference between two clips.
             _hips.localPosition -= _shownShift;
             ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
             Sample(moment);
-            var left = new ClipFoot(_leftLeg.End, _leftToes);
-            var right = new ClipFoot(_rightLeg.End, _rightToes);
-            var clipLeft = StandOf(_leftToes, _leftToesRest);
-            var clipRight = StandOf(_rightToes, _rightToesRest);
+            var feet = new ClipFeet(this);
             Ease();
+            StandOnFloor(moment.Feet, shownLeft, shownRight, feet);
+            _lastPlace = transform.position;
+        }
 
-            if (_changes) _planter.Take(shownLeft, shownRight, clipLeft, clipRight);
-            _planter.Tick(moment.Feet, clipLeft, clipRight);
+        /// <summary>Where the feet were on the last tick. The body was moved since, and took the bones along.</summary>
+        private (FootPlanter.Stand Left, FootPlanter.Stand Right) ShownFeet()
+        {
+            var left = StandOf(_leftToes, _leftToesRest);
+            var right = StandOf(_rightToes, _rightToesRest);
+            _shownLeftAnkle = _leftLeg.End.rotation;
+            _shownRightAnkle = _rightLeg.End.rotation;
+            return _hasShown
+                ? (new FootPlanter.Stand(_shownLeftBall, left.Turn, left.IsDown),
+                    new FootPlanter.Stand(_shownRightBall, right.Turn, right.IsDown))
+                : (left, right);
+        }
+
+        /// <summary>Takes the legs to where the feet belong on the floor, after everything else is shown.</summary>
+        private void StandOnFloor(
+            FootRule rule, in FootPlanter.Stand shownLeft, in FootPlanter.Stand shownRight, in ClipFeet clip,
+            Vector3 carried = default)
+        {
+            if (_changes)
+            {
+                _planter.Take(shownLeft, shownRight, clip.LeftStand, clip.RightStand);
+                _leftAnkleCarry = TiltLeft(_shownLeftAnkle, shownLeft, clip.LeftStand, clip.Left);
+                _rightAnkleCarry = TiltLeft(_shownRightAnkle, shownRight, clip.RightStand, clip.Right);
+            }
+
+            _planter.Tick(rule, clip.LeftStand, clip.RightStand, carried);
 
             var before = _hips.localPosition;
             _hips.position += _weight.Shift;
             _shownShift = _hips.localPosition - before;
-            var leftAnkle = left.AnkleWith(_planter.Of(0), out var leftTurn);
-            var rightAnkle = right.AnkleWith(_planter.Of(1), out var rightTurn);
+            var leftAnkle = clip.Left.AnkleWith(
+                _planter.Of(0), Quaternion.Slerp(Quaternion.identity, _leftAnkleCarry, _easeShare), out var leftTurn);
+            var rightAnkle = clip.Right.AnkleWith(
+                _planter.Of(1), Quaternion.Slerp(Quaternion.identity, _rightAnkleCarry, _easeShare), out var rightTurn);
             _hips.position += Vector3.down * Mathf.Clamp(
                 Mathf.Max(LacksHeight(_leftLegRest, leftAnkle), LacksHeight(_rightLegRest, rightAnkle)), 0f, MostHipDrop);
-            Stand(_leftLeg, _leftToes, leftAnkle, leftTurn, left);
-            Stand(_rightLeg, _rightToes, rightAnkle, rightTurn, right);
-            _lastPlace = transform.position;
+            Stand(_leftLeg, _leftToes, leftAnkle, leftTurn, clip.Left);
+            Stand(_rightLeg, _rightToes, rightAnkle, rightTurn, clip.Right);
         }
+
+        /// <summary>
+        /// How a foot was tilted when a new clip starts, apart from where its toes point, which the planter knows. Without
+        /// it a foot that is still in the air would snap flat.
+        /// </summary>
+        private static Quaternion TiltLeft(
+            Quaternion shownAnkle, in FootPlanter.Stand shown, in FootPlanter.Stand clip, in ClipFoot foot) =>
+            shownAnkle * Quaternion.Inverse(
+                Quaternion.AngleAxis(Mathf.DeltaAngle(clip.Turn, shown.Turn), Vector3.up) * foot.AnkleTurn);
 
         private void RememberFeet()
         {
@@ -299,6 +349,23 @@ namespace Threnos.Game
             toes.rotation = turn * foot.ToesTurn;
         }
 
+        /// <summary>Both feet as the clip that shows now has them.</summary>
+        private readonly struct ClipFeet
+        {
+            public ClipFeet(MarrowBody body)
+            {
+                Left = new ClipFoot(body._leftLeg.End, body._leftToes);
+                Right = new ClipFoot(body._rightLeg.End, body._rightToes);
+                LeftStand = body.StandOf(body._leftToes, body._leftToesRest);
+                RightStand = body.StandOf(body._rightToes, body._rightToesRest);
+            }
+
+            public ClipFoot Left { get; }
+            public ClipFoot Right { get; }
+            public FootPlanter.Stand LeftStand { get; }
+            public FootPlanter.Stand RightStand { get; }
+        }
+
         /// <summary>Where a clip has a foot, before anything else is added to it.</summary>
         private readonly struct ClipFoot
         {
@@ -316,9 +383,9 @@ namespace Threnos.Game
             public Quaternion AnkleTurn { get; }
             public Quaternion ToesTurn { get; }
 
-            public Vector3 AnkleWith(in FootPlanter.Change change, out Quaternion turn)
+            public Vector3 AnkleWith(in FootPlanter.Change change, Quaternion tilt, out Quaternion turn)
             {
-                turn = Quaternion.AngleAxis(change.Turn, Vector3.up);
+                turn = tilt * Quaternion.AngleAxis(change.Turn, Vector3.up);
                 return _ball + change.Way + turn * (_ankle - _ball);
             }
         }
@@ -377,14 +444,16 @@ namespace Threnos.Game
         /// </summary>
         private void Ease()
         {
+            _easeShare = 0f;
             if (_easeTicksLeft == 0) return;
-            _carryover.Add(Mathf.SmoothStep(0f, 1f, _easeTicksLeft / (_easeTicks + 1f)));
+            _easeShare = Mathf.SmoothStep(0f, 1f, _easeTicksLeft / (_easeTicks + 1f));
+            _carryover.Add(_easeShare);
             _easeTicksLeft--;
         }
 
-        private void StopAt(float surface)
+        private void StopAt(float surface, bool keepsKnee = false)
         {
-            StopFootAt(_rightLeg, _rightLegRest, _rightToes, surface);
+            StopFootAt(_rightLeg, _rightLegRest, _rightToes, surface, keepsKnee);
             StopFistAt(_leftArm, FistReach, Vector3.left, surface);
             StopFistAt(_rightArm, _rightFistReach, Vector3.right, surface);
         }
@@ -427,7 +496,9 @@ namespace Threnos.Game
         }
 
         /// <summary>Folds the kicking leg when the target is closer than the body could step back.</summary>
-        private void StopFootAt(in Limb leg, in RestLimb rest, Transform toeBone, float surface)
+        /// <param name="keepsKnee">Whether the knee goes on pointing where the clip has it, as in a kick from the side.
+        /// Otherwise it folds toward the belly.</param>
+        private void StopFootAt(in Limb leg, in RestLimb rest, Transform toeBone, float surface, bool keepsKnee)
         {
             var foot = transform.InverseTransformPoint(leg.End.position);
             var toes = transform.InverseTransformPoint(toeBone.position);
@@ -436,6 +507,14 @@ namespace Threnos.Game
             if (past <= 0f) return;
 
             var footTurn = leg.End.rotation;
+            if (keepsKnee)
+            {
+                var ankle = leg.End.position;
+                BendLimb(leg, ankle - transform.forward * past, leg.Lower.position - (leg.Upper.position + ankle) / 2f);
+                leg.End.rotation = footTurn;
+                return;
+            }
+
             var bellyWay = Quaternion.Inverse(transform.rotation) * (_hipsRest.WorldTurn * Vector3.forward);
             foot.z -= past;
             rest.Reach(transform, foot, bellyWay, out _);

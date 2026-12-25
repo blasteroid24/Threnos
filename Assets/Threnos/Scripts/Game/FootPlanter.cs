@@ -100,7 +100,9 @@ namespace Threnos.Game
         }
 
         /// <param name="left">Where the clip has the left foot now.</param>
-        public void Tick(FootRule rule, in Stand left, in Stand right)
+        /// <param name="carried">How far the clip was carried along since the last tick by something it does not know
+        /// about. A foot that stands in the clip then stands, although its place in the world goes on.</param>
+        public void Tick(FootRule rule, in Stand left, in Stand right, Vector3 carried = default)
         {
             if (!_isOn)
             {
@@ -108,8 +110,8 @@ namespace Threnos.Game
             }
 
             if (rule == FootRule.Stands) StepIfNeeded(left, right);
-            Move(ref _feet[0], left);
-            Move(ref _feet[1], right);
+            Move(ref _feet[0], left, carried);
+            Move(ref _feet[1], right, carried);
         }
 
         private static void Take(ref Foot foot, in Stand shown, in Stand clip, bool wasOn)
@@ -169,9 +171,10 @@ namespace Threnos.Game
 
         private static float LiftFor(Vector3 way) => Mathf.Min(MostLift, LeastLift + LiftShare * Flat(way).magnitude);
 
-        private static void Move(ref Foot foot, in Stand clip)
+        private static void Move(ref Foot foot, in Stand clip, Vector3 carried)
         {
-            var clipStands = clip.IsDown && Flat(clip.Ball - foot.Clip).sqrMagnitude < StandingSpeed * StandingSpeed;
+            var clipStands = clip.IsDown &&
+                Flat(clip.Ball - foot.Clip - carried).sqrMagnitude < StandingSpeed * StandingSpeed;
             foot.Clip = clip.Ball;
             Move(ref foot, clip, clipStands);
             var shown = clip.Ball + foot.Now.Way;

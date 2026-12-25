@@ -124,6 +124,26 @@ namespace Threnos.Tests
             }
         }
 
+        /// <summary>After a kick the body still glides back while the foot of the clip already stands.</summary>
+        [Test]
+        public void AFootThatComesDownInAStrike_StandsAtOnce_WhileTheBodyIsCarried()
+        {
+            const float PerTick = 0.04f;
+            var right = Down(-0.1f, 0f);
+            var carried = Vector3.back * PerTick;
+            _feet.Take(Up(0.1f, 0f), right, Up(0.1f, 0f), right);
+            _feet.Tick(FootRule.Steps, Up(0.1f, 0f), right);
+            var stands = float.NaN;
+            for (var tick = 1; tick <= 6; tick++)
+            {
+                var clip = Down(0.1f, -tick * PerTick);
+                _feet.Tick(FootRule.Steps, clip, right, carried);
+                var now = clip.Ball.z + _feet.Of(0).Way.z;
+                if (tick > 1) Assert.That(now, Is.EqualTo(stands).Within(0.0001f), $"Tick {tick}");
+                stands = now;
+            }
+        }
+
         [Test]
         public void TheHips_StayBackAtTheStart_RunOnAtTheEnd_AndComeToRest()
         {

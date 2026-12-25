@@ -511,7 +511,7 @@ namespace Threnos.Game
                 _struckWith.Reach - surface, 0f, Mathf.Max(LeastCaughtStepBack, _struckWith.MostStepBack));
             var clip = _struckWith.Grab != null ? _struckWith.Grab.Miss : _struckWith.Clip;
             _body.Apply(_pose, new CapturedFrame(
-                new ClipMoment(clip, _struckWith.HitTime, 0f, 0), default, false, 1f, stepBack, surface));
+                new ClipMoment(clip, _struckWith.HitTime, 0f, 0, false, StrikeFeet), default, false, 1f, stepBack, surface));
             return true;
         }
 
@@ -593,16 +593,19 @@ namespace Threnos.Game
             // Whoever starts later into a move gives way from there on, and not all at once.
             var skipped = _firstFrame - 1;
             var gone = frame <= frames.FirstActiveFrame
-                ? (frame - skipped) / (frames.FirstActiveFrame - skipped)
+                ? Mathf.Min(1f, (frame - skipped) / ((frames.FirstActiveFrame - skipped) * captured.InPlaceAt))
                 // Stays there until the limb is folded away, then returns.
                 : Mathf.Min(1f, (frames.Total - frame) / (frames.Recovery * ReturnShare));
             return new CapturedFrame(
                 new ClipMoment(
                     captured.Grab != null ? captured.Grab.Miss : captured.ClipFor(IsHeavy(side)), time, step,
-                    frames.FirstActiveFrame / CaptureEaseShare),
+                    frames.FirstActiveFrame / CaptureEaseShare, false, StrikeFeet),
                 rest, _moveStarts, fadeOut,
                 stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
         }
+
+        /// <summary>Whoever plants the feet does so in a strike as well: the clip lifts them, and combat only moves the body.</summary>
+        private FootRule StrikeFeet => _footwork != null && _footwork.PlantsFeet ? FootRule.Steps : FootRule.Free;
 
         private static float SurfaceOf(FighterState side) => GapTo(side) * GroundSpace.MetersPerUnit;
 
