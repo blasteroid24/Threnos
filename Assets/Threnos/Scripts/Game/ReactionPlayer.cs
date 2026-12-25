@@ -62,7 +62,7 @@ namespace Threnos.Game
         /// <param name="frame">The frame to show, which in slow motion can lie between two.</param>
         /// <param name="isLifted">Whether a finisher holds them off the floor, or did until it let go.</param>
         /// <param name="victim">Made for the finisher that holds them, one frame for each of its ticks. Can be null.</param>
-        /// <param name="made">Made for the move that hit them. Without a clip the usual reactions do.</param>
+        /// <param name="made">Made for the move that hit them, on their feet or thrown down. Without a clip the usual reactions do.</param>
         /// <param name="moment">What to show.</param>
         /// <returns>False when there is no clip for this, and a pose has to do.</returns>
         public bool TryTick(FighterState side, int freeze, float frame, bool isLifted, AnimationClip victim,
@@ -137,7 +137,8 @@ namespace Threnos.Game
                 _ticks = 0;
                 _time = 0f;
                 _flinch = isLifted ? _reactions.AirHit
-                    : made.Clip != null && side.Action == FighterAction.HitStun ? made
+                    : made.Clip != null &&
+                        (side.Action == FighterAction.HitStun || side.Action == FighterAction.Down && side.GetsUp) ? made
                     : Pick(side, freeze);
                 _reels = side.Action == FighterAction.Down && !side.GetsUp;
                 _comesDown = false;
@@ -257,7 +258,8 @@ namespace Threnos.Game
                 return side.HitBy != null && HeightOf(side.HitBy) < LegHeight ? _reactions.SweepFall : _reactions.Fall;
             }
 
-            if (side.Action == FighterAction.BlockStun) return freeze > HardFreeze ? _reactions.BlockHard : default;
+            if (side.Action == FighterAction.BlockStun)
+                return freeze > HardFreeze ? _reactions.BlockHard : _reactions.BlockLight;
             if (side.Action != FighterAction.HitStun) return default;
 
             if (_reactions.Lifts(side.HitBy.Id)) return _reactions.Lifted;

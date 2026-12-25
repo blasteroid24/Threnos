@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using Threnos.Combat;
 using Threnos.Game;
 using UnityEditor;
 using UnityEngine;
@@ -39,6 +40,16 @@ namespace Threnos.Tests
         [TestCase("StillWaterCatch")]
         [TestCase("AnswerFaint")]
         [TestCase("AnswerFull")]
+        [TestCase("WalkForward")]
+        [TestCase("WalkBack")]
+        [TestCase("SidestepLeft")]
+        [TestCase("SidestepRight")]
+        [TestCase("DashForward")]
+        [TestCase("DashBack")]
+        [TestCase("Guard")]
+        [TestCase("BlockLight")]
+        [TestCase("BlockHard")]
+        [TestCase("FloorToll")]
         public void Forearms_NeverRollAroundThemselves_InOneTick(string file)
         {
             var clip = AssetDatabase.LoadAllAssetsAtPath($"{Models}/Moves/{file}.fbx").OfType<AnimationClip>()
@@ -68,6 +79,36 @@ namespace Threnos.Tests
             {
                 Object.DestroyImmediate(body);
             }
+        }
+
+        /// <summary>One tick of combat shows one frame of the clip, so a foot that stands in the clip stands in the fight.</summary>
+        [Test]
+        public void Steps_AreAsLongAsCombatMovesHim()
+        {
+            var movement = FighterFile.Parse(
+                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/vesper-lune.json").text).Movement;
+            var steps = AssetDatabase.LoadAssetAtPath<Footwork>($"{Models}/Moves/Footwork.asset");
+            Assert.That(Ticks(steps.SidestepLeft), Is.EqualTo(movement.SidestepTicks).Within(0.01f));
+            Assert.That(Ticks(steps.SidestepRight), Is.EqualTo(movement.SidestepTicks).Within(0.01f));
+            Assert.That(Ticks(steps.DashForward), Is.EqualTo(movement.DashForwardTicks).Within(0.01f));
+            Assert.That(Ticks(steps.DashBack), Is.EqualTo(movement.DashBackTicks).Within(0.01f));
+            Assert.That(
+                Ticks(steps.WalkForward) * movement.WalkForward * GroundSpace.MetersPerUnit,
+                Is.EqualTo(steps.ForwardStride).Within(0.01f));
+            Assert.That(
+                Ticks(steps.WalkBack) * movement.WalkBack * GroundSpace.MetersPerUnit,
+                Is.EqualTo(steps.BackStride).Within(0.01f));
+
+            static float Ticks(AnimationClip clip) => clip.length / Tick;
+        }
+
+        [Test]
+        public void OnlyVesper_PlantsHisFeet()
+        {
+            var planted = AssetDatabase.FindAssets("t:Footwork", new[] { "Assets/Threnos" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => AssetDatabase.LoadAssetAtPath<Footwork>(path).PlantsFeet);
+            Assert.That(planted, Is.EqualTo(new[] { $"{Models}/Moves/Footwork.asset" }));
         }
 
         [Test]

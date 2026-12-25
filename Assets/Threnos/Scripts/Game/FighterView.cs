@@ -99,6 +99,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Bombs, blades and copies of folded paper.")] private PaperSpecials _paper;
         [SerializeField, Tooltip("Optional. A stored hit that runs along the arms.")] private ArmSound _armSound;
         [SerializeField, Tooltip("Optional. A finisher that brings the moon down.")] private Moonfall _moonfall;
+        [SerializeField, Tooltip("Optional. Rings on the floor around a move that strikes it.")] private FloorRing _floorRing;
         [SerializeField, Tooltip("Optional. Expressions.")] private FaceShapes _face;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
 
@@ -223,6 +224,7 @@ namespace Threnos.Game
                 if (_paper != null) _paper.IsVisible = value;
                 if (_armSound != null) _armSound.IsVisible = value;
                 if (_moonfall != null) _moonfall.IsVisible = value;
+                if (_floorRing != null) _floorRing.IsVisible = value;
             }
         }
 
@@ -236,6 +238,7 @@ namespace Threnos.Game
                 if (_stone != null) _stone.FlashShare = value;
                 if (_armSound != null) _armSound.FlashShare = value;
                 if (_moonfall != null) _moonfall.FlashShare = value;
+                if (_floorRing != null) _floorRing.FlashShare = value;
             }
         }
 
@@ -291,6 +294,7 @@ namespace Threnos.Game
             if (_stone != null) _stone.ResetTo(side);
             if (_armSound != null) _armSound.Forget();
             if (_moonfall != null) _moonfall.Forget();
+            if (_floorRing != null) _floorRing.Forget();
             if (_face != null) _face.Forget();
             PlaceShadow();
             _storeLight = StoreLightOf(side);
@@ -341,6 +345,7 @@ namespace Threnos.Game
                 _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
             if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body);
             if (_moonfall != null) _moonfall.Tick(fight, side, _shownFrame, _pace, _finisher.StandOff, _body);
+            if (_floorRing != null) _floorRing.Tick(fight, side, StrikePoint);
             if (_paper == null) return;
 
             _paper.Tick(fight, side, _shownFrame, _target == null ? null : _target._body);
@@ -366,6 +371,7 @@ namespace Threnos.Game
             if (_stone != null) _stone.Rehearse();
             if (_paper != null) _paper.Rehearse();
             if (_moonfall != null) _moonfall.Rehearse();
+            if (_floorRing != null) _floorRing.Rehearse();
         }
 
         private void Awake()
@@ -512,10 +518,17 @@ namespace Threnos.Game
         /// <summary>What the move that hit this side has made for it. Mostly nothing.</summary>
         private Reactions.Flinch VictimOf(FighterState side)
         {
-            if (side.Action != FighterAction.HitStun || _target == null || side.HitBy == null) return default;
+            if (_target == null || side.HitBy == null) return default;
 
             var captured = _target.CapturedFor(side.HitBy.Id);
-            return captured == null ? default : captured.VictimFor(IsHeavy(side.Opponent));
+            if (captured == null) return default;
+
+            return side.Action switch
+            {
+                FighterAction.HitStun => captured.VictimFor(IsHeavy(side.Opponent)),
+                FighterAction.Down when side.GetsUp && !side.FellFromAir => captured.Thrown,
+                _ => default,
+            };
         }
 
         /// <summary>Whether a heavy stored hit goes back, or just did.</summary>

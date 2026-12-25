@@ -74,7 +74,6 @@ namespace Threnos.Game
         /// <summary>Meters above the floor. Whoever is hit there folds over it.</summary>
         private const float SoundHeight = 1.05f;
         private const int SwallowTicks = 16;
-        private const int TollTicks = 26;
 
         [SerializeField] private MeshRenderer _quadPrefab;
         [SerializeField] private Material _flash;
@@ -564,7 +563,7 @@ namespace Threnos.Game
             }
             else if (HitsAllAround(move.Hit.Box))
             {
-                AddPulse(place + Vector3.up * DustHeight, traces.Color, 0.4f, 3.4f, TollTicks);
+                // The rings on the floor come with the fighter.
                 Add(_flash, hand, Vector3.up, traces.Color, FlashSize, FlashSize, FlashTicks);
                 RaiseDust(place, Vector3.zero, 6, 1.5f);
             }

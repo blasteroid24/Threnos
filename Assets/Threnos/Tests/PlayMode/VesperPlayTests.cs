@@ -302,6 +302,82 @@ namespace Threnos.Tests
             }
         }
 
+        /// <summary>However he moves and wherever he stops, a foot on the floor stays where it is.</summary>
+        [UnityTest]
+        public IEnumerator HisFeet_NeverSlide_WhileHeMovesByHimself()
+        {
+            const float OnTheFloor = 0.006f;
+            const float MostSlide = 0.02f;
+            yield return Fight();
+            StandAt(2600);
+            var toes = new[] { Bone("Toes.L"), Bone("Toes.R") };
+            var rest = toes.Min(toe => toe.position.y);
+            var before = new Vector3[2];
+            var place = "";
+            var wrong = new List<string>();
+
+            // Stopping early and late catches the feet in every phase of a step.
+            for (var ticks = 3; ticks < 36; ticks += 4)
+            {
+                Move("walks", ticks, FighterButtons.Forward);
+                Move("walks back", ticks, FighterButtons.Back);
+            }
+
+            Move("steps left", 1, FighterButtons.SidestepLeft);
+            Move("steps right", 1, FighterButtons.SidestepRight);
+            Dash("dashes", FighterButtons.Forward);
+            Dash("dashes back", FighterButtons.Back);
+            Assert.That(wrong, Is.Empty);
+
+            void Dash(string name, FighterButtons way)
+            {
+                Move(name, 2, way, 2);
+                Move(name, 2, way);
+            }
+
+            void Move(string name, int ticks, FighterButtons way, int stands = 40)
+            {
+                for (var i = 0; i < ticks + stands; i++)
+                {
+                    for (var foot = 0; foot < 2; foot++) before[foot] = toes[foot].position;
+                    place = $"{name} for {ticks}, tick {i + 1}";
+                    var press = i < ticks ? way : None;
+                    _held(press);
+                    _pressed(i == 0 ? press & ~FighterButtons.Directions : None);
+                    _tick();
+                    for (var foot = 0; foot < 2; foot++)
+                    {
+                        var (last, now) = (before[foot], toes[foot].position);
+                        if (Mathf.Max(last.y, now.y) > rest + OnTheFloor) continue;
+                        last.y = now.y;
+                        var slid = Vector3.Distance(last, now);
+                        if (slid > MostSlide) wrong.Add($"{toes[foot].name} {slid * 100f:F1} cm, {place}");
+                    }
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheGroundToll_LaysThePalmOnTheFloor_AndRingsOnIt()
+        {
+            yield return Fight();
+            _room.Fight.FillPowerOfBoth();
+            StandAt(1000);
+            var ring = Figure().GetComponentInChildren<FloorRing>();
+            Tick(FighterButtons.Forward | FighterButtons.Special);
+            while (Vesper.Frame < Vesper.Move.Frames.FirstActiveFrame)
+            {
+                Assert.That(ring.IsLit, Is.False);
+                Tick(None);
+            }
+
+            Assert.That(Bone("Hand.R").position.y, Is.InRange(0.03f, 0.14f));
+            Assert.That(ring.IsLit, Is.True);
+            Assert.That(Echo.Action, Is.EqualTo(FighterAction.Down));
+            for (var i = 0; i < 60; i++) Tick(None);
+            Assert.That(ring.IsLit, Is.False);
+        }
+
         [UnityTest]
         public IEnumerator TheAnswerAndTheGroundToll_KeepHimInHisPlace()
         {

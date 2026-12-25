@@ -143,6 +143,96 @@ MonoBehaviour:
   _line: {fileID: 2100000, guid: 9634ee80791004c2b83c8bfc44f5e8c4, type: 2}
   _dustMaterial: {fileID: 2100000, guid: 2cd28fd4033cc47a388d0e102cb4c707, type: 2}
   _color: {r: 0.62, g: 0.72, b: 1, a: 1}
+--- !u!1 &2227487783669863934
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5922444209073004232}
+  - component: {fileID: 6946067905680707554}
+  - component: {fileID: 21813275066468881}
+  m_Layer: 0
+  m_Name: Quad
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5922444209073004232
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2227487783669863934}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4779245829734646905}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &6946067905680707554
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2227487783669863934}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &21813275066468881
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2227487783669863934}
+  m_Enabled: 0
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9720fc4ad1e4941c9811ee390d9a94f4, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4064800601651296945
 GameObject:
   m_ObjectHideFlags: 0
@@ -323,6 +413,54 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5484072455027647372
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4779245829734646905}
+  - component: {fileID: 2387630951631222552}
+  m_Layer: 0
+  m_Name: FloorRing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4779245829734646905
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5484072455027647372}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5922444209073004232}
+  m_Father: {fileID: 6958448643087942437}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2387630951631222552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5484072455027647372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858d90247315d423283c4ab3e1388ea8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.FloorRing
+  _quad: {fileID: 21813275066468881}
+  _color: {r: 0.62, g: 0.72, b: 1, a: 1}
+  _size: 3.6
 --- !u!1 &7981110755964978050
 GameObject:
   m_ObjectHideFlags: 0
@@ -335,7 +473,6 @@ GameObject:
   - component: {fileID: 2159840231387070609}
   - component: {fileID: 2888804970786025884}
   - component: {fileID: 7701847723572267127}
-  - component: {fileID: 6731852896161450794}
   - component: {fileID: 615161056167151974}
   - component: {fileID: 8580904452063998512}
   m_Layer: 0
@@ -362,6 +499,7 @@ Transform:
   - {fileID: 5021471553211195961}
   - {fileID: 8765897896477966983}
   - {fileID: 6595219955758012623}
+  - {fileID: 4779245829734646905}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2159840231387070609
@@ -512,9 +650,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
   - {fileID: 11400000, guid: 69838a8f56c6f42168d67dddb910c275, type: 2}
   _footwork: {fileID: 11400000, guid: c02325d40977c4df98b9ba06dadbc6a8, type: 2}
-  _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
+  _reactions: {fileID: 11400000, guid: 33acca2b95c814908bf1f1c5cb24dc52, type: 2}
   _finisher: {fileID: 11400000, guid: bcab2f3bf48c3499296ce91b605d3890, type: 2}
-  _afterimages: {fileID: 6731852896161450794}
+  _afterimages: {fileID: 0}
   _lantern: {fileID: 0}
   _fire: {fileID: 0}
   _arcs: {fileID: 0}
@@ -522,23 +660,9 @@ MonoBehaviour:
   _paper: {fileID: 0}
   _armSound: {fileID: 8580904452063998512}
   _moonfall: {fileID: 1375268227517269525}
+  _floorRing: {fileID: 2387630951631222552}
   _face: {fileID: 615161056167151974}
   _shadow: {fileID: 5021471553211195961}
---- !u!114 &6731852896161450794
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7981110755964978050}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6335e12235a8c479ab66cdecff8b3782, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Afterimages
-  _body: {fileID: 2711683297053156327}
-  _parts: []
-  _material: {fileID: 2100000, guid: 63ec03ab0e2ca4a5ca26c8a09a08fde5, type: 2}
 --- !u!114 &615161056167151974
 MonoBehaviour:
   m_ObjectHideFlags: 0

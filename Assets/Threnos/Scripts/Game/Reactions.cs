@@ -24,6 +24,7 @@ namespace Threnos.Game
         [SerializeField] private Flinch _leg;
         [SerializeField, Tooltip("Knocked back on their feet, for the heaviest hits.")] private Flinch _stagger;
         [SerializeField] private Flinch _blockHard;
+        [SerializeField, Tooltip("Optional. Without it a light blow on the guard uses a pose.")] private Flinch _blockLight;
         [SerializeField, Tooltip("Thrown on the back. The peak is the landing.")] private Flinch _fall;
         [SerializeField, Tooltip("Legs swept away. The peak is the landing, and it ends like the fall.")]
         private Flinch _sweepFall;
@@ -48,6 +49,7 @@ namespace Threnos.Game
         public Flinch Leg => _leg;
         public Flinch Stagger => _stagger;
         public Flinch BlockHard => _blockHard;
+        public Flinch BlockLight => _blockLight;
         public Flinch Fall => _fall;
         public Flinch SweepFall => _sweepFall;
         public Flinch Lifted => _lifted;
@@ -72,7 +74,12 @@ namespace Threnos.Game
                 _head, _headHard, _body, _bodyHard, _leg, _stagger, _blockHard, _fall, _sweepFall, _lifted, _knockout,
                 Launched, AirHit, AirFall, AirLand,
             }
-            .Select(flinch => flinch.Clip).Append(_getUp);
+            .Select(flinch => flinch.Clip).Append(_getUp).Concat(Optional(_blockLight));
+
+        private static IEnumerable<AnimationClip> Optional(Flinch flinch)
+        {
+            if (flinch.Clip != null) yield return flinch.Clip;
+        }
 
         private static Flinch Or(in Flinch own, in Flinch standIn) => own.Clip != null ? own : standIn;
     }

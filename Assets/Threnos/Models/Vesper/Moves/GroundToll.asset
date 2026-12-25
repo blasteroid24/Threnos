@@ -13,9 +13,66 @@ MonoBehaviour:
   m_Name: GroundToll
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: ground-toll
-  _clip: {fileID: -623603649343465320, guid: d0794b3eeee2e43ea9320f4aa3847de9, type: 3}
-  _hitTime: 0.5667
-  _leaveTime: 0.6667
+  _clip: {fileID: -623603649343465320, guid: db822f0dc509419eb4b582d608f7bc56, type: 3}
+  _hitTime: 0.16666667
+  _leaveTime: 0.21666667
   _reach: 0.285
   _mostStepBack: 0
   _worksFromAfar: 1
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 992269ddc8a64c52ac39a52d61ec298c, type: 3}
+    Peak: 0.53333336
+  _catch: {fileID: 0}
+  _face:
+    _keys:
+    - Frame: 1
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 4
+      Look:
+        Shut: 0
+        Brow: 0.7
+        Effort: 0.4
+        Mouth: 0
+    - Frame: 10
+      Look:
+        Shut: 0.2
+        Brow: 1
+        Effort: 1
+        Mouth: 0.5
+    - Frame: 14
+      Look:
+        Shut: 0.8
+        Brow: 0.4
+        Effort: 0.2
+        Mouth: 0
+    - Frame: 27
+      Look:
+        Shut: 1
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+    - Frame: 34
+      Look:
+        Shut: 0
+        Brow: 0
+        Effort: 0
+        Mouth: 0
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
