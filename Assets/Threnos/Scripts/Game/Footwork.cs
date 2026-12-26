@@ -26,6 +26,8 @@ namespace Threnos.Game
 
         [SerializeField, Tooltip("On: a standing foot stays where it is on the floor, and the weight of the body runs on.")]
         private bool _plantsFeet;
+        [SerializeField, Tooltip("On: the walks fit their stride by themselves, and only other clips need the feet planted.")]
+        private bool _walksUnplanted;
         [SerializeField, Tooltip("On: the walks are slow enough to hear both feet.")] private bool _hearsBothFeet;
 
         [Header("When a foot comes down that should be heard, as a share of the clip")]
@@ -39,6 +41,7 @@ namespace Threnos.Game
 
         public float OpenHands => _openHands;
         public bool PlantsFeet => _plantsFeet;
+        public bool WalksUnplanted => _walksUnplanted;
         public bool HearsBothFeet => _hearsBothFeet;
         public AnimationClip Stance => _stance;
         public AnimationClip Guard => _guard;
