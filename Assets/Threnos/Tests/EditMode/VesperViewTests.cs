@@ -131,7 +131,7 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void OnlyVesperMarrowAndIsolde_PlantTheirFeet_AndOnlyVesperWhileWalking()
+        public void OnlyVesperMarrowIsoldeAndBako_PlantTheirFeet_AndOnlyVesperWhileWalking()
         {
             var planted = AssetDatabase.FindAssets("t:Footwork", new[] { "Assets/Threnos" })
                 .Select(AssetDatabase.GUIDToAssetPath)
@@ -141,6 +141,7 @@ namespace Threnos.Tests
             {
                 Vesper, "Assets/Threnos/Models/Marrow/Footwork/Footwork.asset",
                 "Assets/Threnos/Models/Isolde/Moves/Footwork.asset",
+                "Assets/Threnos/Models/Bako/Moves/Footwork.asset",
             }));
             Assert.That(
                 planted.Where(path => !AssetDatabase.LoadAssetAtPath<Footwork>(path).WalksUnplanted),
