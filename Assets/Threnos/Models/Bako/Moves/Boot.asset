@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Boot
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: boot
-  _clip: {fileID: -623603649343465320, guid: 50778fdfa7d0f4fe8aa17c93fa670075, type: 3}
+  _clip: {fileID: -623603649343465320, guid: ae7cd064c73d44328d37d3b7a0a7b3ba, type: 3}
   _hitTime: 0.3
-  _leaveTime: 0.35
+  _leaveTime: 0.33333334
   _reach: 1.09
   _mostStepBack: 0.45
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: fab40ec95a30482db1bc8f8ee67443e4, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

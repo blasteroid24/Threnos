@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Headbutt
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: headbutt
-  _clip: {fileID: -623603649343465320, guid: e7917a2f616a345a4aaa3d0d24f33a12, type: 3}
+  _clip: {fileID: -623603649343465320, guid: bb71562f54bd454680ff2610fb080430, type: 3}
   _hitTime: 0.2
-  _leaveTime: 0.25
+  _leaveTime: 0.23333333
   _reach: 0.7
   _mostStepBack: 0.15
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 87670fdf0bfa48259c7ab81b95b4b06c, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

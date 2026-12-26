@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Stomp
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: stomp
-  _clip: {fileID: -623603649343465320, guid: 9f445288bddd7456bb835ac376963358, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 87afab7a672145f8b5ba61368bc0d9e5, type: 3}
   _hitTime: 0.28333333
-  _leaveTime: 0.33333334
+  _leaveTime: 0.31666666
   _reach: 1.01
   _mostStepBack: 0.4
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: ac19fe1562944836bca75825be2a61ed, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
