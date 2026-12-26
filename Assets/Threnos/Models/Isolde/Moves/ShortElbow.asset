@@ -13,10 +13,34 @@ MonoBehaviour:
   m_Name: ShortElbow
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: short-elbow
-  _clip: {fileID: -623603649343465320, guid: 13f348688e84242baa864636c725fbf5, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 67358c3e31a442199c12db772d73471a, type: 3}
   _hitTime: 0.15
   _leaveTime: 0.18333334
-  _reach: 0.69
+  _reach: 0.7
   _mostStepBack: 0.25
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 1
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 76f8d0acd7cd4110abdf4159471568c1, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 1c1fbd4cd098467bb103f1f145ddd3ec, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

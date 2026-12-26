@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: Riveter
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: riveter
-  _clip: {fileID: -623603649343465320, guid: 283c6af32b3d84ee0a8564f6e263ec49, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 83a7abc04a3c4422a8797c35ec136ccb, type: 3}
   _hitTime: 0.16666667
   _leaveTime: 0.2
-  _reach: 0.964
+  _reach: 1
   _mostStepBack: 0.3
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 88cbfe7931774d708a6d4e052b890c7c, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: e1311473f7ff45a6b44f878602413719, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

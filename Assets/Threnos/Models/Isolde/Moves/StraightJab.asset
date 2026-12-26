@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: StraightJab
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: straight-jab
-  _clip: {fileID: -623603649343465320, guid: df9e80d0ce7ee467185a83993cbbe9c6, type: 3}
+  _clip: {fileID: -623603649343465320, guid: b6a9f4718b214cfd97a42b63e75d41bf, type: 3}
   _hitTime: 0.1
   _leaveTime: 0.11666667
-  _reach: 0.924
+  _reach: 0.955
   _mostStepBack: 0.25
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: b4f80ab13ac04962a8b8ce1984bf539b, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 206093b3df6044408cadf07b09d52a14, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
