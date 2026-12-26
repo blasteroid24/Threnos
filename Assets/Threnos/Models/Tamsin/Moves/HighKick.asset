@@ -16,7 +16,7 @@ MonoBehaviour:
   _clip: {fileID: -623603649343465320, guid: 056e09f9271a4c818bf7e3fb47d90dec, type: 3}
   _hitTime: 0.23333333
   _leaveTime: 0.26666668
-  _reach: 0.9
+  _reach: 0.87
   _mostStepBack: 0.45
   _inPlaceAt: 0
   _worksFromAfar: 0
@@ -25,6 +25,7 @@ MonoBehaviour:
   _limb: 0
   _grab: {fileID: 0}
   _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
   _victim:
     Clip: {fileID: -623603649343465320, guid: 0e7f03faece04e7992ebaf9f1f692a35, type: 3}
     Peak: 0.1
