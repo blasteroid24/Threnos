@@ -46,14 +46,34 @@ namespace Threnos.Combat
         /// <summary>What differs first between two moments, in words, or null. This one has to be made with names.</summary>
         public string FirstDifference(SavedMoment other)
         {
+            var differences = DifferencesTo(other);
+            return differences.Count == 0 ? null : differences[0];
+        }
+
+        /// <summary>Everything that differs, in words. This one has to be made with names. After a list of another length the names no
+        /// longer fit the other side's numbers, so what comes first says the most.</summary>
+        public List<string> DifferencesTo(SavedMoment other)
+        {
             if (_names == null) throw new InvalidOperationException("Only a moment made with names can say what differs.");
 
+            var differences = new List<string>();
             for (var i = 0; i < Math.Min(_count, other._count); i++)
             {
-                if (_values[i] != other._values[i]) return $"{_names[i]}: {_values[i]} and {other._values[i]}";
+                if (_values[i] != other._values[i]) differences.Add($"{_names[i]}: {_values[i]} and {other._values[i]}");
             }
 
-            return _count == other._count ? null : $"{_count} and {other._count} numbers";
+            if (_count != other._count) differences.Add($"{_count} and {other._count} numbers");
+            return differences;
+        }
+
+        /// <summary>Takes over the numbers of another one, without its names.</summary>
+        public void CopyFrom(SavedMoment other)
+        {
+            if (_names != null) throw new InvalidOperationException("The names would no longer fit.");
+
+            if (_values.Length < other._count) Array.Resize(ref _values, other._values.Length);
+            Array.Copy(other._values, _values, other._count);
+            _count = other._count;
         }
 
         internal void BeginSaving()

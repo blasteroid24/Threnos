@@ -4,6 +4,7 @@
   "references": [
     "Threnos.Combat",
     "Threnos.Game",
+    "Threnos.Online",
     "Unity.InputSystem",
     "UnityEngine.TestRunner"
   ],

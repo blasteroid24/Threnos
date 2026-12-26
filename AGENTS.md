@@ -23,6 +23,7 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
 ## Structure
 
     Assets/Threnos/Scripts/Combat   Rules of the fight. Plain C#, no UnityEngine (the asmdef enforces it)
+    Assets/Threnos/Scripts/Online   Two people far apart: guessing, going back, comparing. Plain C#, no UnityEngine
     Assets/Threnos/Scripts/Game     Unity side: input, animation, camera, UI, effects, sound
     Assets/Threnos/Scripts/Editor   Editor tools
     Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
@@ -36,7 +37,8 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Settings                   URP settings
     tools/                            Command-line scripts
 
-- `Game` may use `Combat`. `Combat` never uses `Game`.
+- `Game` may use `Combat` and `Online`, `Online` only `Combat`. `Combat` uses neither.
+- A sound or effect for one frame of a move asks `side.JustReached(frame)`, not `side.Frame == frame`. Online, frames can be left out.
 - Our files go in `Assets/Threnos`. Store packs and other outside assets go in `Assets/ThirdParty/<name>`, unedited.
 - Create a folder when its first file needs it, not before.
 

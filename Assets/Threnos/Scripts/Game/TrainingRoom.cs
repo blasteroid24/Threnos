@@ -243,7 +243,16 @@ namespace Threnos.Game
 
         private void Tick()
         {
-            TickFight(_fighterControls.Take());
+            var input = _fighterControls.Take();
+            if (Match == null) Fight.Tick(input);
+            else Match.Tick(input);
+            ShowTick();
+        }
+
+        /// <summary>Lets everything that is seen, heard and felt take the tick that was just played.</summary>
+        internal void ShowTick()
+        {
+            if (Match != null) ShowMatch();
             var viewPoint = _sideCamera.Camera.transform.position;
             _fighterView.ViewPoint = viewPoint;
             if (_isMatch) _opponentView.ViewPoint = viewPoint;
@@ -278,15 +287,8 @@ namespace Threnos.Game
             if (_isMatch) _opponentView.ShowOnTarget(Fight, Fight.Opponent);
         }
 
-        private void TickFight(in FighterInput input)
+        private void ShowMatch()
         {
-            if (Match == null)
-            {
-                Fight.Tick(input);
-                return;
-            }
-
-            Match.Tick(input);
             _sounds.Announce(Match);
             _roundSounds.ShowTick(Match);
             if (Match.RoundBegins) ResetViews();
