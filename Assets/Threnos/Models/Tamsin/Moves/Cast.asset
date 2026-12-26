@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: Cast
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: cast
-  _clip: {fileID: -623603649343465320, guid: 840fd01ce89d147bf9c318ada3bf3bdb, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 6cd958350e164c2f99224f867dca255c, type: 3}
   _hitTime: 0.38333333
   _leaveTime: 0.43333334
   _reach: 1.186
   _mostStepBack: 0
+  _inPlaceAt: 0
   _worksFromAfar: 1
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: db689545bdb94d348ce1f5e423ec3980, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
