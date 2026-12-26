@@ -12,6 +12,111 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 918bf3b14a7744b7da37a8f6c60a045e, type: 3}
   m_Name: Finisher
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedFinisher
+  _whole: {fileID: -623603649343465320, guid: 8d2499fa02b9449d83cb7f5293cf5fa9, type: 3}
+  _passesTarget: 0
+  _standOff: 0
+  _targetLift: 0
+  _victim: {fileID: -623603649343465320, guid: a3fce2328d2b45868cdf5a9629e57371, type: 3}
+  _limbs: 000000000100000002000000040000000100000001000000i
+  _openHands:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 12
+      value: 0.9
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 17
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 58
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 66
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 76
+      value: 0.7
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 82
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 150
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 186
+      value: 0.9
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 203
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _stepBackAfter: 0
+  _face:
+    _keys: []
   _strikes:
   - {fileID: 11400000, guid: db0f74cdd99a949eaa4ff803de78c231, type: 2}
   - {fileID: 11400000, guid: 559fb4a2fa8b64548a1518b0476776e1, type: 2}
@@ -20,3 +125,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 33e1cc2a58ad94dedaa557938c50bbf3, type: 2}
   _ending: {fileID: -623603649343465320, guid: f45d6511c674a406684ceef88d1ff716, type: 3}
   _restTime: 1.9583334
+  _endsWithBlow: 0
