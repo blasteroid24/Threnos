@@ -53,14 +53,14 @@ namespace Threnos.Game
         private const float FloorHeight = 0.03f;
 
         /// <summary>Meters from the middle of a body to where the lantern lies on it.</summary>
-        private const float BodyDepth = 0.30f;
+        private const float BodyDepth = 0.285f;
 
         /// <summary>From the middle of the body to the hand: under the first the hand says nothing about the front.</summary>
         private const float HandIsNear = 0.35f;
         private const float HandIsClear = 0.6f;
 
         /// <summary>How much of the lantern is above the belt of somebody who is thrown.</summary>
-        private const float BeltShare = 0.35f;
+        private const float BeltShare = 0.2f;
 
         [SerializeField, Tooltip("The bone at the top of the lantern.")] private Transform _lantern;
         [SerializeField, Tooltip("The hand at the end of the chain arm.")] private Transform _hand;
