@@ -53,6 +53,10 @@ namespace Threnos.Combat
         /// at 0, on the tick of the hit.</summary>
         public int Frame { get; internal set; }
 
+        /// <summary>How many frames right before this one were not shown yet. Usually 0, and -1 while the fight stands still, because then this
+        /// one was shown before. Online, playing ticks again can leave out more. Only for the picture, so it is not saved.</summary>
+        internal int FramesUnseen { get; set; }
+
         /// <summary>Which way the current or last sidestep goes.</summary>
         public bool SidestepsLeft { get; private set; }
 
@@ -211,6 +215,9 @@ namespace Threnos.Combat
             _landed.Clear();
             EndCombo();
         }
+
+        /// <summary>For sounds and effects that belong to one frame of an action: true once, also when that frame itself was never shown.</summary>
+        public bool JustReached(int frame) => frame <= Frame && frame >= Frame - FramesUnseen;
 
         /// <summary>A new field that changes during a fight has to be added here. <c>SavedMomentTests</c> fails until it is.</summary>
         internal void SaveOrRestore(SavedMoment moment)

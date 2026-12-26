@@ -24,7 +24,7 @@ namespace Threnos.Game
         public static bool Carries(FighterState side) => WasThrown(side) && side.Frame < Ticks;
 
         /// <summary>True on the one frame on which they hit the floor.</summary>
-        public static bool LandsNow(FighterState side) => WasThrown(side) && side.Frame == Ticks;
+        public static bool LandsNow(FighterState side) => WasThrown(side) && side.JustReached(Ticks);
 
         /// <summary>How far the one who throws has come around, 0 to 1.</summary>
         /// <param name="frame">Ticks since the throw. 0 is the hit itself.</param>

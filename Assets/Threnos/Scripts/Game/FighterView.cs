@@ -860,7 +860,7 @@ namespace Threnos.Game
             }
 
             // Whoever gets up and is grabbed on the same tick is thrown anew.
-            if (side.Frame == 0 && (!_carried.IsOn || _carriedFrame > 0))
+            if (side.JustReached(0) && (!_carried.IsOn || _carriedFrame > 0))
             {
                 _carried.Stop();
                 var captured = Target == null ? null : Target.CapturedFor(side.HitBy.Id);
@@ -886,7 +886,7 @@ namespace Threnos.Game
         private void FollowThrow(FighterState side, Vector3 last)
         {
             if (side.Action != FighterAction.Down || side.Frame >= ThrowArc.Ticks || GrabThrow.Holds(side)) _isThrown = false;
-            else if (side.Frame == 0 && !_isThrown && side.HitBy?.PullTo < 0 && Vector3.Distance(last, _place) > LeastThrow)
+            else if (side.JustReached(0) && !_isThrown && side.HitBy?.PullTo < 0 && Vector3.Distance(last, _place) > LeastThrow)
             {
                 _isThrown = true;
                 _thrownFrom = last;
@@ -897,7 +897,7 @@ namespace Threnos.Game
         private void FollowBlow(FighterState side, Vector3 last)
         {
             if (!FallPath.IsBlownAway(side) || side.Frame >= FallPath.LandTick) _isBlownAway = false;
-            else if (side.Frame == 0 && !_isBlownAway)
+            else if (side.JustReached(0) && !_isBlownAway)
             {
                 _isBlownAway = true;
                 _thrownFrom = last;

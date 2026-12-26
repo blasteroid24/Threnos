@@ -39,9 +39,9 @@ namespace Threnos.Game
             return match.Phase switch
             {
                 // The first round is made before the first tick, so nobody ever sees its tick 0.
-                MatchPhase.Intro when match.PhaseTick == 1 => match.IsFinalRound ? RoundCue.FinalStart : RoundCue.Start,
-                MatchPhase.RoundOver when match.PhaseTick == 0 && match.EndedByTime => RoundCue.TimeOver,
-                MatchPhase.MatchOver when match.PhaseTick == 0 => match.Outcome switch
+                MatchPhase.Intro when match.JustReached(1) => match.IsFinalRound ? RoundCue.FinalStart : RoundCue.Start,
+                MatchPhase.RoundOver when match.JustReached(0) && match.EndedByTime => RoundCue.TimeOver,
+                MatchPhase.MatchOver when match.JustReached(0) => match.Outcome switch
                 {
                     MatchOutcome.FighterWins => RoundCue.Victory,
                     MatchOutcome.OpponentWins => RoundCue.Defeat,

@@ -45,8 +45,8 @@ namespace Threnos.Game
         /// <param name="palm">Where the fighter strikes the floor.</param>
         public void Tick(Fight fight, FighterState side, Vector3 palm)
         {
-            if (fight.HasAdvanced && side.Action == FighterAction.Attack && StrikesTheFloor(side.Move) &&
-                side.Frame == side.Move.Frames.FirstActiveFrame)
+            if (fight.HasNewFrames && side.Action == FighterAction.Attack && StrikesTheFloor(side.Move) &&
+                side.JustReached(side.Move.Frames.FirstActiveFrame))
             {
                 _ticks = 0;
                 _place = new Vector3(palm.x, Height, palm.z);

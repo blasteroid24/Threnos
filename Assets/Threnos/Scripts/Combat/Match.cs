@@ -59,6 +59,9 @@ namespace Threnos.Combat
         /// <summary>Ticks spent in the current phase.</summary>
         public int PhaseTick { get; private set; }
 
+        /// <summary>How many ticks of the phase right before this one were not shown yet, as in <see cref="FighterState.FramesUnseen"/>.</summary>
+        internal int PhaseTicksUnseen { get; set; }
+
         /// <summary>Counted from 1.</summary>
         public int Round { get; private set; }
 
@@ -126,6 +129,9 @@ namespace Threnos.Combat
                     break;
             }
         }
+
+        /// <summary>For the announcer and the like: true once, also when that tick of the phase itself was never shown.</summary>
+        public bool JustReached(int phaseTick) => phaseTick <= PhaseTick && phaseTick >= PhaseTick - PhaseTicksUnseen;
 
         /// <summary>Saves everything that can change, to come back to this tick later.</summary>
         public void Save(SavedMoment into)

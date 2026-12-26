@@ -102,8 +102,8 @@ namespace Threnos.Game
         public void Announce(Match match)
         {
             if (match.IsPractice) return;
-            if (match.Phase == MatchPhase.Fighting && match.PhaseTick == 0) Play(_fight, 1f);
-            if (match.Phase == MatchPhase.RoundOver && !match.EndedByTime && match.PhaseTick == KnockoutWordTick)
+            if (match.Phase == MatchPhase.Fighting && match.JustReached(0)) Play(_fight, 1f);
+            if (match.Phase == MatchPhase.RoundOver && !match.EndedByTime && match.JustReached(KnockoutWordTick))
                 Play(_knockout, 1f);
         }
 
@@ -137,27 +137,27 @@ namespace Threnos.Game
 
         private void PlayMotion(Fight fight, FighterState side)
         {
-            if (!fight.HasAdvanced) return;
+            if (!fight.HasNewFrames) return;
 
             if (side.Action == FighterAction.Attack)
             {
                 if (SoundOf(side.Move) is { } sound)
                 {
                     // Heard when it goes off, whether it meets somebody or not.
-                    if (side.Frame == side.Move.Frames.FirstActiveFrame) Play(sound, 1f);
+                    if (side.JustReached(side.Move.Frames.FirstActiveFrame)) Play(sound, 1f);
                 }
                 else if (fight.HitStop == 0 && !IsSwingCovered(side, side.Move))
                 {
-                    PlaySwing(side.Move, side.Frame);
+                    PlaySwing(side);
                 }
             }
 
             if (side.Action == FighterAction.Finisher &&
                 FinisherPath.DashStartingAt(side.Data.Finisher, side.Frame) >= 0)
                 PlayNext(_dash, 0.8f);
-            if (side.Action is FighterAction.DashForward or FighterAction.DashBack && side.Frame == 1)
+            if (side.Action is FighterAction.DashForward or FighterAction.DashBack && side.JustReached(1))
                 PlayNext(_dash, DashVolume);
-            if (side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side) && !MoonSounds.CoversFall(side))
+            if (side.Action == FighterAction.Down && side.JustReached(FallPath.LandTickOf(side)) && !MoonSounds.CoversFall(side))
             {
                 PlayNext(_falls, FallVolume);
                 // The slam of a throw brings its own weight.
@@ -165,16 +165,18 @@ namespace Threnos.Game
             }
         }
 
-        private void PlaySwing(MoveData move, int frame)
+        private void PlaySwing(FighterState side)
         {
+            var move = side.Move;
             if (move.Effect is MoveEffect.Detonate or MoveEffect.Catch) return;
 
-            var hitsIn = SwingTickOf(move);
-            var isNextHit = move.Hits > 1 && frame > hitsIn && (frame - hitsIn) % move.HitGap == 0 &&
-                (frame - hitsIn) / move.HitGap < move.Hits;
-            if (frame != hitsIn && !isNextHit) return;
+            for (var hit = 0; hit < move.Hits; hit++)
+            {
+                if (!side.JustReached(SwingTickOf(move) + hit * move.HitGap)) continue;
 
-            PlayNext(WhooshOf(move), 0.7f);
+                PlayNext(WhooshOf(move), 0.7f);
+                return;
+            }
         }
 
         private AudioClip[] WhooshOf(MoveData move) =>

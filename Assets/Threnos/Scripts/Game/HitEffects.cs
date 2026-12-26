@@ -450,13 +450,13 @@ namespace Threnos.Game
 
         private void BeginTick(Fight fight, FighterState side, Traces traces, Vector3 strikePoint)
         {
-            if (fight.HasAdvanced && side.Action == FighterAction.Down && side.Frame == FallPath.LandTickOf(side))
+            if (fight.HasNewFrames && side.Action == FighterAction.Down && side.JustReached(FallPath.LandTickOf(side)))
             {
                 var isThrown = GrabThrow.LandsNow(fight, side);
                 RaiseDust(GroundSpace.ToWorld(side.Position), Vector3.zero, isThrown ? 5 : 3, isThrown ? 1.5f : 1.1f);
             }
 
-            if (fight.HasAdvanced && FighterIsElectric && side == fight.Fighter && FallPath.SlamsNow(side))
+            if (fight.HasNewFrames && FighterIsElectric && side == fight.Fighter && FallPath.SlamsNow(side))
             {
                 var ground = GroundSpace.ToWorld(side.Opponent.Position);
                 Add(_flash, ground, Vector3.right, _fighterTraces.Color, LightningStart, LightningEnd, LightningTicks);
@@ -464,7 +464,7 @@ namespace Threnos.Game
             }
 
             traces.FollowLimb(strikePoint, fight.HitStop > 0);
-            if (fight.HasAdvanced && side.Action == FighterAction.Attack && side.Frame == side.Move.Frames.FirstActiveFrame)
+            if (fight.HasNewFrames && side.Action == FighterAction.Attack && side.JustReached(side.Move.Frames.FirstActiveFrame))
                 LetSoundOut(side, side.Move, traces, strikePoint);
             ExtendRibbon(fight, side, traces, strikePoint);
         }

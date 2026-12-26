@@ -36,11 +36,11 @@ namespace Threnos.Game
         /// <summary>True on the one frame on which this side reaches the floor with them. A dummy does not fall, and is still hit.</summary>
         public static bool SlamsNow(FighterState side) =>
             side.Action == FighterAction.Finisher && side.Data.Finisher.SlamTicks > 0 &&
-            side.Frame == side.Data.Finisher.BurstFrame + side.Data.Finisher.SlamTicks;
+            side.JustReached(side.Data.Finisher.BurstFrame + side.Data.Finisher.SlamTicks);
 
         /// <summary>True on the one frame on which somebody comes down out of the air.</summary>
         public static bool LandsFromAir(FighterState side) =>
-            side.Action == FighterAction.Down && side.FellFromAir && side.Frame == 0;
+            side.Action == FighterAction.Down && side.FellFromAir && side.JustReached(0);
 
         /// <summary>Whoever came down out of the air lies there from the start.</summary>
         /// <returns>0 is standing, 1 is flat on the back.</returns>

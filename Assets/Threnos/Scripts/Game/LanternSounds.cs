@@ -57,7 +57,7 @@ namespace Threnos.Game
             if (side.Action != FighterAction.Attack || !LanternChain.UsesLantern(side.Move)) return LanternCue.None;
 
             var move = side.Move;
-            if (side.LanternComesHome && side.Frame == move.Frames.Startup + move.Frames.Active + 1) return LanternCue.ComesHome;
+            if (side.LanternComesHome && side.JustReached(move.Frames.Startup + move.Frames.Active + 1)) return LanternCue.ComesHome;
 
             var (cue, lead) = move.Effect switch
             {
@@ -66,13 +66,13 @@ namespace Threnos.Game
                 MoveEffect.Finisher => (LanternCue.Swing, SwingLeadTicks),
                 _ => (LanternCue.Cast, LanternChain.FlightTicks),
             };
-            return side.Frame == move.Frames.FirstActiveFrame - lead ? cue : LanternCue.None;
+            return side.JustReached(move.Frames.FirstActiveFrame - lead) ? cue : LanternCue.None;
         }
 
         /// <summary>Call once per tick.</summary>
         public void ShowTick(Fight fight)
         {
-            if (fight.HasAdvanced)
+            if (fight.HasNewFrames)
             {
                 ShowMotion(fight.Fighter);
                 ShowMotion(fight.Opponent);

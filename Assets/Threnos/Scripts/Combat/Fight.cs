@@ -82,6 +82,10 @@ namespace Threnos.Combat
         /// <summary>Whether the last tick took the fight on, instead of being part of a freeze or of slow motion.</summary>
         public bool HasAdvanced { get; private set; }
 
+        /// <summary>For sounds and effects that belong to one frame: whether there is one that was not shown yet. The same as
+        /// <see cref="HasAdvanced"/> unless ticks were played again.</summary>
+        public bool HasNewFrames => Fighter.FramesUnseen >= 0 || Opponent.FramesUnseen >= 0;
+
         /// <summary>Whether the last tick was one of slow motion: every second one takes the fight on, the others wait.</summary>
         public bool IsSlow { get; private set; }
 
@@ -112,6 +116,7 @@ namespace Threnos.Combat
             _events.Clear();
             HitStop = 0;
             HasAdvanced = false;
+            Fighter.FramesUnseen = Opponent.FramesUnseen = -1;
             IsSlow = false;
             _slowTicksLeft = 0;
             _waits = false;
@@ -164,6 +169,13 @@ namespace Threnos.Combat
             moment.Leave();
         }
 
+        /// <summary>For online play: what still has to be shown, after ticks were played again.</summary>
+        internal void ReportInstead(List<CombatEvent> events)
+        {
+            _events.Clear();
+            _events.AddRange(events);
+        }
+
         /// <summary>For practice: nobody can be beaten.</summary>
         internal void SetEndless(bool isEndless)
         {
@@ -207,6 +219,7 @@ namespace Threnos.Combat
             // The freeze stops the buffers' clocks too, so a press during it is never lost.
             IsSlow = HitStop == 0 && _slowTicksLeft > 0;
             HasAdvanced = HitStop == 0 && !WaitsInSlowMotion();
+            Fighter.FramesUnseen = Opponent.FramesUnseen = HasAdvanced ? 0 : -1;
             if (HitStop > 0) HitStop--;
             if (!HasAdvanced) return;
 

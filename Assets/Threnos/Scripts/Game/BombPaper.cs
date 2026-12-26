@@ -46,7 +46,6 @@ namespace Threnos.Game
         private float _sinceSwell;
         private int _swells;
         private float _age;
-        private bool _hasGathered;
         private BombState _state;
         private Pose _onBody;
 
@@ -84,7 +83,7 @@ namespace Threnos.Game
             for (var i = 0; i < fight.Events.Count; i++)
             {
                 var what = fight.Events[i];
-                if (what.By == side) React(what.Kind, side, body);
+                if (what.By == side) React(what, side, body);
             }
 
             if (!bomb.IsOut)
@@ -103,24 +102,22 @@ namespace Threnos.Game
 
         private void FoldInHand(FighterState side, float frame)
         {
-            // Combat can stay on one frame for a while.
-            if (side.Frame == SheetsComeFrame && !_hasGathered)
-                _sheets.Gather(_hand, 9, 0.4f, 0.1f, FoldedBy - SheetsComeFrame);
-            _hasGathered = side.Frame == SheetsComeFrame;
+            if (side.JustReached(SheetsComeFrame)) _sheets.Gather(_hand, 9, 0.4f, 0.1f, FoldedBy - SheetsComeFrame);
             var closed = Mathf.InverseLerp(FoldsFrom, FoldedBy, frame);
             if (closed > 0f)
                 _packet.Show(_sheets, _hand, Quaternion.Euler(frame * 5f, frame * 9f, 0f), Size * (0.5f + 0.5f * closed), 0f, closed);
         }
 
-        private void React(CombatEventKind kind, FighterState side, FighterBody body)
+        private void React(in CombatEvent what, FighterState side, FighterBody body)
         {
             var way = GroundSpace.ToWorld(side.Bomb.Aim).normalized;
-            switch (kind)
+            switch (what.Kind)
             {
                 case CombatEventKind.BombThrown:
                     Forget();
                     Begin(BombState.Flying, _hand);
-                    var reach = side.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit * 0.7f;
+                    // Online this can be shown late, when she is not in the throw any more.
+                    var reach = what.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit * 0.7f;
                     _wind.Along(_hand, _hand + way * reach, ArcHeight, 0.05f, 18, 0.45f);
                     _wind.Along(_hand + Vector3.up * 0.08f, _hand + way * (reach * 0.8f) + Vector3.up * 0.1f, ArcHeight * 0.8f, 0.03f, 20, 0.3f);
                     break;

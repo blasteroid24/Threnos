@@ -62,8 +62,8 @@ namespace Threnos.Game
             if (side.Action != FighterAction.Attack || !Covers(side.Move)) return MoonCue.None;
 
             var goes = side.Move.Frames.FirstActiveFrame;
-            return side.Frame == goes - DrawnTicks ? MoonCue.AnswerDrawn
-                : side.Frame == goes ? MoonCue.AnswerGoes : MoonCue.None;
+            return side.JustReached(goes - DrawnTicks) ? MoonCue.AnswerDrawn
+                : side.JustReached(goes) ? MoonCue.AnswerGoes : MoonCue.None;
         }
 
         private static MoonCue CueOf(FinisherData finisher, int frame)
@@ -87,7 +87,7 @@ namespace Threnos.Game
         /// <summary>Call once per tick.</summary>
         public void ShowTick(Fight fight, FighterState side)
         {
-            if (fight.HasAdvanced) Show(CueOf(side), side);
+            if (fight.HasNewFrames) Show(CueOf(side), side);
             for (var i = 0; i < fight.Events.Count; i++)
                 if (fight.Events[i].By == side) React(fight.Events[i]);
         }

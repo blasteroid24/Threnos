@@ -128,7 +128,7 @@ namespace Threnos.Game
             _rise = Mathf.Lerp(_rise, rise, rise > _rise ? RisePerTick : sinks);
             _flight = Mathf.Lerp(_flight, carries ? 0f : rise, rise > _flight ? RisePerTick : sinks);
             _climb = Mathf.Lerp(_climb, climb, climb > _climb ? RisePerTick : DivePerTick);
-            if (fight.HasAdvanced)
+            if (fight.HasNewFrames)
             {
                 var landing = Mathf.Max(LandingOf(fight, fight.Fighter), LandingOf(fight, fight.Opponent));
                 if (landing > 0) _jolt.Hit(landing, _shakeAmount * ShakeShare);

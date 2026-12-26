@@ -98,7 +98,7 @@ namespace Threnos.Game
             else if (side.Action == FighterAction.Attack && side.Move.PullTo < 0 && isOut) Trail(lantern, 1f);
 
             for (var i = 0; i < fight.Events.Count; i++) React(fight.Events[i], side, lantern);
-            if (fight.HasAdvanced && ThrowArc.LandsNow(target)) Slam(body ?? GroundSpace.ToWorld(target.Position));
+            if (fight.HasNewFrames && ThrowArc.LandsNow(target)) Slam(body ?? GroundSpace.ToWorld(target.Position));
             Smolder();
             _before = lantern;
             _flames.Upload();

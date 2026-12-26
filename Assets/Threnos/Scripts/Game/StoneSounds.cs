@@ -128,13 +128,13 @@ namespace Threnos.Game
             if (side.Action == FighterAction.Finisher) return CueOf(side.Data.Finisher, side.Frame);
             if (side.Action != FighterAction.Attack) return StoneCue.None;
 
-            var hitsIn = side.Move.Frames.FirstActiveFrame - side.Frame;
+            var hits = side.Move.Frames.FirstActiveFrame;
             return BlowOf(side, side.Move) switch
             {
-                StoneBlow.Hand when hitsIn == ScrapeLeadTicks && Scrapes(side, side.Move) => StoneCue.Scrape,
-                StoneBlow.Stomp when hitsIn == 0 => StoneCue.Stomp,
-                StoneBlow.Block when hitsIn == BlocksLeadTicks => StoneCue.BlocksRise,
-                StoneBlow.Boulder when side.Frame == 1 => StoneCue.BoulderPull,
+                StoneBlow.Hand when side.JustReached(hits - ScrapeLeadTicks) && Scrapes(side, side.Move) => StoneCue.Scrape,
+                StoneBlow.Stomp when side.JustReached(hits) => StoneCue.Stomp,
+                StoneBlow.Block when side.JustReached(hits - BlocksLeadTicks) => StoneCue.BlocksRise,
+                StoneBlow.Boulder when side.JustReached(1) => StoneCue.BoulderPull,
                 _ => StoneCue.None,
             };
         }
@@ -168,10 +168,10 @@ namespace Threnos.Game
         }
 
         /// <summary>Whether this side is lifted over a shoulder from this tick on.</summary>
-        internal static bool IsHeavedNow(FighterState side) => WasGrabbed(side) && side.HitBy.PullTo < 0 && side.Frame == 1;
+        internal static bool IsHeavedNow(FighterState side) => WasGrabbed(side) && side.HitBy.PullTo < 0 && side.JustReached(1);
 
         /// <summary>Whether this side meets the floor on this tick after a grab. The floor has its own sound.</summary>
-        internal static bool IsThrownDownNow(FighterState side) => WasGrabbed(side) && side.Frame == FallPath.LandTickOf(side);
+        internal static bool IsThrownDownNow(FighterState side) => WasGrabbed(side) && side.JustReached(FallPath.LandTickOf(side));
 
         private static bool WasGrabbed(FighterState side) =>
             side.Action == FighterAction.Down && side.HitBy?.Effect == MoveEffect.Grab && HasStone(side.Opponent.Data);
@@ -179,7 +179,7 @@ namespace Threnos.Game
         /// <summary>Call once per tick.</summary>
         public void ShowTick(Fight fight)
         {
-            if (fight.HasAdvanced)
+            if (fight.HasNewFrames)
             {
                 ShowMotion(fight.Fighter, ref _hadFighterRock);
                 ShowMotion(fight.Opponent, ref _hadOpponentRock);

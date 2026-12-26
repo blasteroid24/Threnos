@@ -27,6 +27,8 @@ namespace Threnos.Tests
         {
             { "Fight._events", "They only tell what the last played tick did. Going back clears them." },
             { "FighterState.Opponent", "Set once, when the fight is made." },
+            { "FighterState.FramesUnseen", "Only for the picture. It tells what was shown on this device." },
+            { "Match.PhaseTicksUnseen", "Only for the picture. It tells what was shown on this device." },
             { "CommandReader._moves", "Filled once, from the fighter's file." },
         };
 

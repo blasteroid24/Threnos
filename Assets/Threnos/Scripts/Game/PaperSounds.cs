@@ -66,18 +66,20 @@ namespace Threnos.Game
 
             return side.Move.Effect switch
             {
-                MoveEffect.Toss when side.Frame == BombFoldsFrame => PaperCue.BombFolds,
-                MoveEffect.Burst when side.Frame == 1 => PaperCue.BombPulled,
-                MoveEffect.Blades when side.Frame == 1 => PaperCue.BladesFold,
-                MoveEffect.Blades when SendsBlade(side.Move, side.Frame) => PaperCue.BladeFlies,
+                MoveEffect.Toss when side.JustReached(BombFoldsFrame) => PaperCue.BombFolds,
+                MoveEffect.Burst when side.JustReached(1) => PaperCue.BombPulled,
+                MoveEffect.Blades when side.JustReached(1) => PaperCue.BladesFold,
+                MoveEffect.Blades when SendsBlade(side) => PaperCue.BladeFlies,
                 _ => PaperCue.None,
             };
         }
 
-        private static bool SendsBlade(MoveData move, int frame)
+        private static bool SendsBlade(FighterState side)
         {
-            var since = frame - (move.Frames.FirstActiveFrame - BladeLeadTicks);
-            return since >= 0 && since % move.HitGap == 0 && since / move.HitGap < move.Hits;
+            var move = side.Move;
+            for (var i = 0; i < move.Hits; i++)
+                if (side.JustReached(move.Frames.FirstActiveFrame - BladeLeadTicks + i * move.HitGap)) return true;
+            return false;
         }
 
         private static PaperCue CueOf(FinisherData finisher, int frame)
@@ -103,7 +105,7 @@ namespace Threnos.Game
         /// <summary>Call once per tick.</summary>
         public void ShowTick(Fight fight)
         {
-            if (fight.HasAdvanced)
+            if (fight.HasNewFrames)
             {
                 ShowMotion(fight.Fighter, ref _swellsOfFighter);
                 ShowMotion(fight.Opponent, ref _swellsOfOpponent);

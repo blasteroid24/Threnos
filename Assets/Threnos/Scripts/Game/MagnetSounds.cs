@@ -80,16 +80,16 @@ namespace Threnos.Game
             var frames = side.Move.Frames;
             var isRecall = side.Move.Effect == MoveEffect.Recall;
             var home = isRecall ? frames.FirstActiveFrame + RecallHomeTicks : frames.Total - HomeBeforeEnd;
-            if (side.Frame == home - PlatesHomeTicks) return MagnetCue.PlatesComeHome;
-            if (isRecall) return side.Frame == frames.FirstActiveFrame - PlatesOutTicks ? MagnetCue.PlatesLeave : MagnetCue.None;
+            if (side.JustReached(home - PlatesHomeTicks)) return MagnetCue.PlatesComeHome;
+            if (isRecall) return side.JustReached(frames.FirstActiveFrame - PlatesOutTicks) ? MagnetCue.PlatesLeave : MagnetCue.None;
 
             var leaves = side.Move.Leap.Leaves + 1;
             if (side.Move.Effect == MoveEffect.Railshot)
-                return side.Frame == leaves - DrawInTicks ? MagnetCue.DrawIn
-                    : side.Frame == leaves ? MagnetCue.Launch : MagnetCue.None;
+                return side.JustReached(leaves - DrawInTicks) ? MagnetCue.DrawIn
+                    : side.JustReached(leaves) ? MagnetCue.Launch : MagnetCue.None;
 
-            return side.Frame == leaves ? MagnetCue.Leap
-                : side.Frame == frames.FirstActiveFrame + (side.Move.Hits - 1) * side.Move.HitGap ? MagnetCue.Current : MagnetCue.None;
+            return side.JustReached(leaves) ? MagnetCue.Leap
+                : side.JustReached(frames.FirstActiveFrame + (side.Move.Hits - 1) * side.Move.HitGap) ? MagnetCue.Current : MagnetCue.None;
         }
 
         private static MagnetCue CueOf(FinisherData finisher, int frame)
@@ -102,7 +102,7 @@ namespace Threnos.Game
         /// own sound.</summary>
         internal static float LandingOf(FighterState side)
         {
-            if (side.Action != FighterAction.Down || side.Frame != FallPath.LandTickOf(side)) return 0f;
+            if (side.Action != FighterAction.Down || !side.JustReached(FallPath.LandTickOf(side))) return 0f;
             if (side.HitBy == null || !HasMagnets(side.Opponent.Data)) return 0f;
 
             var isSlammed = side.HitBy.Effect == MoveEffect.Finisher || (side.FellFromAir && side.HitBy.Hit.Knockdown > 0);
@@ -112,7 +112,7 @@ namespace Threnos.Game
         /// <summary>Call once per tick.</summary>
         public void ShowTick(Fight fight)
         {
-            if (fight.HasAdvanced)
+            if (fight.HasNewFrames)
             {
                 ShowMotion(fight.Fighter);
                 ShowMotion(fight.Opponent);

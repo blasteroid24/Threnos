@@ -19,7 +19,7 @@ namespace Threnos.Game
         /// <summary>For effects and sounds: true on the one tick on which a thrown body meets the floor, also in slow motion.
         /// Where that is says <see cref="FighterView.FloorPoint"/> of the thrown one.</summary>
         public static bool LandsNow(Fight fight, FighterState side) =>
-            fight.HasAdvanced && Holds(side) && side.Frame == LandTick;
+            fight.HasNewFrames && Holds(side) && side.JustReached(LandTick);
 
         /// <summary>The moment in the clip of the one who is thrown, which starts with the grip.</summary>
         /// <param name="ticks">Since the grip.</param>

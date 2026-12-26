@@ -73,7 +73,7 @@ namespace Threnos.Game
         /// <summary>In slow motion the same frame is shown on two ticks, but the foot comes down only once.</summary>
         private void Land(FighterState fighter, int ticks, float share, Footfall footfall)
         {
-            if (fighter.Frame != _frame && fighter.Frame == Mathf.RoundToInt(ticks * share)) Footfall = footfall;
+            if (fighter.Frame != _frame && fighter.JustReached(Mathf.RoundToInt(ticks * share))) Footfall = footfall;
             _frame = fighter.Frame;
         }
 
