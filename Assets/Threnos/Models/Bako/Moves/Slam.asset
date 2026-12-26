@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Slam
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: slam
-  _clip: {fileID: -623603649343465320, guid: b96ae78b4f6bc4649bfdbd55dba449fd, type: 3}
+  _clip: {fileID: -623603649343465320, guid: fcffe29d0825453f9f2518c24ba05514, type: 3}
   _hitTime: 0.23333333
-  _leaveTime: 0.28333333
+  _leaveTime: 0.26666668
   _reach: 0.86
   _mostStepBack: 0
+  _inPlaceAt: 0
   _worksFromAfar: 1
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 11400000, guid: d82cbcb31646343ba89fc4e1cec3c505, type: 2}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

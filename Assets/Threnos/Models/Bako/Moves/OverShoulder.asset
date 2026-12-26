@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: OverShoulder
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: over-shoulder
-  _clip: {fileID: -623603649343465320, guid: f8472afa74b4a4bbf82ed3428532f2fa, type: 3}
+  _clip: {fileID: -623603649343465320, guid: ff863d3049bc41d08d9da791e1d17100, type: 3}
   _hitTime: 0.26666668
-  _leaveTime: 0.31666666
+  _leaveTime: 0.3
   _reach: 0.86
   _mostStepBack: 0
+  _inPlaceAt: 0
   _worksFromAfar: 1
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 11400000, guid: 28f964d02f755463784651330d2da909, type: 2}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
