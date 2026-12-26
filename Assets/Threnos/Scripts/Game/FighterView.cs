@@ -514,7 +514,7 @@ namespace Threnos.Game
                 _struckWith.Reach - surface, 0f, Mathf.Max(LeastCaughtStepBack, _struckWith.MostStepBack));
             var clip = _struckWith.Grab != null ? _struckWith.Grab.Miss : _struckWith.Clip;
             _body.Apply(_pose, new CapturedFrame(
-                new ClipMoment(clip, _struckWith.HitTime, 0f, 0, false, StrikeFeet), default, false, 1f, stepBack, surface));
+                new ClipMoment(clip, _struckWith.HitTime, 0f, 0, false, StrikeFeet(null)), default, false, 1f, stepBack, surface));
             return true;
         }
 
@@ -603,13 +603,19 @@ namespace Threnos.Game
             return new CapturedFrame(
                 new ClipMoment(
                     captured.Grab != null ? captured.Grab.Miss : captured.ClipFor(IsHeavy(side)), time, step,
-                    frames.FirstActiveFrame / CaptureEaseShare, false, StrikeFeet),
+                    frames.FirstActiveFrame / CaptureEaseShare, false, StrikeFeet(side.Move)),
                 rest, _moveStarts, fadeOut,
                 stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
         }
 
         /// <summary>Whoever plants the feet does so in a strike as well: the clip lifts them, and combat only moves the body.</summary>
-        private FootRule StrikeFeet => _footwork != null && _footwork.PlantsFeet ? FootRule.Steps : FootRule.Free;
+        private FootRule StrikeFeet(MoveData move)
+        {
+            if (_footwork == null || !_footwork.PlantsFeet) return FootRule.Free;
+            return _footwork.OpensFinisherUnplanted && move != null && move.Effect == MoveEffect.Finisher
+                ? FootRule.Free
+                : FootRule.Steps;
+        }
 
         private static float SurfaceOf(FighterState side) => GapTo(side) * GroundSpace.MetersPerUnit;
 
@@ -676,10 +682,16 @@ namespace Threnos.Game
             // The clip has turned around already, so on the screen nothing turns.
             if (ThrowsBehind(fight, side)) _facing = Quaternion.AngleAxis(180f, Vector3.up) * _facing;
             var wanted = Aside(FacingOf(side));
+            if (HeavesOver(side))
+            {
+                if (fight.HasAdvanced) _facing = TurnedUnder(_facing, wanted, side.Opponent.Frame);
+                return;
+            }
+
             var passes = PassesOpponent(fight, side);
             if (passes) _body.LetGoOfFloor();
             var most = passes ? 180f
-                : GrabThrow.Holds(side) ? Quaternion.Angle(_facing, wanted) * TurnShareWhileRising(side)
+                : GrabThrow.Holds(side) || ThrowArc.WasThrown(side) ? Quaternion.Angle(_facing, wanted) * TurnShareWhileRising(side)
                 : MostTurnPerTick;
             _facing = Quaternion.RotateTowards(_facing, wanted, most);
         }
@@ -689,9 +701,26 @@ namespace Threnos.Game
         /// <returns>The part of the turn still left that belongs to this tick.</returns>
         private static float TurnShareWhileRising(FighterState side)
         {
-            var before = Mathf.SmoothStep(0f, 1f, FallPath.RiseAt(side.Frame - 1, side.StunTicks));
-            var now = Mathf.SmoothStep(0f, 1f, FallPath.RiseAt(side.Frame, side.StunTicks));
-            return before >= 1f ? 1f : (now - before) / (1f - before);
+            var before = TurnedWhileRising(side, side.Frame - 1);
+            return before >= 1f ? 1f : (TurnedWhileRising(side, side.Frame) - before) / (1f - before);
+        }
+
+        private static float TurnedWhileRising(FighterState side, int frame) =>
+            Mathf.SmoothStep(0f, 1f, FallPath.RiseAt(frame, side.StunTicks));
+
+        /// <summary>Whether the opponent flies over this side on a chain. In combat they are behind it at once.</summary>
+        private static bool HeavesOver(FighterState side) => side.Action == FighterAction.Attack && side.HasHitCleanly &&
+            side.Opponent.HitBy == side.Move && ThrowArc.Carries(side.Opponent);
+
+        /// <summary>Always over the left, so that the chain comes to lie on the right shoulder.</summary>
+        private static Quaternion TurnedUnder(Quaternion facing, Quaternion wanted, int frame)
+        {
+            var before = ThrowArc.TurnedAt(frame - 1);
+            if (before >= 1f) return wanted;
+
+            var left = Mathf.Repeat(facing.eulerAngles.y - wanted.eulerAngles.y, 360f);
+            var share = (ThrowArc.TurnedAt(frame) - before) / (1f - before);
+            return Quaternion.AngleAxis(-left * share, Vector3.up) * facing;
         }
 
         /// <summary>In a fight this changes nothing, not even the last digit.</summary>
@@ -729,6 +758,8 @@ namespace Threnos.Game
             FollowThrow(side, last);
             FollowBlow(side, last);
             if (_isThrown) position = ThrowArc.At(_thrownFrom, _place, _shownFrame);
+            if (ThrowArc.WasThrown(side))
+                position += (_place - _thrownFrom).normalized * ThrowArc.FartherBy(_shownFrame, TurnedWhileRising(side, side.Frame));
             if (_isBlownAway) position = Vector3.Lerp(_thrownFrom, _place, FlightShare(_shownFrame));
             FollowLift(fight, side);
             position += Vector3.up * Lift;
