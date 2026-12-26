@@ -125,6 +125,21 @@ namespace Threnos.Tests
             Assert.That(_rubble.Count, Is.GreaterThan(pieces + 10));
         }
 
+        /// <summary>It is still over his own head when it lands on somebody that close.</summary>
+        [Test]
+        public void ABoulderFromCloseBy_BreaksOnTheBody_NotAboveIt()
+        {
+            Put(Marrow, new GroundPosition(Bako.Position.X + 1000, Bako.Position.Z));
+            Tick(Boulder);
+            for (var i = 0; !_throws.HasHit; i++)
+            {
+                Assert.That(i, Is.LessThan(90));
+                Tick();
+            }
+
+            Assert.That(_throws.Place.y, Is.LessThan(1.65f));
+        }
+
         /// <summary>Combat reports the throw of the second one, which is not a hit of the first.</summary>
         [Test]
         public void ARockThatEndsWhileTheNextIsThrown_HitsNothing()

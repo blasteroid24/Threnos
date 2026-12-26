@@ -63,12 +63,46 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void TheSecondStone_GoesAroundHisFront_NotThroughHim()
+        {
+            // His belly and the stone itself.
+            const float Room = 0.45f;
+            for (var frame = 21f; frame <= 37f; frame += 0.5f)
+            {
+                var place = StonePath.Stone(1, frame, 37);
+                if (Mathf.Abs(place.x) < 0.5f) Assert.That(place.z, Is.GreaterThan(Room), $"On frame {frame}.");
+            }
+        }
+
+        [Test]
+        public void EachStone_IsInFrontOfItsOwnFist_WhenItLeaves()
+        {
+            Assert.That(StonePath.Stone(0, 21f, 21).x, Is.LessThan(0f), "The bare fist is his left.");
+            Assert.That(StonePath.Stone(1, 37f, 37).x, Is.GreaterThan(0f), "The stone fist is his right.");
+        }
+
+        [Test]
         public void TheBoulder_FollowsTheHands_UnlessTheyAreSomewhereElse()
         {
             var path = StonePath.Boulder(30f);
-            var hands = path + new Vector3(0.1f, -0.3f, 0f);
-            Assert.That(StonePath.InHands(hands, 0.41f, path).x, Is.EqualTo(hands.x).Within(0.001f));
-            Assert.That(StonePath.InHands(new Vector3(0f, 1f, 1.5f), 0.41f, path), Is.EqualTo(path));
+            var hands = path + new Vector3(0.1f, -0.45f, 0f);
+            Assert.That(StonePath.InHands(hands, Vector3.forward, 0.41f, path).x, Is.EqualTo(hands.x).Within(0.001f));
+            Assert.That(StonePath.InHands(new Vector3(0f, 1f, 2f), Vector3.forward, 0.41f, path), Is.EqualTo(path));
+        }
+
+        [Test]
+        public void TheBoulder_IsAheadOfLowHands_AndOnTopOfHighOnes()
+        {
+            const float Radius = 0.4f;
+            var low = new Vector3(0f, 0.6f, 0.5f);
+            var held = StonePath.InHands(low, Vector3.forward, Radius, low);
+            Assert.That(held.y, Is.EqualTo(low.y).Within(0.001f));
+            Assert.That(held.z - low.z, Is.EqualTo(0.3f).Within(0.001f));
+
+            var high = new Vector3(0f, 1.9f, 0.2f);
+            held = StonePath.InHands(high, Vector3.forward, Radius, high);
+            Assert.That(held.z, Is.EqualTo(high.z).Within(0.001f));
+            Assert.That(held.y - high.y, Is.EqualTo(0.48f).Within(0.001f), "The palms are under it, not in it.");
         }
 
         [Test]

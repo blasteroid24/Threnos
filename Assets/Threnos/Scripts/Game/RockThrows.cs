@@ -28,6 +28,13 @@ namespace Threnos.Game
         /// <summary>Puffs of a trail are this many millimeters apart.</summary>
         private const int TrailGap = 300;
 
+        /// <summary>How far the middle of a rock is ahead of the skin when it breaks, in meters: it has gone in a little by then.</summary>
+        private const float SmallDepth = 0.045f;
+        private const float BigDepth = 0.287f;
+
+        /// <summary>The middle of a rock that breaks on a body is never higher. From close by it comes down on the head.</summary>
+        private const float HighestHit = 1.6f;
+
         /// <summary>For the camera, in meters. A rock over his head needs more room than he does.</summary>
         private const float BoulderHeadroom = 0.75f;
 
@@ -151,7 +158,7 @@ namespace Threnos.Game
             var ahead = GroundSpace.ToWorld(side.Aim);
             var path = Beside(
                 side, isBig ? StonePath.Boulder(frame) : StonePath.Stone(index, frame, StonePath.ThrowFrame(move, index)));
-            var place = isBig ? StonePath.InHands(hands, BigRadius, path) : path;
+            var place = isBig ? StonePath.InHands(hands, ahead.normalized, BigRadius, path) : path;
             var turn = Quaternion.LookRotation(ahead, Vector3.up) * (isBig
                 ? Quaternion.Euler(-frame * HeldTurn, 24f, 0f)
                 : Quaternion.Euler(14f - frame * HeldTurn, index * 40f + frame * HeldTurn, 9f));
@@ -237,8 +244,8 @@ namespace Threnos.Game
                 if (!isRock && !isCaught) continue;
 
                 // It met the front of the body somewhere on this tick's way.
-                var body = GroundSpace.ToWorld(side.Opponent.Position) + Vector3.up * pose.position.y;
-                var room = side.Opponent.Data.Movement.HurtRadius * GroundSpace.MetersPerUnit + RadiusOf(flight.IsBig) * 0.7f;
+                var body = GroundSpace.ToWorld(side.Opponent.Position) + Vector3.up * Mathf.Min(pose.position.y, HighestHit);
+                var room = side.Opponent.Data.Movement.HurtRadius * GroundSpace.MetersPerUnit + (flight.IsBig ? BigDepth : SmallDepth);
                 pose.position = body - flight.Ahead * room;
                 HasHit = true;
                 Place = pose.position + flight.Ahead * RadiusOf(flight.IsBig);

@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Boulder
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: boulder
-  _clip: {fileID: -623603649343465320, guid: 5e04680ff267548dabcc22f3a167ccf4, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 4a16addc7acd4cc287583d864b474193, type: 3}
   _hitTime: 0.55
   _leaveTime: 0.56666666
   _reach: 0.6
   _mostStepBack: 0
+  _inPlaceAt: 0
   _worksFromAfar: 1
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 2cb9af182b7f448ebde52964dac28bc6, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

@@ -29,6 +29,14 @@ namespace Threnos.Game
         /// <summary>The next one to go moves up in front of his fist in this time.</summary>
         private const float LineUpTicks = 9f;
 
+        /// <summary>The second one hangs beside his bare arm and has to go around his front, so it starts earlier.</summary>
+        private const float SecondLineUpTicks = 12f;
+        private const float Around = 0.4f;
+
+        /// <summary>Of the rock's radius: how far it is ahead of hands that hold its sides, and above hands that carry it.</summary>
+        private const float AheadOfTheGrip = 0.75f;
+        private const float AboveThePalms = 1.2f;
+
         private const float WaistFrame = 19f;
         private const float OverheadFrame = 28f;
 
@@ -37,7 +45,8 @@ namespace Threnos.Game
 
         private static readonly Vector3 First = new Vector3(0.5f, 1.12f, 0.72f);
         private static readonly Vector3 Second = new Vector3(-0.55f, 1.02f, 0.3f);
-        private static readonly Vector3 AtTheFist = new Vector3(0.1f, 1.12f, 0.68f);
+        private static readonly Vector3 AtTheBareFist = new Vector3(-0.04f, 1.13f, 0.68f);
+        private static readonly Vector3 AtTheStoneFist = new Vector3(0.04f, 1.13f, 0.68f);
         private static readonly Vector3 InTheFloor = new Vector3(0f, -0.5f, 0.72f);
         private static readonly Vector3 AtTheWaist = new Vector3(0f, 0.72f, 0.68f);
         private static readonly Vector3 Overhead = new Vector3(0f, 2.32f, 0.02f);
@@ -67,7 +76,11 @@ namespace Threnos.Game
             height -= Jump * dropped * dropped * (3f - 2f * dropped);
             height += Bob * dropped * Mathf.Sin((since - RiseTicks) / BobTicks * 2f * Mathf.PI);
             var place = new Vector3(hangs.x, height, hangs.z);
-            return Vector3.Lerp(place, AtTheFist, Mathf.SmoothStep(0f, 1f, (frame - leaves + LineUpTicks) / LineUpTicks));
+            var takes = index == 0 ? LineUpTicks : SecondLineUpTicks;
+            var linedUp = Mathf.SmoothStep(0f, 1f, (frame - leaves + takes) / takes);
+            place = Vector3.Lerp(place, index == 0 ? AtTheBareFist : AtTheStoneFist, linedUp);
+            if (index > 0) place.z += Around * Mathf.Sin(linedUp * Mathf.PI);
+            return place;
         }
 
         /// <summary>The big rock, for a body whose hands do not show where it is.</summary>
@@ -83,18 +96,20 @@ namespace Threnos.Game
             return place;
         }
 
-        /// <summary>The rock sits between the hands, and on top of them once they are high.</summary>
+        /// <summary>Low hands hold its sides from behind, high hands carry it.</summary>
         /// <param name="hands">The middle between both.</param>
+        /// <param name="ahead">Where he looks, one meter long.</param>
         /// <param name="radius">Of the rock.</param>
         /// <param name="path">Where it is without hands.</param>
-        public static Vector3 InHands(Vector3 hands, float radius, Vector3 path)
+        public static Vector3 InHands(Vector3 hands, Vector3 ahead, float radius, Vector3 path)
         {
             const float Low = 0.7f;
             const float High = 1.7f;
             const float Trusted = 0.55f;
             const float Lost = 0.95f;
 
-            var held = hands + Vector3.up * (radius * 0.75f * Mathf.InverseLerp(Low, High, hands.y));
+            var raised = Mathf.InverseLerp(Low, High, hands.y);
+            var held = hands + ahead * (radius * AheadOfTheGrip * (1f - raised)) + Vector3.up * (radius * AboveThePalms * raised);
             // Hands that are somewhere else do something else.
             return Vector3.Lerp(held, path, Mathf.InverseLerp(Trusted, Lost, Vector3.Distance(held, path)));
         }
