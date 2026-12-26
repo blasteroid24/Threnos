@@ -53,7 +53,11 @@ namespace Threnos.Game
         private const float FloorHeight = 0.03f;
 
         /// <summary>Meters from the middle of a body to where the lantern lies on it.</summary>
-        private const float BodyDepth = 0.25f;
+        private const float BodyDepth = 0.30f;
+
+        /// <summary>From the middle of the body to the hand: under the first the hand says nothing about the front.</summary>
+        private const float HandIsNear = 0.35f;
+        private const float HandIsClear = 0.6f;
 
         /// <summary>How much of the lantern is above the belt of somebody who is thrown.</summary>
         private const float BeltShare = 0.35f;
@@ -300,7 +304,12 @@ namespace Threnos.Game
         private Vector3 OnBody(Vector3 middle)
         {
             var toHand = _hand.position - middle;
-            return middle + toHand.normalized * BodyDepth + AcrossOf(toHand) * Vector3.up * (_height * BeltShare);
+            // Up close the hand is past their front already, and the way to it leads into them. Then it lies on her side.
+            var toFighter = transform.position - middle;
+            toFighter.y = 0f;
+            var outward = Vector3.Lerp(
+                toFighter.normalized, toHand.normalized, Mathf.InverseLerp(HandIsNear, HandIsClear, toHand.magnitude));
+            return middle + outward.normalized * BodyDepth + AcrossOf(toHand) * Vector3.up * (_height * BeltShare);
         }
 
         private Vector3 OnTarget(FighterState side)
