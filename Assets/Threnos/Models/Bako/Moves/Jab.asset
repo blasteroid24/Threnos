@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Jab
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: jab
-  _clip: {fileID: -623603649343465320, guid: 93c52bddf474545869eff576ab03c009, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 0f42dd25100645328fa0c9d264a920a7, type: 3}
   _hitTime: 0.13333334
-  _leaveTime: 0.16666667
-  _reach: 1.09
-  _mostStepBack: 0.3
+  _leaveTime: 0.15
+  _reach: 0.86
+  _mostStepBack: 0.16
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: ace71718956141d6960c028305b09226, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

@@ -421,7 +421,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 06aa8991cf09d4bf58a5f23a8cbb10ac, type: 2}
   - {fileID: 11400000, guid: 1dfab0e58977144779cae1df7b68962c, type: 2}
   - {fileID: 11400000, guid: 77149eb8d8c58412aa5dee7e461f8f53, type: 2}
-  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
+  - {fileID: 11400000, guid: 601b2b5fb842e4084b01854ae1ad4dd0, type: 2}
   _footwork: {fileID: 11400000, guid: f2be6e9ad182c443785f2173a4d11fc4, type: 2}
   _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
   _finisher: {fileID: 11400000, guid: cd9cb24a33143468abd43931f1d8c562, type: 2}
@@ -430,6 +430,12 @@ MonoBehaviour:
   _fire: {fileID: 0}
   _arcs: {fileID: 0}
   _stone: {fileID: 3162443843275320017}
+  _paper: {fileID: 0}
+  _armSound: {fileID: 0}
+  _moonfall: {fileID: 0}
+  _moonSounds: {fileID: 0}
+  _floorRing: {fileID: 0}
+  _face: {fileID: 0}
   _shadow: {fileID: 4546205866984225481}
 --- !u!114 &7087805391277961891
 MonoBehaviour:

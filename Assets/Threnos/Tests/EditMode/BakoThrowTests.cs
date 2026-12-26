@@ -67,7 +67,7 @@ namespace Threnos.Tests
         {
             SetUp("Marrow");
             var moves = Captured().ToDictionary(captured => captured.MoveId);
-            foreach (var move in Thrower.Data.Moves.Where(move => move.Id != "low-kick"))
+            foreach (var move in Thrower.Data.Moves)
             {
                 Assert.That(moves, Contains.Key(move.Id));
                 var clip = moves[move.Id].Clip;

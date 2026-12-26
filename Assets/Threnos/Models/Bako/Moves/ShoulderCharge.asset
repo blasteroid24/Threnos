@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: ShoulderCharge
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: shoulder-charge
-  _clip: {fileID: -623603649343465320, guid: 6045e8e0aaf2b496f9f542571f937619, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 82d3268fabb846108e0169475d06ee93, type: 3}
   _hitTime: 0.26666668
-  _leaveTime: 0.33333334
-  _reach: 0.87
-  _mostStepBack: 0.3
+  _leaveTime: 0.31666666
+  _reach: 0.7
+  _mostStepBack: 0.05
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 2cb9af182b7f448ebde52964dac28bc6, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
