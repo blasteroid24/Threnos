@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: IronUppercut
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: iron-uppercut
-  _clip: {fileID: -623603649343465320, guid: ebfd16f9ac5fb4474b14e62c45a8be0c, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 686a2080b6f541d3b2a65bf36be3dfb8, type: 3}
   _hitTime: 0.18333334
   _leaveTime: 0.21666667
-  _reach: 0.6
+  _reach: 0.74
   _mostStepBack: 0.25
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 8551952ae62c4e3583c65fd115452a42, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

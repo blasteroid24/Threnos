@@ -513,6 +513,9 @@ MonoBehaviour:
   - {fileID: 6893804973361907735}
   - {fileID: 4400457724980342097}
   _hanging: {fileID: 8001066560514619045}
+  _stone: {fileID: 0}
+  _rightFistReach: 0.07
+  _ownPlaces: []
 --- !u!114 &174848257757227802
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -540,13 +543,21 @@ MonoBehaviour:
   - {fileID: 11400000, guid: de339d56535084e508700674bc078712, type: 2}
   - {fileID: 11400000, guid: 17a4f69884c864d9ca098c8d413fc0f0, type: 2}
   - {fileID: 11400000, guid: 3220cbe867c7d4e528f1c33a10834f3e, type: 2}
-  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
+  - {fileID: 11400000, guid: 324c55148d1b14eefaa9f250c541efb8, type: 2}
   _footwork: {fileID: 11400000, guid: 1b22ec8e935d24cd4b9ec041ce36b9a6, type: 2}
-  _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
+  _reactions: {fileID: 11400000, guid: beffac989dd4d45e9910cae2e90e2c31, type: 2}
   _finisher: {fileID: 11400000, guid: 2bf529de450f64918b59d7aa813db206, type: 2}
   _afterimages: {fileID: 5645041352337248532}
   _lantern: {fileID: 1952581206751899606}
   _fire: {fileID: 943805039084840553}
+  _arcs: {fileID: 0}
+  _stone: {fileID: 0}
+  _paper: {fileID: 0}
+  _armSound: {fileID: 0}
+  _moonfall: {fileID: 0}
+  _moonSounds: {fileID: 0}
+  _floorRing: {fileID: 0}
+  _face: {fileID: 0}
   _shadow: {fileID: 3694763542818598427}
 --- !u!114 &5645041352337248532
 MonoBehaviour:
@@ -561,6 +572,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Afterimages
   _body: {fileID: 3027470439983555581}
+  _parts: []
   _material: {fileID: 2100000, guid: 63ec03ab0e2ca4a5ca26c8a09a08fde5, type: 2}
 --- !u!114 &8001066560514619045
 MonoBehaviour:

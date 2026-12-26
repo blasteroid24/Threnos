@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: HeelWheel
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: heel-wheel
-  _clip: {fileID: -623603649343465320, guid: 4293d8f6310564a8781b9ec1293e1db6, type: 3}
+  _clip: {fileID: -623603649343465320, guid: aae75d37bd8a4c94b1aabfc4eeddbb3f, type: 3}
   _hitTime: 0.26666668
   _leaveTime: 0.3
-  _reach: 1.05
-  _mostStepBack: 0.6
+  _reach: 1.04
+  _mostStepBack: 0.45
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: e68d098891d1472fa837b63a43d333dd, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

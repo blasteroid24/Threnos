@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: SpinKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: spin-kick
-  _clip: {fileID: -623603649343465320, guid: 00d91c1e1edb3418abc1a583915d6a4a, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 7e6313f1542d45519c88ec24f55ad0ba, type: 3}
   _hitTime: 0.23333333
   _leaveTime: 0.28333333
-  _reach: 1.018
-  _mostStepBack: 0.6
+  _reach: 1.08
+  _mostStepBack: 0.45
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 5c497948973d44729ed56e0f2034897c, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

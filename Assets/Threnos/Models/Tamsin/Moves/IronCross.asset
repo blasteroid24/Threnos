@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: IronCross
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: iron-cross
-  _clip: {fileID: -623603649343465320, guid: 3dee77090555a43e9a7712aed3142994, type: 3}
+  _clip: {fileID: -623603649343465320, guid: cb55139daa034fafa77309e8d7e6e2b8, type: 3}
   _hitTime: 0.15
   _leaveTime: 0.18333334
-  _reach: 0.837
-  _mostStepBack: 0.25
+  _reach: 0.96
+  _mostStepBack: 0.3
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 6eb03d7dbcbb49d4bdce98f0eab7bb0a, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
