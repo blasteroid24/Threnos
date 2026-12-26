@@ -40,6 +40,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The same for a heavy stored hit.")] private Reactions.Flinch _heavyVictim;
         [SerializeField, Tooltip("How somebody falls who is thrown down by it. The peak is the landing, and it ends where getting up begins.")]
         private Reactions.Flinch _thrown;
+        [SerializeField, Tooltip("How somebody takes it who is kicked off the floor by it, or hangs in the air already. The peak is where they are bent the farthest.")]
+        private Reactions.Flinch _flying;
         [SerializeField, Tooltip("Goes on from the tick on which the move caught a blow.")] private AnimationClip _catch;
         [SerializeField, Tooltip("By the frames of the move.")] private FaceTrack _face;
         [SerializeField, Tooltip("The same for a heavy stored hit.")] private FaceTrack _heavyFace;
@@ -89,6 +91,7 @@ namespace Threnos.Game
                 if (_victim.Clip != null) yield return _victim.Clip;
                 if (_heavyVictim.Clip != null) yield return _heavyVictim.Clip;
                 if (_thrown.Clip != null) yield return _thrown.Clip;
+                if (_flying.Clip != null) yield return _flying.Clip;
                 if (_grab != null) yield return _grab.Target;
             }
         }
@@ -102,6 +105,9 @@ namespace Threnos.Game
 
         /// <summary>Without a clip for most moves. Then the usual falls do.</summary>
         public Reactions.Flinch Thrown => _thrown;
+
+        /// <summary>Without a clip for most moves. Then the usual flights do.</summary>
+        public Reactions.Flinch Flying => _flying;
 
         public FaceTrack FaceFor(bool isHeavy) => isHeavy && _heavyClip != null ? _heavyFace : _face;
 

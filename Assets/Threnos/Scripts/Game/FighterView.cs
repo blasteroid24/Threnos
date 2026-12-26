@@ -529,6 +529,7 @@ namespace Threnos.Game
             return side.Action switch
             {
                 FighterAction.HitStun => captured.VictimFor(IsHeavy(side.Opponent)),
+                FighterAction.Airborne => captured.Flying,
                 FighterAction.Down when side.GetsUp && !side.FellFromAir => captured.Thrown,
                 _ => default,
             };

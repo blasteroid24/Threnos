@@ -85,6 +85,37 @@ namespace Threnos.Tests
             }
         }
 
+        [Test]
+        public void AFlightOfTheMovesOwn_PeaksInTheFreeze_AndLeavesTheWayDownToTheUsualFall()
+        {
+            var own = new AnimationClip();
+            own.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, 0.8f, 1f));
+            var made = new Reactions.Flinch { Clip = own, Peak = 0.1f };
+            var player = new ReactionPlayer(_reactions);
+            Launch();
+            var first = Show(player, made: made);
+            Assert.That(first.Clip, Is.SameAs(own));
+            Assert.That(first.Time, Is.LessThan(made.Peak));
+            var last = first;
+            while (Marrow.Action == FighterAction.Airborne)
+            {
+                if (Marrow.Frame == 0 && _fight.HitStop == 1) Assert.That(last.Time, Is.GreaterThanOrEqualTo(made.Peak));
+                _fight.Tick(default);
+                if (Marrow.Action == FighterAction.Airborne) last = Show(player, made: made);
+            }
+
+            Assert.That(last.Clip, Is.SameAs(_reactions.AirFall.Clip));
+            Assert.That(last.Time, Is.EqualTo(_reactions.AirFall.Peak - Tick).Within(0.001f));
+        }
+
+        [Test]
+        public void WithoutAFlightOfItsOwn_AMoveShowsTheUsualOne()
+        {
+            var player = new ReactionPlayer(_reactions);
+            Launch();
+            Assert.That(Show(player).Clip, Is.SameAs(_reactions.Launched.Clip));
+        }
+
         [TestCase(FighterButtons.None)]
         [TestCase(FighterButtons.Heavy)]
         public void InTheAir_TheBodyComesUp_AndIsFlatAgainAtTheFloor_WithoutAJump(FighterButtons next)
@@ -159,9 +190,9 @@ namespace Threnos.Tests
             }
         }
 
-        private ClipMoment Show(ReactionPlayer player, AnimationClip victim = null)
+        private ClipMoment Show(ReactionPlayer player, AnimationClip victim = null, Reactions.Flinch made = default)
         {
-            Assert.That(player.TryTick(Marrow, _fight.HitStop, Marrow.Frame, false, victim, default, out var moment), Is.True);
+            Assert.That(player.TryTick(Marrow, _fight.HitStop, Marrow.Frame, false, victim, made, out var moment), Is.True);
             return moment;
         }
 
