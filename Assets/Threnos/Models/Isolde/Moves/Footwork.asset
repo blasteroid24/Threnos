@@ -22,6 +22,10 @@ MonoBehaviour:
   _sidestepRight: {fileID: -623603649343465320, guid: 53587356a48b6420993d140f469f8455, type: 3}
   _dashForward: {fileID: -623603649343465320, guid: f1a0862b4a7cc461e891278e181a7073, type: 3}
   _dashBack: {fileID: -623603649343465320, guid: ffb067021b329449bac9a4eaa483cab7, type: 3}
+  _openHands: 0
+  _plantsFeet: 1
+  _walksUnplanted: 1
+  _hearsBothFeet: 0
   _forwardStep: 0.56
   _backStep: 0.9
   _sidestepLeftStep: 0.5

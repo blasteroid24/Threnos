@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: RivetKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: rivet-kick
-  _clip: {fileID: -623603649343465320, guid: 0b3196761e26d44c8ab945c688e84bf2, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 7d361a68fa9742b4b7c54392b4b852bb, type: 3}
   _hitTime: 0.23333333
-  _leaveTime: 0.26666668
-  _reach: 1.107
+  _leaveTime: 0.28333333
+  _reach: 1.13
   _mostStepBack: 0.6
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: e0aff753d3a54dc086a928d37c2fc9e7, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: f57cfed0e2464d95b02ff53d5711f028, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

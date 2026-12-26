@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: HammerHeel
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: hammer-heel
-  _clip: {fileID: -623603649343465320, guid: 58c00de10b0ed4ad4838740adec24169, type: 3}
+  _clip: {fileID: -623603649343465320, guid: dd837e29e77e44ca878c3f477833ea3e, type: 3}
   _hitTime: 0.25
-  _leaveTime: 0.28333333
-  _reach: 0.959
+  _leaveTime: 0.3
+  _reach: 0.97
   _mostStepBack: 0.6
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 2d522314b0e34ab68c9a11a819eba872, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 54c1dcd846ba40b7a5c6237f8052367c, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

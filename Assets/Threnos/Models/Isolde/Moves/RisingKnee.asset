@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: RisingKnee
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: rising-knee
-  _clip: {fileID: -623603649343465320, guid: 314a57a3424854957a8df1b536667239, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 36bae5297b0b4760982ec2cc4952ce54, type: 3}
   _hitTime: 0.16666667
-  _leaveTime: 0.2
-  _reach: 0.58
-  _mostStepBack: 0.25
+  _leaveTime: 0.21666667
+  _reach: 0.62
+  _mostStepBack: 0.4
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 9f3f6e2608af482bb6b125891ad9f243, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 1a86aa4420064bd08e673786abeb0245, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
