@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: LastArch
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: last-arch
-  _clip: {fileID: -623603649343465320, guid: 51bebfb7de8b8481fa183a4bf101eeca, type: 3}
+  _clip: {fileID: -623603649343465320, guid: d910703ba00e4290990bb94103f389ef, type: 3}
   _hitTime: 0.25
-  _leaveTime: 0.31666666
-  _reach: 1.02
-  _mostStepBack: 0.3
+  _leaveTime: 0.3
+  _reach: 0.7
+  _mostStepBack: 0.05
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
