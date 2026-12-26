@@ -66,6 +66,20 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void ACast_LiesFlatAgainstTheTarget_AndNotInsideThem()
+        {
+            Tick(Palm);
+            Until(() => _fight.Events.Any(e => e.Kind == CombatEventKind.HitLanded));
+            for (var i = 0; _fight.Opponent.Frame < 10; i++)
+            {
+                var middle = GroundSpace.ToWorld(_fight.Opponent.Position);
+                Assert.That(Flat(_chain.Place - middle).magnitude, Is.EqualTo(BodyRadius).Within(0.03f), $"tick {i}");
+                Assert.That(_chain.Place.y, Is.EqualTo(1.15f).Within(0.03f), $"tick {i}");
+                Tick();
+            }
+        }
+
+        [Test]
         public void AMiss_IsSeenWhereCombatHasIt_AndEndsInTheHand()
         {
             Miss();

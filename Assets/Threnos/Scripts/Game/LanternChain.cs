@@ -38,6 +38,9 @@ namespace Threnos.Game
         private const float ThrowHeight = 1.15f;
         private const float LashHeight = 0.25f;
         private const float HomeArc = 0.2f;
+
+        /// <summary>Under this the hand is straight above or below the target, and there is no direction across.</summary>
+        private const float LeastAcross = 0.01f;
         private const float TautSag = 0.03f;
         private const float LooseSag = 0.2f;
 
@@ -50,7 +53,10 @@ namespace Threnos.Game
         private const float FloorHeight = 0.03f;
 
         /// <summary>Meters from the middle of a body to where the lantern lies on it.</summary>
-        private const float BodyDepth = 0.24f;
+        private const float BodyDepth = 0.25f;
+
+        /// <summary>How much of the lantern is above the belt of somebody who is thrown.</summary>
+        private const float BeltShare = 0.35f;
 
         [SerializeField, Tooltip("The bone at the top of the lantern.")] private Transform _lantern;
         [SerializeField, Tooltip("The hand at the end of the chain arm.")] private Transform _hand;
@@ -70,6 +76,7 @@ namespace Threnos.Game
         private bool _isCaught;
         private Quaternion _tilt;
         private float _spin;
+        private bool _isAcross;
         private Vector3 _targetBefore;
         private Vector3? _target;
 
@@ -112,6 +119,7 @@ namespace Threnos.Game
             _lantern.localPosition = _homePlace;
             _place = _lantern.position;
             _tilt = Quaternion.identity;
+            _isAcross = false;
             _chain.Clear();
         }
 
@@ -289,7 +297,11 @@ namespace Threnos.Game
         }
 
         /// <summary>On the side of the body that the chain pulls at.</summary>
-        private Vector3 OnBody(Vector3 middle) => middle + (_hand.position - middle).normalized * BodyDepth;
+        private Vector3 OnBody(Vector3 middle)
+        {
+            var toHand = _hand.position - middle;
+            return middle + toHand.normalized * BodyDepth + AcrossOf(toHand) * Vector3.up * (_height * BeltShare);
+        }
 
         private Vector3 OnTarget(FighterState side)
         {
@@ -298,7 +310,17 @@ namespace Threnos.Game
             var toFighter = GroundSpace.ToWorld(side.Position) - ground;
             toFighter.y = 0f;
             return ground + toFighter.normalized * (target.Data.Movement.HurtRadius * GroundSpace.MetersPerUnit) +
-                Vector3.up * ThrowHeight;
+                Vector3.up * (ThrowHeight + _height * 0.5f);
+        }
+
+        /// <summary>Whether it lies against somebody it pulls or throws.</summary>
+        private bool IsOnTarget(FighterState side) => _way == Way.Flies && side.HasHitCleanly && side.Move.PullTo != 0;
+
+        /// <summary>Flat against the body. If it went on pointing away from the hand, all of it would be inside them.</summary>
+        private static Quaternion AcrossOf(Vector3 toHand)
+        {
+            var up = Vector3.ProjectOnPlane(Vector3.up, toHand.normalized);
+            return up.sqrMagnitude < LeastAcross ? Quaternion.identity : Quaternion.FromToRotation(Vector3.up, up);
         }
 
         /// <summary>The chain pulls at its top, so out there the top points back at the hand. At the hip it hangs.</summary>
@@ -306,8 +328,18 @@ namespace Threnos.Game
         {
             var toHand = _hand.position - _place;
             var isOut = _way != Way.Returns && toHand.sqrMagnitude > 0.05f;
-            if (advances)
+            if (IsOnTarget(side))
             {
+                // The blow itself throws it over, so that is done on the tick of the hit.
+                var across = AcrossOf(toHand);
+                if (!_isAcross) _tilt = across;
+                else if (advances) _tilt = Quaternion.RotateTowards(_tilt, across, MostTurnPerTick);
+                _spin = 0f;
+                _isAcross = true;
+            }
+            else if (advances)
+            {
+                _isAcross = false;
                 var wanted = isOut ? Quaternion.FromToRotation(Vector3.up, toHand) : Quaternion.identity;
                 _tilt = Quaternion.RotateTowards(_tilt, wanted, MostTurnPerTick);
                 var isSwung = _way == Way.Whirls && frame <= side.Data.Finisher.LastStrike;
