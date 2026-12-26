@@ -212,6 +212,69 @@ namespace Threnos.Combat
             EndCombo();
         }
 
+        /// <summary>A new field that changes during a fight has to be added here. <c>SavedMomentTests</c> fails until it is.</summary>
+        internal void SaveOrRestore(SavedMoment moment)
+        {
+            Position = moment.Keep(Position, nameof(Position));
+            Next = moment.Keep(Next, nameof(Next));
+            ClosesIn = moment.Keep(ClosesIn, nameof(ClosesIn));
+            PushLeft = moment.Keep(PushLeft, nameof(PushLeft));
+            Aim = moment.Keep(Aim, nameof(Aim));
+            Health = moment.Keep(Health, nameof(Health));
+            Power = moment.Keep(Power, nameof(Power));
+            _charge = moment.Keep(_charge, nameof(_charge));
+            Action = (FighterAction)moment.Keep((int)Action, nameof(Action));
+            Move = moment.Keep(Move, Data, nameof(Move));
+            Frame = moment.Keep(Frame, nameof(Frame));
+            FirstFrame = moment.Keep(FirstFrame, nameof(FirstFrame));
+            SidestepsLeft = moment.Keep(SidestepsLeft, nameof(SidestepsLeft));
+            HasHit = moment.Keep(HasHit, nameof(HasHit));
+            HasHitCleanly = moment.Keep(HasHitCleanly, nameof(HasHitCleanly));
+            HitsDone = moment.Keep(HitsDone, nameof(HitsDone));
+            NextHitFrame = moment.Keep(NextHitFrame, nameof(NextHitFrame));
+            IsRepeating = moment.Keep(IsRepeating, nameof(IsRepeating));
+            HasDashedInCombo = moment.Keep(HasDashedInCombo, nameof(HasDashedInCombo));
+            CannotBeBeaten = moment.Keep(CannotBeBeaten, nameof(CannotBeBeaten));
+            // Whatever hurts this side is a move of the other one.
+            HitBy = moment.Keep(HitBy, Opponent.Data, nameof(HitBy));
+            StunTicks = moment.Keep(StunTicks, nameof(StunTicks));
+            Height = moment.Keep(Height, nameof(Height));
+            RiseSpeed = moment.Keep(RiseSpeed, nameof(RiseSpeed));
+            AirHits = moment.Keep(AirHits, nameof(AirHits));
+            FellFromAir = moment.Keep(FellFromAir, nameof(FellFromAir));
+            GetsUp = moment.Keep(GetsUp, nameof(GetsUp));
+            TotalDamage = moment.Keep(TotalDamage, nameof(TotalDamage));
+            ComboHits = moment.Keep(ComboHits, nameof(ComboHits));
+            ComboDamage = moment.Keep(ComboDamage, nameof(ComboDamage));
+            _ticksSinceHit = moment.Keep(_ticksSinceHit, nameof(_ticksSinceHit));
+            Marks = moment.Keep(Marks, nameof(Marks));
+            _markTicksLeft = moment.Keep(_markTicksLeft, nameof(_markTicksLeft));
+            Detonator = moment.Keep(Detonator, Opponent.Data, nameof(Detonator));
+            MarksBurst = moment.Keep(MarksBurst, nameof(MarksBurst));
+            NextBurst = moment.Keep(NextBurst, nameof(NextBurst));
+            Stored = moment.Keep(Stored, nameof(Stored));
+            _storeTicksLeft = moment.Keep(_storeTicksLeft, nameof(_storeTicksLeft));
+            Returned = moment.Keep(Returned, nameof(Returned));
+            ArmorLeft = moment.Keep(ArmorLeft, nameof(ArmorLeft));
+            LanternRange = moment.Keep(LanternRange, nameof(LanternRange));
+            moment.Keep(_landed, Data, nameof(_landed));
+            moment.Enter(nameof(Buffer));
+            Buffer.SaveOrRestore(moment);
+            moment.Leave();
+            for (var i = 0; i < _rocks.Length; i++)
+            {
+                moment.Enter(nameof(FlyingRock));
+                _rocks[i].SaveOrRestore(moment, Data);
+                moment.Leave();
+            }
+
+            if (Bomb == null) return;
+
+            moment.Enter(nameof(Bomb));
+            Bomb.SaveOrRestore(moment, Data);
+            moment.Leave();
+        }
+
         internal void Stand()
         {
             Action = FighterAction.Idle;

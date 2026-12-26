@@ -23,6 +23,9 @@ namespace Threnos.Combat
             return (int)(_state % (uint)limit);
         }
 
+        internal void SaveOrRestore(SavedMoment moment) =>
+            _state = unchecked((uint)moment.Keep((int)_state, nameof(_state)));
+
         /// <param name="percent">0 is never, 100 is always.</param>
         public bool Chance(int percent) => Next(100) < percent;
     }

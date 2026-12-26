@@ -66,6 +66,13 @@ namespace Threnos.Combat
             }
         }
 
+        public void SaveOrRestore(SavedMoment moment)
+        {
+            _held = (FighterButtons)moment.Keep((int)_held, nameof(_held));
+            moment.Keep(_done, nameof(_done));
+            moment.Keep(_gap, nameof(_gap));
+        }
+
         private bool Follow(int i, FighterButtons directions, FighterButtons attack)
         {
             var row = _moves[i].Command;

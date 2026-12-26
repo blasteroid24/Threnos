@@ -12,6 +12,7 @@ namespace Threnos.Combat
         /// <summary>More would keep the fighter attacking long after the last tap.</summary>
         public const int MostPresses = 2;
 
+        private readonly FighterData _data;
         private readonly CommandReader _commands;
         private readonly FlickReader _flicks = new FlickReader();
         private readonly WaitingPress[] _waiting = new WaitingPress[MostPresses];
@@ -20,6 +21,7 @@ namespace Threnos.Combat
 
         internal InputBuffer(FighterData data)
         {
+            _data = data;
             _commands = new CommandReader(data);
         }
 
@@ -92,6 +94,27 @@ namespace Threnos.Combat
         }
 
         internal void EndStun() => _keepsOnlyTheNewest = false;
+
+        internal void SaveOrRestore(SavedMoment moment)
+        {
+            _count = moment.Keep(_count, nameof(_count));
+            _keepsOnlyTheNewest = moment.Keep(_keepsOnlyTheNewest, nameof(_keepsOnlyTheNewest));
+            for (var i = 0; i < _waiting.Length; i++)
+            {
+                ref var press = ref _waiting[i];
+                press.Button = (FighterButtons)moment.Keep((int)press.Button, nameof(press.Button));
+                press.Direction = (FighterButtons)moment.Keep((int)press.Direction, nameof(press.Direction));
+                press.Command = moment.Keep(press.Command, _data, nameof(press.Command));
+                press.Age = moment.Keep(press.Age, nameof(press.Age));
+            }
+
+            moment.Enter(nameof(_commands));
+            _commands.SaveOrRestore(moment);
+            moment.Leave();
+            moment.Enter(nameof(_flicks));
+            _flicks.SaveOrRestore(moment);
+            moment.Leave();
+        }
 
         /// <summary>
         /// Two buttons on the same tick: the bigger commitment wins, so the result never depends on read order.

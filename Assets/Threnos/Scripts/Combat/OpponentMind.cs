@@ -43,8 +43,9 @@ namespace Threnos.Combat
         private readonly List<MoveData> _traps = new List<MoveData>();
         private MoveData _answered;
 
-        /// <summary>How often each strike has caught it in this round, and whether it recognizes the one coming now.</summary>
-        private readonly Dictionary<MoveData, int> _caughtBy = new Dictionary<MoveData, int>();
+        /// <summary>How often each strike has caught it in this round, by the number of the move, and whether it recognizes the one
+        /// coming now.</summary>
+        private int[] _caughtBy = Array.Empty<int>();
         private int _attacksRecognized;
         private bool _recognizes;
 
@@ -109,7 +110,10 @@ namespace Threnos.Combat
             _wariness = 0;
             _traps.Clear();
             _answered = null;
-            _caughtBy.Clear();
+            var moves = self.Opponent.Data.Moves.Count;
+            if (_traps.Capacity < moves) _traps.Capacity = moves;
+            if (_caughtBy.Length != moves + 1) _caughtBy = new int[moves + 1];
+            else Array.Clear(_caughtBy, 0, _caughtBy.Length);
             _attacksRecognized = 0;
             _recognizes = false;
             _wasGrabbed = false;
@@ -128,13 +132,72 @@ namespace Threnos.Combat
             Keep(Intent.Rest);
         }
 
+        internal void SaveOrRestore(SavedMoment moment, FighterState self)
+        {
+            var own = self.Data;
+            var player = self.Opponent.Data;
+            _random.SaveOrRestore(moment);
+            moment.Keep(_traps, player, nameof(_traps));
+            _answered = moment.Keep(_answered, player, nameof(_answered));
+            moment.Keep(_caughtBy, nameof(_caughtBy));
+            _attacksRecognized = moment.Keep(_attacksRecognized, nameof(_attacksRecognized));
+            _recognizes = moment.Keep(_recognizes, nameof(_recognizes));
+            _now = moment.Keep(_now, nameof(_now));
+            _reaction = moment.Keep(_reaction, nameof(_reaction));
+            _attacksShown = moment.Keep(_attacksShown, nameof(_attacksShown));
+            _attacksSeen = moment.Keep(_attacksSeen, nameof(_attacksSeen));
+            _attacksPunished = moment.Keep(_attacksPunished, nameof(_attacksPunished));
+            _wasReeling = moment.Keep(_wasReeling, nameof(_wasReeling));
+            _wariness = moment.Keep(_wariness, nameof(_wariness));
+            _intent = (Intent)moment.Keep((int)_intent, nameof(_intent));
+            _ticksLeft = moment.Keep(_ticksLeft, nameof(_ticksLeft));
+            _attack = Keep(moment, _attack);
+            _presses = moment.Keep(_presses, nameof(_presses));
+            _special = moment.Keep(_special, own, nameof(_special));
+            _specialPresses = moment.Keep(_specialPresses, nameof(_specialPresses));
+            _lastMove = moment.Keep(_lastMove, own, nameof(_lastMove));
+            _flick = (FighterButtons)moment.Keep((int)_flick, nameof(_flick));
+            _flickTicksLeft = moment.Keep(_flickTicksLeft, nameof(_flickTicksLeft));
+            _dashAttack = (FighterButtons)moment.Keep((int)_dashAttack, nameof(_dashAttack));
+            _wasGrabbed = moment.Keep(_wasGrabbed, nameof(_wasGrabbed));
+            _doubtsStaying = moment.Keep(_doubtsStaying, nameof(_doubtsStaying));
+            _sawBomb = moment.Keep(_sawBomb, nameof(_sawBomb));
+            _mindsBomb = moment.Keep(_mindsBomb, nameof(_mindsBomb));
+            _decided = moment.Keep(_decided, nameof(_decided));
+            _hasPressed = moment.Keep(_hasPressed, nameof(_hasPressed));
+            _ticksSinceStrike = moment.Keep(_ticksSinceStrike, nameof(_ticksSinceStrike));
+            for (var i = 0; i < _memory.Length; i++)
+            {
+                ref var glimpse = ref _memory[i];
+                glimpse.Action = (FighterAction)moment.Keep((int)glimpse.Action, nameof(glimpse.Action));
+                glimpse.Move = moment.Keep(glimpse.Move, player, nameof(glimpse.Move));
+                glimpse.Frame = moment.Keep(glimpse.Frame, nameof(glimpse.Frame));
+                glimpse.Distance = moment.Keep(glimpse.Distance, nameof(glimpse.Distance));
+                glimpse.BombTicks = moment.Keep(glimpse.BombTicks, nameof(glimpse.BombTicks));
+                glimpse.Attacks = moment.Keep(glimpse.Attacks, nameof(glimpse.Attacks));
+            }
+        }
+
+        /// <summary>A row of presses is kept as its place in the list, counted from 1.</summary>
+        private AttackString Keep(SavedMoment moment, AttackString attack)
+        {
+            var number = 0;
+            for (var i = 0; i < _data.Attacks.Count; i++)
+            {
+                if (_data.Attacks[i] == attack) number = i + 1;
+            }
+
+            number = moment.Keep(number, nameof(_attack));
+            return number == 0 ? null : _data.Attacks[number - 1];
+        }
+
         /// <summary>Call once per tick, before the fight's own tick.</summary>
         public FighterInput Decide(FighterState self)
         {
             Remember(self.Opponent);
             var seen = SeenAfter(_reaction);
             var earliest = SeenAfter(_data.Reaction);
-            if (earliest.Attacks > _attacksSeen && Recognizes(earliest)) seen = earliest;
+            if (earliest.Attacks > _attacksSeen && Recognizes(self, earliest)) seen = earliest;
 
             // What it plans while reeling comes after that, so the time for it does not run yet.
             var reeling = self.Action is
@@ -145,7 +208,7 @@ namespace Threnos.Combat
                 _wariness = Math.Min(_data.MostWariness, _wariness + _data.WarinessPerHit);
                 LearnFrom(self.HitBy);
                 _wasGrabbed |= self.HitBy.Effect == MoveEffect.Grab;
-                _caughtBy[self.HitBy] = TimesCaughtBy(self.HitBy) + 1;
+                _caughtBy[self.Opponent.Data.NumberOf(self.HitBy)]++;
                 var care = self.HitBy.Hit.Knockdown > 0 || self.Action == FighterAction.Airborne ? CareWhenRising : 0;
                 Keep(_random.Chance(_data.BlockChance + _wariness + care) ? Intent.Retreat : Intent.Rest);
             }
@@ -252,17 +315,17 @@ namespace Threnos.Combat
         private Glimpse SeenAfter(int ticks) => _memory[(_now - ticks + _memory.Length) % _memory.Length];
 
         /// <summary>Whoever has been caught by the same strike before looks out for it. Decided once for each attack.</summary>
-        private bool Recognizes(in Glimpse glimpse)
+        private bool Recognizes(FighterState self, in Glimpse glimpse)
         {
             if (glimpse.Move == null) return false;
             if (glimpse.Attacks == _attacksRecognized) return _recognizes;
 
             _attacksRecognized = glimpse.Attacks;
-            _recognizes = TimesCaughtBy(glimpse.Move) >= _data.RecognizeAfter && _random.Chance(_data.RecognizeChance);
+            _recognizes = TimesCaughtBy(self, glimpse.Move) >= _data.RecognizeAfter && _random.Chance(_data.RecognizeChance);
             return _recognizes;
         }
 
-        private int TimesCaughtBy(MoveData move) => _caughtBy.TryGetValue(move, out var times) ? times : 0;
+        private int TimesCaughtBy(FighterState self, MoveData move) => _caughtBy[self.Opponent.Data.NumberOf(move)];
 
         private static Glimpse Look(FighterState player)
         {
@@ -286,7 +349,7 @@ namespace Threnos.Combat
 
         /// <summary>Whoever has been caught by a few bursts no longer trusts the fuse: the next one can be pulled open at any moment.</summary>
         private bool KnowsBombs(FighterState self) =>
-            TimesCaughtBy(self.Opponent.Data.FindMove(MoveEffect.Burst)) >= _data.RecognizeAfter;
+            TimesCaughtBy(self, self.Opponent.Data.FindMove(MoveEffect.Burst)) >= _data.RecognizeAfter;
 
         private bool IsDanger(in Glimpse seen) => seen.Move != null &&
             seen.Distance <= seen.Move.Hit.Box.Reach + seen.Move.Advance + Caution;

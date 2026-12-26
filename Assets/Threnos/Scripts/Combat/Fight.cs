@@ -147,6 +147,23 @@ namespace Threnos.Combat
             Opponent.ClearMarks();
         }
 
+        /// <summary>The events are not part of it: they only tell about the last tick that was played, so there are none after going back.</summary>
+        internal void SaveOrRestore(SavedMoment moment)
+        {
+            if (moment.IsRestoring) _events.Clear();
+            HitStop = moment.Keep(HitStop, nameof(HitStop));
+            HasAdvanced = moment.Keep(HasAdvanced, nameof(HasAdvanced));
+            IsSlow = moment.Keep(IsSlow, nameof(IsSlow));
+            _slowTicksLeft = moment.Keep(_slowTicksLeft, nameof(_slowTicksLeft));
+            _waits = moment.Keep(_waits, nameof(_waits));
+            moment.Enter(nameof(Fighter));
+            Fighter.SaveOrRestore(moment);
+            moment.Leave();
+            moment.Enter(nameof(Opponent));
+            Opponent.SaveOrRestore(moment);
+            moment.Leave();
+        }
+
         /// <summary>For practice: nobody can be beaten.</summary>
         internal void SetEndless(bool isEndless)
         {

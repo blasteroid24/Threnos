@@ -25,13 +25,28 @@ namespace Threnos.Combat
 
         /// <param name="mind">Plays the opponent.</param>
         public Match(FighterData fighter, FighterData opponent, OpponentMind mind)
+            : this(fighter, opponent, isAlone: true, mind)
         {
-            Mind = mind ?? throw new ArgumentNullException(nameof(mind));
+        }
+
+        /// <summary>Between two people. Call <see cref="Tick(in FighterInput, in FighterInput)"/> with the presses of both.</summary>
+        public Match(FighterData fighter, FighterData opponent)
+            : this(fighter, opponent, isAlone: false, null)
+        {
+        }
+
+        private Match(FighterData fighter, FighterData opponent, bool isAlone, OpponentMind mind)
+        {
+            if (isAlone && mind == null) throw new ArgumentNullException(nameof(mind));
+
+            Mind = mind;
             Fight = Fight.Duel(fighter, opponent);
             Restart();
         }
 
         public Fight Fight { get; }
+
+        /// <summary>Null between two people.</summary>
         public OpponentMind Mind { get; }
 
         /// <summary>For tests: the opponent only stands there.</summary>
@@ -76,7 +91,16 @@ namespace Threnos.Combat
             StartRound();
         }
 
-        public void Tick(in FighterInput input)
+        /// <summary>One tick against the computer.</summary>
+        public void Tick(in FighterInput fighter)
+        {
+            if (Mind == null) throw new InvalidOperationException("Between two people, a tick needs the presses of both.");
+
+            Tick(fighter, MindPlays ? Mind.Decide(Fight.Opponent) : default);
+        }
+
+        /// <summary>One tick with the presses of both sides.</summary>
+        public void Tick(in FighterInput fighter, in FighterInput opponent)
         {
             RoundBegins = false;
             PhaseTick++;
@@ -86,10 +110,10 @@ namespace Threnos.Combat
                     if (PhaseTick == IntroTicks) Enter(MatchPhase.Fighting);
                     break;
                 case MatchPhase.Fighting when IsPractice:
-                    RunPractice(input);
+                    RunPractice(fighter, opponent);
                     break;
                 case MatchPhase.Fighting:
-                    RunRound(input);
+                    RunRound(fighter, opponent);
                     break;
                 case MatchPhase.RoundOver:
                     Fight.Tick(default);
@@ -103,9 +127,54 @@ namespace Threnos.Combat
             }
         }
 
-        private void RunPractice(in FighterInput input)
+        /// <summary>Saves everything that can change, to come back to this tick later.</summary>
+        public void Save(SavedMoment into)
         {
-            Fight.Tick(input, OpponentRests ? default : Mind.Decide(Fight.Opponent));
+            into.BeginSaving();
+            SaveOrRestore(into);
+            into.End();
+        }
+
+        /// <summary>Goes back to a saved tick of this match, or of another one with the same fighters. The same presses then lead to
+        /// the same match again.</summary>
+        public void Restore(SavedMoment from)
+        {
+            from.BeginRestoring();
+            SaveOrRestore(from);
+            from.End();
+        }
+
+        private bool MindPlays => !OpponentRests && Phase == MatchPhase.Fighting && (IsPractice || TicksLeft > 0);
+
+        private void SaveOrRestore(SavedMoment moment)
+        {
+            Phase = (MatchPhase)moment.Keep((int)Phase, nameof(Phase));
+            PhaseTick = moment.Keep(PhaseTick, nameof(PhaseTick));
+            Round = moment.Keep(Round, nameof(Round));
+            TicksLeft = moment.Keep(TicksLeft, nameof(TicksLeft));
+            FighterRounds = moment.Keep(FighterRounds, nameof(FighterRounds));
+            OpponentRounds = moment.Keep(OpponentRounds, nameof(OpponentRounds));
+            RoundOutcome = (MatchOutcome)moment.Keep((int)RoundOutcome, nameof(RoundOutcome));
+            Outcome = (MatchOutcome)moment.Keep((int)Outcome, nameof(Outcome));
+            EndedByTime = moment.Keep(EndedByTime, nameof(EndedByTime));
+            RoundBegins = moment.Keep(RoundBegins, nameof(RoundBegins));
+            IsPractice = moment.Keep(IsPractice, nameof(IsPractice));
+            OpponentRests = moment.Keep(OpponentRests, nameof(OpponentRests));
+            _fighterCalm = moment.Keep(_fighterCalm, nameof(_fighterCalm));
+            _opponentCalm = moment.Keep(_opponentCalm, nameof(_opponentCalm));
+            _fighterLost = moment.Keep(_fighterLost, nameof(_fighterLost));
+            _opponentLost = moment.Keep(_opponentLost, nameof(_opponentLost));
+            Fight.SaveOrRestore(moment);
+            if (Mind == null) return;
+
+            moment.Enter(nameof(Mind));
+            Mind.SaveOrRestore(moment, Fight.Opponent);
+            moment.Leave();
+        }
+
+        private void RunPractice(in FighterInput fighter, in FighterInput opponent)
+        {
+            Fight.Tick(fighter, opponent);
             Fight.FillPower();
             HealAfterCalm(Fight.Fighter, ref _fighterCalm, ref _fighterLost);
             HealAfterCalm(Fight.Opponent, ref _opponentCalm, ref _opponentLost);
@@ -120,10 +189,10 @@ namespace Threnos.Combat
             if (calm >= HealTicks && side.Action != FighterAction.Caught) side.Heal();
         }
 
-        private void RunRound(in FighterInput input)
+        private void RunRound(in FighterInput fighter, in FighterInput opponent)
         {
             if (TicksLeft == 0) Fight.Tick(default);
-            else Fight.Tick(input, OpponentRests ? default : Mind.Decide(Fight.Opponent));
+            else Fight.Tick(fighter, opponent);
 
             // The finisher plays to its end, and stops the clock, so it is never cut off.
             if (Fight.IsInFinisher) return;
@@ -167,7 +236,7 @@ namespace Threnos.Combat
             RoundBegins = true;
             Fight.Reset();
             Fight.FillPowerOfBoth();
-            Mind.Forget(Fight.Opponent);
+            Mind?.Forget(Fight.Opponent);
             _fighterCalm = _opponentCalm = _fighterLost = _opponentLost = 0;
             Enter(IsPractice ? MatchPhase.Fighting : MatchPhase.Intro);
         }

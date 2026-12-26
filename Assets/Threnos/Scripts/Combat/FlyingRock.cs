@@ -48,6 +48,19 @@ namespace Threnos.Combat
 
         internal void Stop() => IsFlying = false;
 
+        /// <param name="owner">Who throws it.</param>
+        internal void SaveOrRestore(SavedMoment moment, FighterData owner)
+        {
+            IsFlying = moment.Keep(IsFlying, nameof(IsFlying));
+            Move = moment.Keep(Move, owner, nameof(Move));
+            Index = moment.Keep(Index, nameof(Index));
+            Aim = moment.Keep(Aim, nameof(Aim));
+            Place = moment.Keep(Place, nameof(Place));
+            Flown = moment.Keep(Flown, nameof(Flown));
+            _start = moment.Keep(_start, nameof(_start));
+            _before = moment.Keep(_before, nameof(_before));
+        }
+
         /// <summary>One tick of flight.</summary>
         internal void Fly(int arenaRadius)
         {

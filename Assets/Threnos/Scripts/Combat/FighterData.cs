@@ -79,6 +79,22 @@ namespace Threnos.Combat
             return null;
         }
 
+        /// <summary>The place of a move in this fighter's list, counted from 1, and 0 for none. The same on every device that has the
+        /// same file.</summary>
+        internal int NumberOf(MoveData move)
+        {
+            if (move == null) return 0;
+
+            for (var i = 0; i < _moves.Length; i++)
+            {
+                if (_moves[i] == move) return i + 1;
+            }
+
+            throw new ArgumentException($"{Name} has no move '{move.Id}'.", nameof(move));
+        }
+
+        internal MoveData MoveNumbered(int number) => number == 0 ? null : _moves[number - 1];
+
         /// <summary>The first move with this effect, or null.</summary>
         public MoveData FindMove(MoveEffect effect)
         {

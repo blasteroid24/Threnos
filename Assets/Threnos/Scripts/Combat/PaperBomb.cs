@@ -125,6 +125,20 @@ namespace Threnos.Combat
             RestLeft = 0;
         }
 
+        /// <param name="owner">Who throws it.</param>
+        internal void SaveOrRestore(SavedMoment moment, FighterData owner)
+        {
+            _thrownWith = moment.Keep(_thrownWith, owner, nameof(_thrownWith));
+            _start = moment.Keep(_start, nameof(_start));
+            State = (BombState)moment.Keep((int)State, nameof(State));
+            Place = moment.Keep(Place, nameof(Place));
+            Aim = moment.Keep(Aim, nameof(Aim));
+            Flown = moment.Keep(Flown, nameof(Flown));
+            Clock = moment.Keep(Clock, nameof(Clock));
+            FuseLeft = moment.Keep(FuseLeft, nameof(FuseLeft));
+            RestLeft = moment.Keep(RestLeft, nameof(RestLeft));
+        }
+
         private void Fly(FighterState target, int arenaRadius)
         {
             var before = Flown;

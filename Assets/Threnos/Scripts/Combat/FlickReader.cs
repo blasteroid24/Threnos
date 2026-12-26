@@ -46,5 +46,12 @@ namespace Threnos.Combat
 
         /// <summary>What is held stays known, or a direction held all along would count as pressed again.</summary>
         public void Clear() => _first = FighterButtons.None;
+
+        public void SaveOrRestore(SavedMoment moment)
+        {
+            _held = (FighterButtons)moment.Keep((int)_held, nameof(_held));
+            _first = (FighterButtons)moment.Keep((int)_first, nameof(_first));
+            _gap = moment.Keep(_gap, nameof(_gap));
+        }
     }
 }
