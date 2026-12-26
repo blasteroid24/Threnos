@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef4859d9638b4959a252bcf2a076815b, type: 3}
+  m_Name: Reactions
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Reactions
+  _head:
+    Clip: {fileID: -623603649343465320, guid: a25731b3c0c0b4ab1b472e4cc0f4fde9, type: 3}
+    Peak: 0.13
+  _headHard:
+    Clip: {fileID: -623603649343465320, guid: 41637632928c342329619333395d2705, type: 3}
+    Peak: 0.317
+  _body:
+    Clip: {fileID: -623603649343465320, guid: 7b19dab87fb964c5b811e7763ce53799, type: 3}
+    Peak: 0.217
+  _bodyHard:
+    Clip: {fileID: -623603649343465320, guid: 6903f1e88c24644fca3bc592e2d8a837, type: 3}
+    Peak: 0.367
+  _leg:
+    Clip: {fileID: -623603649343465320, guid: cecf5ceb55c6f47818720abb6d341238, type: 3}
+    Peak: 0.2
+  _stagger:
+    Clip: {fileID: -623603649343465320, guid: 9dee00d48051241c79e6d991078d73c2, type: 3}
+    Peak: 0.25
+  _blockHard:
+    Clip: {fileID: -623603649343465320, guid: 771a2777421b46ac874373fb3a5cc427, type: 3}
+    Peak: 0.083333336
+  _blockLight:
+    Clip: {fileID: -623603649343465320, guid: 1bea3ea284fc48e6808ccd290162ff4b, type: 3}
+    Peak: 0.083333336
+  _fall:
+    Clip: {fileID: -623603649343465320, guid: 2cee093b13fa74018a34549f235fb836, type: 3}
+    Peak: 0.667
+  _sweepFall:
+    Clip: {fileID: -623603649343465320, guid: d4cabfd254cb54f27b053f120188f735, type: 3}
+    Peak: 0.68
+  _lifted:
+    Clip: {fileID: -623603649343465320, guid: 187b72ca0f7584564a2cedfa643a458b, type: 3}
+    Peak: 0.283
+  _staggeringMoves:
+  - uppercut
+  _liftingMoves:
+  - knee
+  - tail-kick
+  _getUp: {fileID: -623603649343465320, guid: bc77803d6871f4df5b7d1aa73e90cb43, type: 3}
+  _knockout:
+    Clip: {fileID: -623603649343465320, guid: 7930228b63dc6485897da2aea5ed6cb5, type: 3}
+    Peak: 1.633
+  _launched:
+    Clip: {fileID: -623603649343465320, guid: 2fa23e2a8a23e4b22b3be7cd9ed9ac99, type: 3}
+    Peak: 0.06666667
+  _airHit:
+    Clip: {fileID: -623603649343465320, guid: 93eed5c4594484feaa6a3f9d396411f6, type: 3}
+    Peak: 0.033333335
+  _airFall:
+    Clip: {fileID: -623603649343465320, guid: 781d12d0b6c894ed083c5a98418dd455, type: 3}
+    Peak: 0.4
+  _airLand:
+    Clip: {fileID: -623603649343465320, guid: eee5b1a68505e494197338d9111fa86c, type: 3}
+    Peak: 0
