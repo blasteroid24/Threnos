@@ -1014,6 +1014,7 @@ namespace Threnos.Game
             {
                 if (_finisher.HasLimbs) _limb = _finisher.LimbAt(finisher, frame);
                 _pose = PlaceholderPoses.Stance;
+                _pose.OpenHands = _finisher.OpenHandsAt(_shownFrame);
                 return;
             }
 

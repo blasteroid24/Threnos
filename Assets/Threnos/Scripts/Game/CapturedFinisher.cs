@@ -21,6 +21,8 @@ namespace Threnos.Game
         private AnimationClip _victim;
         [SerializeField, Tooltip("Optional. Which limb lands each strike, and then the burst. Only for one whole clip.")]
         private StrikeLimb[] _limbs;
+        [SerializeField, Tooltip("Optional. How open the hands are by combat ticks: 0 a fist, 1 flat. Only for one whole clip.")]
+        private AnimationCurve _openHands;
         [SerializeField, Tooltip("Ticks after the burst until the winner steps back. 0: at the usual time.")]
         private int _stepBackAfter;
         [SerializeField, Tooltip("Optional. The expressions during all of it, by combat ticks.")] private FaceTrack _face;
@@ -50,6 +52,10 @@ namespace Threnos.Game
                 return _victim != null ? own.Append(_victim) : own;
             }
         }
+
+        /// <param name="frame">In slow motion it can lie between two.</param>
+        /// <returns>0 a fist, 1 a flat hand.</returns>
+        public float OpenHandsAt(float frame) => _openHands == null ? 0f : _openHands.Evaluate(frame);
 
         /// <summary>The limb of the strike that lands on this frame, or of the next one.</summary>
         public StrikeLimb LimbAt(FinisherData finisher, int frame)
