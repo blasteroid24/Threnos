@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: Recall
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: recall
-  _clip: {fileID: -623603649343465320, guid: ae11f6a6c18c14f91b92548dbf6aa25e, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 169c1914e076438cb78beb29d62e6713, type: 3}
   _hitTime: 0.31666666
   _leaveTime: 0.36666667
   _reach: 1.125
   _mostStepBack: 0
+  _inPlaceAt: 0
   _worksFromAfar: 1
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 2b3fac65fb604c12967d44c0253cfc14, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: a55565efc7d34631a00db582e9a9e7a8, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

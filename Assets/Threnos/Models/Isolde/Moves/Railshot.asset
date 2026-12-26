@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: Railshot
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: railshot
-  _clip: {fileID: -623603649343465320, guid: 7dd82c66e8ec047bc9a1b3ae918e35fd, type: 3}
+  _clip: {fileID: -623603649343465320, guid: b6753b193a4e41bd96f7992a09cc713d, type: 3}
   _hitTime: 0.35
   _leaveTime: 0.38333333
   _reach: 0.58
   _mostStepBack: 0.3
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: f8e4eca9379c4ec8aaaa59f736d8abb5, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 4a8ebf75060a4b5e9ad10987b1fac1a4, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

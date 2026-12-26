@@ -13,13 +13,34 @@ MonoBehaviour:
   m_Name: DeadDrop
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: dead-drop
-  _clip: {fileID: -623603649343465320, guid: efe4972a6eae54f9eb63acdc631f786f, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 40af64bc2d8c4cbc8cd99d9afd8ad138, type: 3}
   _hitTime: 0.41666666
   _leaveTime: 0.53333336
   _reach: 0.66
   _mostStepBack: 0.3
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 0
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: e0a3b5ebe6f746139c047ec02677ef78, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 9ff126da9a5e4e4696c15390164128e8, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
