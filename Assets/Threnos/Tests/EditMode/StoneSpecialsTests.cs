@@ -133,17 +133,7 @@ namespace Threnos.Tests
         [Test]
         public void TheArch_GrowsStoneByStone_AndNothingStandsAtTheEnd()
         {
-            _fight = Fight.Duel(Load("bako-thorne"), Load("marrow-quill"));
-            while (_fight.Distance > 900) _fight.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
-            _fight.FillPowerOfBoth();
-            _stone.ResetTo(Bako);
-            Tick(FighterButtons.Special);
-            for (var i = 0; Bako.Action != FighterAction.Finisher; i++)
-            {
-                Assert.That(i, Is.LessThan(100));
-                Tick();
-            }
-
+            StartTheFinisher();
             var struck = 0;
             var last = 0;
             for (var i = 0; Bako.Action == FighterAction.Finisher; i++)
@@ -164,6 +154,20 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void TheArch_StaysWhereItStands_WhenTheKeystoneThrowsThemBack()
+        {
+            StartTheFinisher();
+            var burst = Bako.Data.Finisher.BurstFrame;
+            while (Bako.Frame < burst) Tick();
+            var stood = NearPillar();
+            var distance = _fight.Distance;
+            while (Bako.Frame < ArchPath.FallsOn(Bako.Data.Finisher, 1) - 1) Tick();
+
+            Assert.That(_fight.Distance, Is.GreaterThan(distance + 300), "They were thrown back.");
+            Assert.That(Vector3.Distance(NearPillar(), stood), Is.LessThan(0.001f));
+        }
+
+        [Test]
         public void ATick_AllocatesNothing()
         {
             Lose(5);
@@ -178,6 +182,27 @@ namespace Threnos.Tests
                 _stone.Tick(_fight, Bako, Bako.Frame, Vector3.up);
                 Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero, $"{lost} lost");
             }
+        }
+
+        private void StartTheFinisher()
+        {
+            _fight = Fight.Duel(Load("bako-thorne"), Load("marrow-quill"));
+            while (_fight.Distance > 900) _fight.Tick(new FighterInput(FighterButtons.Forward, FighterButtons.None));
+            _fight.FillPowerOfBoth();
+            _stone.ResetTo(Bako);
+            Tick(FighterButtons.Special);
+            for (var i = 0; Bako.Action != FighterAction.Finisher; i++)
+            {
+                Assert.That(i, Is.LessThan(100));
+                Tick();
+            }
+        }
+
+        private Vector3 NearPillar()
+        {
+            const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var arch = typeof(StoneSpecials).GetField("_arch", Hidden)!.GetValue(_stone);
+            return ((Pose[][])typeof(LastArch).GetField("_poses", Hidden)!.GetValue(arch))[1][0].position;
         }
 
         private void Tick(FighterButtons buttons = FighterButtons.None)

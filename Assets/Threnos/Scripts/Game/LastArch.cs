@@ -7,7 +7,6 @@ namespace Threnos.Game
     internal sealed class LastArch
     {
         private const int MostStrikes = 4;
-        private const float StoneDepth = 0.56f;
         private const float KeystoneTall = 0.6f;
 
         /// <summary>What a joint takes away from the wedges, or their crooked faces would cut into each other.</summary>
@@ -63,12 +62,12 @@ namespace Threnos.Game
                 {
                     var seed = (uint)(2203 + 977 * strike + 311 * i);
                     _stones[strike][i] = strike < ArchPath.Sides
-                        ? RockShape.Carve(seed, new Vector3(ArchPath.Thickness, ArchPath.PillarHeight - Joint, StoneDepth), 8, 13, 0.1f)
-                        : Wedge(seed, ArchPath.WedgeAngle / 2f, ArchPath.Radius, ArchPath.Thickness, StoneDepth, 6);
+                        ? RockShape.Carve(seed, new Vector3(ArchPath.Thickness, ArchPath.PillarHeight - Joint, ArchPath.Depth), 8, 13, 0.1f)
+                        : Wedge(seed, ArchPath.WedgeAngle / 2f, ArchPath.Radius, ArchPath.Thickness, ArchPath.Depth, 6);
                 }
             }
 
-            _keystone = Wedge(8821, ArchPath.HalfKeystoneAngle, ArchPath.KeystoneRadius, KeystoneTall, StoneDepth + 0.08f, 7);
+            _keystone = Wedge(8821, ArchPath.HalfKeystoneAngle, ArchPath.KeystoneRadius, KeystoneTall, ArchPath.Depth + 0.08f, 7);
         }
 
         /// <summary>A stone whose two joints point at the middle of the circle.</summary>
@@ -110,7 +109,8 @@ namespace Threnos.Game
 
             var finisher = side.Data.Finisher;
             if (side.Frame < _lastFrame) Forget();
-            _center = GroundSpace.ToWorld(side.Opponent.Position);
+            // The keystone throws them back. The arch stays where it was built.
+            if (side.Frame <= finisher.BurstFrame) _center = GroundSpace.ToWorld(side.Opponent.Position);
             var away = _center - from;
             away.y = 0f;
             if (away.sqrMagnitude > 0.01f) _away = away.normalized;
@@ -129,7 +129,7 @@ namespace Threnos.Game
                 {
                     if (!ArchPath.IsThere(finisher, i, stone, frame)) continue;
 
-                    _poses[i][stone] = PoseOf(finisher, i, stone, frame);
+                    _poses[i][stone] = ArchPath.PoseAt(finisher, i, stone, frame, _center, _away);
                     _rubble.Show(_stones[i][stone], _poses[i][stone], Mathf.Lerp(CalmLight, 1f, swell));
                 }
 
@@ -148,18 +148,6 @@ namespace Threnos.Game
         }
 
         private bool Passes(FighterState side, int frame) => _lastFrame < frame && side.Frame >= frame;
-
-        private Pose PoseOf(FinisherData finisher, int strike, int stone, float frame)
-        {
-            var (outward, height, aside, angle) = ArchPath.StoneAt(finisher, strike, stone, frame);
-            var way = _away * ArchPath.SideOf(strike);
-            // On the same side for both halves.
-            var beside = Vector3.Cross(Vector3.up, _away);
-            var outer = way * Mathf.Cos(angle * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(angle * Mathf.Deg2Rad);
-            return new Pose(
-                _center + way * outward + Vector3.up * height + beside * aside,
-                Quaternion.LookRotation(Vector3.Cross(way, Vector3.up), outer));
-        }
 
         private Vector3 FootOf(int strike)
         {

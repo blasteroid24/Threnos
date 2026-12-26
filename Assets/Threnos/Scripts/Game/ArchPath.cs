@@ -24,6 +24,9 @@ namespace Threnos.Game
         internal const float Thickness = 0.4f;
         internal const float PillarHeight = 1f;
 
+        /// <summary>From the front of the arch to its back.</summary>
+        internal const float Depth = 0.56f;
+
         /// <summary>How much of the circle one wedge and half of the keystone take, in degrees.</summary>
         internal const float WedgeAngle = 25f;
         internal const float HalfKeystoneAngle = 90f - Wedges * WedgeAngle;
@@ -96,6 +99,21 @@ namespace Threnos.Game
                 Mathf.Cos(angle) * Radius, Mathf.Min(along, PillarHeight) + Mathf.Sin(angle) * Radius,
                 ClimbAside * (1f - Mathf.SmoothStep(0f, 1f, (way - LocksFrom) / (1f - LocksFrom))), angle * Mathf.Rad2Deg,
                 WedgeSwing * swing, PillarHeight);
+        }
+
+        /// <summary>The same in the world.</summary>
+        /// <param name="center">Where the opponent stood when it was built.</param>
+        /// <param name="away">From Bako to there.</param>
+        public static Pose PoseAt(FinisherData finisher, int strike, int stone, float frame, Vector3 center, Vector3 away)
+        {
+            var (outward, height, aside, angle) = StoneAt(finisher, strike, stone, frame);
+            var way = away * SideOf(strike);
+            // On the same side for both halves.
+            var beside = Vector3.Cross(Vector3.up, away);
+            var outer = way * Mathf.Cos(angle * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(angle * Mathf.Deg2Rad);
+            return new Pose(
+                center + way * outward + Vector3.up * height + beside * aside,
+                Quaternion.LookRotation(Vector3.Cross(way, Vector3.up), outer));
         }
 
         public static bool IsKeystoneThere(FinisherData finisher, float frame) =>
