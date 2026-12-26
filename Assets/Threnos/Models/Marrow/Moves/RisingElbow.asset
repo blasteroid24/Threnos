@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: RisingElbow
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: rising-elbow
-  _clip: {fileID: -623603649343465320, guid: 0b13fcc29b69349d9afcb3d271520aec, type: 3}
-  _hitTime: 0.25
-  _leaveTime: 0.3
-  _reach: 0.64
+  _clip: {fileID: -623603649343465320, guid: 2749e590dfc145beab1a180e61052aae, type: 3}
+  _hitTime: 0.13333334
+  _leaveTime: 0.18333334
+  _reach: 0.52
   _mostStepBack: 0.3
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: e2ffe31b5ec044dfa16ed3ec93773c0f, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

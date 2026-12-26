@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: FallingBell
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: falling-bell
-  _clip: {fileID: -623603649343465320, guid: a77b7276e608647aca979684185111fb, type: 3}
-  _hitTime: 0.8333333
-  _leaveTime: 1.0333333
+  _clip: {fileID: -623603649343465320, guid: fb4c71beb28f4c7bb76f6920d5f721a8, type: 3}
+  _hitTime: 0.36666667
+  _leaveTime: 0.43333334
   _reach: 1.15
   _mostStepBack: 0.7
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

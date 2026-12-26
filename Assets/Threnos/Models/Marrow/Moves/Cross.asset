@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: Cross
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: cross
-  _clip: {fileID: -623603649343465320, guid: 2c3427de896944a2899a09f70bcfa352, type: 3}
-  _hitTime: 0.8333
-  _leaveTime: 1.4167
-  _reach: 0.885
-  _mostStepBack: 0.2
+  _clip: {fileID: -623603649343465320, guid: 677fb5a4dd5144f8adbc4090ce3babfb, type: 3}
+  _hitTime: 0.11666667
+  _leaveTime: 0.16666667
+  _reach: 0.86
+  _mostStepBack: 0.35
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: d5c16debbd754e8892faae0fa175293e, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

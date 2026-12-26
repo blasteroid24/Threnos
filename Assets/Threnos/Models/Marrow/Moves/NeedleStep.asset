@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: NeedleStep
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: needle-step
-  _clip: {fileID: -623603649343465320, guid: fb5f20ea314024655bf33192cf01a61d, type: 3}
-  _hitTime: 1.5417
-  _leaveTime: 2.1667
+  _clip: {fileID: -623603649343465320, guid: 15e9fb2f7f334ac894771e807c4d6f1d, type: 3}
+  _hitTime: 0.28333333
+  _leaveTime: 0.33333334
   _reach: 1.389
   _mostStepBack: 0.9
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 5593ebd2e27f4672bc522c337cbab2e7, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

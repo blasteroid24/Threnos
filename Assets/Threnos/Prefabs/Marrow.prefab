@@ -136,6 +136,10 @@ MonoBehaviour:
   - {fileID: 8546937090009443138}
   - {fileID: 3928465572985566278}
   - {fileID: 6070449304013279488}
+  _hanging: {fileID: 0}
+  _stone: {fileID: 0}
+  _rightFistReach: 0.07
+  _ownPlaces: []
 --- !u!114 &3845658978330822635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -150,6 +154,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PowerSeams
   _renderer: {fileID: 4840452426020298668}
   _seams: {fileID: 2100000, guid: cee99c38f303744c29931d233556d8e8, type: 2}
+  _least: 0
 --- !u!114 &2794134353700733265
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -168,7 +173,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: db0f74cdd99a949eaa4ff803de78c231, type: 2}
   - {fileID: 11400000, guid: 559fb4a2fa8b64548a1518b0476776e1, type: 2}
   - {fileID: 11400000, guid: 64e6836dd7d4641a18f953a10335ba64, type: 2}
-  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
+  - {fileID: 11400000, guid: fb4505a8ce4ec42dbbb67e7558b453a5, type: 2}
   - {fileID: 11400000, guid: 222f349a3851d4e99895f48b38e23777, type: 2}
   - {fileID: 11400000, guid: 33e1cc2a58ad94dedaa557938c50bbf3, type: 2}
   - {fileID: 11400000, guid: 70bf1265f83ad4498b2650e6cc0a4e93, type: 2}
@@ -187,6 +192,16 @@ MonoBehaviour:
   _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
   _finisher: {fileID: 11400000, guid: 9232632d69ff947ec97e8de22b4081ac, type: 2}
   _afterimages: {fileID: 2028031686100874820}
+  _lantern: {fileID: 0}
+  _fire: {fileID: 0}
+  _arcs: {fileID: 0}
+  _stone: {fileID: 0}
+  _paper: {fileID: 0}
+  _armSound: {fileID: 0}
+  _moonfall: {fileID: 0}
+  _moonSounds: {fileID: 0}
+  _floorRing: {fileID: 0}
+  _face: {fileID: 0}
   _shadow: {fileID: 8335513201940382391}
 --- !u!114 &2028031686100874820
 MonoBehaviour:
@@ -201,6 +216,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Afterimages
   _body: {fileID: 4840452426020298668}
+  _parts: []
   _material: {fileID: 2100000, guid: 63ec03ab0e2ca4a5ca26c8a09a08fde5, type: 2}
 --- !u!1 &6176514869209154536
 GameObject:

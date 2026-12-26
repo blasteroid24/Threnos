@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: SpinningBackKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: spinning-back-kick
-  _clip: {fileID: -623603649343465320, guid: a7cea745493924ccba76c648118f4629, type: 3}
-  _hitTime: 1.7083
-  _leaveTime: 1.9583
+  _clip: {fileID: -623603649343465320, guid: ac313570fd0b41b8b6a653c52c7c8106, type: 3}
+  _hitTime: 0.23333333
+  _leaveTime: 0.28333333
   _reach: 1.45
   _mostStepBack: 0.6
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: f35b5bbaf5d84f97b14c54166eec7e78, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

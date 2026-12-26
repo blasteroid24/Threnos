@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: SkyUppercut
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: sky-uppercut
-  _clip: {fileID: -623603649343465320, guid: 2faa0c752013e478ea814de4e2fe8e79, type: 3}
-  _hitTime: 0.33333334
-  _leaveTime: 0.4
-  _reach: 0.52
+  _clip: {fileID: -623603649343465320, guid: 472e2fee53d94a52a18a5a2de382f9b5, type: 3}
+  _hitTime: 0.2
+  _leaveTime: 0.26666668
+  _reach: 0.46
   _mostStepBack: 0.3
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: 5d0e91a7879543a196d320c15cbcbcac, type: 3}
+    Peak: 0.53333336
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
