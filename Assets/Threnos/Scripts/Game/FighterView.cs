@@ -602,10 +602,19 @@ namespace Threnos.Game
                 : Mathf.Min(1f, (frames.Total - frame) / (frames.Recovery * ReturnShare));
             return new CapturedFrame(
                 new ClipMoment(
-                    captured.Grab != null ? captured.Grab.Miss : captured.ClipFor(IsHeavy(side)), time, step,
+                    ClipOf(captured, side, frame), time, step,
                     frames.FirstActiveFrame / CaptureEaseShare, false, StrikeFeet(side.Move)),
                 rest, _moveStarts, fadeOut,
                 stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
+        }
+
+        private static AnimationClip ClipOf(CapturedMove captured, FighterState side, float frame)
+        {
+            if (captured.Grab != null) return captured.Grab.Miss;
+
+            var frames = side.Move.Frames;
+            var hasMissed = !side.HasHitCleanly && frame > frames.Startup + frames.Active;
+            return hasMissed && captured.MissedClip != null ? captured.MissedClip : captured.ClipFor(IsHeavy(side));
         }
 
         /// <summary>Whoever plants the feet does so in a strike as well: the clip lifts them, and combat only moves the body.</summary>

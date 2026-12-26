@@ -35,6 +35,8 @@ namespace Threnos.Game
         [Header("Optional")]
         [SerializeField, Tooltip("Instead of the clip when a heavy stored hit goes back. It hits and pulls back at the same moments.")]
         private AnimationClip _heavyClip;
+        [SerializeField, Tooltip("Instead of the clip after the active frames when it caught nobody. As long as the clip, and the same until then.")]
+        private AnimationClip _missedClip;
         [SerializeField, Tooltip("How somebody who stands takes it. The peak is where they are bent the farthest.")]
         private Reactions.Flinch _victim;
         [SerializeField, Tooltip("The same for a heavy stored hit.")] private Reactions.Flinch _heavyVictim;
@@ -78,6 +80,7 @@ namespace Threnos.Game
             {
                 yield return _clip;
                 if (_heavyClip != null) yield return _heavyClip;
+                if (_missedClip != null) yield return _missedClip;
                 if (_catch != null) yield return _catch;
                 if (_grab != null) yield return _grab.Miss;
             }
@@ -98,6 +101,9 @@ namespace Threnos.Game
 
         /// <param name="isHeavy">Whether a heavy stored hit goes back with it.</param>
         public AnimationClip ClipFor(bool isHeavy) => isHeavy && _heavyClip != null ? _heavyClip : _clip;
+
+        /// <summary>Null for a move that ends the same way whether it caught somebody or not.</summary>
+        public AnimationClip MissedClip => _missedClip;
 
         /// <summary>Without a clip for most moves. Then the usual reactions do.</summary>
         public Reactions.Flinch VictimFor(bool isHeavy) =>

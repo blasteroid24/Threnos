@@ -22,6 +22,40 @@ namespace Threnos.Tests
             select new TestCaseData(
                 fighter.Item1, fighter.Item2, Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(id)));
 
+        /// <summary>The view goes over to the other clip in the middle of the move, so nobody may see where.</summary>
+        [Test]
+        public void LongHaul_ThatCaughtNobody_LeavesTheThrow_OnlyAfterTheActiveFrames()
+        {
+            var haul = AssetDatabase.LoadAssetAtPath<CapturedMove>($"{Models}/Tamsin/Moves/LongHaul.asset");
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Data/tamsin-rook.json").text;
+            var frames = FighterFile.Parse(json).FindMove(haul.MoveId).Frames;
+            Assert.That(haul.MissedClip.length, Is.EqualTo(haul.Clip.length).Within(0.001f));
+
+            var body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/Tamsin/Tamsin.fbx"));
+            try
+            {
+                var limbs = body.GetComponentsInChildren<Transform>().Where(t => Limbs.Contains(t.name)).ToArray();
+                var rig = body.GetComponentsInChildren<Transform>().Single(t => t.name == "Hips").parent.gameObject;
+                Vector3[] At(AnimationClip clip, int frame)
+                {
+                    clip.SampleAnimation(rig, haul.TimeAt(frames, frame));
+                    return limbs.Select(limb => limb.position).ToArray();
+                }
+
+                float Apart(int frame) =>
+                    At(haul.Clip, frame).Zip(At(haul.MissedClip, frame), Vector3.Distance).Max();
+
+                var last = frames.Startup + frames.Active;
+                for (var frame = 1; frame <= last; frame++)
+                    Assert.That(Apart(frame), Is.LessThan(LeastMove), $"frame {frame}");
+                Assert.That(Apart(last + frames.Recovery / 2), Is.GreaterThan(0.2f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
         [TestCaseSource(nameof(Moves))]
         public void Strike_DoesNotJump_WhenItPullsBack(string fighter, string file, string move)
         {
