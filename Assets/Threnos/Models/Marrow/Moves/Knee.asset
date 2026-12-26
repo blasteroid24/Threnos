@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: Knee
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: knee
-  _clip: {fileID: -623603649343465320, guid: abdf62d792fcc42078cf847354177c39, type: 3}
-  _hitTime: 0.8333
-  _leaveTime: 1.5833
-  _reach: 0.88
-  _mostStepBack: 0.6
+  _clip: {fileID: -623603649343465320, guid: ece4514c5639419587013ea04d089cda, type: 3}
+  _hitTime: 0.18333334
+  _leaveTime: 0.23333333
+  _reach: 0.77
+  _mostStepBack: 0.4
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: a734733be244419e8cba2e4f7f46fe68, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

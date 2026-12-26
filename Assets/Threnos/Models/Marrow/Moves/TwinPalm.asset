@@ -13,8 +13,31 @@ MonoBehaviour:
   m_Name: TwinPalm
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: palm
-  _clip: {fileID: -623603649343465320, guid: f604ecea14b684233b99214f6517ae62, type: 3}
-  _hitTime: 1.3333
-  _leaveTime: 2
-  _reach: 0.99
-  _mostStepBack: 0.3
+  _clip: {fileID: -623603649343465320, guid: 03f620ecc3b84ee1ac2b24e1fde5dee2, type: 3}
+  _hitTime: 0.18333334
+  _leaveTime: 0.23333333
+  _reach: 0.72
+  _mostStepBack: 0.25
+  _inPlaceAt: 0
+  _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 261d30a57b644028aa1209eab4b59765, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
