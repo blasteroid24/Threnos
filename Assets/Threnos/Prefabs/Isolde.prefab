@@ -378,7 +378,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9d43b2a7711294de786452a5d0a3aa4a, type: 2}
   - {fileID: 11400000, guid: 381f0c3c876f0401cb3bb68dee2a78b6, type: 2}
   - {fileID: 11400000, guid: 3095a1e076a054e8c87d778bd036dbe2, type: 2}
-  - {fileID: 11400000, guid: 1778bab21064d417c96253df39d71090, type: 2}
+  - {fileID: 11400000, guid: e80c1e2abdb13474ab2b2d87094573d1, type: 2}
   - {fileID: 11400000, guid: 342faf329bd1b4ff993d3931c6b90b16, type: 2}
   - {fileID: 11400000, guid: a4f5da6730f7449bbb9b2097336b7ea3, type: 2}
   - {fileID: 11400000, guid: ed0d54df3370c496a9233a9730e248b8, type: 2}
@@ -391,6 +391,11 @@ MonoBehaviour:
   _arcs: {fileID: 6684827017863546637}
   _stone: {fileID: 0}
   _paper: {fileID: 0}
+  _armSound: {fileID: 0}
+  _moonfall: {fileID: 0}
+  _moonSounds: {fileID: 0}
+  _floorRing: {fileID: 0}
+  _face: {fileID: 0}
   _shadow: {fileID: 3074435482139914366}
 --- !u!114 &9182640745993470767
 MonoBehaviour:

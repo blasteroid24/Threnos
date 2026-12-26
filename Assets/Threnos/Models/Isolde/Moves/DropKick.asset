@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: DropKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: drop-kick
-  _clip: {fileID: -623603649343465320, guid: c4fa860470fcf4987b720ccbdb3ae6d1, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 55560ec3308148168dae279c7254ee7b, type: 3}
   _hitTime: 0.23333333
   _leaveTime: 0.28333333
-  _reach: 0.934
+  _reach: 0.95
   _mostStepBack: 0.6
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: c00ee78e474b4e62be488e5114279ba0, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: -623603649343465320, guid: 4a8ebf75060a4b5e9ad10987b1fac1a4, type: 3}
+    Peak: 0.1
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

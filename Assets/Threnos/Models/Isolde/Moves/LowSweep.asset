@@ -13,9 +13,34 @@ MonoBehaviour:
   m_Name: LowSweep
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: low-sweep
-  _clip: {fileID: -623603649343465320, guid: f078344ab40c7486e90f13b4662acbe9, type: 3}
+  _clip: {fileID: -623603649343465320, guid: e536935a8e5145d9b22266d4a44f9763, type: 3}
   _hitTime: 0.21666667
   _leaveTime: 0.25
-  _reach: 0.939
+  _reach: 0.95
   _mostStepBack: 0.6
+  _inPlaceAt: 0
   _worksFromAfar: 0
+  _isMirrored: 0
+  _hasOwnLimb: 0
+  _limb: 0
+  _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: e1612c874c774a02abfd7723c9a7d47c, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []
