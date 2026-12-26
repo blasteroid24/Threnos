@@ -330,6 +330,29 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
+        public IEnumerator NeedleStep_TakesTheFeetAlong_ToTheOtherSide()
+        {
+            const float LeastToTheDummy = 0.5f;
+
+            yield return Tap(Key.Digit1);
+            yield return WalkTo(1.35f);
+            yield return Enter(Key.D);
+            var dummy = GameObject.Find("Dummy").transform.position;
+            var hips = Bone("Hips");
+            var feet = new[] { Bone("Foot.L"), Bone("Foot.R") };
+            var side = Mathf.Sign(dummy.x - hips.position.x);
+            var closest = float.MaxValue;
+            for (var until = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < until;)
+            {
+                yield return null;
+                if ((hips.position.x - dummy.x) * side < 0f) continue;
+                foreach (var foot in feet) closest = Mathf.Min(closest, (foot.position.x - dummy.x) * side);
+            }
+
+            Assert.That(closest, Is.InRange(LeastToTheDummy, 2f));
+        }
+
+        [UnityTest]
         public IEnumerator Afterimages_ShowInFastMoves_AndGoAway()
         {
             yield return Tap(Key.Digit1);

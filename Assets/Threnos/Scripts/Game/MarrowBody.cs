@@ -306,7 +306,7 @@ namespace Threnos.Game
             _shownRightBall = _rightToes.position;
         }
 
-        private void LetGoOfFloor()
+        public override void LetGoOfFloor()
         {
             _planter.Forget();
             _weight.Forget();

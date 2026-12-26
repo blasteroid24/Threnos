@@ -27,6 +27,11 @@ namespace Threnos.Game
         {
         }
 
+        /// <summary>For a body that is somewhere else at once: the feet come along instead of staying where they stood.</summary>
+        public virtual void LetGoOfFloor()
+        {
+        }
+
         /// <param name="easeTicks">How long a body that was showing a clip takes to reach the pose.</param>
         public abstract void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks);
 

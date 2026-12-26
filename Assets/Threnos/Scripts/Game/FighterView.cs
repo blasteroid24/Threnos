@@ -675,7 +675,9 @@ namespace Threnos.Game
             // The clip has turned around already, so on the screen nothing turns.
             if (ThrowsBehind(fight, side)) _facing = Quaternion.AngleAxis(180f, Vector3.up) * _facing;
             var wanted = Aside(FacingOf(side));
-            var most = PassesOpponent(fight, side) ? 180f
+            var passes = PassesOpponent(fight, side);
+            if (passes) _body.LetGoOfFloor();
+            var most = passes ? 180f
                 : GrabThrow.Holds(side) ? Quaternion.Angle(_facing, wanted) * TurnShareWhileRising(side)
                 : MostTurnPerTick;
             _facing = Quaternion.RotateTowards(_facing, wanted, most);
