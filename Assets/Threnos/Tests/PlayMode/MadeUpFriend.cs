@@ -26,7 +26,7 @@ namespace Threnos.Tests
             var texts = room.Fighters.Select(fighter => fighter.File.text).ToArray();
             friend._fighters = texts.Select(FighterFile.Parse).ToArray();
             friend.Room = new Room(
-                line, isCreator, RulesPrint.Of(texts.Prepend(Application.version)), texts.Length, arenas, inputDelay: 2);
+                line, isCreator, RulesPrint.Of(texts.Prepend(Application.version)), texts.Length, arenas);
             if (mind != null) friend._mind = new OpponentMind(mind, 5);
             return friend;
         }

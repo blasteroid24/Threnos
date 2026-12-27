@@ -10,7 +10,6 @@ namespace Threnos.Tests
     public sealed class RoomTests
     {
         private const ulong Rules = 12345;
-        private const int InputDelay = 2;
         private const int Arenas = 3;
         private const int LongestMatch = 40000;
 
@@ -173,7 +172,7 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void ASilentLine_IsGivenUpAfterTenSeconds_AndAShortGapIsNot()
+        public void ASilentLine_IsGivenUpAfterHalfAMinute_AndAShorterGapIsNot()
         {
             Start();
             Pass(AWhile);
@@ -192,6 +191,60 @@ namespace Threnos.Tests
             _creatorLine.IsSilent = _guestLine.IsSilent = true;
             Pass(Room.TicksUntilLost + 60);
             Assert.That((_creator.End, _guest.End), Is.EqualTo((RoomEnd.LineLost, RoomEnd.LineLost)));
+        }
+
+        /// <summary>Somebody who sends the code with another app is not there for a while.</summary>
+        [Test]
+        public void WhileNobodyFights_AFriendMayBeAwayForThreeMinutes()
+        {
+            Pass(AWhile);
+            _creatorLine.IsSilent = _guestLine.IsSilent = true;
+            Pass(Room.TicksUntilLostWhileIdle - 60);
+            Assert.That((_creator.End, _guest.End), Is.EqualTo((RoomEnd.None, RoomEnd.None)));
+
+            _creatorLine.IsSilent = _guestLine.IsSilent = false;
+            Start();
+            _creator.Leave();
+            Pass(AWhile);
+            Assert.That(_guest.End, Is.EqualTo(RoomEnd.OtherLeft));
+
+            Open(BadLine, Rules);
+            Pass(AWhile);
+            _creatorLine.IsSilent = _guestLine.IsSilent = true;
+            Pass(Room.TicksUntilLostWhileIdle + 60);
+            Assert.That((_creator.End, _guest.End), Is.EqualTo((RoomEnd.LineLost, RoomEnd.LineLost)));
+        }
+
+        /// <summary>One way in ticks, how much longer some packets take, and the ticks that a press then waits.</summary>
+        [TestCase(0, 0, 2)]
+        [TestCase(2, 0, 2)]
+        [TestCase(4, 1, 3)]
+        [TestCase(5, 1, 4)]
+        [TestCase(6, 1, 5)]
+        [TestCase(12, 3, 5)]
+        public void TheSlowerTheConnection_TheLongerAPressWaits_OnBothDevicesAlike(int delay, int unevenness, int expected)
+        {
+            Open(new LineQuality(delay, unevenness, 5), Rules);
+            Pass(2 * AWhile);
+            Assert.That(_creator.RoundTrip, Is.InRange(2 * delay, 2 * (delay + unevenness) + 2));
+            Assert.That(_guest.RoundTrip, Is.InRange(2 * delay, 2 * (delay + unevenness) + 2));
+
+            Start();
+            Assert.That((_creator.MatchInputDelay, _guest.MatchInputDelay), Is.EqualTo((expected, expected)));
+        }
+
+        [Test]
+        public void ADeviceThatWasAway_IsNotTakenForASlowConnection()
+        {
+            Pass(2 * AWhile);
+            var before = _creator.RoundTrip;
+
+            // Its clock stands still, and everything that was sent to it waits.
+            for (var i = 0; i < 600; i++) Pass(1, guestIsAway: true);
+            Pass(60);
+
+            Assert.That(_creator.RoundTrip, Is.InRange(before - 2, before + 2));
+            Assert.That(_guest.RoundTrip, Is.InRange(before - 2, before + 2));
         }
 
         [Test]
@@ -280,8 +333,8 @@ namespace Threnos.Tests
         {
             _now = 0;
             (_creatorLine, _guestLine) = ByteLine.Pair(quality, 1);
-            _creator = new Room(_creatorLine, isCreator: true, Rules, _data.Length, Arenas, InputDelay);
-            _guest = new Room(_guestLine, isCreator: false, guestRules, _data.Length, Arenas, InputDelay);
+            _creator = new Room(_creatorLine, isCreator: true, Rules, _data.Length, Arenas);
+            _guest = new Room(_guestLine, isCreator: false, guestRules, _data.Length, Arenas);
         }
 
         private void Start()
@@ -309,13 +362,13 @@ namespace Threnos.Tests
         private IHands[] Hands(int seed) =>
             new IHands[] { new EchoHands(_mind, seed, playsFighter: true), new EchoHands(_mind, seed + 50, playsFighter: true) };
 
-        private void Pass(int ticks, IHands[] hands = null)
+        private void Pass(int ticks, IHands[] hands = null, bool guestIsAway = false)
         {
             for (var i = 0; i < ticks; i++, _now++)
             {
                 _creatorLine.Now = _guestLine.Now = _now;
                 _creator.Pass(hands == null || _creator.Side == null ? default : hands[0].Press(_creator.Side.Match));
-                _guest.Pass(hands == null || _guest.Side == null ? default : hands[1].Press(_guest.Side.Match));
+                if (!guestIsAway) _guest.Pass(hands == null || _guest.Side == null ? default : hands[1].Press(_guest.Side.Match));
             }
         }
     }

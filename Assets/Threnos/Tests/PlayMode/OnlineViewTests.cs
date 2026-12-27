@@ -87,6 +87,48 @@ namespace Threnos.Tests
             }
         }
 
+        /// <summary>After a wrong guess a fighter stands somewhere else at once in combat. In the picture they glide there.</summary>
+        [UnityTest]
+        public IEnumerator AfterAWrongGuess_TheFighterGlidesToTheirPlace_ButAThrownOneIsThereAtOnce()
+        {
+            var room = Object.FindAnyObjectByType<TrainingRoom>();
+            room.enabled = false;
+            room.LetOpponentIn();
+
+            // At the first tick of a round everybody is put in their place.
+            for (var tick = 0; tick < 3; tick++)
+            {
+                room.Match.Tick(default);
+                room.ShowTick();
+            }
+
+            var view = room.OpponentView.transform;
+            var right = view.position;
+            Show(300);
+            var before = Off();
+            Assert.That(before, Is.InRange(0.15f, 0.29f), "They were shown 30 cm away a moment ago.");
+            for (var tick = 0; tick < 15; tick++)
+            {
+                Show(0);
+                Assert.That(Off(), Is.LessThan(before));
+                before = Off();
+            }
+
+            Assert.That(before, Is.LessThan(0.01f));
+            Show(3000);
+            Assert.That(Off(), Is.LessThan(0.001f));
+            room.StandBy();
+            yield return null;
+
+            void Show(int millimeters)
+            {
+                room.OpponentView.Soften(new GroundPosition(millimeters, 0));
+                room.ShowTick();
+            }
+
+            float Off() => Vector3.Distance(view.position, right);
+        }
+
         /// <summary>Past the screens, so that it can run faster than real time.</summary>
         private static void Set(TrainingRoom room, string property, object value) =>
             typeof(TrainingRoom).GetProperty(property, Hidden).SetValue(room, value);

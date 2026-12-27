@@ -112,6 +112,34 @@ namespace Threnos.Tests
             Assert.That(frame, Is.GreaterThan(1), "It was known at once, so this shows nothing.");
         }
 
+        /// <summary>The picture leads a fighter softly to the right place. For that it has to know exactly how far it was off.</summary>
+        [Test]
+        public void AfterAWrongGuess_TheHopLeadsFromWhereTheyWereShown_ToWhereTheyAre()
+        {
+            var fighter = _fighters[0];
+            var match = new OnlineMatch(
+                fighter, fighter, new Script(default), new Script(FighterButtons.Forward), new LineQuality(6, 0, 0), inputDelay: 0, seed: 1);
+            var side = match.First.Side;
+            var shown = side.Match.Fight.Opponent.Position;
+            var (tick, right, far, hops) = (0, default(GroundPosition), 0, 0);
+            match.First.Shows = _ =>
+            {
+                var hop = side.OpponentHop;
+                if (side.TicksPlayedAgain == 0) Assert.That(hop, Is.EqualTo(default(GroundPosition)), "Nothing was wrong.");
+                else (tick, right, hops) = (side.Tick - 1, new GroundPosition(shown.X - hop.X, shown.Z - hop.Z), hops + 1);
+                far = Math.Max(far, default(GroundPosition).DistanceTo(hop));
+                shown = side.Match.Fight.Opponent.Position;
+            };
+            for (var i = 0; i < Match.IntroTicks + 60; i++) match.Step();
+
+            // After the second flick they press nothing any more, so from then on every guess is right.
+            var straight = new Match(fighter, fighter, isSecond: false);
+            for (var i = 0; i < tick; i++) straight.Tick(PressAt(match.First, i), PressAt(match.Second, i));
+            Assert.That(hops, Is.GreaterThan(1));
+            Assert.That(far, Is.GreaterThan(100), "Nobody stood in a wrong place, so this shows nothing.");
+            Assert.That(right, Is.EqualTo(straight.Fight.Opponent.Position));
+        }
+
         /// <summary>Against the computer nothing changes: a frame is reached on the tick on which the fight comes to it.</summary>
         [Test]
         public void Offline_AFrameIsReachedOnItsTick()

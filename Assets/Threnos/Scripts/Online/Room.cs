@@ -11,10 +11,21 @@ namespace Threnos.Online
     public sealed class Room
     {
         /// <summary>Raise it when the packets or the rules in the code change. Otherwise two versions could meet and disagree.</summary>
-        public const int Protocol = 1;
+        public const int Protocol = 2;
 
-        /// <summary>Ten seconds without a word.</summary>
-        public const int TicksUntilLost = 10 * CombatClock.TicksPerSecond;
+        /// <summary>Half a minute without a word during a match. The line may be mended in that time, and then it goes on.</summary>
+        public const int TicksUntilLost = 30 * CombatClock.TicksPerSecond;
+
+        /// <summary>Three minutes when nobody fights: somebody sends the code with another app, or answers a call.</summary>
+        public const int TicksUntilLostWhileIdle = 180 * CombatClock.TicksPerSecond;
+
+        /// <summary>Below two ticks nobody feels a delay. With more than five, the own fighter answers too late.</summary>
+        public const int LeastInputDelay = 2;
+
+        public const int MostInputDelay = 5;
+
+        /// <summary>For a match that begins before the connection was measured.</summary>
+        private const int UsualInputDelay = 3;
 
         /// <summary>So long nobody has to be told that something is wrong.</summary>
         public const int TicksUntilWorry = CombatClock.TicksPerSecond / 2;
@@ -29,7 +40,7 @@ namespace Threnos.Online
         private readonly ulong _rules;
         private readonly int _fighters;
         private readonly int _arenas;
-        private readonly int _inputDelay;
+        private readonly PingMeter _ping = new PingMeter();
         private readonly PacketBytes _incoming = new PacketBytes();
         private readonly PacketBytes _outgoing = new PacketBytes();
         private readonly PressPacket _heard = new PressPacket();
@@ -37,20 +48,23 @@ namespace Threnos.Online
         private int _otherMatch;
         private int _otherArena;
         private int _ticks;
+
+        /// <summary>The newest news of the other one: when they said it, by their own count, and when it was heard.</summary>
+        private int _heardStamp;
+        private int _heardAt;
         private FighterButtons _unused;
 
         /// <param name="isCreator">Whether this one opened the room. True on exactly one of the two devices.</param>
         /// <param name="rules">From <see cref="RulesPrint"/>.</param>
         /// <param name="fighters">How many there are to choose from.</param>
         /// <param name="arenas">How many there are to choose from.</param>
-        public Room(ILine line, bool isCreator, ulong rules, int fighters, int arenas, int inputDelay)
+        public Room(ILine line, bool isCreator, ulong rules, int fighters, int arenas)
         {
             _line = line ?? throw new ArgumentNullException(nameof(line));
             IsCreator = isCreator;
             _rules = rules;
             _fighters = fighters;
             _arenas = arenas;
-            _inputDelay = inputDelay;
         }
 
         public bool IsCreator { get; }
@@ -77,6 +91,13 @@ namespace Threnos.Online
 
         public int MatchOtherFighter { get; private set; }
         public int MatchArena { get; private set; }
+
+        /// <summary>How many ticks a press waits before it counts, on both devices. The worse the connection was before the match, the more:
+        /// what waits need not be guessed, so less has to be put right.</summary>
+        public int MatchInputDelay { get; private set; }
+
+        /// <summary>How long something needs to the other device and back while nobody fights, in ticks. 0 until it is known.</summary>
+        public int RoundTrip => _ping.Ticks;
 
         /// <summary>The current match, or the last one. Null before the first one.</summary>
         public RollbackSide Side { get; private set; }
@@ -132,7 +153,7 @@ namespace Threnos.Online
         {
             if (Stage != RoomStage.Preparing) throw new InvalidOperationException("There is no match to prepare.");
 
-            Side = new RollbackSide(own, other, IsCreator, _inputDelay);
+            Side = new RollbackSide(own, other, IsCreator, MatchInputDelay);
             _unused = FighterButtons.None;
             Stage = RoomStage.Prepared;
         }
@@ -194,7 +215,8 @@ namespace Threnos.Online
             }
 
             // Whoever opened the room waits for a friend as long as they like.
-            if (!_line.IsOpen || (SilentTicks > TicksUntilLost && (HasOther || !IsCreator))) End = RoomEnd.LineLost;
+            var most = Stage == RoomStage.Playing && !IsMatchDone ? TicksUntilLost : TicksUntilLostWhileIdle;
+            if (!_line.IsOpen || (SilentTicks > most && (HasOther || !IsCreator))) End = RoomEnd.LineLost;
         }
 
         private void Hear(Kind kind)
@@ -233,15 +255,32 @@ namespace Threnos.Online
             var matchFighter = _incoming.Read(_fighters - 1);
             var matchOtherFighter = _incoming.Read(_fighters - 1);
             var matchArena = _incoming.Read(_arenas - 1);
+            var matchInputDelay = _incoming.Read(RollbackSide.MostInputDelay);
+            var stamp = _incoming.Read(int.MaxValue);
+            var answered = _incoming.Read(int.MaxValue);
+            var kept = _incoming.Read(int.MaxValue);
             if (_incoming.IsFaulty || !_incoming.IsAtEnd) return;
 
             SilentTicks = 0;
             HasOther = true;
+            Measure(stamp, answered, kept);
             (_otherMatch, OtherStage, OtherFighter, _otherArena) = (match, stage, fighter, arena);
             if (IsCreator || match != MatchNumber + 1 || stage < RoomStage.Preparing) return;
 
             // It was this one's own choice when they decided, even if it was changed a moment ago.
-            Prepare(matchOtherFighter, matchFighter, matchArena);
+            Prepare(matchOtherFighter, matchFighter, matchArena, matchInputDelay);
+        }
+
+        /// <param name="stamp">When they said it, by their own count.</param>
+        /// <param name="answered">The newest stamp of this side that they had heard, or 0.</param>
+        /// <param name="kept">How many ticks ago they had heard it.</param>
+        private void Measure(int stamp, int answered, int kept)
+        {
+            // Packets can overtake each other.
+            if (stamp <= _heardStamp) return;
+
+            (_heardStamp, _heardAt) = (stamp, _ticks);
+            if (answered > 0) _ping.Add(_ticks + 1L - answered - kept);
         }
 
         private void HearPresses()
@@ -258,13 +297,18 @@ namespace Threnos.Online
         {
             if (!HasOther || _otherMatch != MatchNumber) return;
 
-            if (IsCreator && Stage == RoomStage.Ready && OtherStage == RoomStage.Ready) Prepare(Fighter, OtherFighter, OwnArena);
+            if (IsCreator && Stage == RoomStage.Ready && OtherStage == RoomStage.Ready) Prepare(Fighter, OtherFighter, OwnArena, InputDelayFor(RoundTrip));
             else if (Stage == RoomStage.Prepared && OtherStage >= RoomStage.Prepared) Stage = RoomStage.Playing;
         }
 
-        private void Prepare(int fighter, int otherFighter, int arena)
+        /// <summary>So much that a wrong guess is put right within about two ticks, as long as that is not too much to feel.</summary>
+        internal static int InputDelayFor(int roundTrip) =>
+            roundTrip == 0 ? UsualInputDelay : Math.Clamp((roundTrip - 1) / 2, LeastInputDelay, MostInputDelay);
+
+        private void Prepare(int fighter, int otherFighter, int arena, int inputDelay)
         {
             MatchNumber++;
+            MatchInputDelay = inputDelay;
             (MatchFighter, MatchOtherFighter, MatchArena) = (fighter, otherFighter, arena);
             (BytesSent, BytesReceived, PacketsSent, PacketsReceived) = (0, 0, 0, 0);
             (Jumps, TicksPlayedAgain, DeepestJump, TicksStoodStill) = (0, 0, 0, 0);
@@ -295,6 +339,12 @@ namespace Threnos.Online
             _outgoing.Write((ulong)MatchFighter);
             _outgoing.Write((ulong)MatchOtherFighter);
             _outgoing.Write((ulong)MatchArena);
+            _outgoing.Write((ulong)MatchInputDelay);
+
+            // Counted from 1, because 0 means that nothing was heard yet.
+            _outgoing.Write((ulong)_ticks + 1);
+            _outgoing.Write((ulong)_heardStamp);
+            _outgoing.Write((ulong)(_ticks - _heardAt));
             Send();
         }
 

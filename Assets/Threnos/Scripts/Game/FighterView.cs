@@ -18,6 +18,10 @@ namespace Threnos.Game
         private const float BreathTicks = 110f;
 
         private const float MostDashLean = 20f;
+
+        /// <summary>After a wrong guess online, this share of the way is left after each tick: about a tenth after 8.</summary>
+        private const float HopLeftPerTick = 0.75f;
+        private const float FarthestHop = 1f;
         private const int TicksPerAfterimage = 2;
         private const int TicksPerDashImage = 3;
         private const int PassAfterimages = 4;
@@ -109,6 +113,7 @@ namespace Threnos.Game
         private MoveData _move;
         private int _lastFrame;
         private Vector3 _place;
+        private Vector3 _hop;
         private float _shownFrame;
         private Vector3 _finisherPlace;
         private float _pace;
@@ -279,6 +284,7 @@ namespace Threnos.Game
             _struckWith = null;
             _throws = false;
             _shift = Vector3.zero;
+            _hop = Vector3.zero;
             _lift = 0f;
             LeapLift = 0f;
             Climb = 0f;
@@ -304,6 +310,16 @@ namespace Threnos.Game
             PlaceShadow();
             _storeLight = StoreLightOf(side);
             ShowPower(side);
+        }
+
+        /// <summary>Online a wrong guess was put right, so the fighter is somewhere else than they were shown. They get there within some
+        /// ticks instead of jumping. Call it before <see cref="ShowTick"/>.</summary>
+        public void Soften(GroundPosition hop)
+        {
+            _hop = (_hop + GroundSpace.ToWorld(hop)) * HopLeftPerTick;
+
+            // So far off they were thrown or passed by. Gliding there would look worse than the jump.
+            if (_hop.sqrMagnitude > FarthestHop * FarthestHop) _hop = Vector3.zero;
         }
 
         public void ShowTick(Fight fight, FighterState side)
@@ -804,7 +820,7 @@ namespace Threnos.Game
                 position += facing * Vector3.forward * ((fight.HitStop & TrembleSideBit) == 0 ? -tremble : tremble);
             }
 
-            transform.SetPositionAndRotation(position, facing);
+            transform.SetPositionAndRotation(position + _hop, facing);
         }
 
         /// <summary>In a flight combat knows the height. In a finisher only the view does.</summary>

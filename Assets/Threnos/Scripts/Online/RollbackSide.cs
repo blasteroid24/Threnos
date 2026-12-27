@@ -45,6 +45,7 @@ namespace Threnos.Online
         /// <summary>This side's presses are known up to here. Those after the end of the match are never sent.</summary>
         private int _ownTicks;
         private int _firstWrongTick = Nothing;
+        private bool _wasShown = true;
 
         /// <param name="own">Whom this player plays. In <see cref="Match"/> they are always the fighter.</param>
         /// <param name="isFirst">Who comes first in the order of play. True on exactly one of the two devices.</param>
@@ -78,6 +79,13 @@ namespace Threnos.Online
         /// <summary>How many ticks the last <see cref="Advance"/> played again, 0 when the guess was right.</summary>
         public int TicksPlayedAgain { get; private set; }
 
+        /// <summary>How far the own fighter stood from where they should have, when the last wrong guess was put right: where they were
+        /// shown minus where they are now. The picture can lead them there softly instead of letting them jump.</summary>
+        public GroundPosition FighterHop { get; private set; }
+
+        /// <summary>The same for the other one.</summary>
+        public GroundPosition OpponentHop { get; private set; }
+
         /// <summary>How many events were shown so far that did not happen after all.</summary>
         public int FalseEvents => _events.False;
 
@@ -98,6 +106,8 @@ namespace Threnos.Online
         /// <returns>False when it waited. The presses were not used then: hand them in again.</returns>
         public bool Advance(in FighterInput own)
         {
+            // What was put right while it waited is still to be shown.
+            if (_wasShown) FighterHop = OpponentHop = default;
             Correct();
             var plays = !MustWait && !HoldsBack();
             if (plays)
@@ -116,6 +126,7 @@ namespace Threnos.Online
                 ShowNothing();
             }
 
+            _wasShown = plays;
             CheckOnceASecond();
             IsOver |= Match.Phase == MatchPhase.MatchOver && Tick - Match.PhaseTick <= KnownTicks;
             return plays;
@@ -165,13 +176,19 @@ namespace Threnos.Online
             if (_firstWrongTick == Nothing || Agreement.IsBroken || IsOver) return;
 
             var end = Tick;
+            var (fighter, opponent) = (Match.Fight.Fighter.Position, Match.Fight.Opponent.Position);
             TicksPlayedAgain = end - _firstWrongTick;
             Tick = _firstWrongTick;
             _firstWrongTick = Nothing;
             _events.GoBackTo(Tick);
             Match.Restore(_saved[Tick % _saved.Length]);
             while (Tick < end) PlayNext();
+            FighterHop = Hop(FighterHop, fighter, Match.Fight.Fighter.Position);
+            OpponentHop = Hop(OpponentHop, opponent, Match.Fight.Opponent.Position);
         }
+
+        private static GroundPosition Hop(GroundPosition before, GroundPosition shown, GroundPosition right) =>
+            new GroundPosition(before.X + shown.X - right.X, before.Z + shown.Z - right.Z);
 
         private void PlayNext()
         {

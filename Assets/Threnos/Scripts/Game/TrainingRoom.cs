@@ -352,6 +352,8 @@ namespace Threnos.Game
             ShowTick();
         }
 
+            _fighterView.Soften(_online.Side.FighterHop);
+            _opponentView.Soften(_online.Side.OpponentHop);
         /// <summary>Lets everything that is seen, heard and felt take the tick that was just played.</summary>
         internal void ShowTick()
         {

@@ -50,8 +50,8 @@ namespace Threnos.Tests
             var fighter = FighterFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "marrow-quill.json").text);
             var other = FighterFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "bako-thorne.json").text);
             var mind = MindFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "opponent-medium.json").text);
-            var creator = new Room(ours.Line, isCreator: true, rules: 7, fighters: 2, arenas: 1, inputDelay: 2);
-            var guest = new Room(theirs.Line, isCreator: false, rules: 7, fighters: 2, arenas: 1, inputDelay: 2);
+            var creator = new Room(ours.Line, isCreator: true, rules: 7, fighters: 2, arenas: 1);
+            var guest = new Room(theirs.Line, isCreator: false, rules: 7, fighters: 2, arenas: 1);
             guest.ChooseFighter(1);
             creator.SayReady();
             guest.SayReady();

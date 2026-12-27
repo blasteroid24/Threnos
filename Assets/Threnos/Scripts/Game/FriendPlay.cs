@@ -14,9 +14,6 @@ namespace Threnos.Game
     /// </summary>
     internal sealed class FriendPlay
     {
-        /// <summary>How many ticks a press waits before it counts, on both devices. Fewer wrong guesses, but slower to answer.</summary>
-        private const int InputDelay = 2;
-
         private readonly IReadOnlyList<PlayableFighter> _fighters;
         private readonly int _arenas;
         private readonly TickTimer _timer = new TickTimer();
@@ -115,7 +112,7 @@ namespace Threnos.Game
             Message = string.Empty;
             _open = entering.Result;
             _timer.Clear();
-            Room = new Room(_open.Line, _open.IsCreator, Rules(), _fighters.Count, _arenas, InputDelay);
+            Room = new Room(_open.Line, _open.IsCreator, Rules(), _fighters.Count, _arenas);
         }
 
         private ulong Rules()
