@@ -73,6 +73,9 @@ namespace Threnos.Game
         /// <summary>Whether the match is one against somebody on another device.</summary>
         internal bool IsOnline => _online != null;
 
+        /// <summary>What the report of an online match says about the speed of the phone.</summary>
+        internal FrameCost Cost { private get; set; }
+
         /// <summary>The body on the other side.</summary>
         internal FighterView OpponentView => _opponentView;
 
@@ -303,7 +306,7 @@ namespace Threnos.Game
 
             if (_isHeld) return;
 
-            if (IsOnline && _online.Stage == RoomStage.Playing && !_online.IsMatchDone) _report?.CountFrame(Time.unscaledDeltaTime);
+            if (IsOnline && _online.Stage == RoomStage.Playing && !_online.IsMatchDone) _report?.CountFrame(Time.unscaledDeltaTime, Cost);
             _touchReader.Read(_hud.Panel);
             _fighterControls.Collect(_sideCamera.SeesFighterFacingLeft(Fight));
 
@@ -349,11 +352,11 @@ namespace Threnos.Game
             if (!_online.Pass(input)) return;
 
             if (!_online.IsMatchDone) _report?.CountPass(start, _online.Side.RoundTrip);
+            _fighterView.Soften(_online.Side.FighterHop);
+            _opponentView.Soften(_online.Side.OpponentHop);
             ShowTick();
         }
 
-            _fighterView.Soften(_online.Side.FighterHop);
-            _opponentView.Soften(_online.Side.OpponentHop);
         /// <summary>Lets everything that is seen, heard and felt take the tick that was just played.</summary>
         internal void ShowTick()
         {

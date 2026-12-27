@@ -45,6 +45,7 @@ namespace Threnos.Game
         private MatchReport _report;
         private bool _reportIsDue;
         private bool _staysAwake;
+        private readonly FrameCost _cost = new FrameCost();
 
         /// <summary>While true the menu waits, because the opening of the app is not over yet.</summary>
         internal bool WaitsForIntro { private get; set; }
@@ -69,6 +70,7 @@ namespace Threnos.Game
             Flow = new ScreenFlow(_settings.KnowsControls);
             Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count);
             if (DevTools.AreOn) _report = new MatchReport();
+            _room.Cost = _cost;
         }
 
         private void OnEnable() => _controls.Enable();
@@ -117,6 +119,9 @@ namespace Threnos.Game
         private void Update()
         {
             var seconds = Time.unscaledDeltaTime;
+            FrameRate.Keep();
+            _cost.Read();
+            if (IsFighting) RenderSharpness.Look(seconds, _cost.DrawingSeconds);
             Friend.BeginFrame();
             if (Flow.Current == GameScreen.Loading) Rehearse();
             else HandlePresses();
