@@ -11,6 +11,7 @@ namespace Threnos.Game
     internal sealed class ScreensView
     {
         private const string TouchClass = "touch";
+        private const string CalmClass = "dim--calm";
         private const string LearningClass = "learning";
         private const string MovesClass = "columns";
         private const string MovesPrefix = "moves-";
@@ -26,6 +27,7 @@ namespace Threnos.Game
         private readonly ScreenPanel[] _all;
         private readonly ScreenPanel _shade;
         private readonly ScreenPanel _dim;
+        private readonly VisualElement _dimElement;
         private readonly ScreenPanel _cover;
         private readonly ScreenPanel _hud;
         private readonly VisualElement _announcement;
@@ -89,7 +91,8 @@ namespace Threnos.Game
                 [GameScreen.Room] = new ScreenPanel(root.Q("room"), FromBelow, FadeSeconds, "ready"),
             };
             _shade = new ScreenPanel(root.Q("shade"), Vector2.zero, 0.6f);
-            _dim = new ScreenPanel(root.Q("dim"), Vector2.zero, 0.25f);
+            _dimElement = root.Q("dim");
+            _dim = new ScreenPanel(_dimElement, Vector2.zero, 0.25f);
             _cover = new ScreenPanel(root.Q("cover"), Vector2.zero, CoverSeconds);
             _hud = new ScreenPanel(hud, Vector2.zero, FadeSeconds);
             _all = new List<ScreenPanel>(_screens.Values) { _shade, _dim, _cover, _hud }.ToArray();
@@ -185,9 +188,11 @@ namespace Threnos.Game
             _announcement.visible = screen != GameScreen.Pause;
             foreach (var pair in _screens) pair.Value.IsShown = pair.Key == screen;
             _shade.IsShown = screen == GameScreen.Menu;
-            _dim.IsShown =
-                screen is GameScreen.Pause or GameScreen.Settings or GameScreen.Credits or GameScreen.Controls or
-                    GameScreen.Friend or GameScreen.Room;
+            // Behind words and letters to read, a fighter is only in the way. Not while the page fades out: it would flicker.
+            var isRoom = screen is GameScreen.Friend or GameScreen.Room;
+            if (isRoom || screen != GameScreen.Menu) _dimElement.EnableInClassList(CalmClass, isRoom);
+            _dim.IsShown = isRoom ||
+                screen is GameScreen.Pause or GameScreen.Settings or GameScreen.Credits or GameScreen.Controls;
         }
 
         /// <summary>Only for us, below the result of an online match.</summary>

@@ -82,29 +82,37 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="friend" class="layer friend">
-            <ui:VisualElement class="friend__open">
-                <ui:Label text="PLAY A FRIEND" class="page__title page__title--small" />
-                <ui:VisualElement name="create-room" class="button button--main">
-                    <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="CREATE ROOM" class="button__word" />
-                </ui:VisualElement>
-                <ui:Label name="friend-message" class="friend__message" />
-                <ui:VisualElement name="friend-back" class="button">
+            <ui:VisualElement class="friend__head">
+                <ui:VisualElement name="friend-back" class="button friend__back">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="BACK" class="button__word" />
                 </ui:VisualElement>
+                <ui:Label text="PLAY A FRIEND" class="page__title friend__title" />
+                <ui:Label name="friend-message" class="friend__message" />
             </ui:VisualElement>
-            <ui:VisualElement class="friend__enter">
-                <ui:Label text="OR TYPE YOUR FRIEND'S CODE" class="menu__choice-word" />
-                <ui:VisualElement name="code-slots" class="code-slots" />
-                <ui:VisualElement name="code-keys" class="code-keys" />
+            <ui:VisualElement class="friend__ways">
+                <ui:VisualElement class="card friend__open">
+                    <ui:Label text="OPEN A ROOM" class="card__title" />
+                    <ui:Label text="You get a code. Send it to your friend." class="card__text" />
+                    <ui:VisualElement name="create-room" class="button button--main">
+                        <Threnos.Game.SlantedPlate class="button__plate" />
+                        <ui:Label text="CREATE" class="button__word" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="card friend__enter">
+                    <ui:Label text="TYPE YOUR FRIEND'S CODE" class="card__title" />
+                    <ui:VisualElement name="code-slots" class="code-slots" />
+                    <ui:VisualElement name="code-keys" class="code-keys" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="room" class="layer room">
             <ui:VisualElement class="room__head">
-                <ui:Label text="ROOM" class="menu__choice-word room__word" />
-                <ui:Label name="room-code" class="room__code" />
+                <ui:VisualElement>
+                    <ui:Label text="CODE OF THE ROOM" class="card__title" />
+                    <ui:Label name="room-code" class="room__code" />
+                </ui:VisualElement>
                 <ui:VisualElement name="share-code" class="button room__share">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="SHARE" class="button__word" />
@@ -112,7 +120,7 @@
                 <ui:Label name="room-note" class="room__note" />
             </ui:VisualElement>
             <ui:VisualElement class="room__seats">
-                <ui:VisualElement name="own-seat" class="seat">
+                <ui:VisualElement name="own-seat" class="card seat">
                     <ui:VisualElement class="seat__face" />
                     <ui:VisualElement class="seat__words">
                         <ui:Label text="YOU" class="menu__choice-word" />
@@ -120,7 +128,7 @@
                         <ui:Label class="seat__state" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="other-seat" class="seat">
+                <ui:VisualElement name="other-seat" class="card seat">
                     <ui:VisualElement class="seat__face" />
                     <ui:VisualElement class="seat__words">
                         <ui:Label text="YOUR FRIEND" class="menu__choice-word" />
@@ -129,14 +137,14 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="room__choices" picking-mode="Ignore">
+            <ui:VisualElement class="card room__choices" picking-mode="Ignore">
                 <ui:VisualElement picking-mode="Ignore">
                     <ui:Label text="FIGHTER" class="menu__choice-word" />
                     <ui:VisualElement name="room-fighters" class="menu__tiles" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
                     <ui:VisualElement class="menu__words" picking-mode="Ignore">
-                        <ui:Label name="room-arena-word" text="MAP" class="menu__choice-word" />
+                        <ui:Label text="MAP" class="menu__choice-word" />
                         <ui:Label name="room-arena-name" class="menu__choice-word menu__arena-name" />
                     </ui:VisualElement>
                     <ui:VisualElement name="room-arenas" class="menu__tiles" picking-mode="Ignore" />

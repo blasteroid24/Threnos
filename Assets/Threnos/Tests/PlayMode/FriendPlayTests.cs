@@ -123,8 +123,8 @@ namespace Threnos.Tests
             Assert.That(Text("friend-message"), Is.EqualTo("NO ROOM HAS THIS CODE"));
             Assert.That(_rooms.IsPrepared, Is.True, "They may open one of their own now.");
 
-            yield return Tap("key-delete");
-            yield return Tap("key-" + MadeUpRooms.Code[^1]);
+            // The wrong code goes away with the next letter.
+            foreach (var letter in MadeUpRooms.Code) yield return Tap("key-" + letter);
             yield return Arena.Until(GameScreen.Room);
             _friend.Room.ChooseArena(Theater);
             yield return new WaitForSecondsRealtime(0.5f);

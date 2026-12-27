@@ -34,6 +34,10 @@
     background-color: rgba(14, 9, 18, 0.86);
 }
 
+.dim--calm {
+    background-color: rgb(18, 13, 22);
+}
+
 .cover,
 .loading {
     background-color: rgb(18, 13, 22);
@@ -506,47 +510,92 @@
 
 /* Playing a friend: a room of one's own on the left, the code of another one on the right. */
 
+.card {
+    padding: 14px 16px 14px 16px;
+    background-color: rgb(31, 23, 37);
+    border-left-width: 4px;
+    border-left-color: rgb(214, 164, 104);
+}
+
+.layer .card__title {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    margin-left: 8px;
+    font-size: 30px;
+    letter-spacing: 3px;
+    color: rgb(214, 164, 104);
+}
+
+.layer .card__text {
+    margin: 14px 8px 0 8px;
+    font-size: 34px;
+    white-space: normal;
+    color: rgb(224, 213, 206);
+}
+
 .friend {
-    flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
-/* Seven keys as wide as a thumb needs leave just this much beside them on a 4:3 screen. */
-.friend__open {
-    flex-shrink: 0;
-    width: 370px;
-    margin-right: 36px;
+/* As wide as a 4:3 screen allows. */
+.friend__head,
+.friend__ways {
+    flex-direction: row;
+    width: 1404px;
 }
 
-.friend__open .button {
-    width: 370px;
+.friend__head {
+    align-items: center;
+    margin-bottom: 22px;
 }
 
-.friend__open .page__title {
-    margin-bottom: 40px;
-    font-size: 46px;
+.friend__back {
+    width: 250px;
+}
+
+.layer .friend__head .friend__title {
+    margin: 0 0 0 26px;
+    font-size: 54px;
     letter-spacing: 3px;
 }
 
 .layer .friend__message {
-    height: 150px;
-    font-size: 32px;
-    letter-spacing: 2px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-left: 30px;
+    font-size: 36px;
+    letter-spacing: 1px;
     white-space: normal;
-    -unity-text-align: middle-center;
-    color: rgb(214, 164, 104);
+    -unity-text-align: middle-right;
+    color: rgb(255, 190, 110);
 }
 
+.friend__open {
+    width: 334px;
+    margin-right: 18px;
+}
+
+.friend__open .button {
+    width: 298px;
+    margin-top: 34px;
+}
+
+/* Seven keys as wide as a thumb needs. */
 .friend__enter {
     flex-shrink: 0;
-    width: 1015px;
+    width: 1052px;
+}
+
+.friend--entering .friend__ways {
+    opacity: 0.35;
 }
 
 .code-slots {
     flex-direction: row;
-    margin-top: 12px;
-    margin-bottom: 26px;
+    justify-content: center;
+    margin-top: 10px;
+    margin-bottom: 16px;
 }
 
 .layer .code-slot {
@@ -555,9 +604,10 @@
     height: 126px;
     margin-left: 8px;
     margin-right: 8px;
+    background-color: rgb(14, 10, 17);
     border-bottom-width: 5px;
     border-bottom-color: rgba(214, 164, 104, 0.5);
-    font-size: 88px;
+    font-size: 84px;
     -unity-text-align: middle-center;
 }
 
@@ -603,21 +653,19 @@
 .room__seats,
 .room__choices {
     flex-direction: row;
+    width: 1404px;
 }
 
 .room__head {
     height: 150px;
     align-items: center;
-}
-
-.layer .room__word {
-    margin-right: 18px;
-    margin-bottom: 0;
-    font-size: 40px;
+    padding-left: 10px;
 }
 
 .layer .room__code {
     -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    margin-top: -8px;
+    margin-left: 8px;
     font-size: 100px;
     letter-spacing: 14px;
 }
@@ -628,31 +676,45 @@
 }
 
 .layer .room__note {
-    margin-left: 24px;
-    font-size: 26px;
-    letter-spacing: 2px;
-    color: rgb(207, 196, 192);
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-left: 28px;
+    font-size: 30px;
+    letter-spacing: 1px;
+    white-space: normal;
+    color: rgb(224, 213, 206);
+    -unity-text-align: middle-right;
 }
 
 .room__seats {
-    margin-top: 14px;
-    margin-bottom: 26px;
+    justify-content: space-between;
+    margin-top: 16px;
+    margin-bottom: 18px;
+}
+
+.room__choices {
+    justify-content: space-between;
 }
 
 .seat {
     flex-direction: row;
     align-items: center;
-    width: 640px;
+    width: 693px;
+}
+
+.seat--ready {
+    border-left-color: rgb(43, 224, 207);
 }
 
 .seat__face {
-    width: 236px;
-    height: 236px;
+    width: 220px;
+    height: 220px;
 }
 
 .seat__picture {
-    width: 236px;
-    height: 236px;
+    width: 220px;
+    height: 220px;
     --plate-edge: rgba(214, 164, 104, 0.45);
     --plate-line: 3;
     --picture-tint: rgb(255, 255, 255);
@@ -664,6 +726,7 @@
 }
 
 .seat__words {
+    flex-shrink: 1;
     margin-left: 22px;
 }
 
@@ -690,7 +753,7 @@
 }
 
 .room__buttons {
-    margin-top: 28px;
+    margin-top: 22px;
 }
 
 /* The connection during a fight: bars and a number, never only a color. */

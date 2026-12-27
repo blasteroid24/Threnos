@@ -38,13 +38,14 @@ namespace Threnos.Game
 
         public bool IsFull => Typed.Length == RoomCode.Length;
 
+        /// <summary>A letter after a full code begins a new one, because the full one did not work.</summary>
         /// <returns>Whether the button was one of the keys.</returns>
         public bool Press(string button)
         {
             if (!button.StartsWith(KeyPrefix, StringComparison.Ordinal)) return false;
 
             if (button == DeleteKey) Show(Typed.Length == 0 ? Typed : Typed[..^1]);
-            else if (!IsFull) Show(Typed + button[KeyPrefix.Length..]);
+            else Show((IsFull ? string.Empty : Typed) + button[KeyPrefix.Length..]);
             return true;
         }
 

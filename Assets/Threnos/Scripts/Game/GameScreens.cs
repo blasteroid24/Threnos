@@ -418,6 +418,7 @@ namespace Threnos.Game
             if (Flow.Current == GameScreen.Friend)
             {
                 _view.Room.Message = Friend.Message;
+                _view.Room.IsEntering = Friend.IsEntering;
                 if (room != null) EnterRoom();
             }
 
