@@ -29,8 +29,8 @@ namespace Threnos.Tests
         {
             var bako = SixFighters.Load("bako-thorne");
             var oriel = SixFighters.Load("oriel-dace");
-            _first = new RollbackSide(bako, oriel, playsFighter: true, inputDelay: 0);
-            _second = new RollbackSide(bako, oriel, playsFighter: false, inputDelay: 0);
+            _first = new RollbackSide(bako, oriel, isFirst: true, inputDelay: 0);
+            _second = new RollbackSide(oriel, bako, isFirst: false, inputDelay: 0);
             var (one, two) = (new RandomPresses(bako, 1), new RandomPresses(oriel, 2));
             for (var i = 0; i < _firstPresses.Length; i++) (_firstPresses[i], _secondPresses[i]) = (one.Next(), two.Next());
             for (var i = 0; i < Delay; i++) (_toFirst[i], _toSecond[i]) = (new PressPacket(), new PressPacket());

@@ -51,12 +51,16 @@ namespace Threnos.Combat
 
         private readonly List<CombatEvent> _events = new List<CombatEvent>(8);
         private readonly int _closestDistance;
+
+        /// <summary>Somebody's turn has to come first in every step of a tick. Two devices need the same order, whoever sits at them.</summary>
+        private readonly FighterState _first;
+        private readonly FighterState _second;
         private readonly int _radius;
         private readonly bool _isDuel;
         private int _slowTicksLeft;
         private bool _waits;
 
-        private Fight(FighterData fighter, FighterData opponent, bool isDuel)
+        private Fight(FighterData fighter, FighterData opponent, bool isDuel, bool isSecond = false)
         {
             if (fighter == null) throw new ArgumentNullException(nameof(fighter));
             if (opponent == null) throw new ArgumentNullException(nameof(opponent));
@@ -65,13 +69,15 @@ namespace Threnos.Combat
             Opponent = new FighterState(opponent, isDummy: !isDuel);
             Fighter.Opponent = Opponent;
             Opponent.Opponent = Fighter;
+            _first = isSecond ? Opponent : Fighter;
+            _second = isSecond ? Fighter : Opponent;
             _isDuel = isDuel;
             _radius = isDuel ? ArenaRadius : FarthestDistance;
             _closestDistance = fighter.Movement.BodyRadius + opponent.Movement.BodyRadius;
             Reset();
         }
 
-        /// <summary>The player's side.</summary>
+        /// <summary>The player's side. Between two people, each device has its own player here.</summary>
         public FighterState Fighter { get; }
 
         public FighterState Opponent { get; }
@@ -108,8 +114,12 @@ namespace Threnos.Combat
         public static Fight Practice(FighterData fighter) => new Fight(fighter, FighterData.Dummy, isDuel: false);
 
         /// <summary>Two real fighters. Empty health means defeat.</summary>
-        public static Fight Duel(FighterData fighter, FighterData opponent) =>
-            new Fight(fighter, opponent, isDuel: true);
+        public static Fight Duel(FighterData fighter, FighterData opponent) => Duel(fighter, opponent, isSecond: false);
+
+        /// <param name="isSecond">Whether the opponent is the first in the order of play, as on one of the two devices of an online
+        /// match. The fight is the same one then, only seen from the other side.</param>
+        public static Fight Duel(FighterData fighter, FighterData opponent, bool isSecond) =>
+            new Fight(fighter, opponent, isDuel: true, isSecond);
 
         public void Reset()
         {
@@ -122,8 +132,8 @@ namespace Threnos.Combat
             _waits = false;
             if (_isDuel)
             {
-                Fighter.Reset(new GroundPosition(-DuelStartDistance / 2, 0));
-                Opponent.Reset(new GroundPosition(DuelStartDistance / 2, 0));
+                _first.Reset(new GroundPosition(-DuelStartDistance / 2, 0));
+                _second.Reset(new GroundPosition(DuelStartDistance / 2, 0));
             }
             else
             {
@@ -161,11 +171,11 @@ namespace Threnos.Combat
             IsSlow = moment.Keep(IsSlow, nameof(IsSlow));
             _slowTicksLeft = moment.Keep(_slowTicksLeft, nameof(_slowTicksLeft));
             _waits = moment.Keep(_waits, nameof(_waits));
-            moment.Enter(nameof(Fighter));
-            Fighter.SaveOrRestore(moment);
+            moment.Enter("First");
+            _first.SaveOrRestore(moment);
             moment.Leave();
-            moment.Enter(nameof(Opponent));
-            Opponent.SaveOrRestore(moment);
+            moment.Enter("Second");
+            _second.SaveOrRestore(moment);
             moment.Leave();
         }
 
@@ -213,63 +223,65 @@ namespace Threnos.Combat
         public void Tick(in FighterInput fighter, in FighterInput opponent)
         {
             _events.Clear();
-            Fighter.Buffer.Record(fighter);
-            Opponent.Buffer.Record(opponent);
+            var first = _first == Fighter ? fighter : opponent;
+            var second = _first == Fighter ? opponent : fighter;
+            _first.Buffer.Record(first);
+            _second.Buffer.Record(second);
 
             // The freeze stops the buffers' clocks too, so a press during it is never lost.
             IsSlow = HitStop == 0 && _slowTicksLeft > 0;
             HasAdvanced = HitStop == 0 && !WaitsInSlowMotion();
-            Fighter.FramesUnseen = Opponent.FramesUnseen = HasAdvanced ? 0 : -1;
+            _first.FramesUnseen = _second.FramesUnseen = HasAdvanced ? 0 : -1;
             if (HitStop > 0) HitStop--;
             if (!HasAdvanced) return;
 
             if (IsInFinisher)
             {
-                RunFinisher(Fighter.Action == FighterAction.Finisher ? Fighter : Opponent);
+                RunFinisher(_first.Action == FighterAction.Finisher ? _first : _second);
                 return;
             }
 
-            Fighter.PassTime();
-            Opponent.PassTime();
-            FadeStored(Fighter);
-            FadeStored(Opponent);
-            BurstMarks(Fighter);
-            BurstMarks(Opponent);
-            Advance(Fighter);
-            Advance(Opponent);
-            PassBombTime(Fighter);
-            PassBombTime(Opponent);
+            _first.PassTime();
+            _second.PassTime();
+            FadeStored(_first);
+            FadeStored(_second);
+            BurstMarks(_first);
+            BurstMarks(_second);
+            Advance(_first);
+            Advance(_second);
+            PassBombTime(_first);
+            PassBombTime(_second);
 
             // Looked at before either side acts, so neither one sees more than the other.
-            var fighterInDanger = IsInDanger(Fighter);
-            var opponentInDanger = IsInDanger(Opponent);
-            if (Fighter.IsFree) Obey(Fighter, fighter, fighterInDanger);
-            if (Opponent.IsFree) Obey(Opponent, opponent, opponentInDanger);
-            StepIn(Fighter);
-            StepIn(Opponent);
+            var firstInDanger = IsInDanger(_first);
+            var secondInDanger = IsInDanger(_second);
+            if (_first.IsFree) Obey(_first, first, firstInDanger);
+            if (_second.IsFree) Obey(_second, second, secondInDanger);
+            StepIn(_first);
+            StepIn(_second);
             Slide();
-            UseBomb(Fighter);
-            UseBomb(Opponent);
+            UseBomb(_first);
+            UseBomb(_second);
             MoveBoth();
             StrikeWithAll();
-            Fighter.Buffer.Age();
-            Opponent.Buffer.Age();
+            _first.Buffer.Age();
+            _second.Buffer.Age();
         }
 
         /// <summary>Which bombs burst is looked at before anybody strikes. So one that goes off on the same tick as its target strikes still
         /// counts, like any other trade.</summary>
         private void StrikeWithAll()
         {
-            Fighter.Bomb?.Follow(Opponent);
-            Opponent.Bomb?.Follow(Fighter);
-            var fighterBursts = Fighter.Bomb != null && Fighter.Bomb.IsDue(Opponent);
-            var opponentBursts = Opponent.Bomb != null && Opponent.Bomb.IsDue(Fighter);
+            _first.Bomb?.Follow(_second);
+            _second.Bomb?.Follow(_first);
+            var firstBursts = _first.Bomb != null && _first.Bomb.IsDue(_second);
+            var secondBursts = _second.Bomb != null && _second.Bomb.IsDue(_first);
             Strike();
-            FlyRocks(Fighter);
-            FlyRocks(Opponent);
+            FlyRocks(_first);
+            FlyRocks(_second);
             if (IsInFinisher) return;
-            if (fighterBursts) Burst(Fighter);
-            if (opponentBursts) Burst(Opponent);
+            if (firstBursts) Burst(_first);
+            if (secondBursts) Burst(_second);
         }
 
         /// <summary>Slow motion is every other tick standing still.</summary>
@@ -539,12 +551,12 @@ namespace Threnos.Combat
 
         private void Slide()
         {
-            var notByFighter = Slide(Fighter);
-            var notByOpponent = Slide(Opponent);
+            var notByFirst = Slide(_first);
+            var notBySecond = Slide(_second);
 
             // With no room left behind the one who is hit, the one who hits goes back instead.
-            Fighter.PushLeft += notByOpponent;
-            if (!Opponent.IsDummy) Opponent.PushLeft += notByFighter;
+            _first.PushLeft += notBySecond;
+            if (!_second.IsDummy) _second.PushLeft += notByFirst;
         }
 
         /// <summary>A slide below 0 goes toward the opponent.</summary>
@@ -569,29 +581,29 @@ namespace Threnos.Combat
         /// <summary>Takes both sides to where they decided to go, inside the arena and never into each other.</summary>
         private void MoveBoth()
         {
-            Fighter.Next = Fighter.Next.Within(_radius);
-            if (!Opponent.IsDummy) Opponent.Next = Opponent.Next.Within(_radius);
-            var distance = Fighter.Next.DistanceTo(Opponent.Next);
+            _first.Next = _first.Next.Within(_radius);
+            if (!_second.IsDummy) _second.Next = _second.Next.Within(_radius);
+            var distance = _first.Next.DistanceTo(_second.Next);
             if (distance < _closestDistance)
             {
-                if (Fighter.ClosesIn && Opponent.ClosesIn)
-                    Fighter.Next = Fighter.Next.AtDistanceFrom(Opponent.Next, (distance + _closestDistance) / 2);
-                if (Opponent.ClosesIn) Opponent.Next = Opponent.Next.AtDistanceFrom(Fighter.Next, _closestDistance);
-                else Fighter.Next = Fighter.Next.AtDistanceFrom(Opponent.Next, _closestDistance);
+                if (_first.ClosesIn && _second.ClosesIn)
+                    _first.Next = _first.Next.AtDistanceFrom(_second.Next, (distance + _closestDistance) / 2);
+                if (_second.ClosesIn) _second.Next = _second.Next.AtDistanceFrom(_first.Next, _closestDistance);
+                else _first.Next = _first.Next.AtDistanceFrom(_second.Next, _closestDistance);
                 if (_isDuel) BringBothInside();
             }
 
-            Fighter.Position = Fighter.Next;
-            Opponent.Position = Opponent.Next;
-            Fighter.ClosesIn = false;
-            Opponent.ClosesIn = false;
+            _first.Position = _first.Next;
+            _second.Position = _second.Next;
+            _first.ClosesIn = false;
+            _second.ClosesIn = false;
         }
 
         /// <summary>Shifts both together, so the distance between them stays.</summary>
         private void BringBothInside()
         {
-            BringInside(Fighter);
-            BringInside(Opponent);
+            BringInside(_first);
+            BringInside(_second);
         }
 
         private void BringInside(FighterState side)
@@ -605,29 +617,29 @@ namespace Threnos.Combat
         /// <summary>Checks both strikes before either one changes anything.</summary>
         private void Strike()
         {
-            var fighterMove = Connects(Fighter) ? Fighter.Move : null;
-            var opponentMove = Connects(Opponent) ? Opponent.Move : null;
+            var firstMove = Connects(_first) ? _first.Move : null;
+            var secondMove = Connects(_second) ? _second.Move : null;
             // A catching move has no strike of its own, so never more than one of these happens.
-            if (TryCatch(Opponent, fighterMove) || TryCatch(Fighter, opponentMove)) return;
+            if (TryCatch(_second, firstMove) || TryCatch(_first, secondMove)) return;
 
             var clash = false;
-            if (fighterMove != null && opponentMove != null)
+            if (firstMove != null && secondMove != null)
             {
                 // A finisher beats a normal strike, and a strike beats a grab. Two finishers stop each other, and so do two grabs.
-                var fighterRank = RankOf(fighterMove);
-                var opponentRank = RankOf(opponentMove);
+                var fighterRank = RankOf(firstMove);
+                var opponentRank = RankOf(secondMove);
                 clash = fighterRank == opponentRank && fighterRank != StrikeRank;
-                if (fighterRank > opponentRank) opponentMove = null;
-                if (opponentRank > fighterRank) fighterMove = null;
+                if (fighterRank > opponentRank) secondMove = null;
+                if (opponentRank > fighterRank) firstMove = null;
             }
 
-            var isTrade = fighterMove != null && opponentMove != null;
-            var fighterFrame = Fighter.Frame;
-            var opponentFrame = Opponent.Frame;
-            var fighterReturns = Fighter.Returned;
-            var opponentReturns = Opponent.Returned;
-            if (fighterMove != null) Land(Fighter, fighterMove, fighterFrame, fighterReturns, isTrade, clash);
-            if (opponentMove != null) Land(Opponent, opponentMove, opponentFrame, opponentReturns, isTrade, clash);
+            var isTrade = firstMove != null && secondMove != null;
+            var firstFrame = _first.Frame;
+            var secondFrame = _second.Frame;
+            var firstReturns = _first.Returned;
+            var secondReturns = _second.Returned;
+            if (firstMove != null) Land(_first, firstMove, firstFrame, firstReturns, isTrade, clash);
+            if (secondMove != null) Land(_second, secondMove, secondFrame, secondReturns, isTrade, clash);
         }
 
         private static int RankOf(MoveData move) => move.Effect switch
@@ -883,8 +895,8 @@ namespace Threnos.Combat
 
         private void LoseBombs()
         {
-            LoseBomb(Fighter);
-            LoseBomb(Opponent);
+            LoseBomb(_first);
+            LoseBomb(_second);
         }
 
         private void LoseBomb(FighterState side)

@@ -23,7 +23,6 @@ namespace Threnos.Online
 
         private const int Nothing = int.MaxValue;
 
-        private readonly bool _playsFighter;
         private readonly int _inputDelay;
         private readonly FighterInput[] _own = new FighterInput[Memory];
         private readonly FighterInput[] _others = new FighterInput[Memory];
@@ -36,20 +35,29 @@ namespace Threnos.Online
         private readonly ShownFrames _fighterFrames = new ShownFrames();
         private readonly ShownFrames _opponentFrames = new ShownFrames();
         private readonly ShownFrames _phaseTicks = new ShownFrames();
+        private readonly Pace _pace = new Pace();
         private int _confirmedByOther;
+
+        /// <summary>The newest that was heard of the other side: how many ticks it had played, and how far ahead it saw itself.</summary>
+        private int _otherTick;
+        private int _otherLead;
+
+        /// <summary>This side's presses are known up to here. Those after the end of the match are never sent.</summary>
+        private int _ownTicks;
         private int _firstWrongTick = Nothing;
 
-        /// <param name="playsFighter">Whether this player is the first side of the match. It is the same one on both devices.</param>
+        /// <param name="own">Whom this player plays. In <see cref="Match"/> they are always the fighter.</param>
+        /// <param name="isFirst">Who comes first in the order of play. True on exactly one of the two devices.</param>
         /// <param name="inputDelay">A press counts this many ticks later, on both sides. That much less has to be guessed.</param>
-        public RollbackSide(FighterData fighter, FighterData opponent, bool playsFighter, int inputDelay)
+        public RollbackSide(FighterData own, FighterData other, bool isFirst, int inputDelay)
         {
             if (inputDelay < 0 || inputDelay > MostInputDelay)
                 throw new ArgumentOutOfRangeException(nameof(inputDelay), inputDelay, $"From 0 to {MostInputDelay} ticks.");
 
             // Always a new match: one that was played before keeps remains that the other side may not have.
-            Match = new Match(fighter, opponent);
-            _playsFighter = playsFighter;
+            Match = new Match(own, other, isSecond: !isFirst);
             _inputDelay = inputDelay;
+            _ownTicks = inputDelay;
             for (var i = 0; i < _saved.Length; i++) _saved[i] = new SavedMoment();
         }
 
@@ -73,18 +81,33 @@ namespace Threnos.Online
         /// <summary>How many events were shown so far that did not happen after all.</summary>
         public int FalseEvents => _events.False;
 
+        /// <summary>The match is over, and nothing that is still on its way can change that. From here on neither side needs the other,
+        /// so it goes on without waiting: the winner still stands and breathes.</summary>
+        public bool IsOver { get; private set; }
+
+        /// <summary>How long a packet needs to the other side and back, in ticks. 0 until it is known.</summary>
+        public int RoundTrip => _pace.RoundTrip;
+
+        /// <summary>How many ticks were left out to stay level with the other side.</summary>
+        public int TicksHeldBack { get; private set; }
+
         /// <summary>Too far ahead of the other side, or both no longer have the same match.</summary>
-        public bool MustWait => Agreement.IsBroken || Tick - KnownTicks >= MostGuessedTicks;
+        public bool MustWait => Agreement.IsBroken || (!IsOver && Tick - KnownTicks >= MostGuessedTicks);
 
         /// <summary>Corrects what was guessed wrong, then plays one new tick if it does not have to wait.</summary>
         /// <returns>False when it waited. The presses were not used then: hand them in again.</returns>
         public bool Advance(in FighterInput own)
         {
             Correct();
-            var plays = !MustWait;
+            var plays = !MustWait && !HoldsBack();
             if (plays)
             {
-                _own[(Tick + _inputDelay) % Memory] = own;
+                if (!IsOver)
+                {
+                    _own[_ownTicks % Memory] = own;
+                    _ownTicks++;
+                }
+
                 PlayNext();
                 ShowOnlyNew();
             }
@@ -94,22 +117,34 @@ namespace Threnos.Online
             }
 
             CheckOnceASecond();
+            IsOver |= Match.Phase == MatchPhase.MatchOver && Tick - Match.PhaseTick <= KnownTicks;
             return plays;
         }
 
         public void Receive(PressPacket packet)
         {
             // Packets can overtake each other, so an old one may come last.
-            _confirmedByOther = Math.Max(_confirmedByOther, packet.KnownTicks);
+            _confirmedByOther = Math.Clamp(packet.KnownTicks, _confirmedByOther, _ownTicks);
+            var otherTick = packet.FirstTick + packet.Count - _inputDelay;
+            if (otherTick > _otherTick) (_otherTick, _otherLead) = (otherTick, packet.Lead);
             for (var i = Math.Max(0, KnownTicks - packet.FirstTick); i < packet.Count; i++) Learn(packet.FirstTick + i, packet.PressAt(i));
             Agreement.Hear(packet, Match);
         }
 
         public void Write(PressPacket into)
         {
-            into.Begin(_confirmedByOther, KnownTicks, Agreement.CheckTick, Agreement.Checksum);
-            for (var tick = _confirmedByOther; tick < Tick + _inputDelay; tick++) into.Add(_own[tick % Memory]);
+            into.Begin(_confirmedByOther, KnownTicks, Agreement.CheckTick, Agreement.Checksum, Tick - _otherTick);
+            for (var tick = _confirmedByOther; tick < _ownTicks; tick++) into.Add(_own[tick % Memory]);
             Agreement.Write(into);
+        }
+
+        private bool HoldsBack()
+        {
+            // Before the first word of the other side there is nothing to compare with.
+            if (_otherTick == 0 || IsOver || !_pace.HoldsBack(Tick - _otherTick, _otherLead)) return false;
+
+            TicksHeldBack++;
+            return true;
         }
 
         private void Learn(int tick, in FighterInput press)
@@ -126,7 +161,8 @@ namespace Threnos.Online
         private void Correct()
         {
             TicksPlayedAgain = 0;
-            if (_firstWrongTick == Nothing || Agreement.IsBroken) return;
+            // After the end of the match, presses do nothing any more.
+            if (_firstWrongTick == Nothing || Agreement.IsBroken || IsOver) return;
 
             var end = Tick;
             TicksPlayedAgain = end - _firstWrongTick;
@@ -140,11 +176,10 @@ namespace Threnos.Online
         private void PlayNext()
         {
             Match.Save(_saved[Tick % _saved.Length]);
-            var own = _own[Tick % Memory];
+            var own = IsOver ? default : _own[Tick % Memory];
             var other = Tick < KnownTicks ? _others[Tick % Memory] : Guess();
             _assumed[Tick % Memory] = other;
-            if (_playsFighter) Match.Tick(own, other);
-            else Match.Tick(other, own);
+            Match.Tick(own, other);
             _events.Record(Tick, Match.Fight.Events);
             Record(_fighterFrames, Match.Fight.Fighter);
             Record(_opponentFrames, Match.Fight.Opponent);
@@ -180,7 +215,7 @@ namespace Threnos.Online
         {
             // The start of a tick is final when all ticks before it are.
             var next = Agreement.NextCheck;
-            if (!Agreement.IsBroken && next < Tick && next <= KnownTicks) Agreement.Check(next, _saved[next % _saved.Length]);
+            if (!Agreement.IsBroken && next < Tick && (next <= KnownTicks || IsOver)) Agreement.Check(next, _saved[next % _saved.Length]);
         }
     }
 }

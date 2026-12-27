@@ -18,29 +18,39 @@ namespace Threnos.Combat
         /// <summary>In practice: this long after the last hit, health is full again.</summary>
         public const int HealTicks = CombatClock.TicksPerSecond;
 
-        private int _fighterCalm;
-        private int _opponentCalm;
-        private int _fighterLost;
-        private int _opponentLost;
+        /// <summary>Whether the opponent is the first in the order of play. What is counted below goes by that order, so that it is the same
+        /// on both devices of an online match.</summary>
+        private readonly bool _isSecond;
+        private int _firstRounds;
+        private int _secondRounds;
+        private MatchOutcome _roundOutcome;
+        private MatchOutcome _outcome;
+        private int _firstCalm;
+        private int _secondCalm;
+        private int _firstLost;
+        private int _secondLost;
 
         /// <param name="mind">Plays the opponent.</param>
         public Match(FighterData fighter, FighterData opponent, OpponentMind mind)
-            : this(fighter, opponent, isAlone: true, mind)
+            : this(fighter, opponent, isAlone: true, mind, isSecond: false)
         {
         }
 
         /// <summary>Between two people. Call <see cref="Tick(in FighterInput, in FighterInput)"/> with the presses of both.</summary>
-        public Match(FighterData fighter, FighterData opponent)
-            : this(fighter, opponent, isAlone: false, null)
+        /// <param name="isSecond">On two devices, true on one of them. There the two fighters are given the other way around, and still
+        /// both have the same match: each player is the <see cref="Combat.Fight.Fighter"/> on their own device.</param>
+        public Match(FighterData fighter, FighterData opponent, bool isSecond = false)
+            : this(fighter, opponent, isAlone: false, null, isSecond)
         {
         }
 
-        private Match(FighterData fighter, FighterData opponent, bool isAlone, OpponentMind mind)
+        private Match(FighterData fighter, FighterData opponent, bool isAlone, OpponentMind mind, bool isSecond)
         {
             if (isAlone && mind == null) throw new ArgumentNullException(nameof(mind));
 
             Mind = mind;
-            Fight = Fight.Duel(fighter, opponent);
+            _isSecond = isSecond;
+            Fight = Fight.Duel(fighter, opponent, isSecond);
             Restart();
         }
 
@@ -66,10 +76,10 @@ namespace Threnos.Combat
         public int Round { get; private set; }
 
         public int TicksLeft { get; private set; }
-        public int FighterRounds { get; private set; }
-        public int OpponentRounds { get; private set; }
-        public MatchOutcome RoundOutcome { get; private set; }
-        public MatchOutcome Outcome { get; private set; }
+        public int FighterRounds => _isSecond ? _secondRounds : _firstRounds;
+        public int OpponentRounds => _isSecond ? _firstRounds : _secondRounds;
+        public MatchOutcome RoundOutcome => SeenFromHere(_roundOutcome);
+        public MatchOutcome Outcome => SeenFromHere(_outcome);
         public bool EndedByTime { get; private set; }
 
         /// <summary>True on the tick that puts both sides back for a new round.</summary>
@@ -88,9 +98,9 @@ namespace Threnos.Combat
             IsPractice = asPractice;
             Fight.SetEndless(asPractice);
             Round = 0;
-            FighterRounds = 0;
-            OpponentRounds = 0;
-            Outcome = MatchOutcome.Undecided;
+            _firstRounds = 0;
+            _secondRounds = 0;
+            _outcome = MatchOutcome.Undecided;
             StartRound();
         }
 
@@ -121,7 +131,7 @@ namespace Threnos.Combat
                 case MatchPhase.RoundOver:
                     Fight.Tick(default);
                     if (PhaseTick < RoundOverTicks) break;
-                    if (Outcome == MatchOutcome.Undecided) StartRound();
+                    if (_outcome == MatchOutcome.Undecided) StartRound();
                     else Enter(MatchPhase.MatchOver);
                     break;
                 case MatchPhase.MatchOver:
@@ -150,6 +160,10 @@ namespace Threnos.Combat
             from.End();
         }
 
+        private FighterState First => _isSecond ? Fight.Opponent : Fight.Fighter;
+
+        private FighterState Second => _isSecond ? Fight.Fighter : Fight.Opponent;
+
         private bool MindPlays => !OpponentRests && Phase == MatchPhase.Fighting && (IsPractice || TicksLeft > 0);
 
         private void SaveOrRestore(SavedMoment moment)
@@ -158,18 +172,18 @@ namespace Threnos.Combat
             PhaseTick = moment.Keep(PhaseTick, nameof(PhaseTick));
             Round = moment.Keep(Round, nameof(Round));
             TicksLeft = moment.Keep(TicksLeft, nameof(TicksLeft));
-            FighterRounds = moment.Keep(FighterRounds, nameof(FighterRounds));
-            OpponentRounds = moment.Keep(OpponentRounds, nameof(OpponentRounds));
-            RoundOutcome = (MatchOutcome)moment.Keep((int)RoundOutcome, nameof(RoundOutcome));
-            Outcome = (MatchOutcome)moment.Keep((int)Outcome, nameof(Outcome));
+            _firstRounds = moment.Keep(_firstRounds, nameof(_firstRounds));
+            _secondRounds = moment.Keep(_secondRounds, nameof(_secondRounds));
+            _roundOutcome = (MatchOutcome)moment.Keep((int)_roundOutcome, nameof(_roundOutcome));
+            _outcome = (MatchOutcome)moment.Keep((int)_outcome, nameof(_outcome));
             EndedByTime = moment.Keep(EndedByTime, nameof(EndedByTime));
             RoundBegins = moment.Keep(RoundBegins, nameof(RoundBegins));
             IsPractice = moment.Keep(IsPractice, nameof(IsPractice));
             OpponentRests = moment.Keep(OpponentRests, nameof(OpponentRests));
-            _fighterCalm = moment.Keep(_fighterCalm, nameof(_fighterCalm));
-            _opponentCalm = moment.Keep(_opponentCalm, nameof(_opponentCalm));
-            _fighterLost = moment.Keep(_fighterLost, nameof(_fighterLost));
-            _opponentLost = moment.Keep(_opponentLost, nameof(_opponentLost));
+            _firstCalm = moment.Keep(_firstCalm, nameof(_firstCalm));
+            _secondCalm = moment.Keep(_secondCalm, nameof(_secondCalm));
+            _firstLost = moment.Keep(_firstLost, nameof(_firstLost));
+            _secondLost = moment.Keep(_secondLost, nameof(_secondLost));
             Fight.SaveOrRestore(moment);
             if (Mind == null) return;
 
@@ -182,8 +196,8 @@ namespace Threnos.Combat
         {
             Fight.Tick(fighter, opponent);
             Fight.FillPower();
-            HealAfterCalm(Fight.Fighter, ref _fighterCalm, ref _fighterLost);
-            HealAfterCalm(Fight.Opponent, ref _opponentCalm, ref _opponentLost);
+            HealAfterCalm(First, ref _firstCalm, ref _firstLost);
+            HealAfterCalm(Second, ref _secondCalm, ref _secondLost);
         }
 
         private static void HealAfterCalm(FighterState side, ref int calm, ref int lost)
@@ -222,12 +236,10 @@ namespace Threnos.Combat
         private void EndRound(bool byTime)
         {
             EndedByTime = byTime;
-            RoundOutcome = Compare(
-                Fight.Fighter.Health * Fight.Opponent.Data.Health,
-                Fight.Opponent.Health * Fight.Fighter.Data.Health);
-            if (RoundOutcome != MatchOutcome.OpponentWins) FighterRounds++;
-            if (RoundOutcome != MatchOutcome.FighterWins) OpponentRounds++;
-            if (Math.Max(FighterRounds, OpponentRounds) >= RoundsToWin) Outcome = Compare(FighterRounds, OpponentRounds);
+            _roundOutcome = Compare(First.Health * Second.Data.Health, Second.Health * First.Data.Health);
+            if (_roundOutcome != MatchOutcome.OpponentWins) _firstRounds++;
+            if (_roundOutcome != MatchOutcome.FighterWins) _secondRounds++;
+            if (Math.Max(_firstRounds, _secondRounds) >= RoundsToWin) _outcome = Compare(_firstRounds, _secondRounds);
 
             Fight.Settle();
             Enter(MatchPhase.RoundOver);
@@ -237,13 +249,13 @@ namespace Threnos.Combat
         {
             Round++;
             TicksLeft = RoundTicks;
-            RoundOutcome = MatchOutcome.Undecided;
+            _roundOutcome = MatchOutcome.Undecided;
             EndedByTime = false;
             RoundBegins = true;
             Fight.Reset();
             Fight.FillPowerOfBoth();
             Mind?.Forget(Fight.Opponent);
-            _fighterCalm = _opponentCalm = _fighterLost = _opponentLost = 0;
+            _firstCalm = _secondCalm = _firstLost = _secondLost = 0;
             Enter(IsPractice ? MatchPhase.Fighting : MatchPhase.Intro);
         }
 
@@ -253,9 +265,17 @@ namespace Threnos.Combat
             PhaseTick = 0;
         }
 
-        private static MatchOutcome Compare(int fighter, int opponent) =>
-            fighter > opponent ? MatchOutcome.FighterWins
-            : fighter < opponent ? MatchOutcome.OpponentWins
+        private static MatchOutcome Compare(int first, int second) =>
+            first > second ? MatchOutcome.FighterWins
+            : first < second ? MatchOutcome.OpponentWins
             : MatchOutcome.Draw;
+
+        /// <summary>In the order of play, "fighter" is whoever is first.</summary>
+        private MatchOutcome SeenFromHere(MatchOutcome outcome) => outcome switch
+        {
+            MatchOutcome.FighterWins when _isSecond => MatchOutcome.OpponentWins,
+            MatchOutcome.OpponentWins when _isSecond => MatchOutcome.FighterWins,
+            _ => outcome,
+        };
     }
 }

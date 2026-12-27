@@ -70,7 +70,7 @@ namespace Threnos.Tests
             Assert.That(first.Agreement.BrokenAtTick, Is.EqualTo(check));
             Assert.That(second.Agreement.BrokenAtTick, Is.EqualTo(check));
             Assert.That(first.Agreement.LastEqualTick, Is.EqualTo(check - Agreement.TicksBetweenChecks));
-            Assert.That(first.Agreement.Differences, Has.Some.StartsWith("Fighter.Health: "));
+            Assert.That(first.Agreement.Differences, Has.Some.StartsWith("Second.Health: "));
             Assert.That(second.Agreement.Differences.Count, Is.EqualTo(first.Agreement.Differences.Count));
 
             var stoppedAt = first.Tick;
@@ -150,27 +150,27 @@ namespace Threnos.Tests
             result.Take(match);
             result.Fault = match.IsBroken ? "The sides differ: " + string.Join("; ", match.First.Side.Agreement.Differences ?? Array.Empty<string>())
                 : !hasEnded ? "It never ended."
-                : CompareToStraight(match.First, match, shown[0], result) ?? CompareToStraight(match.Second, match, shown[1], result);
+                : CompareToStraight(match.First, match.Second, shown[0], result) ?? CompareToStraight(match.Second, match.First, shown[1], result);
             if (result.Fault != null) result.Fault = $"Match {number}: {result.Fault}";
             return result;
         }
 
         /// <summary>The same presses, played by one match that never goes back.</summary>
-        private string CompareToStraight(OnlineMatch.Player player, OnlineMatch online, ShownLog shown, Result result)
+        private string CompareToStraight(OnlineMatch.Player player, OnlineMatch.Player other, ShownLog shown, Result result)
         {
             var (fighter, opponent) = (player.Side.Match.Fight.Fighter.Data, player.Side.Match.Fight.Opponent.Data);
-            var straight = new Match(fighter, opponent);
+            var straight = new Match(fighter, opponent, isSecond: !player.IsFirst);
             var happened = new ShownLog();
             for (var tick = 0; tick < player.Side.Tick; tick++)
             {
-                straight.Tick(PressAt(online.First, tick), PressAt(online.Second, tick));
+                straight.Tick(PressAt(player, tick), PressAt(other, tick));
                 happened.Look(straight, tick);
             }
 
-            var (one, other) = (new SavedMoment(), new SavedMoment());
-            straight.Save(one);
-            player.Side.Match.Save(other);
-            if (one.ComputeChecksum() != other.ComputeChecksum()) return "It ended differently from a match without a line.";
+            var (straightEnd, onlineEnd) = (new SavedMoment(), new SavedMoment());
+            straight.Save(straightEnd);
+            player.Side.Match.Save(onlineEnd);
+            if (straightEnd.ComputeChecksum() != onlineEnd.ComputeChecksum()) return "It ended differently from a match without a line.";
             if (player.Side.Agreement.LastEqualTick < player.Side.Tick - 2 * Agreement.TicksBetweenChecks) return "They stopped comparing.";
 
             var missing = ShownLog.CompareEvents(shown, happened, out var extra);
@@ -197,7 +197,7 @@ namespace Threnos.Tests
             return new OnlineMatch(
                 fighter, opponent,
                 isEcho ? new EchoHands(_mind, 2 * number + 1, playsFighter: true) : new RandomHands(fighter, 2 * number + 1),
-                isEcho ? new EchoHands(_mind, 2 * number + 2, playsFighter: false) : new RandomHands(opponent, 2 * number + 2),
+                isEcho ? new EchoHands(_mind, 2 * number + 2, playsFighter: true) : new RandomHands(opponent, 2 * number + 2),
                 line, inputDelay, number, headStart: number % (MostHeadStart + 1));
         }
 

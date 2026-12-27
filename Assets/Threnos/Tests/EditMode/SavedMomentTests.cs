@@ -128,7 +128,7 @@ namespace Threnos.Tests
             Assert.That(before.FirstDifference(after), Is.Null);
             match.Fight.HurtFighter(5);
             match.Save(after);
-            Assert.That(before.FirstDifference(after), Is.EqualTo("Fighter.Health: 300 and 295"));
+            Assert.That(before.FirstDifference(after), Is.EqualTo("First.Health: 300 and 295"));
         }
 
         /// <summary>Worked out by hand from the published rule, so it would be noticed if a device or a change counted differently.</summary>

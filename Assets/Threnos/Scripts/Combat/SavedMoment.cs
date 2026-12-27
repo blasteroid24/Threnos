@@ -35,6 +35,9 @@ namespace Threnos.Combat
 
         internal bool IsRestoring { get; private set; }
 
+        internal int ValueAt(int index) =>
+            index < _count ? _values[index] : throw new ArgumentOutOfRangeException(nameof(index));
+
         /// <summary>One number for all of it. Any single difference changes it.</summary>
         public ulong ComputeChecksum()
         {

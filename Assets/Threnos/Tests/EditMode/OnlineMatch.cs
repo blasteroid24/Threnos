@@ -23,8 +23,8 @@ namespace Threnos.Tests
             FighterData fighter, FighterData opponent, IHands firstHands, IHands secondHands, LineQuality line, int inputDelay, int seed,
             int headStart = 0)
         {
-            First = new Player(new RollbackSide(fighter, opponent, playsFighter: true, inputDelay), firstHands, inputDelay);
-            Second = new Player(new RollbackSide(fighter, opponent, playsFighter: false, inputDelay), secondHands, inputDelay);
+            First = new Player(new RollbackSide(fighter, opponent, isFirst: true, inputDelay), firstHands, inputDelay, isFirst: true);
+            Second = new Player(new RollbackSide(opponent, fighter, isFirst: false, inputDelay), secondHands, inputDelay, isFirst: false);
             _toSecond = new SlowLine(line, 2 * seed + 1);
             _toFirst = new SlowLine(line, 2 * seed + 2);
             _headStart = headStart;
@@ -72,14 +72,18 @@ namespace Threnos.Tests
             private FighterInput _next;
             private bool _hasNext;
 
-            public Player(RollbackSide side, IHands hands, int inputDelay)
+            public Player(RollbackSide side, IHands hands, int inputDelay, bool isFirst)
             {
                 Side = side;
+                IsFirst = isFirst;
                 _hands = hands;
                 for (var i = 0; i < inputDelay; i++) Pressed.Add(default);
             }
 
             public RollbackSide Side { get; }
+
+            /// <summary>In the order of play.</summary>
+            public bool IsFirst { get; }
 
             /// <summary>By the tick on which it counted.</summary>
             public List<FighterInput> Pressed { get; } = new List<FighterInput>();
