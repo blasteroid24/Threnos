@@ -121,6 +121,7 @@ namespace Threnos.Tests
             yield return Frames(3);
             Assert.That(_screens.Flow.Current, Is.EqualTo(GameScreen.Friend));
             Assert.That(Text("friend-message"), Is.EqualTo("NO ROOM HAS THIS CODE"));
+            Assert.That(_rooms.IsPrepared, Is.True, "They may open one of their own now.");
 
             yield return Tap("key-delete");
             yield return Tap("key-" + MadeUpRooms.Code[^1]);
@@ -138,8 +139,10 @@ namespace Threnos.Tests
             yield return Frames(3);
             Assert.That((_screens.Flow.Current, _rooms.IsClosed), Is.EqualTo((GameScreen.Friend, true)));
             Assert.That(_friend.Room.End, Is.EqualTo(RoomEnd.OtherLeft));
+            Assert.That(_rooms.IsPrepared, Is.True);
             yield return Tap("friend-back");
             yield return Arena.Until(GameScreen.Menu);
+            Assert.That(_rooms.IsPrepared, Is.False, "Nobody waits in a room that was never asked for.");
         }
 
         [UnityTest]

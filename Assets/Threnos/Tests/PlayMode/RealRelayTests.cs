@@ -22,6 +22,8 @@ namespace Threnos.Tests
     {
         private const string Data = "Assets/Threnos/Data/";
         private const float MostSeconds = 240f;
+        private const float AwaySeconds = 16f;
+        private const float MostSecondsToMend = 25f;
 
         [UnityTest]
         [Timeout(400000)]
@@ -97,6 +99,71 @@ namespace Threnos.Tests
             yield return new WaitUntil(() => late.IsCompleted);
             Assert.That(late.Exception?.InnerException, Is.TypeOf<RoomException>());
             Assert.That(((RoomException)late.Exception.InnerException).Problem, Is.EqualTo(RoomProblem.NoSuchRoom));
+        }
+
+        /// <summary>The relay forgets a phone in which another app is in front for about ten seconds. The room must live on.</summary>
+        [UnityTest]
+        [Timeout(200000)]
+        public IEnumerator AfterBothWereAway_TheLineIsLaidAgain_AndTheRoomGoesOn()
+        {
+            // The relay says that it has forgotten somebody, and Unity logs that as an error.
+            LogAssert.ignoreFailingMessages = true;
+            var (one, two) = (new OnlineRooms("test-c"), new OnlineRooms("test-d"));
+            one.Prepare();
+            yield return new WaitForSecondsRealtime(8f);
+            var start = Time.realtimeSinceStartup;
+            var opening = one.CreateAsync();
+            yield return Until(opening);
+            var ours = opening.Result;
+            Assert.That(Time.realtimeSinceStartup - start, Is.LessThan(3f), "It was prepared.");
+            TestContext.WriteLine($"Opened after {Time.realtimeSinceStartup - start:F1} s.");
+            var creator = new Room(ours.Line, isCreator: true, rules: 7, fighters: 2, arenas: 1);
+            yield return Keep(5f, (ours, creator));
+
+            // Alone, while the code is sent with another app.
+            yield return new WaitForSecondsRealtime(AwaySeconds);
+            var entering = two.JoinAsync(ours.Code);
+            while (!entering.IsCompleted) yield return Keep(0f, (ours, creator));
+            yield return Until(entering);
+            var theirs = entering.Result;
+            var guest = new Room(theirs.Line, isCreator: false, rules: 7, fighters: 2, arenas: 1);
+            start = Time.realtimeSinceStartup;
+            while (!creator.HasOther || !guest.HasOther) yield return KeepBoth("They never met.");
+            TestContext.WriteLine($"Met {Time.realtimeSinceStartup - start:F1} s after the friend had entered.");
+
+            yield return new WaitForSecondsRealtime(AwaySeconds);
+            var heard = (creator.PacketsReceived, guest.PacketsReceived);
+            start = Time.realtimeSinceStartup;
+            while (creator.PacketsReceived < heard.Item1 + 20 || guest.PacketsReceived < heard.Item2 + 20)
+                yield return KeepBoth("They never heard of each other again.");
+            TestContext.WriteLine($"Together again after {Time.realtimeSinceStartup - start:F1} s.");
+            Assert.That((creator.End, guest.End), Is.EqualTo((RoomEnd.None, RoomEnd.None)));
+            yield return Until(theirs.CloseAsync());
+            yield return Until(ours.CloseAsync());
+
+            IEnumerator KeepBoth(string fault)
+            {
+                Assert.That(Time.realtimeSinceStartup - start, Is.LessThan(MostSecondsToMend), fault);
+                yield return Keep(0f, (ours, creator), (theirs, guest));
+            }
+        }
+
+        /// <summary>Lets rooms go on for a while, or for one frame.</summary>
+        private static IEnumerator Keep(float seconds, params (IOpenRoom Open, Room Room)[] rooms)
+        {
+            var end = Time.realtimeSinceStartup + seconds;
+            do
+            {
+                foreach (var (open, room) in rooms)
+                {
+                    open.BeginFrame();
+                    room.Pass(default);
+                    open.EndFrame();
+                }
+
+                yield return null;
+            }
+            while (Time.realtimeSinceStartup < end);
         }
 
         private static FighterInput Decide(Room room, OpponentMind mind, ref int round)

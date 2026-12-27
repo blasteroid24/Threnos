@@ -15,6 +15,13 @@ namespace Threnos.Tests
 
         public bool IsClosed { get; private set; }
 
+        /// <summary>Whether a room would be ready to be shown.</summary>
+        public bool IsPrepared { get; private set; }
+
+        public void Prepare() => IsPrepared = true;
+
+        public void Forget() => IsPrepared = false;
+
         public Task<IOpenRoom> CreateAsync() => Task.FromResult<IOpenRoom>(new OpenRoom(this, isCreator: true));
 
         public Task<IOpenRoom> JoinAsync(string code) => code == Code

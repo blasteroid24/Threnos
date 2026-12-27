@@ -3,7 +3,10 @@ using System.Threading.Tasks;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Core.Environments;
+using Unity.Services.Lobbies;
 using Unity.Services.Multiplayer;
+using Unity.Services.Qos;
+using Unity.Services.Relay;
 using UnityEngine;
 
 namespace Threnos.Services
@@ -18,40 +21,101 @@ namespace Threnos.Services
         private const string EnvironmentName = "development";
         private const int People = 2;
 
+        /// <summary>The nearest relay of last time. Finding it takes some seconds, and it seldom changes.</summary>
+        private const string RegionKey = "online-region";
+
         private readonly string _guest;
         private IUnityServices _services;
+        private Task _signingIn;
+        private Task<string> _measuring;
+        private Task<IOpenRoom> _prepared;
+        private int _rooms;
 
         /// <param name="guest">Only for tests: another guest beside the one of this device, such as "b".</param>
         public OnlineRooms(string guest = null) => _guest = guest;
 
-        /// <exception cref="RoomException">It did not work, and why.</exception>
-        public Task<IOpenRoom> CreateAsync() => Try(async (service, line) =>
+        public void Prepare()
         {
-            var options = new SessionOptions { MaxPlayers = People, IsPrivate = true }.WithRelayNetwork().WithNetworkHandler(line);
-            return await service.CreateSessionAsync(options);
+            if (!IsUsable(_prepared)) _prepared = OpenAsync();
+        }
+
+        public void Forget()
+        {
+            if (_prepared != null) CloseWhenOpen(_prepared);
+            _prepared = null;
+        }
+
+        /// <exception cref="RoomException">It did not work, and why.</exception>
+        public Task<IOpenRoom> CreateAsync()
+        {
+            var room = IsUsable(_prepared) ? _prepared : OpenAsync();
+            _prepared = null;
+            return room;
+        }
+
+        /// <summary>Whether it is on its way or open.</summary>
+        private static bool IsUsable(Task<IOpenRoom> room) =>
+            room != null && (!room.IsCompleted || (room.IsCompletedSuccessfully && room.Result.Line.IsOpen));
+
+        private static async void CloseWhenOpen(Task<IOpenRoom> opening)
+        {
+            try
+            {
+                var open = await opening;
+                await open.CloseAsync();
+            }
+            catch (RoomException)
+            {
+                // There is no room to close. Why was logged when it failed.
+            }
+        }
+
+        private Task<IOpenRoom> OpenAsync() => Try(async () =>
+        {
+            // The room can be opened without it. It is there when the line is laid.
+            _ = NearestRegionAsync();
+            var options = new SessionOptions { MaxPlayers = People, IsPrivate = true, Type = NextType() };
+            return Open(await _services.GetMultiplayerService().CreateSessionAsync(options));
         });
 
         /// <exception cref="RoomException">It did not work, and why.</exception>
-        public Task<IOpenRoom> JoinAsync(string code) => Try(async (service, line) =>
-            await service.JoinSessionByCodeAsync(code, new JoinSessionOptions().WithNetworkHandler(line)));
+        public Task<IOpenRoom> JoinAsync(string code) => Try(async () => Open(
+            await _services.GetMultiplayerService().JoinSessionByCodeAsync(code, new JoinSessionOptions { Type = NextType() })));
 
-        private async Task<IOpenRoom> Try(Func<IMultiplayerService, RelayLine, Task<ISession>> enter)
+        private OpenRoom Open(ISession session) =>
+            new OpenRoom(session, _services.GetRelayService(), _services.GetLobbyService(), RegionAsync);
+
+        /// <summary>Unity allows one room of a type, and the last one may still be closing.</summary>
+        private string NextType() => $"room-{++_rooms}";
+
+        private async Task<string> RegionAsync()
+        {
+            var last = PlayerPrefs.GetString(RegionKey);
+            return last.Length > 0 ? last : await NearestRegionAsync();
+        }
+
+        private async Task<IOpenRoom> Try(Func<Task<IOpenRoom>> enter)
         {
             if (Application.internetReachability == NetworkReachability.NotReachable) throw new RoomException(RoomProblem.NoInternet, null);
 
             try
             {
-                await SignIn();
-                var line = new RelayLine();
-                return new OpenRoom(await enter(_services.GetMultiplayerService(), line), line);
+                await SignInAsync();
+                return await enter();
             }
-            catch (Exception exception) when (exception is SessionException or RequestFailedException or ServicesInitializationException)
+            catch (Exception exception) when (IsExpected(exception))
             {
                 var problem = ProblemOf(exception);
                 Debug.LogWarning($"No room: {problem}. {exception.GetType().Name}: {exception.Message}");
                 throw new RoomException(problem, exception);
             }
         }
+
+        private static bool IsExpected(Exception exception) =>
+            exception is SessionException or RequestFailedException or ServicesInitializationException;
+
+        /// <summary>Whoever comes while it is going on waits for the same one.</summary>
+        private Task SignInAsync() => _signingIn = _signingIn is { IsCompleted: false } ? _signingIn : SignIn();
 
         private async Task SignIn()
         {
@@ -65,6 +129,29 @@ namespace Threnos.Services
 
             var authentication = _services.GetAuthenticationService();
             if (!authentication.IsSignedIn) await authentication.SignInAnonymouslyAsync();
+        }
+
+        /// <returns>Null when it could not be found out. Unity chooses one then.</returns>
+        private Task<string> NearestRegionAsync() =>
+            _measuring = _measuring != null && (!_measuring.IsCompleted || _measuring.Result != null) ? _measuring : MeasureRegion();
+
+        private async Task<string> MeasureRegion()
+        {
+            try
+            {
+                var regions = await _services.GetQosService().GetSortedRelayQosResultsAsync(null);
+                if (regions.Count == 0) return null;
+
+                PlayerPrefs.SetString(RegionKey, regions[0].Region);
+                PlayerPrefs.Save();
+                return regions[0].Region;
+            }
+            catch (Exception exception)
+            {
+                // Unity throws whatever its web request threw. A room works without it, only from farther away.
+                Debug.LogWarning($"The nearest relay was not found: {exception.GetType().Name}: {exception.Message}");
+                return null;
+            }
         }
 
         private static RoomProblem ProblemOf(Exception exception)

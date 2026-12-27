@@ -1,25 +1,20 @@
 using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Threnos.Online;
 using Unity.Collections;
 using Unity.Networking.Transport;
 using Unity.Networking.Transport.Relay;
-using Unity.Services.Multiplayer;
-using UnityEngine;
 
 namespace Threnos.Services
 {
     /// <summary>
-    /// The connection to one other device over Unity's relay, which hides the two internet addresses from each other. Unity's room calls
-    /// <see cref="StartAsync(NetworkConfiguration, CancellationToken)"/> when it knows the way. From then on call <see cref="BeginFrame"/>
-    /// and <see cref="EndFrame"/> once in every rendered frame.
+    /// The connection to one other device over Unity's relay, which hides the two internet addresses from each other. It can be laid
+    /// again while the room goes on: <see cref="Open"/> replaces what was there. Call <see cref="BeginFrame"/> and <see cref="EndFrame"/>
+    /// once in every rendered frame.
     /// </summary>
-    internal sealed class RelayLine : INetworkHandler, ILine
+    internal sealed class RelayLine : ILine
     {
-        /// <summary>A little more than a room waits for a word, so that the room decides and not this.</summary>
-        private const int DisconnectMilliseconds = 12000;
-        private const float MostStartSeconds = 15f;
+        /// <summary>The room decides how long it waits for somebody, and not this.</summary>
+        private const int DisconnectMilliseconds = 10 * 60 * 1000;
 
         /// <summary>What arrives in one frame is kept until a tick asks for it. More only comes after a long pause, and is out of date.</summary>
         private const int MostWaiting = 64;
@@ -32,6 +27,7 @@ namespace Threnos.Services
         /// <summary>Unity's connection takes nothing else.</summary>
         private NativeArray<byte> _native;
         private NetworkConnection _connection;
+        private bool _waitsForOther;
         private bool _listens;
         private bool _isConnected;
         private bool _isCut;
@@ -43,39 +39,31 @@ namespace Threnos.Services
             for (var i = 0; i < MostWaiting; i++) _waiting[i] = new byte[MostBytes];
         }
 
-        public bool IsOpen => _driver.IsCreated && !_isCut;
+        /// <summary>The room is gone for good. A line that is only broken can be laid again.</summary>
+        public bool IsGone { private get; set; }
 
-        public Task StartAsync(NetworkConfiguration configuration) => StartAsync(configuration, CancellationToken.None);
+        public bool IsOpen => !IsGone;
 
-        public async Task StartAsync(NetworkConfiguration configuration, CancellationToken cancellationToken)
+        /// <summary>Whether it has to be laid, for the first time or again: the relay forgets a device that is silent for some seconds.</summary>
+        public bool IsBroken =>
+            !_driver.IsCreated || _isCut || _driver.GetRelayConnectionStatus() == RelayConnectionStatus.AllocationInvalid;
+
+        /// <summary>Counts everything that has ever arrived, so somebody can see whether the other one is still there.</summary>
+        public int Arrived { get; private set; }
+
+        /// <param name="waitsForOther">True on the device that opened the room. The other one connects to it.</param>
+        public void Open(RelayServerData relay, bool waitsForOther)
         {
-            Stop();
-            _listens = configuration.Role != NetworkRole.Client;
-            var relay = configuration.RelayServerData;
+            Close();
+            _waitsForOther = waitsForOther;
             var settings = new NetworkSettings();
             settings.WithNetworkConfigParameters(disconnectTimeoutMS: DisconnectMilliseconds);
             settings.WithRelayParameters(ref relay);
             _driver = NetworkDriver.Create(settings);
             _native = new NativeArray<byte>(MostBytes, Allocator.Persistent);
             settings.Dispose();
-            try
-            {
-                Require(_driver.Bind(NetworkEndpoint.AnyIpv4) == 0, "No way out to the internet.");
-                if (!_listens) _connection = _driver.Connect(relay.Endpoint);
-                await UntilStarted(cancellationToken);
-                if (_listens) Require(_driver.Listen() == 0, "Nobody could connect.");
-            }
-            catch
-            {
-                Stop();
-                throw;
-            }
-        }
-
-        public Task StopAsync()
-        {
-            Stop();
-            return Task.CompletedTask;
+            _isCut = _driver.Bind(NetworkEndpoint.AnyIpv4) != 0;
+            if (!_isCut && !waitsForOther) _connection = _driver.Connect(relay.Endpoint);
         }
 
         /// <summary>Before the ticks of a frame: takes in everything that has arrived.</summary>
@@ -84,20 +72,16 @@ namespace Threnos.Services
             if (!_driver.IsCreated) return;
 
             _driver.ScheduleUpdate().Complete();
-            if (_listens && _driver.GetRelayConnectionStatus() == RelayConnectionStatus.AllocationInvalid) _isCut = true;
-            if (_listens && !_connection.IsCreated)
+            if (_waitsForOther) Accept();
+            for (var what = _driver.PopEvent(out var from, out var reader); what != NetworkEvent.Type.Empty;
+                 what = _driver.PopEvent(out from, out reader))
             {
-                _connection = _driver.Accept();
-                _isConnected = _connection.IsCreated;
-            }
+                // Somebody who had to connect again leaves their old connection behind.
+                if (from != _connection) continue;
 
-            if (!_connection.IsCreated) return;
-
-            for (var what = Next(out var reader); what != NetworkEvent.Type.Empty; what = Next(out reader))
-            {
                 if (what == NetworkEvent.Type.Connect) _isConnected = true;
-                else if (what == NetworkEvent.Type.Disconnect) _isCut = true;
                 else if (what == NetworkEvent.Type.Data) Keep(ref reader);
+                else if (what == NetworkEvent.Type.Disconnect) LoseOther();
             }
         }
 
@@ -109,7 +93,7 @@ namespace Threnos.Services
 
         public void Send(byte[] bytes, int count)
         {
-            if (!IsOpen || !_isConnected) return;
+            if (!_isConnected) return;
 
             // When it cannot be sent, it is lost like any other packet, and the next one says it again.
             if (_driver.BeginSend(_connection, out var writer, count) != 0) return;
@@ -136,8 +120,43 @@ namespace Threnos.Services
             return 0;
         }
 
-        private NetworkEvent.Type Next(out DataStreamReader reader) =>
-            _driver.PopEventForConnection(_connection, out reader);
+        public void Close()
+        {
+            if (_driver.IsCreated)
+            {
+                if (_isConnected) _driver.Disconnect(_connection);
+                _driver.ScheduleUpdate().Complete();
+                _driver.Dispose();
+                _native.Dispose();
+            }
+
+            _driver = default;
+            _connection = default;
+            (_listens, _isConnected, _isCut) = (false, false, false);
+        }
+
+        private void Accept()
+        {
+            if (!_listens)
+            {
+                if (_driver.GetRelayConnectionStatus() != RelayConnectionStatus.Established) return;
+
+                _listens = true;
+                _isCut = _driver.Listen() != 0;
+                return;
+            }
+
+            // The newest one counts: it is the same friend, who had to connect again.
+            for (var next = _driver.Accept(); next.IsCreated; next = _driver.Accept()) (_connection, _isConnected) = (next, true);
+        }
+
+        private void LoseOther()
+        {
+            _isConnected = false;
+
+            // Whoever waits can be reached again on the same line.
+            if (!_waitsForOther) _isCut = true;
+        }
 
         private void Keep(ref DataStreamReader reader)
         {
@@ -150,46 +169,12 @@ namespace Threnos.Services
                 _count--;
             }
 
+            Arrived++;
             var place = (_first + _count++) % MostWaiting;
             _lengths[place] = reader.Length;
             var length = reader.Length;
             reader.ReadBytes(_native.GetSubArray(0, length));
             NativeArray<byte>.Copy(_native, _waiting[place], length);
-        }
-
-        private async Task UntilStarted(CancellationToken cancellationToken)
-        {
-            var end = Time.realtimeSinceStartup + MostStartSeconds;
-            while (true)
-            {
-                BeginFrame();
-                if (_listens ? _driver.GetRelayConnectionStatus() == RelayConnectionStatus.Established : _isConnected) return;
-
-                Require(!_isCut && Time.realtimeSinceStartup < end, "The relay does not answer.");
-                await Awaitable.NextFrameAsync(cancellationToken);
-                Require(_driver.IsCreated, "It was stopped.");
-            }
-        }
-
-        private void Stop()
-        {
-            if (_driver.IsCreated)
-            {
-                if (_isConnected && !_isCut) _driver.Disconnect(_connection);
-                _driver.ScheduleUpdate().Complete();
-                _driver.Dispose();
-                _native.Dispose();
-            }
-
-            _driver = default;
-            _connection = default;
-            (_isConnected, _isCut) = (false, false);
-            (_first, _count) = (0, 0);
-        }
-
-        private static void Require(bool isFine, string otherwise)
-        {
-            if (!isFine) throw new SessionException(otherwise, SessionError.NetworkSetupFailed, null);
         }
     }
 }

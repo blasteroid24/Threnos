@@ -8,7 +8,8 @@
     "Unity.Services.Authentication",
     "Unity.Services.Core",
     "Unity.Services.Core.Environments",
-    "Unity.Services.Multiplayer"
+    "Unity.Services.Multiplayer",
+    "Unity.Services.QoS"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

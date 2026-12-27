@@ -44,6 +44,9 @@ namespace Threnos.Game
         /// <summary>From the moment both are ready until the match can be seen.</summary>
         public bool IsGettingReady => Room != null && Room.Stage is RoomStage.Preparing or RoomStage.Prepared;
 
+        /// <summary>The player came to the page for it, so a room may be wanted soon.</summary>
+        public void Prepare() => Rooms.Prepare();
+
         public void Create()
         {
             if (Room == null && !IsEntering) Enter(Rooms.CreateAsync(), "OPENING A ROOM");
@@ -51,13 +54,17 @@ namespace Threnos.Game
 
         public void Join(string code)
         {
-            if (Room == null && !IsEntering) Enter(Rooms.JoinAsync(code), "LOOKING FOR YOUR FRIEND");
+            if (Room != null || IsEntering) return;
+
+            Rooms.Forget();
+            Enter(Rooms.JoinAsync(code), "LOOKING FOR YOUR FRIEND");
         }
 
         /// <summary>Out of the room, or no longer into it.</summary>
         public void Leave(string message = "")
         {
             Message = message;
+            Rooms.Forget();
             if (IsEntering) CloseWhenOpen(_entering);
             _entering = null;
             if (Room == null) return;
@@ -106,6 +113,7 @@ namespace Threnos.Game
             if (entering.Exception != null)
             {
                 Message = WordsFor(entering.Exception.InnerException);
+                Rooms.Prepare();
                 return;
             }
 
