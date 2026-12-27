@@ -51,6 +51,11 @@ namespace Threnos.Game
             else MatchView.RemoveFrom(root);
             if (devTools && match == null) _readout = new Readout(root);
             if (!devTools) root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
+
+            // They would change an online match on one device only, so they do nothing there.
+            var isOnline = match != null && match.Mind == null;
+            root.Query(className: DevOnlyClass).ForEach(
+                element => element.style.display = isOnline ? DisplayStyle.None : StyleKeyword.Null);
             _rounds = match;
             _fighterCombo = new ComboCounter(root.Q("fighter-combo"));
             _opponentCombo = new ComboCounter(root.Q("opponent-combo"));

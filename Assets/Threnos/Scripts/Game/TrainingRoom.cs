@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Threnos.Combat;
+using Threnos.Online;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,6 +13,7 @@ namespace Threnos.Game
     internal sealed class TrainingRoom : MonoBehaviour
     {
         private const int TestDamage = 20;
+        private const int NoGuest = -1;
 
         /// <summary>In the menu the fighter looks past the camera, to the words.</summary>
         private const float MenuTurnDegrees = 138f;
@@ -47,6 +49,11 @@ namespace Threnos.Game
         private bool _isHeld;
         private bool _devTools;
         private bool _practises;
+        private FighterView _echoBody;
+        private FighterView _guestBody;
+        private int _guestFighter = NoGuest;
+        private Room _online;
+        private MatchReport _report;
 
         internal Fight Fight { get; private set; }
 
@@ -62,6 +69,15 @@ namespace Threnos.Game
 
         /// <summary>True behind the menu: the player's fighter only stands there, and there is no fight.</summary>
         internal bool StandsBy { get; private set; }
+
+        /// <summary>Whether the match is one against somebody on another device.</summary>
+        internal bool IsOnline => _online != null;
+
+        /// <summary>The body on the other side.</summary>
+        internal FighterView OpponentView => _opponentView;
+
+        /// <summary>While true the buttons mean something else, but the fight goes on. Nobody can stop it for both.</summary>
+        internal bool HearsNothing { private get; set; }
 
         /// <summary>
         /// While true the fight stands still and hears no button. Nothing in it changes, so it goes on exactly where it was.
@@ -82,6 +98,7 @@ namespace Threnos.Game
         private void Awake()
         {
             _devTools = DevTools.AreOn;
+            _echoBody = _opponentView;
             if (_isMatch) _mind = MindFile.Parse(_mindFile.text);
             SetUp(0);
             _vibration = new Vibration();
@@ -104,10 +121,7 @@ namespace Threnos.Game
 
         private void SetUp(int index)
         {
-            Chosen = index;
-            _fighterView = _fighters[index].View;
-            _fighterView.Target = _opponentView;
-            if (_isMatch) _opponentView.Target = _fighterView;
+            Seat(index, _echoBody);
             var fighter = FighterFile.Parse(_fighters[index].File.text);
             if (_isMatch)
             {
@@ -119,19 +133,82 @@ namespace Threnos.Game
             Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
         }
 
+        private void Seat(int index, FighterView other)
+        {
+            Chosen = index;
+            _fighterView = _fighters[index].View;
+            _opponentView = other;
+            _fighterView.Target = _opponentView;
+            if (_isMatch) _opponentView.Target = _fighterView;
+        }
+
+        /// <summary>Puts the two of an online match in place, while nothing can be seen. It begins by itself as soon as the other
+        /// device has done the same.</summary>
+        /// <param name="report">Counts how it runs. Null when nobody wants to know.</param>
+        internal void SetUpOnline(Room online, MatchReport report)
+        {
+            if (!StandsBy) throw new InvalidOperationException("There is a fight going on.");
+
+            var own = FighterFile.Parse(_fighters[online.MatchFighter].File.text);
+            var other = FighterFile.Parse(_fighters[online.MatchOtherFighter].File.text);
+            Seat(online.MatchFighter, BodyFor(online.MatchOtherFighter));
+            online.SayPrepared(own, other);
+            _online = online;
+            _report = report;
+            _report?.Begin();
+            Match = online.Side.Match;
+            Fight = Match.Fight;
+            BuildHud();
+            ShowOnlyTheChosen();
+            LetOpponentIn();
+            _sounds.Hush();
+            _roundSounds.Hush();
+            SetPaused(false);
+            _speed = 0;
+            _fighterControls.ForgetPresses();
+            ResetViews();
+            StandsBy = false;
+        }
+
+        /// <summary>Everybody can meet everybody, also themselves. The copy stays until another one is needed.</summary>
+        private FighterView BodyFor(int index)
+        {
+            if (_guestFighter != index)
+            {
+                RemoveGuest();
+                var prefab = _fighters[index].OtherBody;
+                if (prefab == null) return _echoBody;
+
+                _guestBody = Instantiate(prefab);
+                _guestFighter = index;
+            }
+
+            _guestBody.FlashShare = _effects.FlashShare;
+            return _guestBody;
+        }
+
+        private void RemoveGuest()
+        {
+            if (_guestBody != null) Destroy(_guestBody.gameObject);
+            _guestBody = null;
+            _guestFighter = NoGuest;
+        }
+
         private void BuildHud()
         {
             _hud.Build(Fight, _touchPad, _devTools, Match);
-            _effects.FighterColor = _fighters[Chosen].Light;
-            _effects.FighterBurns = _fighterView.Burns;
-            _effects.FighterIsElectric = _fighterView.IsElectric;
-            _effects.FighterIsOfStone = _fighterView.IsOfStone;
-            _effects.FighterIsOfPaper = _fighterView.IsOfPaper;
+            _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView);
+            _effects.OpponentLook =
+                _guestBody == null || _opponentView != _guestBody ? null : new StrikeLook(_fighters[_guestFighter].Light, _guestBody);
         }
 
         private void ShowOnlyTheChosen()
         {
             foreach (var fighter in _fighters) fighter.View.IsPresent = fighter.View == _fighterView;
+            if (!_isMatch) return;
+
+            _echoBody.IsPresent = _opponentView == _echoBody;
+            if (_guestBody != null) _guestBody.IsPresent = _opponentView == _guestBody;
         }
 
         private void OnEnable()
@@ -153,6 +230,14 @@ namespace Threnos.Game
         internal void StandBy()
         {
             StandsBy = true;
+            if (IsOnline)
+            {
+                // Back to the match against Echo that waits behind the menu.
+                _online = null;
+                SetUp(Chosen);
+                BuildHud();
+            }
+
             _opponentView.IsVisible = false;
             _sounds.Hush();
             _roundSounds.Hush();
@@ -218,9 +303,12 @@ namespace Threnos.Game
 
             if (_isHeld) return;
 
+            if (IsOnline && _online.Stage == RoomStage.Playing && !_online.IsMatchDone) _report?.CountFrame(Time.unscaledDeltaTime);
             _touchReader.Read(_hud.Panel);
             _fighterControls.Collect(_sideCamera.SeesFighterFacingLeft(Fight));
-            var ticks = _devTools && ObeyTestControls() ? 1 : 0;
+
+            // They would change the match on one device only.
+            var ticks = _devTools && !IsOnline && ObeyTestControls() ? 1 : 0;
             if (!_paused) ticks = _timer.Advance(Time.unscaledDeltaTime, Speeds[_speed].Slowdown);
             for (var i = 0; i < ticks; i++) Tick();
 
@@ -244,8 +332,23 @@ namespace Threnos.Game
         private void Tick()
         {
             var input = _fighterControls.Take();
+            if (IsOnline)
+            {
+                PassOnline(HearsNothing ? default : input);
+                return;
+            }
+
             if (Match == null) Fight.Tick(input);
             else Match.Tick(input);
+            ShowTick();
+        }
+
+        private void PassOnline(in FighterInput input)
+        {
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (!_online.Pass(input)) return;
+
+            if (!_online.IsMatchDone) _report?.CountPass(start, _online.Side.RoundTrip);
             ShowTick();
         }
 
@@ -261,6 +364,7 @@ namespace Threnos.Game
             _sideCamera.Shot = shot;
             _roomLight.IsInSky = shot.IsInSky;
             _effects.FighterBombPoint = _fighterView.BombPoint;
+            if (_isMatch) _effects.OpponentBombPoint = _opponentView.BombPoint;
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);

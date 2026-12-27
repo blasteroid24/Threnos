@@ -30,6 +30,12 @@ namespace Threnos.Game
         private readonly ScreenPanel _hud;
         private readonly VisualElement _announcement;
         private readonly Label _result;
+        private readonly Label _resultNote;
+        private readonly Label _resultReport;
+        private readonly Label _rematchWord;
+        private readonly Label _toMenuWord;
+        private readonly Label _pauseTitle;
+        private readonly VisualElement _restart;
         private readonly Label _controlsDone;
         private readonly Label _fighterName;
         private readonly Label _fighterStyle;
@@ -43,7 +49,8 @@ namespace Threnos.Game
 
         /// <param name="hud">The fight's own bars and buttons, which fade like a screen.</param>
         public ScreensView(
-            VisualElement root, VisualElement hud, IEnumerable<PlayableFighter> fighters, IEnumerable<PlayableArena> arenas)
+            VisualElement root, VisualElement hud, IReadOnlyList<PlayableFighter> fighters, IReadOnlyList<PlayableArena> arenas,
+            ScreenFlow flow)
         {
             _root = root;
             _safeArea = new SafeArea(root.Q("screens-safe-area"));
@@ -54,9 +61,17 @@ namespace Threnos.Game
             Vibration = new StepRow(root, "vibration");
             _announcement = hud.Q("announcement");
             _result = root.Q<Label>("result-title");
+            _resultNote = root.Q<Label>("result-note");
+            _resultReport = root.Q<Label>("result-report");
+            _rematchWord = root.Q<Label>("rematch-word");
+            _toMenuWord = root.Q<Label>("to-menu-word");
+            _pauseTitle = root.Q<Label>("pause-title");
+            _restart = root.Q("restart");
+            Connection = new ConnectionSign(root);
             _controlsDone = root.Q<Label>("controls-done-word");
 
-            // Before the menu is looked through for its buttons.
+            // Before the screens are looked through for their buttons.
+            Room = new RoomView(root, fighters, arenas);
             Fighters = new PictureRow(root.Q("menu-fighters"), "fighter-", fighters.Select(fighter => fighter.Portrait));
             Arenas = new PictureRow(root.Q("menu-arenas"), "arena-", arenas.Select(arena => arena.Picture));
 
@@ -70,6 +85,8 @@ namespace Threnos.Game
                 [GameScreen.Result] = new ScreenPanel(root.Q("result"), FromBelow, FadeSeconds, "rematch"),
                 [GameScreen.Settings] = new ScreenPanel(root.Q("settings"), FromBelow, FadeSeconds, "settings-back"),
                 [GameScreen.Credits] = new ScreenPanel(root.Q("credits"), FromBelow, FadeSeconds, "credits-back"),
+                [GameScreen.Friend] = new ScreenPanel(root.Q("friend"), FromBelow, FadeSeconds, "create-room"),
+                [GameScreen.Room] = new ScreenPanel(root.Q("room"), FromBelow, FadeSeconds, "ready"),
             };
             _shade = new ScreenPanel(root.Q("shade"), Vector2.zero, 0.6f);
             _dim = new ScreenPanel(root.Q("dim"), Vector2.zero, 0.25f);
@@ -87,7 +104,7 @@ namespace Threnos.Game
             TravelLine = new LoadingLine(root, "travel-fill");
             Travels = false;
             _moveLists = root.Query(className: MovesClass).ToList();
-            Show(GameScreen.Loading, false);
+            Show(flow);
             _screens[GameScreen.Loading].SkipToEnd();
         }
 
@@ -101,6 +118,8 @@ namespace Threnos.Game
         public PictureRow Fighters { get; }
 
         public PictureRow Arenas { get; }
+        public RoomView Room { get; }
+        public ConnectionSign Connection { get; }
         public StepRow Sound { get; }
         public StepRow Shake { get; }
         public StepRow Flashes { get; }
@@ -140,9 +159,10 @@ namespace Threnos.Game
 
         private bool IsReady => _screens[_screen].IsReady && !_cover.IsShown;
 
-        /// <param name="isLearning">Whether the controls page leads into the first fight.</param>
-        public void Show(GameScreen screen, bool isLearning)
+        /// <summary>Goes over to the current screen of <paramref name="flow"/>.</summary>
+        public void Show(ScreenFlow flow)
         {
+            var screen = flow.Current;
             if (_screen == GameScreen.Loading && screen == GameScreen.Menu)
             {
                 // They were only drawn behind the loading screen, to be ready.
@@ -152,21 +172,45 @@ namespace Threnos.Game
 
             if (screen == GameScreen.Controls)
             {
-                _root.EnableInClassList(LearningClass, isLearning);
-                _controlsDone.text = isLearning ? "FIGHT" : "BACK";
+                _root.EnableInClassList(LearningClass, flow.IsLearning);
+                _controlsDone.text = !flow.IsLearning ? "BACK" : flow.LearnsForFriend ? "GO ON" : "FIGHT";
             }
 
             _screen = screen;
+            _pauseTitle.text = flow.IsOnline ? "THE FIGHT GOES ON" : "PAUSED";
+            _restart.style.display = flow.IsOnline ? DisplayStyle.None : DisplayStyle.Flex;
+            _toMenuWord.text = flow.IsOnline ? "ROOM" : "MENU";
 
             // "Round 1" stands where the word "Paused" does.
             _announcement.visible = screen != GameScreen.Pause;
             foreach (var pair in _screens) pair.Value.IsShown = pair.Key == screen;
             _shade.IsShown = screen == GameScreen.Menu;
             _dim.IsShown =
-                screen is GameScreen.Pause or GameScreen.Settings or GameScreen.Credits or GameScreen.Controls;
+                screen is GameScreen.Pause or GameScreen.Settings or GameScreen.Credits or GameScreen.Controls or
+                    GameScreen.Friend or GameScreen.Room;
         }
 
-        public void ShowResult(string words) => _result.text = words;
+        /// <summary>Only for us, below the result of an online match.</summary>
+        public void ShowReport(string words)
+        {
+            _resultReport.text = words;
+            _resultReport.style.display = DisplayStyle.Flex;
+        }
+
+        public void ShowResult(string words)
+        {
+            _result.text = words;
+            _resultReport.style.display = DisplayStyle.None;
+            ShowRematch(isWanted: false, string.Empty);
+        }
+
+        /// <param name="isWanted">Whether this player has asked for another match and waits for the other one.</param>
+        /// <param name="note">Under the result.</param>
+        public void ShowRematch(bool isWanted, string note)
+        {
+            _rematchWord.text = isWanted ? "WAITING" : "REMATCH";
+            _resultNote.text = note;
+        }
 
         /// <summary>Call once per rendered frame.</summary>
         public void Advance(float seconds, bool hasTouch)

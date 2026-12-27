@@ -294,7 +294,7 @@
 .menu__name {
     position: absolute;
     left: 118px;
-    top: 56px;
+    top: 44px;
     width: 620px;
     height: 116px;
 }
@@ -302,7 +302,7 @@
 .menu__match {
     position: absolute;
     left: 96px;
-    top: 226px;
+    top: 176px;
     width: 720px;
 }
 
@@ -329,6 +329,7 @@
 }
 
 /* Each is as high as a thumb needs, and the words stand closer together than that. */
+.menu__friend,
 .menu__practice,
 .menu__settings {
     position: absolute;
@@ -337,13 +338,17 @@
     height: 146px;
 }
 
-.menu__practice {
-    top: 390px;
+.menu__friend {
+    top: 326px;
     padding-top: 26px;
 }
 
+.menu__practice {
+    top: 472px;
+}
+
 .menu__settings {
-    top: 538px;
+    top: 618px;
     padding-bottom: 36px;
 }
 
@@ -420,7 +425,8 @@
     padding: 8px 4px 8px 4px;
 }
 
-#menu-arenas .tile {
+#menu-arenas .tile,
+#room-arenas .tile {
     width: 146px;
 }
 
@@ -479,6 +485,264 @@
     -unity-font-style: bold-and-italic;
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: rgb(30, 14, 28);
+}
+
+.result__words {
+    align-items: center;
+}
+
+.layer .result__note {
+    font-size: 34px;
+    letter-spacing: 3px;
+    color: rgb(214, 164, 104);
+}
+
+.layer .result__report {
+    margin-top: 12px;
+    padding: 12px 20px 12px 20px;
+    font-size: 22px;
+    background-color: rgba(10, 7, 12, 0.8);
+}
+
+/* Playing a friend: a room of one's own on the left, the code of another one on the right. */
+
+.friend {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Seven keys as wide as a thumb needs leave just this much beside them on a 4:3 screen. */
+.friend__open {
+    flex-shrink: 0;
+    width: 370px;
+    margin-right: 36px;
+}
+
+.friend__open .button {
+    width: 370px;
+}
+
+.friend__open .page__title {
+    margin-bottom: 40px;
+    font-size: 46px;
+    letter-spacing: 3px;
+}
+
+.layer .friend__message {
+    height: 150px;
+    font-size: 32px;
+    letter-spacing: 2px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(214, 164, 104);
+}
+
+.friend__enter {
+    flex-shrink: 0;
+    width: 1015px;
+}
+
+.code-slots {
+    flex-direction: row;
+    margin-top: 12px;
+    margin-bottom: 26px;
+}
+
+.layer .code-slot {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    width: 110px;
+    height: 126px;
+    margin-left: 8px;
+    margin-right: 8px;
+    border-bottom-width: 5px;
+    border-bottom-color: rgba(214, 164, 104, 0.5);
+    font-size: 88px;
+    -unity-text-align: middle-center;
+}
+
+.layer .code-slot--filled {
+    border-bottom-color: rgb(43, 224, 207);
+}
+
+.code-keys {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.code-key {
+    width: 14.28%;
+    height: 148px;
+    padding: 4px 2px 4px 2px;
+}
+
+.code-key .button__plate {
+    left: 2px;
+    right: 2px;
+    top: 5px;
+    bottom: 5px;
+}
+
+.layer .code-key .button__word {
+    font-size: 52px;
+    letter-spacing: 0;
+}
+
+.layer .code-key--delete .button__word {
+    font-size: 36px;
+}
+
+/* The room: the code, the two of them, what they choose, and whether they are ready. */
+
+.room {
+    align-items: center;
+    justify-content: center;
+}
+
+.room__head,
+.room__seats,
+.room__choices {
+    flex-direction: row;
+}
+
+.room__head {
+    height: 150px;
+    align-items: center;
+}
+
+.layer .room__word {
+    margin-right: 18px;
+    margin-bottom: 0;
+    font-size: 40px;
+}
+
+.layer .room__code {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    font-size: 100px;
+    letter-spacing: 14px;
+}
+
+.room__share {
+    width: 280px;
+    margin-left: 34px;
+}
+
+.layer .room__note {
+    margin-left: 24px;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: rgb(207, 196, 192);
+}
+
+.room__seats {
+    margin-top: 14px;
+    margin-bottom: 26px;
+}
+
+.seat {
+    flex-direction: row;
+    align-items: center;
+    width: 640px;
+}
+
+.seat__face {
+    width: 236px;
+    height: 236px;
+}
+
+.seat__picture {
+    width: 236px;
+    height: 236px;
+    --plate-edge: rgba(214, 164, 104, 0.45);
+    --plate-line: 3;
+    --picture-tint: rgb(255, 255, 255);
+}
+
+.seat--ready .seat__picture {
+    --plate-edge: rgb(43, 224, 207);
+    --plate-line: 7;
+}
+
+.seat__words {
+    margin-left: 22px;
+}
+
+.layer .seat__name {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+    margin-left: 10px;
+    font-size: 44px;
+    letter-spacing: 2px;
+}
+
+.layer .seat__state {
+    margin-left: 10px;
+    font-size: 32px;
+    letter-spacing: 3px;
+    color: rgb(207, 196, 192);
+}
+
+.layer .seat--ready .seat__state {
+    color: rgb(43, 224, 207);
+}
+
+.menu__tiles--fixed {
+    opacity: 0.6;
+}
+
+.room__buttons {
+    margin-top: 28px;
+}
+
+/* The connection during a fight: bars and a number, never only a color. */
+
+.connection {
+    position: absolute;
+    right: 48px;
+    top: 184px;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.connection__bar {
+    width: 9px;
+    margin-right: 4px;
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+.connection__bar--1 { height: 10px; }
+.connection__bar--2 { height: 18px; }
+.connection__bar--3 { height: 26px; }
+.connection__bar--4 { height: 34px; }
+
+.connection__bar--full {
+    background-color: rgb(43, 224, 207);
+}
+
+.connection--weak .connection__bar--full {
+    background-color: rgb(255, 112, 84);
+}
+
+.layer .connection__number {
+    min-width: 62px;
+    margin-left: 6px;
+    margin-bottom: -5px;
+    font-size: 30px;
+    -unity-text-align: lower-left;
+}
+
+.connection-waiting {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 70px;
+    align-items: center;
+}
+
+.layer .connection-waiting__word {
+    padding: 12px 34px 12px 34px;
+    font-size: 40px;
+    letter-spacing: 4px;
+    background-color: rgba(10, 7, 12, 0.8);
 }
 
 /* Pages */

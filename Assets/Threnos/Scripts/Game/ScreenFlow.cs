@@ -8,6 +8,7 @@ namespace Threnos.Game
     {
         private GameScreen _settingsOpenedFrom;
         private GameScreen _controlsOpenedFrom;
+        private GameScreen _learnsFor;
 
         /// <param name="knowsControls">Whether the controls page was already read before the first fight.</param>
         public ScreenFlow(bool knowsControls)
@@ -20,11 +21,17 @@ namespace Threnos.Game
         /// <summary>False until the player has gone past the controls page into their first fight.</summary>
         public bool KnowsControls { get; private set; }
 
-        /// <summary>Whether the controls page is the one shown before the first fight, which leads into it.</summary>
+        /// <summary>Whether the controls page is the one shown before the first fight, which leads on to it.</summary>
         public bool IsLearning => Current == GameScreen.Controls && _controlsOpenedFrom == GameScreen.Menu;
+
+        /// <summary>Whether the controls page leads to the page for playing a friend, and not straight into a fight.</summary>
+        public bool LearnsForFriend => IsLearning && _learnsFor == GameScreen.Friend;
 
         /// <summary>Whether the fight is practice, chosen in the menu. It stays so until the menu is asked again.</summary>
         public bool IsPractice { get; private set; }
+
+        /// <summary>Whether there is a room with a friend. The fight in it cannot be stopped or started over by one of the two.</summary>
+        public bool IsOnline { get; private set; }
 
         public bool FinishLoading() => Go(GameScreen.Loading, GameScreen.Menu);
 
@@ -34,28 +41,73 @@ namespace Threnos.Game
         /// <summary>No rounds and no end. Opens the controls page first, if it was never read.</summary>
         public bool Practice() => EnterFight(asPractice: true);
 
-        /// <summary>From the controls page into the first fight.</summary>
+        /// <summary>To the page for playing a friend. Opens the controls page first, if it was never read.</summary>
+        public bool PlayFriend()
+        {
+            if (Current != GameScreen.Menu) return false;
+
+            IsPractice = false;
+            return LearnThenGo(GameScreen.Friend);
+        }
+
+        public bool EnterRoom()
+        {
+            if (!Go(GameScreen.Friend, GameScreen.Room)) return false;
+
+            IsOnline = true;
+            return true;
+        }
+
+        /// <summary>Both were ready.</summary>
+        public bool BeginOnline() =>
+            IsOnline && (Go(GameScreen.Room, GameScreen.Fight) || Go(GameScreen.Result, GameScreen.Fight));
+
+        /// <summary>After a match, to choose something else.</summary>
+        public bool BackToRoom() => IsOnline && Go(GameScreen.Result, GameScreen.Room);
+
+        /// <summary>The room is gone, wherever the player is.</summary>
+        public bool LoseRoom()
+        {
+            if (!IsOnline) return false;
+
+            IsOnline = false;
+            Current = GameScreen.Friend;
+            return true;
+        }
+
+        /// <summary>From the controls page on to what was chosen in the menu.</summary>
         public bool StartFirstFight()
         {
             if (!IsLearning) return false;
 
             KnowsControls = true;
-            return Go(GameScreen.Controls, GameScreen.Fight);
+            return Go(GameScreen.Controls, _learnsFor);
         }
 
         public bool Pause() => Go(GameScreen.Fight, GameScreen.Pause);
 
         public bool Resume() => Go(GameScreen.Pause, GameScreen.Fight);
 
-        public bool Restart() => Go(GameScreen.Pause, GameScreen.Fight);
+        public bool Restart() => !IsOnline && Go(GameScreen.Pause, GameScreen.Fight);
 
         public bool ShowControls() => OpenControls(GameScreen.Pause);
 
-        public bool QuitToMenu() => Go(GameScreen.Pause, GameScreen.Menu) || Go(GameScreen.Result, GameScreen.Menu);
+        /// <summary>Out of a fight, and out of the room if there is one.</summary>
+        public bool QuitToMenu()
+        {
+            if (!Go(GameScreen.Pause, GameScreen.Menu) && !Go(GameScreen.Result, GameScreen.Menu)) return false;
 
-        public bool EndMatch() => Go(GameScreen.Fight, GameScreen.Result);
+            IsOnline = false;
+            return true;
+        }
 
-        public bool Rematch() => Go(GameScreen.Result, GameScreen.Fight);
+        /// <summary>An online fight goes on behind the pause page and what it leads to, so it can end there too.</summary>
+        public bool EndMatch() =>
+            Go(GameScreen.Fight, GameScreen.Result) || (IsOnline && (Go(GameScreen.Pause, GameScreen.Result) ||
+            Go(GameScreen.Controls, GameScreen.Result) || Go(GameScreen.Settings, GameScreen.Result) ||
+            Go(GameScreen.Credits, GameScreen.Result)));
+
+        public bool Rematch() => !IsOnline && Go(GameScreen.Result, GameScreen.Fight);
 
         public bool OpenSettings()
         {
@@ -76,7 +128,9 @@ namespace Threnos.Game
         {
             GameScreen.Fight => Pause(),
             GameScreen.Pause => Resume(),
-            GameScreen.Result => QuitToMenu(),
+            GameScreen.Result => BackToRoom() || QuitToMenu(),
+            GameScreen.Friend => Go(GameScreen.Friend, GameScreen.Menu),
+            GameScreen.Room => LoseRoom(),
             GameScreen.Settings => Go(GameScreen.Settings, _settingsOpenedFrom),
             GameScreen.Credits => Go(GameScreen.Credits, GameScreen.Settings),
             GameScreen.Controls => Go(GameScreen.Controls, _controlsOpenedFrom),
@@ -88,8 +142,14 @@ namespace Threnos.Game
             if (Current != GameScreen.Menu) return false;
 
             IsPractice = asPractice;
-            if (KnowsControls) return Go(GameScreen.Menu, GameScreen.Fight);
+            return LearnThenGo(GameScreen.Fight);
+        }
 
+        private bool LearnThenGo(GameScreen to)
+        {
+            if (KnowsControls) return Go(GameScreen.Menu, to);
+
+            _learnsFor = to;
             return OpenControls(GameScreen.Menu);
         }
 

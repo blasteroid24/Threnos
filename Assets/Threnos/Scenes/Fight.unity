@@ -3795,31 +3795,37 @@ MonoBehaviour:
   _fighters:
   - _file: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
     _view: {fileID: 128696347}
+    _otherBody: {fileID: 0}
     _style: Close-range striker
     _portrait: {fileID: 2800000, guid: 1689bc65eb18c4094af14a68882fb25e, type: 3}
     _light: {r: 0.05, g: 0.72, b: 0.68, a: 1}
   - _file: {fileID: 4900000, guid: fa026ed4b5a1d46e4a9e70a6e564f035, type: 3}
     _view: {fileID: 1269002096}
+    _otherBody: {fileID: 7701847723572267127, guid: 984d80bedec5f47988aa0e6e62a8ccae, type: 3}
     _style: Counter fighter
     _portrait: {fileID: 2800000, guid: d904689653f894736b061b47076e6aa3, type: 3}
     _light: {r: 0.62, g: 0.72, b: 1, a: 1}
   - _file: {fileID: 4900000, guid: f18b892122d24414c8d6bcb43ed2e94d, type: 3}
     _view: {fileID: 492498006}
+    _otherBody: {fileID: 174848257757227802, guid: dec3e0167b5b84d64b44e11ae7e79c1a, type: 3}
     _style: Chain-lantern fighter
     _portrait: {fileID: 2800000, guid: 5f6b4a0ee469b40f9908509c874147c3, type: 3}
     _light: {r: 1, g: 0.45, b: 0.08, a: 1}
   - _file: {fileID: 4900000, guid: 7ab7168853d26475b94e6fadca167ba7, type: 3}
     _view: {fileID: 1784284932}
+    _otherBody: {fileID: 6206984338151303705, guid: 06b6f4b836d884a938ec703a10510023, type: 3}
     _style: Magnet-boot fighter
     _portrait: {fileID: 2800000, guid: e8d53eb1e8894fc7abd9e7b65831f0dc, type: 3}
     _light: {r: 0.12, g: 0.38, b: 1, a: 1}
   - _file: {fileID: 4900000, guid: 7455063f5d1fd4ad09bb1c764f54463d, type: 3}
     _view: {fileID: 2112425630}
+    _otherBody: {fileID: 6612372387689821520, guid: bad076825c7854567810be961966a436, type: 3}
     _style: Stone-armor grappler
     _portrait: {fileID: 2800000, guid: 8afb8938fb57d4e9e9daba81717715c5, type: 3}
     _light: {r: 0.36, g: 0.85, b: 0.22, a: 1}
   - _file: {fileID: 4900000, guid: f3bc199bb2e2741fbadc497bc76de6e4, type: 3}
     _view: {fileID: 1553995185}
+    _otherBody: {fileID: 7447713514270930951, guid: 859b9080cf7b94f7d93bec54591fe371, type: 3}
     _style: Paper-bomb trickster
     _portrait: {fileID: 2800000, guid: 14aa756bf027e497ca7f312d07454769, type: 3}
     _light: {r: 0.8, g: 0.88, b: 1, a: 1}
@@ -3957,13 +3963,7 @@ MonoBehaviour:
   _humSource: {fileID: 1078830837}
   _lost: {fileID: 8300000, guid: 551e994647960403987a57d91919478d, type: 3}
   _catch: {fileID: 8300000, guid: 645d47053c1544782b21a139db86497a, type: 3}
-  _answer: {fileID: 8300000, guid: bbe58d980c8304525a027d4bb226d85c, type: 3}
   _groundToll: {fileID: 8300000, guid: 1911f897e3068468e962cae397c03811, type: 3}
-  _tolls:
-  - {fileID: 8300000, guid: 5c99756480d714d6580faab7f082b130, type: 3}
-  - {fileID: 8300000, guid: d17e59f278bcc4c919b6d036e445af37, type: 3}
-  - {fileID: 8300000, guid: 2840b436c2c9d499b841b111d998be37, type: 3}
-  _moonburst: {fileID: 8300000, guid: ae0660d368e8948dda3b890e1cbd1455, type: 3}
   _lantern: {fileID: 1078830838}
   _magnets: {fileID: 1078830839}
   _stone: {fileID: 1078830840}

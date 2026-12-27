@@ -497,7 +497,7 @@ namespace Threnos.Tests
             settings.targetTexture = picture;
             try
             {
-                foreach (var name in new[] { "menu", "fight", "pause", "result", "settings", "credits", "controls" })
+                foreach (var name in new[] { "menu", "friend", "room", "fight", "pause", "result", "settings", "credits", "controls" })
                 {
                     var screen = _panel.Q(name);
                     screen.style.display = DisplayStyle.Flex;

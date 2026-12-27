@@ -3,6 +3,8 @@
   "rootNamespace": "Threnos.Game",
   "references": [
     "Threnos.Combat",
+    "Threnos.Online",
+    "Threnos.Services",
     "Unity.InputSystem",
     "Unity.Cinemachine",
     "Unity.Timeline",

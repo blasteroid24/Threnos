@@ -14,6 +14,16 @@
                     <Threnos.Game.SlantedPlate class="pause-button__bar" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="connection" class="connection" picking-mode="Ignore">
+                <ui:VisualElement class="connection__bar connection__bar--1" />
+                <ui:VisualElement class="connection__bar connection__bar--2" />
+                <ui:VisualElement class="connection__bar connection__bar--3" />
+                <ui:VisualElement class="connection__bar connection__bar--4" />
+                <ui:Label name="connection-number" class="connection__number" />
+            </ui:VisualElement>
+            <ui:VisualElement name="connection-waiting" class="connection-waiting" picking-mode="Ignore">
+                <ui:Label text="WAITING FOR YOUR FRIEND" class="connection-waiting__word" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="menu" class="layer menu">
@@ -23,6 +33,9 @@
                 <ui:VisualElement class="menu__bar" picking-mode="Ignore" />
                 <ui:Label text="MATCH" class="button__word" />
                 <ui:Label text="BEST OF 3" class="menu__detail" />
+            </ui:VisualElement>
+            <ui:VisualElement name="friend-entry" class="button menu__friend">
+                <ui:Label text="PLAY A FRIEND" class="button__word" />
             </ui:VisualElement>
             <ui:VisualElement name="practice" class="button menu__practice">
                 <ui:Label text="PRACTICE" class="button__word" />
@@ -51,21 +64,98 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="result" class="layer result">
-            <ui:Label name="result-title" class="result__title" />
+            <ui:VisualElement class="result__words">
+                <ui:Label name="result-title" class="result__title" />
+                <ui:Label name="result-note" class="result__note" />
+                <ui:Label name="result-report" class="result__report dev-only" />
+            </ui:VisualElement>
             <ui:VisualElement class="row">
                 <ui:VisualElement name="rematch" class="button button--main button--wide">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="REMATCH" class="button__word" />
+                    <ui:Label name="rematch-word" text="REMATCH" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="to-menu" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="MENU" class="button__word" />
+                    <ui:Label name="to-menu-word" text="MENU" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="friend" class="layer friend">
+            <ui:VisualElement class="friend__open">
+                <ui:Label text="PLAY A FRIEND" class="page__title page__title--small" />
+                <ui:VisualElement name="create-room" class="button button--main">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="CREATE ROOM" class="button__word" />
+                </ui:VisualElement>
+                <ui:Label name="friend-message" class="friend__message" />
+                <ui:VisualElement name="friend-back" class="button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="BACK" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="friend__enter">
+                <ui:Label text="OR TYPE YOUR FRIEND'S CODE" class="menu__choice-word" />
+                <ui:VisualElement name="code-slots" class="code-slots" />
+                <ui:VisualElement name="code-keys" class="code-keys" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="room" class="layer room">
+            <ui:VisualElement class="room__head">
+                <ui:Label text="ROOM" class="menu__choice-word room__word" />
+                <ui:Label name="room-code" class="room__code" />
+                <ui:VisualElement name="share-code" class="button room__share">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="SHARE" class="button__word" />
+                </ui:VisualElement>
+                <ui:Label name="room-note" class="room__note" />
+            </ui:VisualElement>
+            <ui:VisualElement class="room__seats">
+                <ui:VisualElement name="own-seat" class="seat">
+                    <ui:VisualElement class="seat__face" />
+                    <ui:VisualElement class="seat__words">
+                        <ui:Label text="YOU" class="menu__choice-word" />
+                        <ui:Label class="seat__name" />
+                        <ui:Label class="seat__state" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="other-seat" class="seat">
+                    <ui:VisualElement class="seat__face" />
+                    <ui:VisualElement class="seat__words">
+                        <ui:Label text="YOUR FRIEND" class="menu__choice-word" />
+                        <ui:Label class="seat__name" />
+                        <ui:Label class="seat__state" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="room__choices" picking-mode="Ignore">
+                <ui:VisualElement picking-mode="Ignore">
+                    <ui:Label text="FIGHTER" class="menu__choice-word" />
+                    <ui:VisualElement name="room-fighters" class="menu__tiles" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
+                    <ui:VisualElement class="menu__words" picking-mode="Ignore">
+                        <ui:Label name="room-arena-word" text="MAP" class="menu__choice-word" />
+                        <ui:Label name="room-arena-name" class="menu__choice-word menu__arena-name" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="room-arenas" class="menu__tiles" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="row room__buttons">
+                <ui:VisualElement name="ready" class="button button--main button--wide">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label name="ready-word" text="READY" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement name="room-leave" class="button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="LEAVE" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="pause" class="layer page">
-            <ui:Label text="PAUSED" class="page__title page__title--large" />
+            <ui:Label name="pause-title" text="PAUSED" class="page__title page__title--large" />
             <ui:VisualElement name="resume" class="button button--main pause__resume">
                 <Threnos.Game.SlantedPlate class="button__plate" />
                 <ui:Label text="RESUME" class="button__word" />

@@ -50,6 +50,14 @@ namespace Threnos.Game
             StartCoroutine(Change(_arenas[index].Scene));
         }
 
+        /// <summary>For a body that is not always here: the soft shadow at its feet gets the color of this arena.</summary>
+        public void Shade(Renderer softShadow)
+        {
+            if (IsChanging) throw new InvalidOperationException("The arena is still on its way.");
+
+            softShadow.sharedMaterial = _look.SoftShadow;
+        }
+
         private IEnumerator Change(string sceneName)
         {
             _loading = null;

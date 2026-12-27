@@ -1,5 +1,6 @@
 using System;
 using Threnos.Combat;
+using Threnos.Online;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -40,6 +41,10 @@ namespace Threnos.Game
         private bool _walksIn;
         private int _loadedFrames;
         private bool _choiceWaits;
+        private string _roomNote = string.Empty;
+        private MatchReport _report;
+        private bool _reportIsDue;
+        private bool _staysAwake;
 
         /// <summary>While true the menu waits, because the opening of the app is not over yet.</summary>
         internal bool WaitsForIntro { private get; set; }
@@ -52,21 +57,25 @@ namespace Threnos.Game
 
         internal ScreenFlow Flow { get; private set; }
 
+        internal FriendPlay Friend { get; private set; }
+
         /// <summary>Whether the change to the current screen is still going on behind it.</summary>
-        internal bool IsChanging => _inTheDark != null || _walksIn || _stage.IsChanging;
+        internal bool IsChanging => _inTheDark != null || _walksIn || _stage.IsChanging || Friend.IsGettingReady;
 
         private void Awake()
         {
             _settings = new SavedSettings();
             _controls = new ScreenControls(_actions);
             Flow = new ScreenFlow(_settings.KnowsControls);
+            Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count);
+            if (DevTools.AreOn) _report = new MatchReport();
         }
 
         private void OnEnable() => _controls.Enable();
 
         private void Start()
         {
-            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fighters, _stage.Arenas);
+            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fighters, _stage.Arenas, Flow);
             // An older version of the game may have fewer fighters than the one that saved the choice.
             _choiceWaits = _settings.Fighter < _room.Fighters.Count && _settings.Fighter != _room.Chosen;
             _view.LoadingLineIsShown = !WaitsForIntro;
@@ -81,6 +90,8 @@ namespace Threnos.Game
         private void OnDisable()
         {
             _controls.Disable();
+            Friend.Leave();
+            KeepAwake(false);
 
             // Both belong to the whole app and would outlive this scene.
             AudioListener.pause = false;
@@ -106,16 +117,20 @@ namespace Threnos.Game
         private void Update()
         {
             var seconds = Time.unscaledDeltaTime;
+            Friend.BeginFrame();
             if (Flow.Current == GameScreen.Loading) Rehearse();
             else HandlePresses();
 
-            if (IsFighting && _room.Match.Phase == MatchPhase.MatchOver && Flow.EndMatch())
+            if (IsMatchOver && Flow.EndMatch())
             {
-                _view.ShowResult(_hud.ResultText);
+                ShowResult();
                 ShowScreen();
             }
 
+            FollowTheRoom();
             MoveOn(seconds);
+            BeginWhenDark();
+            if (!_room.IsOnline) Friend.Advance(seconds);
             // A page to read covers the fight. Pause leaves its bars in view.
             _view.HudIsShown = Flow.Current == GameScreen.Loading || (!_room.StandsBy &&
                 Flow.Current is not (GameScreen.Controls or GameScreen.Settings or GameScreen.Credits));
@@ -126,7 +141,36 @@ namespace Threnos.Game
             _embers.AreWanted = _room.StandsBy && !_walksIn;
         }
 
+        private void LateUpdate() => Friend.EndFrame();
+
         private bool IsFighting => Flow.Current == GameScreen.Fight && !IsChanging;
+
+        /// <summary>Online the end can still be a wrong guess. It counts when nothing can change it any more.</summary>
+        private bool IsMatchOver => _room.IsOnline
+            ? !IsChanging && Friend.Room != null && Friend.Room.IsMatchDone
+            : IsFighting && _room.Match.Phase == MatchPhase.MatchOver;
+
+        private void ShowResult()
+        {
+            var isBroken = _room.IsOnline && Friend.Room.Side.Agreement.IsBroken;
+            _view.ShowResult(isBroken ? "NO RESULT" : _hud.ResultText);
+            _reportIsDue = _room.IsOnline && _report != null;
+        }
+
+        /// <summary>Only for us. After a disagreement it waits until the other device has said what it saw.</summary>
+        private void ReportWhenKnown(Room room)
+        {
+            if (!_reportIsDue) return;
+
+            var agreement = room.Side.Agreement;
+            var isComing = agreement.IsBroken && agreement.Differences == null;
+            if (isComing && room.Stage == RoomStage.Playing && room.End == RoomEnd.None) return;
+
+            _reportIsDue = false;
+            var words = _report.InWords(room);
+            MatchReport.Keep(words);
+            _view.ShowReport(words);
+        }
 
         private void HandlePresses()
         {
@@ -159,6 +203,30 @@ namespace Threnos.Game
                     if (!Flow.Practice()) return;
                     if (Flow.Current == GameScreen.Fight) WalkIn();
                     break;
+                case "friend-entry":
+                    if (!Flow.PlayFriend()) return;
+                    OpenFriendPage();
+                    break;
+                case "create-room":
+                    Friend.Create();
+                    _buttonSounds.Confirm();
+                    return;
+                case "share-code":
+                    Share();
+                    _buttonSounds.Confirm();
+                    return;
+                case "ready":
+                    if (!Friend.Room.SayReady() && !Friend.Room.SayChoosing()) return;
+                    _buttonSounds.Confirm();
+                    return;
+                case "rematch" when Flow.IsOnline:
+                    if (Friend.Room.End != RoomEnd.None) LoseRoom();
+                    else Friend.Room.SayReady();
+                    _buttonSounds.Confirm();
+                    return;
+                case "to-menu" when Flow.IsOnline:
+                    GoBack();
+                    return;
                 case "controls-done":
                     if (!Flow.StartFirstFight())
                     {
@@ -167,7 +235,8 @@ namespace Threnos.Game
                     }
 
                     _settings.KnowsControls = true;
-                    WalkIn();
+                    if (Flow.Current == GameScreen.Fight) WalkIn();
+                    else OpenFriendPage();
                     break;
                 case "pause-button":
                     if (!Flow.Pause()) return;
@@ -189,6 +258,7 @@ namespace Threnos.Game
                 case "quit":
                 case "to-menu":
                     if (!Flow.QuitToMenu()) return;
+                    Friend.Leave();
                     LeaveInTheDark();
                     break;
                 case "open-settings":
@@ -201,10 +271,12 @@ namespace Threnos.Game
                 case "settings-back":
                 case "credits-back":
                 case "controls-back":
+                case "friend-back":
+                case "room-leave":
                     GoBack();
                     return;
                 default:
-                    if (!ChoosePicture(button)) ChangeSetting(button);
+                    if (!ChooseForRoom(button) && !TypeCode(button) && !ChoosePicture(button)) ChangeSetting(button);
                     // Afterwards, so the player hears the volume that was just chosen.
                     _buttonSounds.Move();
                     return;
@@ -229,6 +301,52 @@ namespace Threnos.Game
             if (fighter >= 0 && fighter != _room.Chosen) Choose(fighter);
             if (arena >= 0 && arena != _stage.Chosen) ChooseArena(arena);
             return fighter >= 0 || arena >= 0;
+        }
+
+        /// <returns>Whether the button was a picture on the page of the room.</returns>
+        private bool ChooseForRoom(string button)
+        {
+            var fighter = _view.Room.Fighters.IndexOf(button);
+            var arena = _view.Room.Arenas.IndexOf(button);
+            if (fighter < 0 && arena < 0) return false;
+
+            // Whoever changes something has to say again that they are ready.
+            var room = Friend.Room;
+            if (room.Stage != RoomStage.Choosing && !room.SayChoosing()) return true;
+
+            if (arena >= 0 && room.IsCreator) room.ChooseArena(arena);
+            if (fighter < 0) return true;
+
+            room.ChooseFighter(fighter);
+            if (fighter != _room.Chosen) Choose(fighter);
+            return true;
+        }
+
+        /// <returns>Whether the button was a letter of the code. The last one already looks for the room.</returns>
+        private bool TypeCode(string button)
+        {
+            var pad = _view.Room.Pad;
+            if (Friend.IsEntering || !pad.Press(button)) return button.StartsWith(CodePad.KeyPrefix, StringComparison.Ordinal);
+
+            if (pad.IsFull) Friend.Join(pad.Typed);
+            return true;
+        }
+
+        private void OpenFriendPage()
+        {
+            Friend.Leave();
+            _view.Room.Pad.Clear();
+        }
+
+        private void Share()
+        {
+            var words = $"Fight me in Threnos! The code of my room is {Friend.Code}.";
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidShare.Send(words);
+#else
+            GUIUtility.systemCopyBuffer = words;
+            _roomNote = "COPIED";
+#endif
         }
 
         private void Choose(int index)
@@ -264,6 +382,12 @@ namespace Threnos.Game
         private void GoBack()
         {
             var from = Flow.Current;
+            if (Flow.IsOnline && from == GameScreen.Result)
+            {
+                BackToRoom();
+                return;
+            }
+
             if (!Flow.Back())
             {
                 AppExit.GoHome();
@@ -271,11 +395,127 @@ namespace Threnos.Game
             }
 
             _buttonSounds.Back();
+            if (from is GameScreen.Friend or GameScreen.Room) Friend.Leave();
             if (from == GameScreen.Result) LeaveInTheDark();
             ShowScreen();
         }
 
-        private void ShowScreen() => _view.Show(Flow.Current, Flow.IsLearning);
+        private void ShowScreen() => _view.Show(Flow);
+
+        /// <summary>Goes where the room has gone, because the other one decides that too.</summary>
+        private void FollowTheRoom()
+        {
+            var room = Friend.Room;
+            if (Flow.Current == GameScreen.Friend)
+            {
+                _view.Room.Message = Friend.Message;
+                if (room != null) EnterRoom();
+            }
+
+            KeepAwake(room != null);
+            if (room == null)
+            {
+                _view.Connection.Hide();
+                _reportIsDue = false;
+                return;
+            }
+
+            ReportWhenKnown(room);
+            if (Flow.Current == GameScreen.Room) _view.Room.Show(room, Friend.Code, _roomNote);
+            if (_room.IsOnline && !room.IsMatchDone) _view.Connection.Show(room);
+            else _view.Connection.Hide();
+            if (Flow.Current == GameScreen.Result) _view.ShowRematch(room.Stage == RoomStage.Ready, NoteForResult(room));
+
+            // The result stays to be read, also when the other one has gone.
+            if (room.End != RoomEnd.None && Flow.Current != GameScreen.Result) LoseRoom();
+            else if (room.Stage == RoomStage.Preparing && Flow.BeginOnline()) BeginOnline(room);
+        }
+
+        private void EnterRoom()
+        {
+            if (!Flow.EnterRoom()) return;
+
+            var room = Friend.Room;
+            _roomNote = string.Empty;
+            room.ChooseFighter(_room.Chosen);
+            if (room.IsCreator) room.ChooseArena(_stage.Chosen);
+            _buttonSounds.Confirm();
+            ShowScreen();
+        }
+
+        private static string NoteForResult(Room room)
+        {
+            if (room.End != RoomEnd.None) return FriendPlay.WordsFor(room.End);
+            if (room.Side != null && room.Side.Agreement.IsBroken) return "THE TWO DEVICES SAW DIFFERENT FIGHTS";
+            return room.OtherStage == RoomStage.Ready ? "YOUR FRIEND WANTS A REMATCH" : string.Empty;
+        }
+
+        private void BeginOnline(Room room)
+        {
+            // The dark says where the fight will be, because it lasts until both devices are ready.
+            ShowArena(room.MatchArena);
+            _view.TravelLine.Show(room.MatchArena == _stage.Chosen ? 1f : 0f);
+            ChangeInTheDark(travels: true, () =>
+            {
+                _camera.Release();
+                _room.StandBy();
+                if (room.MatchArena != _stage.Chosen) _stage.Open(room.MatchArena);
+            });
+            _buttonSounds.StartFight();
+            ShowScreen();
+        }
+
+        /// <summary>The second half of <see cref="BeginOnline"/>, once the arena is there.</summary>
+        private void BeginWhenDark()
+        {
+            var room = Friend.Room;
+            if (room == null || room.Stage != RoomStage.Preparing || !_view.IsDark || IsStillLeaving) return;
+
+            _room.SetUpOnline(room, _report);
+            ShowFighter();
+            var shadow = _room.OpponentView.SoftShadow;
+            if (shadow != null) _stage.Shade(shadow);
+        }
+
+        private bool IsStillLeaving => _inTheDark != null || _stage.IsChanging || !_room.StandsBy;
+
+        /// <summary>After a match, to choose something else.</summary>
+        private void BackToRoom()
+        {
+            var room = Friend.Room;
+            _buttonSounds.Back();
+            if (room.End != RoomEnd.None)
+            {
+                LoseRoom();
+                return;
+            }
+
+            // Too late: both wanted a rematch, and it is on its way.
+            if (!room.SayChoosing() || !Flow.BackToRoom()) return;
+
+            LeaveInTheDark();
+            ShowScreen();
+        }
+
+        private void LoseRoom()
+        {
+            var fought = Flow.Current != GameScreen.Room;
+            Friend.Leave(FriendPlay.WordsFor(Friend.Room.End));
+            _view.Room.Pad.Clear();
+            if (!Flow.LoseRoom()) return;
+
+            if (fought) LeaveInTheDark();
+            ShowScreen();
+        }
+
+        /// <summary>Nobody touches the screen while they wait for a friend.</summary>
+        private void KeepAwake(bool isWanted)
+        {
+            if (isWanted == _staysAwake) return;
+
+            _staysAwake = isWanted;
+            Screen.sleepTimeout = isWanted ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+        }
 
         /// <summary>From the menu into the fight: the camera moves to its place, then the first round begins.</summary>
         private void WalkIn()
@@ -311,7 +551,7 @@ namespace Threnos.Game
             // While the game loads, its own screen lies over everything.
             var travels = _stage.IsChanging && Flow.Current != GameScreen.Loading;
             if (travels) _view.TravelLine.Show(_stage.LoadedShare);
-            _view.Covers = _inTheDark != null || travels;
+            _view.Covers = _inTheDark != null || travels || Friend.IsGettingReady;
             if (_inTheDark != null)
             {
                 if (_view.IsDark && !travels)
@@ -319,7 +559,7 @@ namespace Threnos.Game
                     _walksIn = false;
                     _inTheDark();
                     _inTheDark = null;
-                    _view.Covers = _stage.IsChanging;
+                    _view.Covers = _stage.IsChanging || Friend.IsGettingReady;
                 }
 
                 if (_walksIn) return;
@@ -338,7 +578,8 @@ namespace Threnos.Game
 
         private void HoldTheFight()
         {
-            _room.IsHeld = !_room.StandsBy && !IsFighting && Flow.Current != GameScreen.Result;
+            _room.HearsNothing = !IsFighting;
+            _room.IsHeld = !_room.StandsBy && !_room.IsOnline && !IsFighting && Flow.Current != GameScreen.Result;
             AudioListener.pause = _room.IsHeld;
         }
 
@@ -404,6 +645,7 @@ namespace Threnos.Game
             _sideCamera.ShakeShare = SavedSettings.ShareOf(_settings.Shake);
             _effects.FlashShare = SavedSettings.ShareOf(_settings.Flashes);
             foreach (var fighter in _room.Fighters) fighter.View.FlashShare = _effects.FlashShare;
+            if (_room.IsOnline) _room.OpponentView.FlashShare = _effects.FlashShare;
             _room.Vibration.Share = SavedSettings.ShareOf(_settings.Vibration);
             _view.Sound.Show(_settings.Sound);
             _view.Shake.Show(_settings.Shake);

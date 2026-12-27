@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using System.Linq;
+using Threnos.Online;
+using UnityEngine.UIElements;
+
+namespace Threnos.Game
+{
+    /// <summary>The page to open or find a room, and the page of the room itself.</summary>
+    internal sealed class RoomView
+    {
+        private readonly Label _message;
+        private readonly Label _code;
+        private readonly Label _note;
+        private readonly Label _mapName;
+        private readonly Label _mapWord;
+        private readonly Label _readyWord;
+        private readonly VisualElement _share;
+        private readonly VisualElement _maps;
+        private readonly RoomSeat _own;
+        private readonly RoomSeat _other;
+        private readonly string[] _arenaNames;
+
+        public RoomView(VisualElement root, IReadOnlyList<PlayableFighter> fighters, IReadOnlyList<PlayableArena> arenas)
+        {
+            _message = root.Q<Label>("friend-message");
+            _code = root.Q<Label>("room-code");
+            _note = root.Q<Label>("room-note");
+            _mapName = root.Q<Label>("room-arena-name");
+            _mapWord = root.Q<Label>("room-arena-word");
+            _readyWord = root.Q<Label>("ready-word");
+            _share = root.Q("share-code");
+            _maps = root.Q("room-arenas");
+            Pad = new CodePad(root.Q("code-slots"), root.Q("code-keys"));
+            Fighters = new PictureRow(root.Q("room-fighters"), "room-fighter-", fighters.Select(fighter => fighter.Portrait));
+            Arenas = new PictureRow(_maps, "room-arena-", arenas.Select(arena => arena.Picture));
+            var faces = fighters.Select(fighter =>
+                (fighter.Portrait, FighterFile.Parse(fighter.File.text).Name.ToUpperInvariant())).ToArray();
+            _own = new RoomSeat(root.Q("own-seat"), faces);
+            _other = new RoomSeat(root.Q("other-seat"), faces);
+            _arenaNames = arenas.Select(arena => arena.Name).ToArray();
+        }
+
+        public CodePad Pad { get; }
+        public PictureRow Fighters { get; }
+        public PictureRow Arenas { get; }
+
+        /// <summary>Below the button that opens a room.</summary>
+        public string Message
+        {
+            set => _message.text = value;
+        }
+
+        /// <param name="note">Beside the code, or empty for what belongs there.</param>
+        public void Show(Room room, string code, string note)
+        {
+            _code.text = code;
+            _share.style.display = room.HasOther ? DisplayStyle.None : DisplayStyle.Flex;
+            _note.text = room.HasOther ? string.Empty : note.Length > 0 ? note : "YOUR FRIEND TYPES THIS CODE";
+            var isReady = room.Stage != RoomStage.Choosing;
+            _own.Show(room.Fighter, isReady ? "READY" : "CHOOSING", isReady);
+            if (room.HasOther) _other.Show(room.OtherFighter, StateOfOther(room), IsOtherReady(room));
+            else _other.ShowNobody("NOT HERE YET");
+            _readyWord.text = isReady ? "NOT READY" : "READY";
+            _mapWord.text = room.IsCreator ? "MAP" : "MAP, YOUR FRIEND CHOOSES";
+            _mapName.text = _arenaNames[room.Arena];
+            _maps.EnableInClassList("menu__tiles--fixed", !room.IsCreator);
+            Fighters.Choose(room.Fighter);
+            Arenas.Choose(room.Arena);
+        }
+
+        private static bool IsOtherReady(Room room) => room.OtherStage is RoomStage.Ready or RoomStage.Preparing or RoomStage.Prepared;
+
+        private static string StateOfOther(Room room)
+        {
+            if (room.SilentTicks > Room.TicksUntilWorry) return "BAD CONNECTION";
+            if (room.OtherStage == RoomStage.Playing) return "LOOKING AT THE RESULT";
+            return IsOtherReady(room) ? "READY" : "CHOOSING";
+        }
+    }
+}

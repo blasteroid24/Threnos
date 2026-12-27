@@ -5,6 +5,7 @@
     "Threnos.Combat",
     "Threnos.Game",
     "Threnos.Online",
+    "Threnos.Services",
     "Unity.InputSystem",
     "UnityEngine.TestRunner"
   ],

@@ -58,8 +58,8 @@ namespace Threnos.Tests
                 room.Choose(fighter);
                 room.LetOpponentIn();
                 var (own, other) = (room.Match.Fight.Fighter.Data, room.Match.Fight.Opponent.Data);
-                var us = new RollbackSide(own, other, playsFighter: true, inputDelay: 2);
-                var them = new RollbackSide(own, other, playsFighter: false, inputDelay: 2);
+                var us = new RollbackSide(own, other, isFirst: true, inputDelay: 2);
+                var them = new RollbackSide(other, own, isFirst: false, inputDelay: 2);
                 Set(room, nameof(TrainingRoom.Match), us.Match);
                 Set(room, nameof(TrainingRoom.Fight), us.Match.Fight);
                 var (ourMind, theirMind) = (new OpponentMind(mind, fighter + 1), new OpponentMind(mind, fighter + 101));
@@ -73,7 +73,7 @@ namespace Threnos.Tests
                     if (arrives) them.Receive(_toThem[place]);
                     if (!us.MustWait && us.Advance(Decide(ourMind, us.Match, us.Match.Fight.Fighter, ref ourRound))) room.ShowTick();
                     if (us.TicksPlayedAgain > 0) jumps++;
-                    if (!them.MustWait) them.Advance(Decide(theirMind, them.Match, them.Match.Fight.Opponent, ref theirRound));
+                    if (!them.MustWait) them.Advance(Decide(theirMind, them.Match, them.Match.Fight.Fighter, ref theirRound));
                     us.Write(_toThem[place]);
                     them.Write(_toUs[place]);
                     if (now % TicksPerFrame == 0) yield return null;
@@ -87,7 +87,7 @@ namespace Threnos.Tests
             }
         }
 
-        /// <summary>The arena cannot be given a match yet. That comes with the first online screens.</summary>
+        /// <summary>Past the screens, so that it can run faster than real time.</summary>
         private static void Set(TrainingRoom room, string property, object value) =>
             typeof(TrainingRoom).GetProperty(property, Hidden).SetValue(room, value);
 

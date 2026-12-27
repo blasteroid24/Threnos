@@ -194,6 +194,9 @@ namespace Threnos.Game
             }
         }
 
+        /// <summary>The dark patch at the feet, which every arena colors in its own way. Null when there is none.</summary>
+        public Renderer SoftShadow => _shadow == null ? null : _shadow.GetComponentInChildren<Renderer>(true);
+
         /// <summary>Whether the specials are fire.</summary>
         public bool Burns => _fire != null;
 

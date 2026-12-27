@@ -42,9 +42,19 @@ namespace Threnos.Game
             _detail = root.Q<Label>("announcement-detail");
             _fighterRounds = AddRounds(root.Q("fighter-rounds"));
             _opponentRounds = AddRounds(root.Q("opponent-rounds"));
-            root.Q<Label>("opponent-name").text = match.Mind.Name.ToUpperInvariant();
-            _fighterWins = root.Q<Label>("fighter-name").text + " WINS";
-            _opponentWins = root.Q<Label>("opponent-name").text + " WINS";
+            if (match.Mind != null)
+            {
+                root.Q<Label>("opponent-name").text = match.Mind.Name.ToUpperInvariant();
+                _fighterWins = root.Q<Label>("fighter-name").text + " WINS";
+                _opponentWins = root.Q<Label>("opponent-name").text + " WINS";
+            }
+            else
+            {
+                // Two people can play the same fighter, so a name would not say who it was.
+                _fighterWins = "YOU WIN";
+                _opponentWins = "YOU LOSE";
+            }
+
             Remove(root, PracticeOnlyClass);
             _root.EnableInClassList(PractisingClass, false);
             _root.EnableInClassList(MatchOverClass, false);

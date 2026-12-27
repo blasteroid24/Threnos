@@ -11,5 +11,11 @@ namespace Threnos.Game
         Result,
         Settings,
         Credits,
+
+        /// <summary>Opening a room for a friend, or typing the code of theirs.</summary>
+        Friend,
+
+        /// <summary>Together with a friend, or waiting for them.</summary>
+        Room,
     }
 }
