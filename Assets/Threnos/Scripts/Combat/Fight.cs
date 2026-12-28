@@ -584,6 +584,13 @@ namespace Threnos.Combat
             _first.Next = _first.Next.Within(_radius);
             if (!_second.IsDummy) _second.Next = _second.Next.Within(_radius);
             var distance = _first.Next.DistanceTo(_second.Next);
+            if (distance == 0)
+            {
+                // Two leaps at each other can end on the very same point, which has no sides. A millimeter back gives them theirs again.
+                _first.Next = _first.Next.MovedAlong(_second.Position.To(_first.Position), 1);
+                distance = _first.Next.DistanceTo(_second.Next);
+            }
+
             if (distance < _closestDistance)
             {
                 if (_first.ClosesIn && _second.ClosesIn)

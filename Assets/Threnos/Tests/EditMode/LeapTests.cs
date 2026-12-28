@@ -142,6 +142,22 @@ namespace Threnos.Tests
             Assert.That(Isolde.LeapHeight, Is.Zero);
         }
 
+        /// <summary>Both go 400 mm on one tick there, so from arm's length they would end on the very same point. The fight broke down.</summary>
+        [Test]
+        public void TwoRailshotsAtEachOther_StopInFrontOfEachOther([Values(0, 5, 10, 20)] int stepsBefore, [Values(0, 1, 2, 3)] int later)
+        {
+            _fight = Fight.Duel(_isoldeData, _isoldeData);
+            FillPower();
+            for (var i = 0; i < stepsBefore; i++) _fight.Tick(new FighterInput(FighterButtons.Forward, None));
+            var closest = 2 * _isoldeData.Movement.BodyRadius;
+            for (var i = 0; i < 60; i++)
+            {
+                Tick(i == 0 ? Railshot : None, i == later ? Railshot : None);
+                Assert.That(_fight.Distance, Is.GreaterThanOrEqualTo(closest - 1), $"Tick {i}");
+                Assert.That(Isolde.Position.X, Is.LessThan(Marrow.Position.X), $"Tick {i}: they went through each other.");
+            }
+        }
+
         [Test]
         public void ASidestep_LeavesHerWideOpen([Values(DeadDrop, Railshot)] FighterButtons press)
         {
