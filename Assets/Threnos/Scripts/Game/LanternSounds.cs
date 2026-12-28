@@ -18,7 +18,7 @@ namespace Threnos.Game
 
         // The common fall and blow sound at the same moment, and all of it together must not clip.
         private const float SlamVolume = 0.65f;
-        private const float BurstVolume = 0.85f;
+        internal const float BurstVolume = 0.85f;
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;

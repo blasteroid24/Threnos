@@ -21,13 +21,17 @@ namespace Threnos.Game
         private const int ThudFromHitStop = 4;
         private const int LoudestThudHitStop = 14;
         private const float QuietestHardHit = 0.6f;
-        private const float UnderOwnSound = 0.5f;
+        internal const float UnderOwnSound = 0.5f;
         // Quieter than in a normal hit, because the strikes of the finisher have their own sound on top.
         private const float FinisherHitVolume = 0.5f;
-        private const float UnderOwnFinisherVolume = 0.2f;
-        private const float LastBlowVolume = 0.8f;
+        internal const float UnderOwnFinisherVolume = 0.2f;
+        internal const float LastBlowVolume = 0.9f;
+        internal const float UnderLastBlowVolume = 0.25f;
+        // With the thud and the blow it would go over the limit.
+        private const float TollVolume = 0.85f;
         private const float DashVolume = 0.45f;
-        private const float FallVolume = 0.9f;
+        internal const float FallVolume = 0.9f;
+        internal const float FallVolumeUnderLightning = 0.45f;
         // Steps are heard all the time, so they stay under everything else.
         private const float StepVolume = 0.24f;
         private const float LandingVolume = 0.4f;
@@ -159,9 +163,10 @@ namespace Threnos.Game
                 PlayNext(_dash, DashVolume);
             if (side.Action == FighterAction.Down && side.JustReached(FallPath.LandTickOf(side)) && !MoonSounds.CoversFall(side))
             {
-                PlayNext(_falls, FallVolume);
-                // The slam of a throw brings its own weight.
-                if (!ThrowArc.LandsNow(side) && !StoneSounds.IsThrownDownNow(side)) PlayNext(_thud, 0.7f);
+                var isStruck = MagnetSounds.IsStruckByLightningNow(side);
+                PlayNext(_falls, isStruck ? FallVolumeUnderLightning : FallVolume);
+                // The slam of a throw brings its own weight, and so does the lightning. All at once would be too loud, and crackle.
+                if (!isStruck && !ThrowArc.LandsNow(side) && !StoneSounds.IsThrownDownNow(side)) PlayNext(_thud, 0.7f);
             }
         }
 
@@ -243,7 +248,7 @@ namespace Threnos.Game
                     // a blow in them.
                     if (!hasOwnFinisher)
                     {
-                        PlayNext(_kickHeavy, FinisherHitVolume);
+                        PlayNext(_kickHeavy, UnderLastBlowVolume);
                         Play(_finalBlow, LastBlowVolume);
                     }
 
@@ -267,7 +272,7 @@ namespace Threnos.Game
         {
             var weight = Mathf.InverseLerp(ThudFromHitStop, LoudestThudHitStop, fight.HitStop);
             if (weight > 0f) PlayNext(_thud, weight * share);
-            if (target.Health == 0 && !target.IsDummy) Play(_toll, 1f);
+            if (target.Health == 0 && !target.IsDummy) Play(_toll, TollVolume);
         }
 
         private void PlayHit(FighterState by, MoveData move, bool isByBomb)

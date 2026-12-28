@@ -22,7 +22,7 @@ namespace Threnos.Game
         private const float WrapVolume = 0.75f;
         private const float BladeHitVolume = 0.8f;
         private const float StrikeVolume = 0.85f;
-        private const float GreatBurstVolume = 0.8f;
+        internal const float GreatBurstVolume = 0.8f;
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;

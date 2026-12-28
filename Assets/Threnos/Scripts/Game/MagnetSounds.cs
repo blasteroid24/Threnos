@@ -32,11 +32,11 @@ namespace Threnos.Game
         private const float PlateHitVolume = 0.7f;
         private const float ShotShockVolume = 0.6f;
         private const float CircleVolume = 0.85f;
-        private const float StrikeVolume = 0.9f;
+        internal const float StrikeVolume = 0.9f;
 
         // The common fall and blow sound at the same moment, and all of it together must not clip.
-        private const float LightningVolume = 0.85f;
-        private const float SlammedVolume = 0.4f;
+        internal const float LightningVolume = 0.85f;
+        internal const float SlammedVolume = 0.4f;
         private const float FellVolume = 0.25f;
 
         [SerializeField] private AudioSource _source;
@@ -97,6 +97,10 @@ namespace Threnos.Game
             if (frame == finisher.Total - FinisherHomeBeforeEnd - PlatesHomeTicks) return MagnetCue.PlatesComeHome;
             return finisher.StrikeAt(frame + CircleLeadTicks) >= 0 ? MagnetCue.Circle : MagnetCue.None;
         }
+
+        /// <summary>Whether this side meets the floor on this tick at the end of her finisher, together with the lightning.</summary>
+        internal static bool IsStruckByLightningNow(FighterState side) =>
+            LandingOf(side) > 0f && side.HitBy.Effect == MoveEffect.Finisher;
 
         /// <summary>How loud the weight of a target of hers is that meets the floor on this tick, or 0. The floor has its
         /// own sound.</summary>

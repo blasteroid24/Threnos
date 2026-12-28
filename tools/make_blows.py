@@ -161,7 +161,7 @@ def kick_heavy(number):
 # Name: how it is made, and how loud its loudest 50 ms are on a phone at full volume (LUFS).
 SOUNDS = {
     **{f"kick-light-{i + 1}": (kick_light, (number,), -11.0) for i, number in enumerate((0, 2, 3))},
-    **{f"kick-heavy-{i + 1}": (kick_heavy, (number,), -6.4) for i, number in enumerate((2, 4, 1))},
+    **{f"kick-heavy-{i + 1}": (kick_heavy, (number,), -4.0) for i, number in enumerate((2, 4, 1))},
 }
 
 

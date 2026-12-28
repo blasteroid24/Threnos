@@ -50,7 +50,7 @@ namespace Threnos.Game
         // The common fall, blow and toll sound at the same moment, and all of it together must not clip.
         private const float SlamVolume = 0.6f;
         private const float ThrownVolume = 0.6f;
-        private const float KeystoneVolume = 0.72f;
+        internal const float KeystoneVolume = 0.72f;
 
         [SerializeField] private AudioSource _source;
         [SerializeField, Tooltip("Its clip is the boulder that is pulled out. On its own, because it stops when he is hit.")]

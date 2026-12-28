@@ -23,7 +23,7 @@ namespace Threnos.Game
         /// <summary>In ticks of combat, which stands still for a moment on the burst.</summary>
         internal const int RainAfterBurst = 10;
 
-        private const float OwnVolume = 0.9f;
+        internal const float OwnVolume = 0.9f;
         private const float SwingVolume = 0.6f;
         private const float QuietestDraw = 0.5f;
 
