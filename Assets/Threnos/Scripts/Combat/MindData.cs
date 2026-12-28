@@ -13,6 +13,7 @@ namespace Threnos.Combat
             string name, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
             int punishChance, int comboChance, int specialChance, int finisherChance, int dashChance,
             int warinessPerHit, int mostWariness, int recognizeAfter, int recognizeChance,
+            int rowKnownAfter, int rowChance,
             IReadOnlyList<RangeHabits> ranges, IReadOnlyList<AttackString> attacks)
         {
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("The opponent needs a name.", nameof(name));
@@ -23,6 +24,7 @@ namespace Threnos.Combat
             if (warinessPerHit < 0) throw new ArgumentOutOfRangeException(nameof(warinessPerHit));
             if (mostWariness < 0) throw new ArgumentOutOfRangeException(nameof(mostWariness));
             if (recognizeAfter < 1) throw new ArgumentOutOfRangeException(nameof(recognizeAfter));
+            if (rowKnownAfter < 1) throw new ArgumentOutOfRangeException(nameof(rowKnownAfter));
             if (blockChance + mostWariness + dodgeChance > 100)
                 throw new ArgumentException("Blocking, wariness and dodging together must stay within 100.");
             if (ranges == null || ranges.Count == 0) throw new ArgumentException("The opponent has no habits.");
@@ -49,6 +51,8 @@ namespace Threnos.Combat
             MostWariness = mostWariness;
             RecognizeAfter = recognizeAfter;
             RecognizeChance = Percent(recognizeChance, nameof(recognizeChance));
+            RowKnownAfter = rowKnownAfter;
+            RowChance = Percent(rowChance, nameof(rowChance));
             Ranges = ranges;
             Attacks = attacks;
         }
@@ -93,6 +97,12 @@ namespace Threnos.Combat
         /// <summary>For seeing a strike it knows as soon as it ever can, without the spread of its reaction. That only helps
         /// against slow strikes: nothing makes it faster than <see cref="Reaction"/>.</summary>
         public int RecognizeChance { get; }
+
+        /// <summary>A row of strikes seen this often is a habit of the player. Each different one in between takes one off again.</summary>
+        public int RowKnownAfter { get; }
+
+        /// <summary>For being ready for that row when the player is near enough to start it.</summary>
+        public int RowChance { get; }
 
         /// <summary>From near to far. The last one also holds beyond its distance.</summary>
         public IReadOnlyList<RangeHabits> Ranges { get; }

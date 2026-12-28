@@ -20,7 +20,7 @@ namespace Threnos.Game
                 file.name, file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
                 file.dodgeChance, file.punishChance, file.comboChance, file.specialChance, file.finisherChance,
                 file.dashChance, file.warinessPerHit, file.mostWariness, file.recognizeAfter,
-                file.recognizeChance, file.ranges.Select(ToRange).ToArray(),
+                file.recognizeChance, file.rowKnownAfter, file.rowChance, file.ranges.Select(ToRange).ToArray(),
                 file.attacks.Select(ToAttack).ToArray());
         }
 
@@ -69,6 +69,8 @@ namespace Threnos.Game
             public int mostWariness;
             public int recognizeAfter;
             public int recognizeChance;
+            public int rowKnownAfter;
+            public int rowChance;
             public RangeEntry[] ranges;
             public AttackEntry[] attacks;
         }

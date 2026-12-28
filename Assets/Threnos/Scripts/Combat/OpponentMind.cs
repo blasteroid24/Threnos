@@ -35,9 +35,21 @@ namespace Threnos.Combat
         /// <summary>A dash is a direction pressed, let go and pressed again, one tick each.</summary>
         private const int FlickTicks = 3;
 
+        /// <summary>Out of a hundred times that it is ready for a row it knows. The other times it guards.</summary>
+        private const int HitsFirst = 25;
+
+        /// <summary>Hitting first while the player still walks in needs a move that comes out at least this fast, in ticks.</summary>
+        private const int KeepsAwayStartup = 16;
+
+        /// <summary>In ticks. Long enough for the player to begin.</summary>
+        private const int WaitsForTheRow = 40;
+
         private readonly MindData _data;
         private readonly SeededRandom _random;
         private readonly Glimpse[] _memory = new Glimpse[MindData.LongestReaction + 1];
+
+        /// <summary>What the player keeps doing. Unlike the rest, it lasts for the whole match.</summary>
+        private readonly RowMemory _rows = new RowMemory();
 
         /// <summary>Strikes it guarded and answered in this round, only to run into the next one of the row. It waits those rows out.</summary>
         private readonly List<MoveData> _traps = new List<MoveData>();
@@ -100,6 +112,9 @@ namespace Threnos.Combat
 
         public string Name => _data.Name;
 
+        /// <summary>For a new match, before <see cref="Forget"/>. It does not know this player's habits yet.</summary>
+        public void Meet(FighterState self) => _rows.Forget(self.Opponent.Data);
+
         /// <summary>For a new round. Its luck goes on, so rounds differ.</summary>
         public void Forget(FighterState self)
         {
@@ -116,6 +131,7 @@ namespace Threnos.Combat
             else Array.Clear(_caughtBy, 0, _caughtBy.Length);
             _attacksRecognized = 0;
             _recognizes = false;
+            _rows.StartRound();
             _wasGrabbed = false;
             _doubtsStaying = false;
             _sawBomb = false;
@@ -142,6 +158,9 @@ namespace Threnos.Combat
             moment.Keep(_caughtBy, nameof(_caughtBy));
             _attacksRecognized = moment.Keep(_attacksRecognized, nameof(_attacksRecognized));
             _recognizes = moment.Keep(_recognizes, nameof(_recognizes));
+            moment.Enter(nameof(_rows));
+            _rows.SaveOrRestore(moment, player);
+            moment.Leave();
             _now = moment.Keep(_now, nameof(_now));
             _reaction = moment.Keep(_reaction, nameof(_reaction));
             _attacksShown = moment.Keep(_attacksShown, nameof(_attacksShown));
@@ -197,6 +216,7 @@ namespace Threnos.Combat
             Remember(self.Opponent);
             var seen = SeenAfter(_reaction);
             var earliest = SeenAfter(_data.Reaction);
+            _rows.See(earliest.Move, earliest.Attacks);
             if (earliest.Attacks > _attacksSeen && Recognizes(self, earliest)) seen = earliest;
 
             // What it plans while reeling comes after that, so the time for it does not run yet.
@@ -256,6 +276,7 @@ namespace Threnos.Combat
                 NextReaction();
                 var roll = _random.Next(100);
                 var block = _data.BlockChance + _wariness;
+                if (KnowsTheRow && _rows.Has(seen.Move)) block = Math.Max(block, _data.RowChance);
                 var isBomb = seen.Move.Effect == MoveEffect.Toss;
                 if (roll < block && !isBomb)
                 {
@@ -354,6 +375,8 @@ namespace Threnos.Combat
         private bool IsDanger(in Glimpse seen) => seen.Move != null &&
             seen.Distance <= seen.Move.Hit.Box.Reach + seen.Move.Advance + Caution;
 
+        private bool KnowsTheRow => _rows.Times >= _data.RowKnownAfter;
+
         /// <summary>Its late picture is from before the hit it guarded, but it feels at once how far that pushed it.</summary>
         private static int FeltPush(FighterState self) => self.HitBy.Hit.PushBack / Fight.BlockedPushShare;
 
@@ -367,6 +390,8 @@ namespace Threnos.Combat
             var guarded = self.HitBy;
             var player = self.Opponent;
             if (player.Move == guarded && !player.HasFinished(guarded)) return false;
+            if (KnowsTheRow && _rows.GoesOnAfter(guarded)) return false;
+            if (KnowsTheRow && _rows.EndsWith(guarded)) return true;
             return guarded.ChainsTo.Count == 0 || (SafeStartup(guarded) >= WideOpening && !_traps.Contains(guarded));
         }
 
@@ -498,9 +523,23 @@ namespace Threnos.Combat
             NextReaction();
             if (seen.Action == FighterAction.Down)
             {
-                // Nobody can be hit on the floor, so it waits for them.
-                Keep(Intent.Rest);
+                // Nobody can be hit on the floor, so it waits for them. With its guard up if it knows what comes then.
+                Keep(KnowsTheRow && _random.Chance(_data.RowChance) ? Intent.Retreat : Intent.Rest);
                 return Hold();
+            }
+
+            if (KnowsTheRow && _random.Chance(_data.RowChance))
+            {
+                // It need not wait until it sees the row begin. It hits first or has its guard up in time.
+                var isNear = seen.Distance <= _rows.Reach + Caution;
+                if ((isNear || seen.Action == FighterAction.WalkForward) && _random.Chance(HitsFirst) &&
+                    TryAttack(self, seen.Distance, isNear ? QuickStartup : KeepsAwayStartup)) return StartAttack(self);
+                if (isNear)
+                {
+                    Keep(Intent.Retreat);
+                    _ticksLeft = Math.Max(_ticksLeft, WaitsForTheRow);
+                    return Hold();
+                }
             }
 
             if (seen.Distance <= _data.Ranges[0].Farthest && _random.Chance(_wariness))

@@ -217,24 +217,113 @@ namespace Threnos.Tests
             Assert.That(wins, Is.GreaterThan(20));
         }
 
+        /// <summary>It never guards by itself here, so only knowing the row can bring its guard up.</summary>
+        [Test]
+        public void TheSameRow_IsGuardedToItsEnd_OnceItHasSeenItOftenEnough()
+        {
+            var match = StartFight(new OpponentMind(RowKnower(rowChance: 100), seed: 1));
+            Assert.That(JabJabKick(match), Is.EqualTo("hit hit hit"));
+            Assert.That(JabJabKick(match), Is.EqualTo("hit hit hit"));
+            Assert.That(JabJabKick(match), Is.EqualTo("guarded guarded guarded"));
+            Assert.That(JabJabKick(match), Is.EqualTo("guarded guarded guarded"));
+
+            match = StartFight(new OpponentMind(RowKnower(rowChance: 0), seed: 1));
+            for (var i = 0; i < 4; i++) Assert.That(JabJabKick(match), Is.EqualTo("hit hit hit"));
+        }
+
+        /// <summary>Someone who sees late and presses the same row without looking, with a pause and a guard between. Before it
+        /// noticed rows they won 90 of 100 matches.</summary>
+        [TestCase("marrow-quill")]
+        [TestCase("vesper-lune")]
+        public void TheSameRowAgainAndAgain_DoesNotBeatMedium(string file)
+        {
+            const int Matches = 60;
+            var player = FighterFile.Parse(Load(file));
+            var wins = 0;
+            for (var seed = 1; seed <= Matches; seed++)
+                if (WinsWithOneRow(new Match(player, _marrow, new OpponentMind(_medium, seed)), new System.Random(900 + seed))) wins++;
+            Assert.That(wins, Is.LessThan(Matches * 6 / 10));
+        }
+
+        private static bool WinsWithOneRow(Match match, System.Random random)
+        {
+            const int Late = 18;
+            const int Near = 1200;
+            var row = new[] { FighterButtons.Light, FighterButtons.Light, FighterButtons.Heavy, FighterButtons.Heavy };
+            var distances = new Queue<int>();
+            var (pressed, nextPress, free) = (row.Length, 0, 0);
+            for (var tick = 0; match.Phase != MatchPhase.MatchOver; tick++)
+            {
+                Assert.That(tick, Is.LessThan(40000), "The match never ended.");
+                if (match.Phase != MatchPhase.Fighting)
+                {
+                    distances.Clear();
+                    (pressed, free) = (row.Length, tick);
+                    match.Tick(default);
+                    continue;
+                }
+
+                distances.Enqueue(match.Fight.Distance);
+                var distance = distances.Count > Late ? distances.Dequeue() : distances.Peek();
+                if (pressed == row.Length && tick >= free && distance < Near) (pressed, nextPress) = (0, tick);
+                if (pressed < row.Length)
+                {
+                    var press = tick >= nextPress ? row[pressed++] : FighterButtons.None;
+                    if (press != FighterButtons.None) nextPress = tick + 9 + random.Next(9);
+                    if (pressed == row.Length) free = tick + 20 + random.Next(30);
+                    match.Tick(new FighterInput(press, press));
+                }
+                else match.Tick(new FighterInput(tick < free ? FighterButtons.Back : FighterButtons.Forward, FighterButtons.None));
+            }
+
+            return match.Outcome == MatchOutcome.FighterWins;
+        }
+
         private static string Load(string name) =>
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{name}.json").text;
 
         /// <summary>Stands still and only ever blocks.</summary>
         private static MindData Blocker(int reaction, int blockChance, int spread = 0, int recognizeChance = 0) => new MindData(
-            "Blocker", reaction, spread, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0, 0, 2, recognizeChance,
+            "Blocker", reaction, spread, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0, 0, 2, recognizeChance, 2, 0,
             new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
             new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
 
         /// <summary>Blocks and hits back every time, with a jab from close and a palm from a little farther.</summary>
         private static MindData Punisher() => new MindData(
-            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 1, 0,
+            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0,
             new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
             new[]
             {
                 new AttackString(new[] { FighterButtons.Light }, 1200, 1000),
                 new AttackString(new[] { FighterButtons.Forward | FighterButtons.Palm }, 1450, 1),
             });
+
+        /// <summary>Stands still, and only guards against a row it knows.</summary>
+        private static MindData RowKnower(int rowChance) => new MindData(
+            "Row knower", 10, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, rowChance,
+            new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
+            new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
+
+        private static string JabJabKick(Match match)
+        {
+            WalkTo(match, KickRange);
+            var row = new[] { FighterButtons.Light, FighterButtons.Light, FighterButtons.Heavy };
+            var came = new List<string>();
+            var pressed = 0;
+            for (var i = 0; i < 150; i++)
+            {
+                // Each button once the strike before it has arrived.
+                var press = pressed < row.Length && came.Count == pressed ? row[pressed++] : FighterButtons.None;
+                match.Tick(new FighterInput(press, press));
+                foreach (var combatEvent in match.Fight.Events)
+                {
+                    if (combatEvent.Kind == CombatEventKind.HitLanded) came.Add("hit");
+                    if (combatEvent.Kind == CombatEventKind.HitBlocked) came.Add("guarded");
+                }
+            }
+
+            return string.Join(" ", came);
+        }
 
         /// <summary>Eight kicks in one round, each on its own. True for each that hits.</summary>
         private List<bool> Kicks(int seed, int recognizeChance)

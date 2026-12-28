@@ -101,6 +101,7 @@ namespace Threnos.Combat
             _firstRounds = 0;
             _secondRounds = 0;
             _outcome = MatchOutcome.Undecided;
+            Mind?.Meet(Fight.Opponent);
             StartRound();
         }
 
