@@ -13,13 +13,35 @@ MonoBehaviour:
   m_Name: BackHand
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: back-hand
-  _clip: {fileID: -623603649343465320, guid: 68e89982dca184a3e9ea6c152dd9a499, type: 3}
+  _clip: {fileID: -623603649343465320, guid: d5ce17073161432cbac9e8ff1667519b, type: 3}
   _hitTime: 0.15
   _leaveTime: 0.2
-  _reach: 0.94
+  _reach: 0.91
   _mostStepBack: 0.3
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 1
   _limb: 1
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 54e96d1ea5d64858ba2f67fe472586f6, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

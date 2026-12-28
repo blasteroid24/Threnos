@@ -13,13 +13,35 @@ MonoBehaviour:
   m_Name: QuickHand
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: quick-hand
-  _clip: {fileID: -623603649343465320, guid: f22b92c798b804593a2bbfe1954e65ba, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 8eb73df243a445feb5e51f6b028bd6e0, type: 3}
   _hitTime: 0.1
   _leaveTime: 0.13333334
-  _reach: 1.05
-  _mostStepBack: 0.3
+  _reach: 1.02
+  _mostStepBack: 0.35
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 1
   _limb: 0
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: e1cdef3d6872459e8f8d767a96cca411, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

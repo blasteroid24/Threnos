@@ -13,13 +13,35 @@ MonoBehaviour:
   m_Name: TurningElbow
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: turning-elbow
-  _clip: {fileID: -623603649343465320, guid: 94a66dc35862940d18700c478575bc89, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 36f560a2e098410b8924c6c76dcdc05d, type: 3}
   _hitTime: 0.16666667
   _leaveTime: 0.21666667
-  _reach: 0.73
+  _reach: 0.68
   _mostStepBack: 0.25
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 1
-  _limb: 2
+  _limb: 3
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: c99a3bba48ae462e9d48335787af2ecb, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

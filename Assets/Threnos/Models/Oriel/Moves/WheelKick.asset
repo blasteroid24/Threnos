@@ -13,13 +13,35 @@ MonoBehaviour:
   m_Name: WheelKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: wheel-kick
-  _clip: {fileID: -623603649343465320, guid: 864245c31b0ca443aa95596873567209, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 8c5e8665670c4e20acea951f92ae23ea, type: 3}
   _hitTime: 0.25
   _leaveTime: 0.3
-  _reach: 0.74
-  _mostStepBack: 0.5
+  _reach: 1.03
+  _mostStepBack: 0.45
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 1
   _limb: 6
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: edccd29526c14dde96d964ae8e87d3ea, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

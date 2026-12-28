@@ -13,13 +13,35 @@ MonoBehaviour:
   m_Name: LeapingKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: leaping-kick
-  _clip: {fileID: -623603649343465320, guid: a584f086601054591900f9bdd1794232, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 300255e7f694415eabacfc7c22c732c3, type: 3}
   _hitTime: 0.23333333
   _leaveTime: 0.3
   _reach: 1.24
   _mostStepBack: 0.6
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 1
   _limb: 6
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: -623603649343465320, guid: f67ea1bcb84845a2a6b73fc78fe4ae03, type: 3}
+    Peak: 0.53333336
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

@@ -13,13 +13,35 @@ MonoBehaviour:
   m_Name: HighKick
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: high-kick
-  _clip: {fileID: -623603649343465320, guid: 4f291a5ed7e3c46e8b72c0f3880e3603, type: 3}
+  _clip: {fileID: -623603649343465320, guid: 5566560e17654005a8208eeb5e7175bd, type: 3}
   _hitTime: 0.21666667
   _leaveTime: 0.26666668
-  _reach: 1.02
-  _mostStepBack: 0.55
+  _reach: 0.94
+  _mostStepBack: 0.45
+  _inPlaceAt: 0
   _worksFromAfar: 0
   _isMirrored: 0
   _hasOwnLimb: 1
-  _limb: 6
+  _limb: 5
   _grab: {fileID: 0}
+  _heavyClip: {fileID: 0}
+  _missedClip: {fileID: 0}
+  _victim:
+    Clip: {fileID: -623603649343465320, guid: 95865607a58a4b70be08aa6aca9b3be6, type: 3}
+    Peak: 0.1
+  _heavyVictim:
+    Clip: {fileID: 0}
+    Peak: 0
+  _thrown:
+    Clip: {fileID: 0}
+    Peak: 0
+  _flying:
+    Clip: {fileID: 0}
+    Peak: 0
+  _catch: {fileID: 0}
+  _face:
+    _keys: []
+  _heavyFace:
+    _keys: []
+  _catchFace:
+    _keys: []

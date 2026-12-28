@@ -18,11 +18,11 @@ MonoBehaviour:
   _targetLift: 0
   _victim: {fileID: -623603649343465320, guid: cdbcbcb78e4b24a81be7870d2456ba88, type: 3}
   _strikes:
-  - {fileID: 11400000, guid: 32aee075dd3d945c984af9413f11741d, type: 2}
-  - {fileID: 11400000, guid: e2c7cc147f8db4513859c11c6c53fc40, type: 2}
-  - {fileID: 11400000, guid: cba95db5c574841698306e5a77e7e125, type: 2}
-  - {fileID: 11400000, guid: 9a6a902ed0ad54ea59c7789c6517d8cc, type: 2}
-  - {fileID: 11400000, guid: 241c02795febc45f181b5eae5c422539, type: 2}
+  - {fileID: 11400000, guid: b29bd1c78fad45678c7d154dfe17cc76, type: 2}
+  - {fileID: 11400000, guid: 1c5c1fc17e5d42d99ec45ef06a215168, type: 2}
+  - {fileID: 11400000, guid: f947be2bdee249efa678dc2d1d1341c2, type: 2}
+  - {fileID: 11400000, guid: c7af444440b643299e0723c649b70f10, type: 2}
+  - {fileID: 11400000, guid: 4f78c1f7f79945d7869e0cae89f600f2, type: 2}
   _ending: {fileID: 0}
   _restTime: 0
   _endsWithBlow: 0
