@@ -11,7 +11,7 @@ namespace Threnos.Services
         /// The web client of the game's project in the Google Cloud Console. It is no secret: every copy of the game carries it. While it
         /// is empty, signing in with Google is not offered.
         /// </summary>
-        private const string WebClientId = "";
+        private const string WebClientId = "442352972631-6s31fh2guh6sp29k9ohnh9np07lrbggh.apps.googleusercontent.com";
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         private const string JavaClass = "com.threnos.google.GoogleSignIn";
