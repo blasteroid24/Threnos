@@ -1,0 +1,29 @@
+{
+  "fighter": "vesper-lune",
+  "dashChance": 10,
+  "ranges": [
+    { "farthest": 1250, "approach": 4, "retreat": 34, "sidestep": 6, "rest": 16, "attack": 40 },
+    { "farthest": 1700, "approach": 18, "retreat": 20, "sidestep": 8, "rest": 24, "attack": 30 },
+    { "farthest": 5600, "approach": 45, "retreat": 6, "sidestep": 8, "rest": 35, "attack": 6 }
+  ],
+  "attacks": [
+    { "presses": ["Light", "Light", "Light"], "farthest": 1250, "weight": 4 },
+    { "presses": ["Light", "Light", "Heavy"], "farthest": 1250, "weight": 5 },
+    { "presses": ["Light", "Palm"], "farthest": 1250, "weight": 2 },
+    { "presses": ["Down+Heavy", "Palm"], "farthest": 1250, "weight": 2 },
+    { "presses": ["Heavy", "Heavy"], "farthest": 1550, "weight": 3 },
+    { "presses": ["Forward+Palm"], "farthest": 1200, "weight": 1 },
+    { "presses": ["Down+Palm"], "farthest": 1250, "weight": 1 },
+    { "presses": ["DashForward+Heavy"], "nearest": 1400, "farthest": 2200, "weight": 1 },
+    { "move": "answer", "farthest": 2700, "weight": 8 },
+    { "move": "still-water", "farthest": 1400, "weight": 1 },
+    { "move": "ground-toll", "farthest": 1250, "weight": 1 }
+  ],
+  "afterHit": [
+    { "move": "full-moon", "farthest": 1500, "chance": 25 },
+    { "move": "ground-toll", "farthest": 1300, "chance": 100 }
+  ],
+  "whenAttacked": [
+    { "move": "still-water", "farthest": 2600, "chance": 22 }
+  ]
+}

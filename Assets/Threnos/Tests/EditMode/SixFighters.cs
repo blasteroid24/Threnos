@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Threnos.Combat;
 using Threnos.Game;
@@ -16,9 +17,13 @@ namespace Threnos.Tests
 
         public static FighterData Load(string file) => FighterFile.Parse(Text(file));
 
-        public static MindData LoadMind() => MindFile.Parse(Text("opponent-medium"));
+        /// <summary>The computer opponent as it plays this fighter.</summary>
+        public static MindData LoadMind(string file = "marrow-quill") => MindFile.Parse(Text("opponent-medium"), Text($"Habits/{file}"));
 
-        private static string Text(string file) =>
+        /// <summary>The same for all of them, by the fighter's id. Files can only be read before a test goes to work on several threads.</summary>
+        public static Dictionary<string, MindData> LoadMinds() => Files.ToDictionary(file => file, LoadMind);
+
+        public static string Text(string file) =>
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{file}.json").text;
     }
 }

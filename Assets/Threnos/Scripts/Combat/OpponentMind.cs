@@ -5,7 +5,8 @@ namespace Threnos.Combat
 {
     /// <summary>
     /// Plays one side by pressing the same buttons as a player. It sees what the other side does late, forgets to block and
-    /// drops combos; how often comes from <see cref="MindData"/>. It knows its own fighter without delay.
+    /// drops combos; how often comes from <see cref="MindData"/>. What it likes to do comes from the <see cref="HabitsData"/> of its
+    /// fighter. It knows its own fighter without delay.
     /// </summary>
     public sealed class OpponentMind
     {
@@ -45,6 +46,7 @@ namespace Threnos.Combat
         private const int WaitsForTheRow = 40;
 
         private readonly MindData _data;
+        private readonly HabitsData _habits;
         private readonly SeededRandom _random;
         private readonly Glimpse[] _memory = new Glimpse[MindData.LongestReaction + 1];
 
@@ -100,6 +102,7 @@ namespace Threnos.Combat
         public OpponentMind(MindData data, int seed)
         {
             _data = data ?? throw new ArgumentNullException(nameof(data));
+            _habits = data.Habits;
             _random = new SeededRandom(seed);
         }
 
@@ -113,7 +116,11 @@ namespace Threnos.Combat
         public string Id => _data.Id;
 
         /// <summary>For a new match, before <see cref="Forget"/>. It does not know this player's habits yet.</summary>
-        public void Meet(FighterState self) => _rows.Forget(self.Opponent.Data);
+        public void Meet(FighterState self)
+        {
+            _habits.CheckAgainst(self.Data);
+            _rows.Forget(self.Opponent.Data);
+        }
 
         /// <summary>For a new round. Its luck goes on, so rounds differ.</summary>
         public void Forget(FighterState self)
@@ -201,13 +208,13 @@ namespace Threnos.Combat
         private AttackString Keep(SavedMoment moment, AttackString attack)
         {
             var number = 0;
-            for (var i = 0; i < _data.Attacks.Count; i++)
+            for (var i = 0; i < _habits.Attacks.Count; i++)
             {
-                if (_data.Attacks[i] == attack) number = i + 1;
+                if (_habits.Attacks[i] == attack) number = i + 1;
             }
 
             number = moment.Keep(number, nameof(_attack));
-            return number == 0 ? null : _data.Attacks[number - 1];
+            return number == 0 ? null : _habits.Attacks[number - 1];
         }
 
         /// <summary>Call once per tick, before the fight's own tick.</summary>
@@ -255,16 +262,18 @@ namespace Threnos.Combat
             }
 
             _attack = null;
+            var opening = OpeningAfter(self, _lastMove);
             // An attack was its whole plan. Standing about after it would hand the turn back.
             if (_lastMove != null) _ticksLeft = 0;
             _lastMove = null;
+            if (opening > 0 && _random.Chance(_data.PunishChance) && TryAttack(self, seen, seen.Distance, opening)) return StartAttack(self);
 
             // Holding back is also the guard. While the row of strikes can go on, it stays up. After its last one is the moment to hit back.
             var isBlocking = self.Action == FighterAction.BlockStun;
             if (isBlocking && _ticksLeft < _data.Pause) Keep(Intent.Retreat);
             if (isBlocking && self.Frame == self.StunTicks && IsOver(self) &&
                 _random.Chance(_data.PunishChance + _wariness) &&
-                TryAttack(self, seen.Distance + FeltPush(self), SafeStartup(self.HitBy)))
+                TryAttack(self, seen, seen.Distance + FeltPush(self), SafeStartup(self.HitBy)))
             {
                 _answered = self.HitBy;
                 return StartAttack(self);
@@ -274,6 +283,9 @@ namespace Threnos.Combat
             {
                 _attacksSeen = seen.Attacks;
                 NextReaction();
+                var answer = PickAnswer(self, seen);
+                if (answer != null) return StartMove(answer);
+
                 var roll = _random.Next(100);
                 var block = _data.BlockChance + _wariness;
                 if (KnowsTheRow && _rows.Has(seen.Move)) block = Math.Max(block, _data.RowChance);
@@ -306,19 +318,19 @@ namespace Threnos.Combat
             if (IsOpen(seen) && seen.Attacks > _attacksPunished)
             {
                 _attacksPunished = seen.Attacks;
-                if (_random.Chance(_data.PunishChance + _wariness) && TryAttack(self, seen.Distance, QuickStartup))
+                if (_random.Chance(_data.PunishChance + _wariness) && TryAttack(self, seen, seen.Distance, QuickStartup))
                     return StartAttack(self);
             }
 
-            if (_doubtsStaying && seen.Distance <= _data.Ranges[0].Farthest)
+            if (_doubtsStaying && seen.Distance <= _habits.Ranges[0].Farthest)
             {
                 // A guard does not help against a grab. A quick strike or a step aside does.
                 _doubtsStaying = false;
                 if (_random.Chance(_data.RecognizeChance))
-                    return TryAttack(self, seen.Distance, QuickStartup) ? StartAttack(self) : Sidestep();
+                    return TryAttack(self, seen, seen.Distance, QuickStartup) ? StartAttack(self) : Sidestep();
             }
 
-            return _ticksLeft > 0 && !(_intent == Intent.Approach && seen.Distance <= _data.Ranges[0].Farthest)
+            return _ticksLeft > 0 && !(_intent == Intent.Approach && seen.Distance <= _habits.Ranges[0].Farthest)
                 ? Hold()
                 : Choose(self, seen);
         }
@@ -439,11 +451,11 @@ namespace Threnos.Combat
                 _wariness = Math.Max(0, _wariness - _data.WarinessPerHit);
                 if (_random.Chance(_data.SpecialChance))
                 {
-                    var special = PickSpecial(self);
+                    var special = PickAfterHit(self, seen.Distance);
                     if (special != null)
                     {
                         _attack = null;
-                        return StartSpecial(special);
+                        return StartMove(special);
                     }
                 }
             }
@@ -460,30 +472,61 @@ namespace Threnos.Combat
             return Press(_attack.Presses[_presses++]);
         }
 
-        /// <returns>Null when there is no power for one.</returns>
-        private MoveData PickSpecial(FighterState self)
+        /// <returns>Null when nothing fits or there is no power for it.</returns>
+        private MoveData PickAfterHit(FighterState self, int distance)
         {
-            var finisher = Payable(self, MoveEffect.Finisher);
-            if (finisher != null && _random.Chance(_data.FinisherChance)) return finisher;
-
-            var detonator = Payable(self, MoveEffect.Detonate);
-            if (detonator != null && self.Opponent.Marks >= MarksWorthBursting) return detonator;
-            return Payable(self, MoveEffect.PassThrough);
-        }
-
-        private static MoveData Payable(FighterState self, MoveEffect effect)
-        {
-            var moves = self.Data.Moves;
-            for (var i = 0; i < moves.Count; i++)
+            for (var i = 0; i < _habits.AfterHit.Count; i++)
             {
-                if (moves[i].IsSpecial && moves[i].Effect == effect && moves[i].Cost <= self.Power) return moves[i];
+                var habit = _habits.AfterHit[i];
+                var move = self.Data.FindMove(habit.Move);
+                if (distance <= habit.Farthest && IsReady(self, move) && Dares(habit)) return move;
             }
 
             return null;
         }
 
-        private FighterInput StartAttack(FighterState self) => _attack.Special != null
-            ? StartSpecial(self.Data.FindMove(_attack.Special))
+        /// <returns>What it does about an attack it sees coming, besides guarding and stepping aside. Null for nothing.</returns>
+        private MoveData PickAnswer(FighterState self, in Glimpse seen)
+        {
+            if (!self.IsFree) return null;
+
+            for (var i = 0; i < _habits.WhenAttacked.Count; i++)
+            {
+                var habit = _habits.WhenAttacked[i];
+                var move = self.Data.FindMove(habit.Move);
+                if (move.Effect == MoveEffect.Catch && !move.Catches(seen.Move)) continue;
+                if (seen.Distance <= habit.Farthest && IsReady(self, move) && Dares(habit)) return move;
+            }
+
+            return null;
+        }
+
+        private bool Dares(MoveHabit habit) => habit.Chance == MoveHabit.Always || _random.Chance(habit.Chance);
+
+        /// <summary>Whether there is power for the move, and what it needs besides that.</summary>
+        private static bool IsReady(FighterState self, MoveData move) => move.Cost <= self.Power && move.Effect switch
+        {
+            MoveEffect.Detonate => self.Opponent.Marks >= MarksWorthBursting,
+            MoveEffect.Return => self.Stored > 0,
+            MoveEffect.Toss => self.Bomb.CanBeThrown,
+            MoveEffect.Burst => self.Bomb.State == BombState.Stuck,
+            _ => true,
+        };
+
+        /// <summary>It feels at once when its own move has caught a strike or thrown the player into the air.</summary>
+        /// <returns>How many ticks the player still cannot do anything about the next strike, or 0.</returns>
+        private static int OpeningAfter(FighterState self, MoveData ended)
+        {
+            var player = self.Opponent;
+            if (ended == null || player.HitBy != ended || !self.IsFree) return 0;
+
+            var isHelpless = (ended.Effect == MoveEffect.Catch && player.Action == FighterAction.HitStun) ||
+                (ended.Hit.Launch > 0 && player.Action == FighterAction.Airborne);
+            return isHelpless ? Math.Max(0, player.StunTicks - player.Frame - 1) : 0;
+        }
+
+        private FighterInput StartAttack(FighterState self) => _attack.Move != null
+            ? StartMove(self.Data.FindMove(_attack.Move))
             : StartRow(_attack.Presses[0]);
 
         private FighterInput StartRow(FighterButtons press)
@@ -494,12 +537,12 @@ namespace Threnos.Combat
             return StartDash(FighterButtons.Forward);
         }
 
-        /// <summary>It has to press the same row as a player, with the same strikes on the way.</summary>
-        private FighterInput StartSpecial(MoveData special)
+        /// <summary>It has to press the same as a player, and for a row of presses that means the same strikes on the way.</summary>
+        private FighterInput StartMove(MoveData move)
         {
-            if (special.Command.Count == 0) return Press(special.Button);
+            if (move.Command.Count == 0) return Press(move.Button | DirectionOf(move));
 
-            _special = special;
+            _special = move;
             _specialPresses = 0;
             return PressOn();
         }
@@ -514,9 +557,16 @@ namespace Threnos.Combat
             return new FighterInput(press, press);
         }
 
+        private static FighterButtons DirectionOf(MoveData move) => move.Direction switch
+        {
+            MoveDirection.Forward => FighterButtons.Forward,
+            MoveDirection.Down => FighterButtons.Down,
+            _ => FighterButtons.None,
+        };
+
         private static MoveData Starter(FighterState self, FighterButtons press) => (press & FighterButtons.DashForward) != 0
             ? self.Data.FindDashAttack(press & FighterButtons.Attacks)
-            : self.Data.FindStarter(press & FighterButtons.Attacks, press & ~FighterButtons.Attacks);
+            : self.Data.FindStarter(press & FighterButtons.Attacks, press & ~FighterButtons.Attacks, self.HasSomethingOut);
 
         private FighterInput Choose(FighterState self, in Glimpse seen)
         {
@@ -533,7 +583,7 @@ namespace Threnos.Combat
                 // It need not wait until it sees the row begin. It hits first or has its guard up in time.
                 var isNear = seen.Distance <= _rows.Reach + Caution;
                 if ((isNear || seen.Action == FighterAction.WalkForward) && _random.Chance(HitsFirst) &&
-                    TryAttack(self, seen.Distance, isNear ? QuickStartup : KeepsAwayStartup)) return StartAttack(self);
+                    TryAttack(self, seen, seen.Distance, isNear ? QuickStartup : KeepsAwayStartup)) return StartAttack(self);
                 if (isNear)
                 {
                     Keep(Intent.Retreat);
@@ -542,16 +592,24 @@ namespace Threnos.Combat
                 }
             }
 
-            if (seen.Distance <= _data.Ranges[0].Farthest && _random.Chance(_wariness))
+            if (seen.Distance <= _habits.Ranges[0].Farthest && _random.Chance(_wariness))
             {
                 // It has been caught here before, so it guards first and waits for its turn.
                 Keep(Intent.Retreat);
                 return Hold();
             }
 
+            if (self.Bomb != null && self.Bomb.State == BombState.Stuck)
+            {
+                // While its bomb burns on the player there is nothing to wait for.
+                if (TryAttack(self, seen, seen.Distance, int.MaxValue)) return StartAttack(self);
+                Keep(Intent.Approach);
+                return Hold();
+            }
+
             var habits = HabitsAt(seen.Distance);
             var roll = _random.Next(habits.Total);
-            if ((roll -= habits.Attack) < 0 && TryAttack(self, seen.Distance, int.MaxValue)) return StartAttack(self);
+            if ((roll -= habits.Attack) < 0 && TryAttack(self, seen, seen.Distance, int.MaxValue)) return StartAttack(self);
             if (roll < 0)
             {
                 Keep(Intent.Approach);
@@ -569,8 +627,8 @@ namespace Threnos.Combat
 
         /// <summary>From too close, a dash forward would only push.</summary>
         private bool DashesNow(in Glimpse seen) =>
-            (_intent == Intent.Retreat || (_intent == Intent.Approach && seen.Distance > _data.Ranges[0].Farthest)) &&
-            _random.Chance(_data.DashChance);
+            (_intent == Intent.Retreat || (_intent == Intent.Approach && seen.Distance > _habits.Ranges[0].Farthest)) &&
+            _random.Chance(_habits.DashChance);
 
         private FighterInput StartDash(FighterButtons direction)
         {
@@ -587,34 +645,37 @@ namespace Threnos.Combat
 
         private RangeHabits HabitsAt(int distance)
         {
-            for (var i = 0; i < _data.Ranges.Count; i++)
+            for (var i = 0; i < _habits.Ranges.Count; i++)
             {
-                if (distance <= _data.Ranges[i].Farthest) return _data.Ranges[i];
+                if (distance <= _habits.Ranges[i].Farthest) return _habits.Ranges[i];
             }
 
-            return _data.Ranges[_data.Ranges.Count - 1];
+            return _habits.Ranges[_habits.Ranges.Count - 1];
         }
 
-        /// <summary>Picks a row of presses that seems to reach, by weight.</summary>
-        private bool TryAttack(FighterState self, int distance, int mostStartup)
+        /// <summary>Picks one of its attacks that seems to reach, by weight.</summary>
+        /// <param name="distance">How far away it believes the player to be.</param>
+        /// <param name="mostStartup">For hitting back in time. Without a limit it also takes what hits nobody by itself.</param>
+        private bool TryAttack(FighterState self, in Glimpse seen, int distance, int mostStartup)
         {
+            var isOnGuard = seen.Action is FighterAction.Guard or FighterAction.BlockStun or FighterAction.WalkBack;
             var total = 0;
-            for (var i = 0; i < _data.Attacks.Count; i++)
+            for (var i = 0; i < _habits.Attacks.Count; i++)
             {
-                if (Suits(_data.Attacks[i], self, distance, mostStartup)) total += _data.Attacks[i].Weight;
+                if (Suits(_habits.Attacks[i], self, distance, mostStartup)) total += WeightOf(_habits.Attacks[i], isOnGuard);
             }
 
             if (total == 0) return false;
 
             var roll = _random.Next(total);
-            for (var i = 0; i < _data.Attacks.Count; i++)
+            for (var i = 0; i < _habits.Attacks.Count; i++)
             {
-                if (!Suits(_data.Attacks[i], self, distance, mostStartup)) continue;
+                if (!Suits(_habits.Attacks[i], self, distance, mostStartup)) continue;
 
-                roll -= _data.Attacks[i].Weight;
+                roll -= WeightOf(_habits.Attacks[i], isOnGuard);
                 if (roll >= 0) continue;
 
-                _attack = _data.Attacks[i];
+                _attack = _habits.Attacks[i];
                 _presses = 1;
                 Keep(Intent.Rest);
                 return true;
@@ -623,14 +684,19 @@ namespace Threnos.Combat
             throw new InvalidOperationException("The weights do not add up.");
         }
 
+        private static int WeightOf(AttackString attack, bool isOnGuard) => isOnGuard ? attack.WeightOnGuard : attack.Weight;
+
         private bool Suits(AttackString attack, FighterState self, int distance, int mostStartup)
         {
-            var move = attack.Special != null ? self.Data.FindMove(attack.Special) : Starter(self, attack.Presses[0]);
-            if (attack.Special == null && EndsARow(attack.Presses[0])) return false;
-            if (move == null || (move.Effect == MoveEffect.Toss && !self.Bomb.CanBeThrown)) return false;
+            if (distance < attack.Nearest || distance > attack.Farthest) return false;
+            if (attack.Move == null && EndsARow(attack.Presses[0])) return false;
+
+            var move = attack.Move != null ? self.Data.FindMove(attack.Move) : Starter(self, attack.Presses[0]);
+            if (move == null || !IsReady(self, move)) return false;
+            if (mostStartup == int.MaxValue) return true;
 
             var startup = move.Frames.Startup + (move.Direction == MoveDirection.Dash ? FlickTicks : 0);
-            return distance <= attack.Farthest && move.Cost <= self.Power && startup <= mostStartup;
+            return startup <= mostStartup && move.Effect is not (MoveEffect.Catch or MoveEffect.Toss);
         }
 
         /// <summary>A strike, a step forward and a Light would be a special that it did not mean to pay for.</summary>

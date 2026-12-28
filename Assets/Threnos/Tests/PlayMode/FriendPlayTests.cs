@@ -265,12 +265,11 @@ namespace Threnos.Tests
             _room = Object.FindAnyObjectByType<TrainingRoom>();
             _stage = Object.FindAnyObjectByType<ArenaStage>();
             _panel = Object.FindAnyObjectByType<UIDocument>().rootVisualElement.panel.visualTree;
-            var mind = MindFile.Parse(((TextAsset)typeof(TrainingRoom).GetField("_mindFile", Hidden).GetValue(_room)).text);
             MadeUpLine ours;
             (ours, _friendsLine) = MadeUpLine.Pair();
             _rooms = new MadeUpRooms(ours);
             _screens.Friend.Rooms = _rooms;
-            _friend = MadeUpFriend.Create(_friendsLine, isCreator, _room, _stage.Arenas.Count, fights ? mind : null);
+            _friend = MadeUpFriend.Create(_friendsLine, isCreator, _room, _stage.Arenas.Count, fights);
             _friend.enabled = isHere;
             yield return Tap("friend-entry");
             yield return Arena.Until(GameScreen.Friend);

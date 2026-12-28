@@ -10,6 +10,7 @@ namespace Threnos.Game
     internal sealed class PlayableFighter
     {
         [SerializeField] private TextAsset _file;
+        [SerializeField, Tooltip("What the computer likes to do with this fighter.")] private TextAsset _habits;
         [SerializeField, Tooltip("A scene of the build that holds nothing but the body.")] private string _scene;
         [SerializeField, Tooltip("The same for the other player, when that body has other colors. Empty: it is the same one.")]
         private string _otherScene;
@@ -18,6 +19,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The light of the specials.")] private Color _light = Color.white;
 
         public TextAsset File => _file;
+        public TextAsset Habits => _habits;
         public string Scene => _scene;
         public string OtherScene => string.IsNullOrEmpty(_otherScene) ? _scene : _otherScene;
 

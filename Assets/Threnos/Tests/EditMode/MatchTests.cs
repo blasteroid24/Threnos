@@ -229,7 +229,7 @@ namespace Threnos.Tests
         private static Match NewMatch(int seed)
         {
             var marrow = FighterFile.Parse(Load("marrow-quill"));
-            return new Match(marrow, marrow, new OpponentMind(MindFile.Parse(Load("opponent-medium")), seed));
+            return new Match(marrow, marrow, new OpponentMind(SixFighters.LoadMind(), seed));
         }
 
         private static string Load(string name) =>

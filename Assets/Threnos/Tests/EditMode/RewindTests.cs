@@ -21,7 +21,7 @@ namespace Threnos.Tests
         private const int LongestMatch = 40000;
 
         private FighterData[] _fighters;
-        private MindData _mind;
+        private Dictionary<string, MindData> _minds;
 
         private enum Hands
         {
@@ -34,7 +34,7 @@ namespace Threnos.Tests
         public void Load()
         {
             _fighters = SixFighters.Load();
-            _mind = SixFighters.LoadMind();
+            _minds = SixFighters.LoadMinds();
         }
 
         /// <summary>At every tick of every match. A second match with the same presses is never taken back.</summary>
@@ -121,7 +121,7 @@ namespace Threnos.Tests
             var hands = (Hands)(number / Pairs % 3);
             var (match, straight) = (NewMatch(number, hands), NewMatch(number, hands));
             var (first, second) = PressesOf(number);
-            var echo = hands == Hands.EchoAgainstEcho ? new OpponentMind(_mind, number + 5000) : null;
+            var echo = hands == Hands.EchoAgainstEcho ? new OpponentMind(_minds[PairOf(number).Item1.Id], number + 5000) : null;
             var saved = new SavedMoment[RewindTicks + 1];
             for (var i = 0; i < saved.Length; i++) saved[i] = new SavedMoment();
             var pressed = new (FighterInput First, FighterInput Second)[RewindTicks + 1];
@@ -202,7 +202,7 @@ namespace Threnos.Tests
             if (hands == Hands.TwoPeople) return TwoPeople(number);
 
             var (fighter, opponent) = PairOf(number);
-            return new Match(fighter, opponent, new OpponentMind(_mind, number + 1));
+            return new Match(fighter, opponent, new OpponentMind(_minds[opponent.Id], number + 1));
         }
 
         private Match TwoPeople(int number)

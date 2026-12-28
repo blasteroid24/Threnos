@@ -11,13 +11,14 @@ namespace Threnos.Tests
     {
         private readonly TickTimer _timer = new TickTimer();
         private FighterData[] _fighters;
+        private MindData[] _minds;
         private OpponentMind _mind;
         private int _round;
 
         public Room Room { get; private set; }
 
-        /// <param name="mind">How the friend fights. Null to stand still.</param>
-        public static MadeUpFriend Create(ILine line, bool isCreator, TrainingRoom room, int arenas, MindData mind)
+        /// <param name="fights">False: the friend stands still.</param>
+        public static MadeUpFriend Create(ILine line, bool isCreator, TrainingRoom room, int arenas, bool fights)
         {
             var friend = new GameObject("Made-up friend").AddComponent<MadeUpFriend>();
 
@@ -27,7 +28,7 @@ namespace Threnos.Tests
             friend._fighters = texts.Select(FighterFile.Parse).ToArray();
             friend.Room = new Room(
                 line, isCreator, RulesPrint.Of(texts.Prepend(Application.version)), texts.Length, arenas);
-            if (mind != null) friend._mind = new OpponentMind(mind, 5);
+            if (fights) friend._minds = texts.Select((_, fighter) => room.MindOf(fighter)).ToArray();
             return friend;
         }
 
@@ -43,9 +44,10 @@ namespace Threnos.Tests
 
         private FighterInput Decide()
         {
-            if (_mind == null || Room.Side == null) return default;
+            if (_minds == null || Room.Side == null) return default;
 
             var match = Room.Side.Match;
+            _mind ??= new OpponentMind(_minds[Room.MatchFighter], 5);
             if (match.Round != _round) _mind.Forget(match.Fight.Fighter);
             _round = match.Round;
             return match.Phase == MatchPhase.Fighting ? _mind.Decide(match.Fight.Fighter) : default;

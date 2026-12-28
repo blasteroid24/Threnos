@@ -51,13 +51,12 @@ namespace Threnos.Tests
 
             var fighter = FighterFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "marrow-quill.json").text);
             var other = FighterFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "bako-thorne.json").text);
-            var mind = MindFile.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "opponent-medium.json").text);
             var creator = new Room(ours.Line, isCreator: true, rules: 7, fighters: 2, arenas: 1);
             var guest = new Room(theirs.Line, isCreator: false, rules: 7, fighters: 2, arenas: 1);
             guest.ChooseFighter(1);
             creator.SayReady();
             guest.SayReady();
-            var (creatorMind, guestMind) = (new OpponentMind(mind, 1), new OpponentMind(mind, 2));
+            var (creatorMind, guestMind) = (new OpponentMind(MindOf("marrow-quill"), 1), new OpponentMind(MindOf("bako-thorne"), 2));
             var (creatorRound, guestRound) = (0, 0);
             var timer = new TickTimer();
             var (jumps, start) = (0, Time.realtimeSinceStartup);
@@ -180,6 +179,10 @@ namespace Threnos.Tests
             }
             while (Time.realtimeSinceStartup < end);
         }
+
+        private static MindData MindOf(string fighter) => MindFile.Parse(
+            AssetDatabase.LoadAssetAtPath<TextAsset>(Data + "opponent-medium.json").text,
+            AssetDatabase.LoadAssetAtPath<TextAsset>(Data + $"Habits/{fighter}.json").text);
 
         private static FighterInput Decide(Room room, OpponentMind mind, ref int round)
         {

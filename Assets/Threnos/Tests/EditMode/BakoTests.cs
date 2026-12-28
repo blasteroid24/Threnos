@@ -369,7 +369,7 @@ namespace Threnos.Tests
 
             string Play()
             {
-                var echo = MindFile.Parse(Text("opponent-medium"));
+                var echo = SixFighters.LoadMind();
                 var match = new Match(_bakoData, _marrowData, new OpponentMind(echo, 7));
                 var presses = new[] { Light, Heavy, Palm, Special | Down, Special | Forward, Palm | Forward };
                 for (var tick = 0; tick < 3000; tick++)
@@ -381,7 +381,7 @@ namespace Threnos.Tests
         [Test]
         public void OnlyGrabbing_DoesNotBeatEcho()
         {
-            var echo = MindFile.Parse(Text("opponent-medium"));
+            var echo = SixFighters.LoadMind();
             for (var seed = 0; seed < 10; seed++)
             {
                 var match = new Match(_bakoData, _marrowData, new OpponentMind(echo, seed));

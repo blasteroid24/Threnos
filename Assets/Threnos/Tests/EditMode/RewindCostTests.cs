@@ -28,7 +28,7 @@ namespace Threnos.Tests
             var bako = SixFighters.Load("bako-thorne");
             var oriel = SixFighters.Load("oriel-dace");
             _match = againstEcho
-                ? new Match(bako, oriel, new OpponentMind(SixFighters.LoadMind(), seed: 1))
+                ? new Match(bako, oriel, new OpponentMind(SixFighters.LoadMind(oriel.Id), seed: 1))
                 : new Match(bako, oriel);
             var (first, second) = (new RandomPresses(bako, 1), new RandomPresses(oriel, 2));
             for (var i = 0; i < _first.Length; i++) (_first[i], _second[i]) = (first.Next(), second.Next());

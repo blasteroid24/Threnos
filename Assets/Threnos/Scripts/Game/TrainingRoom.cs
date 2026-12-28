@@ -29,7 +29,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Only in a match.")] private FighterStage _stage;
         [SerializeField, Tooltip("Only in a match: the scene with the computer's body.")] private string _echoScene;
         [SerializeField, Tooltip("Only in a match: the opponent's numbers.")] private TextAsset _opponentFile;
-        [SerializeField, Tooltip("Only in a match: how the computer plays.")] private TextAsset _mindFile;
+        [SerializeField, Tooltip("Only in a match: how good the computer is. What it likes to do is with each fighter.")]
+        private TextAsset _mindFile;
         [SerializeField] private BoxView _boxView;
         [SerializeField] private SideCamera _sideCamera;
         [SerializeField] private TrainingHud _hud;
@@ -111,7 +112,7 @@ namespace Threnos.Game
         {
             _devTools = DevTools.AreOn;
             StandsBy = _isMatch;
-            if (_isMatch) _mind = MindFile.Parse(_mindFile.text);
+            if (_isMatch) _mind = MindOf(Array.FindIndex(_fighters, fighter => fighter.File == _opponentFile));
             SetUp(0);
             _vibration = new Vibration();
             _touchReader = new TouchReader(_touchPad);
@@ -129,6 +130,9 @@ namespace Threnos.Game
             BuildHud();
             ResetFight();
         }
+
+        /// <summary>How the computer plays this fighter.</summary>
+        internal MindData MindOf(int fighter) => MindFile.Parse(_mindFile.text, _fighters[fighter].Habits.text);
 
         /// <summary>Asks for the computer's body. <see cref="IsWaiting"/> says when everybody is there.</summary>
         internal void CallEcho() => _stage.Call(_fighters[Chosen].Scene, _echoScene);

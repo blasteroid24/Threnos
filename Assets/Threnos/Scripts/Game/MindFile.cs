@@ -5,35 +5,50 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Reads how the computer opponent plays from JSON. The field names here are the file format.</summary>
+    /// <summary>Reads how the computer opponent plays from JSON: one file says how good it is, and one for each fighter what it likes to do.
+    /// The field names here are the file format.</summary>
     public static class MindFile
     {
         private const char PressSeparator = '+';
 
-        public static MindData Parse(string json)
+        /// <param name="habits">The file of habits of the fighter it plays.</param>
+        public static MindData Parse(string json, string habits)
         {
             var file = JsonUtility.FromJson<MindEntry>(json);
-            if (file == null || file.ranges == null || file.attacks == null)
-                throw new FormatException("The opponent file needs 'ranges' and 'attacks'.");
-
             return new MindData(
                 file.id, file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
-                file.dodgeChance, file.punishChance, file.comboChance, file.specialChance, file.finisherChance,
-                file.dashChance, file.warinessPerHit, file.mostWariness, file.recognizeAfter,
-                file.recognizeChance, file.rowKnownAfter, file.rowChance, file.ranges.Select(ToRange).ToArray(),
-                file.attacks.Select(ToAttack).ToArray());
+                file.dodgeChance, file.punishChance, file.comboChance, file.specialChance, file.warinessPerHit,
+                file.mostWariness, file.recognizeAfter, file.recognizeChance, file.rowKnownAfter, file.rowChance,
+                ParseHabits(habits));
         }
+
+        public static HabitsData ParseHabits(string json)
+        {
+            var file = JsonUtility.FromJson<HabitsEntry>(json);
+            if (file == null || file.ranges == null || file.attacks == null)
+                throw new FormatException("A file of habits needs 'ranges' and 'attacks'.");
+
+            return new HabitsData(
+                file.fighter, file.dashChance, file.ranges.Select(ToRange).ToArray(), file.attacks.Select(ToAttack).ToArray(),
+                ToMoves(file.afterHit), ToMoves(file.whenAttacked));
+        }
+
+        private static MoveHabit[] ToMoves(MoveEntry[] entries) => entries == null
+            ? Array.Empty<MoveHabit>()
+            : entries.Select(entry => new MoveHabit(entry.move, entry.farthest, entry.chance)).ToArray();
 
         private static RangeHabits ToRange(RangeEntry entry) => new RangeHabits(
             entry.farthest, entry.approach, entry.retreat, entry.sidestep, entry.rest, entry.attack);
 
         private static AttackString ToAttack(AttackEntry entry)
         {
-            if (!string.IsNullOrEmpty(entry.special))
-                return new AttackString(entry.special, entry.farthest, entry.weight);
+            // A number that is not in the file is read as 0.
+            int? onGuard = entry.weightOnGuard == 0 ? null : entry.weightOnGuard;
+            if (!string.IsNullOrEmpty(entry.move))
+                return new AttackString(entry.move, entry.farthest, entry.weight, entry.nearest, onGuard);
             if (entry.presses == null)
-                throw new FormatException("An attack of the opponent has no 'presses' and no 'special'.");
-            return new AttackString(entry.presses.Select(ToPress).ToArray(), entry.farthest, entry.weight);
+                throw new FormatException("An attack of the opponent has no 'presses' and no 'move'.");
+            return new AttackString(entry.presses.Select(ToPress).ToArray(), entry.farthest, entry.weight, entry.nearest, onGuard);
         }
 
         /// <summary>One press is written like "Light" or "Down+Heavy".</summary>
@@ -63,16 +78,23 @@ namespace Threnos.Game
             public int punishChance;
             public int comboChance;
             public int specialChance;
-            public int finisherChance;
-            public int dashChance;
             public int warinessPerHit;
             public int mostWariness;
             public int recognizeAfter;
             public int recognizeChance;
             public int rowKnownAfter;
             public int rowChance;
+        }
+
+        [Serializable]
+        private sealed class HabitsEntry
+        {
+            public string fighter;
+            public int dashChance;
             public RangeEntry[] ranges;
             public AttackEntry[] attacks;
+            public MoveEntry[] afterHit;
+            public MoveEntry[] whenAttacked;
         }
 
         [Serializable]
@@ -90,9 +112,19 @@ namespace Threnos.Game
         private sealed class AttackEntry
         {
             public string[] presses;
-            public string special;
+            public string move;
+            public int nearest;
             public int farthest;
             public int weight;
+            public int weightOnGuard;
+        }
+
+        [Serializable]
+        private sealed class MoveEntry
+        {
+            public string move;
+            public int farthest;
+            public int chance;
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -26,13 +27,13 @@ namespace Threnos.Tests
         private static readonly LineQuality CutLine = new LineQuality(0, 0, 100);
 
         private FighterData[] _fighters;
-        private MindData _mind;
+        private Dictionary<string, MindData> _minds;
 
         [OneTimeSetUp]
         public void Load()
         {
             _fighters = SixFighters.Load();
-            _mind = SixFighters.LoadMind();
+            _minds = SixFighters.LoadMinds();
         }
 
         /// <summary>All 36 pairs, one half of the matches played by the computer opponent on both sides and the other half at random.</summary>
@@ -145,7 +146,7 @@ namespace Threnos.Tests
         [Test]
         public void Offline_AFrameIsReachedOnItsTick()
         {
-            var match = new Match(_fighters[3], _fighters[5], new OpponentMind(_mind, 1));
+            var match = new Match(_fighters[3], _fighters[5], new OpponentMind(_minds[_fighters[5].Id], 1));
             var presses = new RandomPresses(_fighters[3], 2);
             for (var tick = 0; tick < 6000; tick++)
             {
@@ -225,8 +226,8 @@ namespace Threnos.Tests
             var isEcho = (number + number / _fighters.Length) % 2 == 0;
             return new OnlineMatch(
                 fighter, opponent,
-                isEcho ? new EchoHands(_mind, 2 * number + 1, playsFighter: true) : new RandomHands(fighter, 2 * number + 1),
-                isEcho ? new EchoHands(_mind, 2 * number + 2, playsFighter: true) : new RandomHands(opponent, 2 * number + 2),
+                isEcho ? new EchoHands(_minds[fighter.Id], 2 * number + 1, playsFighter: true) : new RandomHands(fighter, 2 * number + 1),
+                isEcho ? new EchoHands(_minds[opponent.Id], 2 * number + 2, playsFighter: true) : new RandomHands(opponent, 2 * number + 2),
                 line, inputDelay, number, headStart: number % (MostHeadStart + 1));
         }
 

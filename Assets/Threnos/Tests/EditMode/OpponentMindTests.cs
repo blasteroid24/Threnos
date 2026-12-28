@@ -21,7 +21,7 @@ namespace Threnos.Tests
         public void SetUp()
         {
             _marrow = FighterFile.Parse(Load("marrow-quill"));
-            _medium = MindFile.Parse(Load("opponent-medium"));
+            _medium = SixFighters.LoadMind();
         }
 
         // The kick hits on frame 14. Seen 10 ticks late there is still time for the guard; seen 14 late there is none.
@@ -284,25 +284,23 @@ namespace Threnos.Tests
 
         /// <summary>Stands still and only ever blocks.</summary>
         private static MindData Blocker(int reaction, int blockChance, int spread = 0, int recognizeChance = 0) => new MindData(
-            "Blocker", reaction, spread, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 0, 0, 2, recognizeChance, 2, 0,
-            new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
-            new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
+            "Blocker", reaction, spread, 30, 0, blockChance, 0, 0, 0, 0, 0, 0, 2, recognizeChance, 2, 0,
+            StandsStill(new AttackString(new[] { FighterButtons.Light }, 1, 1)));
 
         /// <summary>Blocks and hits back every time, with a jab from close and a palm from a little farther.</summary>
         private static MindData Punisher() => new MindData(
-            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0,
-            new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
-            new[]
-            {
+            "Punisher", 10, 0, 30, 0, 100, 0, 100, 0, 0, 0, 0, 1, 0, 2, 0,
+            StandsStill(
                 new AttackString(new[] { FighterButtons.Light }, 1200, 1000),
-                new AttackString(new[] { FighterButtons.Forward | FighterButtons.Palm }, 1450, 1),
-            });
+                new AttackString(new[] { FighterButtons.Forward | FighterButtons.Palm }, 1450, 1)));
 
         /// <summary>Stands still, and only guards against a row it knows.</summary>
         private static MindData RowKnower(int rowChance) => new MindData(
-            "Row knower", 10, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, rowChance,
-            new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) },
-            new[] { new AttackString(new[] { FighterButtons.Light }, 1, 1) });
+            "Row knower", 10, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, rowChance,
+            StandsStill(new AttackString(new[] { FighterButtons.Light }, 1, 1)));
+
+        private static HabitsData StandsStill(params AttackString[] attacks) =>
+            new HabitsData("nobody", 0, new[] { new RangeHabits(9000, 0, 0, 0, 1, 0) }, attacks);
 
         private static string JabJabKick(Match match)
         {

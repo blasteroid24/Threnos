@@ -20,7 +20,7 @@ namespace Threnos.Tests
         public void SetUp()
         {
             var marrow = FighterFile.Parse(Text("marrow-quill"));
-            _match = new Match(marrow, marrow, new OpponentMind(MindFile.Parse(Text("opponent-medium")), 1)) { OpponentRests = true };
+            _match = new Match(marrow, marrow, new OpponentMind(SixFighters.LoadMind(), 1)) { OpponentRests = true };
             _heard = new List<(RoundCue, int)>();
         }
 

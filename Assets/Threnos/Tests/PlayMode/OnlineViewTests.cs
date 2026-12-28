@@ -50,7 +50,6 @@ namespace Threnos.Tests
         public IEnumerator TheRealArena_ShowsAMatchOverABadLine_WithoutAFault()
         {
             var room = Object.FindAnyObjectByType<TrainingRoom>();
-            var mind = MindFile.Parse(((TextAsset)typeof(TrainingRoom).GetField("_mindFile", Hidden).GetValue(room)).text);
             for (var fighter = 0; fighter < Fighters; fighter++)
             {
                 room.enabled = true;
@@ -64,7 +63,7 @@ namespace Threnos.Tests
                 var them = new RollbackSide(other, own, isFirst: false, inputDelay: 2);
                 Set(room, nameof(TrainingRoom.Match), us.Match);
                 Set(room, nameof(TrainingRoom.Fight), us.Match.Fight);
-                var (ourMind, theirMind) = (new OpponentMind(mind, fighter + 1), new OpponentMind(mind, fighter + 101));
+                var (ourMind, theirMind) = (new OpponentMind(room.MindOf(fighter), fighter + 1), new OpponentMind(room.MindOf(0), fighter + 101));
                 var (ourRound, theirRound) = (0, 0);
                 var jumps = 0;
                 for (var now = 0; now < Ticks; now++)

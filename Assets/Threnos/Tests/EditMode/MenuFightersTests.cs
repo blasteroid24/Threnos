@@ -34,6 +34,7 @@ namespace Threnos.Tests
             var room = OpenRoom();
             Assert.That(room.Fighters.Select(fighter => fighter.File.name), Is.EqualTo(Files));
             Assert.That(room.Fighters.Select(fighter => FighterFile.Parse(fighter.File.text).Id), Is.EqualTo(Files), "The texts are found by both.");
+            Assert.That(room.Fighters.Select(fighter => MindFile.ParseHabits(fighter.Habits.text).Fighter), Is.EqualTo(Files), "The computer plays them.");
             Assert.That(room.Fighters.Select(fighter => fighter.Scene), Is.EqualTo(Scenes));
             // Everybody can meet themselves. Only Marrow has other colors for that, which are Echo's.
             Assert.That(room.Fighters.Select(fighter => fighter.OtherScene), Is.EqualTo(Scenes.Select(name => name == "Marrow" ? "Echo" : name)));

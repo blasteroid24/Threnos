@@ -20,7 +20,7 @@ namespace Threnos.Tests
         /// <summary>Loaded from the files and never changed. Only which one a field points to can change.</summary>
         private static readonly HashSet<Type> LoadedOnce = new HashSet<Type>
         {
-            typeof(FighterData), typeof(MoveData), typeof(MindData), typeof(BombData), typeof(AttackString),
+            typeof(FighterData), typeof(MoveData), typeof(MindData), typeof(HabitsData), typeof(BombData), typeof(AttackString),
         };
 
         private static readonly Dictionary<string, string> NotSaved = new Dictionary<string, string>
@@ -46,11 +46,11 @@ namespace Threnos.Tests
         {
             var fighter = SixFighters.Load(fighterFile);
             var opponent = SixFighters.Load(opponentFile);
-            var mind = SixFighters.LoadMind();
+            var mind = SixFighters.LoadMind(opponentFile);
             _visited.Clear();
             _leftOut.Clear();
             _slots.Clear();
-            _loaded = fighter.Moves.Concat(opponent.Moves).Concat<object>(mind.Attacks).ToArray();
+            _loaded = fighter.Moves.Concat(opponent.Moves).Concat<object>(mind.Habits.Attacks).ToArray();
 
             var match = new Match(fighter, opponent, new OpponentMind(mind, seed: 3));
             var presses = new RandomPresses(fighter, seed: 4);

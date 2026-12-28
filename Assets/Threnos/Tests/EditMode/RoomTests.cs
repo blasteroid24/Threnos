@@ -23,7 +23,6 @@ namespace Threnos.Tests
         private static readonly LineQuality BadLine = new LineQuality(4, 3, 5);
 
         private FighterData[] _data;
-        private MindData _mind;
         private ByteLine _creatorLine;
         private ByteLine _guestLine;
         private Room _creator;
@@ -34,7 +33,6 @@ namespace Threnos.Tests
         public void OpenTheRoom()
         {
             _data = SixFighters.Load();
-            _mind = SixFighters.LoadMind();
             Open(BadLine, Rules);
         }
 
@@ -404,8 +402,11 @@ namespace Threnos.Tests
 
         private void Prepare(Room room) => room.SayPrepared(_data[room.MatchFighter], _data[room.MatchOtherFighter]);
 
-        private IHands[] Hands(int seed) =>
-            new IHands[] { new EchoHands(_mind, seed, playsFighter: true), new EchoHands(_mind, seed + 50, playsFighter: true) };
+        private IHands[] Hands(int seed) => new IHands[]
+        {
+            new EchoHands(SixFighters.LoadMind(_data[_creator.MatchFighter].Id), seed, playsFighter: true),
+            new EchoHands(SixFighters.LoadMind(_data[_guest.MatchFighter].Id), seed + 50, playsFighter: true),
+        };
 
         private void Pass(int ticks, IHands[] hands = null, bool guestIsAway = false)
         {

@@ -12,7 +12,6 @@ namespace Threnos.Tests
         public void TheSameMatch_SeenFromTheOtherSide_StaysTheSame_ForEveryPair()
         {
             var fighters = SixFighters.Load();
-            var mind = SixFighters.LoadMind();
             var (here, there) = (new SavedMoment(), new SavedMoment());
             for (var pair = 0; pair < fighters.Length * fighters.Length; pair++)
             {
@@ -20,8 +19,8 @@ namespace Threnos.Tests
                 var first = new Match(one, two);
                 var second = new Match(two, one, isSecond: true);
                 var hands = pair % 2 == 0;
-                IHands oneHands = hands ? new EchoHands(mind, pair, playsFighter: true) : new RandomHands(one, pair);
-                IHands twoHands = hands ? new EchoHands(mind, pair + 100, playsFighter: false) : new RandomHands(two, pair + 100);
+                IHands oneHands = hands ? new EchoHands(SixFighters.LoadMind(one.Id), pair, playsFighter: true) : new RandomHands(one, pair);
+                IHands twoHands = hands ? new EchoHands(SixFighters.LoadMind(two.Id), pair + 100, playsFighter: false) : new RandomHands(two, pair + 100);
                 var tick = 0;
                 for (; first.Phase != MatchPhase.MatchOver && tick < LongestMatch; tick++)
                 {

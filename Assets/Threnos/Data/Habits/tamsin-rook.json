@@ -1,0 +1,26 @@
+{
+  "fighter": "tamsin-rook",
+  "dashChance": 25,
+  "ranges": [
+    { "farthest": 1250, "approach": 5, "retreat": 30, "sidestep": 12, "rest": 8, "attack": 45 },
+    { "farthest": 2700, "approach": 14, "retreat": 16, "sidestep": 14, "rest": 16, "attack": 40 },
+    { "farthest": 5600, "approach": 55, "retreat": 4, "sidestep": 13, "rest": 16, "attack": 12 }
+  ],
+  "attacks": [
+    { "presses": ["Light", "Light", "Light"], "farthest": 1250, "weight": 2 },
+    { "presses": ["Light", "Light", "Heavy"], "farthest": 1250, "weight": 3 },
+    { "presses": ["Light", "Light", "Forward+Palm"], "farthest": 1250, "weight": 2 },
+    { "presses": ["Down+Heavy", "Forward+Palm"], "farthest": 1250, "weight": 2 },
+    { "presses": ["Heavy", "Heavy"], "farthest": 1500, "weight": 3 },
+    { "presses": ["Down+Palm"], "farthest": 1650, "weight": 3 },
+    { "presses": ["DashForward+Heavy"], "nearest": 1500, "farthest": 2300, "weight": 1 },
+    { "presses": ["Palm", "Light", "Light", "Heavy"], "nearest": 1200, "farthest": 2700, "weight": 4 },
+    { "move": "flare", "nearest": 900, "farthest": 1700, "weight": 2 },
+    { "move": "long-haul", "nearest": 1200, "farthest": 2000, "weight": 2 }
+  ],
+  "afterHit": [
+    { "move": "lamps-home", "farthest": 1700, "chance": 25 },
+    { "move": "long-haul", "farthest": 2000, "chance": 45 },
+    { "move": "flare", "farthest": 1700, "chance": 100 }
+  ]
+}
