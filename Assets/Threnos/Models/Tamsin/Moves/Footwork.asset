@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fad0e993e779946038ada770e391f8af, type: 3}
   m_Name: Footwork
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Footwork
-  _stance: {fileID: -623603649343465320, guid: a176793fbea6c407d802927aaa040643, type: 3}
+  _stance: {fileID: -623603649343465320, guid: 28fea921b757442c869f6951d135a530, type: 3}
   _guard: {fileID: -623603649343465320, guid: 160fb5a5692a4c4b95d4464fada4cc9e, type: 3}
-  _walkForward: {fileID: -623603649343465320, guid: 90073f41326c84bd391f793831f05807, type: 3}
+  _walkForward: {fileID: -623603649343465320, guid: a7a92187661043ff9ba824ab96ce705b, type: 3}
   _forwardStride: 0.86
-  _walkBack: {fileID: -623603649343465320, guid: e9c69cd2e7b9c48a1a2c12a1af28fed6, type: 3}
+  _walkBack: {fileID: -623603649343465320, guid: 1b9b1a5337b24f869091669454d3b1cd, type: 3}
   _backStride: 0.84
-  _sidestepLeft: {fileID: -623603649343465320, guid: 1a087c152af044f349c64aa0499edf14, type: 3}
-  _sidestepRight: {fileID: -623603649343465320, guid: 53587356a48b6420993d140f469f8455, type: 3}
+  _sidestepLeft: {fileID: -623603649343465320, guid: f424f16ceaf84120add9eb633a00a184, type: 3}
+  _sidestepRight: {fileID: -623603649343465320, guid: 748da5f056244fd5801999de66215533, type: 3}
   _dashForward: {fileID: -623603649343465320, guid: 0ddeb99c795a4ddf9d7fa37467990f64, type: 3}
   _dashBack: {fileID: -623603649343465320, guid: 420c6ee6cb384377b393f4e212e4245d, type: 3}
   _openHands: 0

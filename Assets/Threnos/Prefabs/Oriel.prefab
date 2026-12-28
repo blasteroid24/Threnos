@@ -322,7 +322,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fd063390379264f2788f9b766f1e537d, type: 2}
   - {fileID: 11400000, guid: 161ea9906198648ce8d63a03e9d588bd, type: 2}
   - {fileID: 11400000, guid: 2cccac3ea130d49b4b300ecc6c096c9a, type: 2}
-  _footwork: {fileID: 11400000, guid: c02325d40977c4df98b9ba06dadbc6a8, type: 2}
+  _footwork: {fileID: 11400000, guid: a86d7d54c77104adcaccf4de7e480247, type: 2}
   _reactions: {fileID: 11400000, guid: b5b10cb4e46164639a8a1312a8c9caa9, type: 2}
   _finisher: {fileID: 11400000, guid: 25cd28e0f2652491dacaa4922383c58f, type: 2}
   _afterimages: {fileID: 5499056355447254809}

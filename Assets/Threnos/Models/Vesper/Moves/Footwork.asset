@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fad0e993e779946038ada770e391f8af, type: 3}
   m_Name: Footwork
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.Footwork
-  _stance: {fileID: -623603649343465320, guid: 27b697f3365a421db3596dd8a61e486a, type: 3}
+  _stance: {fileID: -623603649343465320, guid: 065da868f9ae4ad5a71c2779d0c3468c, type: 3}
   _guard: {fileID: -623603649343465320, guid: 2fede79596344849adaaaafe3f51ff26, type: 3}
   _walkForward: {fileID: -623603649343465320, guid: 1e2dd47e506c46b0a49c09c2bc206a03, type: 3}
   _forwardStride: 1.5
@@ -24,6 +24,8 @@ MonoBehaviour:
   _dashBack: {fileID: -623603649343465320, guid: d741a1d1c15f46bf9aefb6e82732dac1, type: 3}
   _openHands: 0.85
   _plantsFeet: 1
+  _walksUnplanted: 0
+  _opensFinisherUnplanted: 0
   _hearsBothFeet: 1
   _forwardStep: 0.433
   _backStep: 0.412
