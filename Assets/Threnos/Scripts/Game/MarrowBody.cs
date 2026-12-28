@@ -166,6 +166,8 @@ namespace Threnos.Game
 
         public override void Learn(AnimationClip clip) => _player.Add(clip);
 
+        public override void Unlearn() => _player.RemoveAdded();
+
         public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
         {
             LetGoOfFloor();

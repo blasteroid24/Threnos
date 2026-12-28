@@ -636,13 +636,16 @@ MonoBehaviour:
   _isMatch: 0
   _fighters:
   - _file: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
-    _view: {fileID: 128696347}
+    _scene: 
+    _otherScene: 
     _style: Close-range striker
     _portrait: {fileID: 0}
     _light: {r: 0.05, g: 0.72, b: 0.68, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dummyView: {fileID: 1433547258}
-  _opponentView: {fileID: 0}
+  _fighterView: {fileID: 128696347}
+  _stage: {fileID: 0}
+  _echoScene: 
   _opponentFile: {fileID: 0}
   _mindFile: {fileID: 0}
   _boxView: {fileID: 1183876672}
@@ -774,13 +777,7 @@ MonoBehaviour:
   _humSource: {fileID: 1078830837}
   _lost: {fileID: 8300000, guid: 551e994647960403987a57d91919478d, type: 3}
   _catch: {fileID: 8300000, guid: 645d47053c1544782b21a139db86497a, type: 3}
-  _answer: {fileID: 8300000, guid: bbe58d980c8304525a027d4bb226d85c, type: 3}
   _groundToll: {fileID: 8300000, guid: 1911f897e3068468e962cae397c03811, type: 3}
-  _tolls:
-  - {fileID: 8300000, guid: 5c99756480d714d6580faab7f082b130, type: 3}
-  - {fileID: 8300000, guid: d17e59f278bcc4c919b6d036e445af37, type: 3}
-  - {fileID: 8300000, guid: 2840b436c2c9d499b841b111d998be37, type: 3}
-  _moonburst: {fileID: 8300000, guid: ae0660d368e8948dda3b890e1cbd1455, type: 3}
   _lantern: {fileID: 1078830838}
   _magnets: {fileID: 1078830839}
   _stone: {fileID: 1078830840}

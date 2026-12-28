@@ -91,7 +91,9 @@ namespace Threnos.Tests
             Assert.That((_room.IsOnline, _room.Chosen), Is.EqualTo((true, Tamsin)));
             Assert.That(_room.Match, Is.SameAs(_screens.Friend.Room.Side.Match));
             Assert.That(_room.OpponentView.name, Does.StartWith("Vesper"));
-            Assert.That(_room.OpponentView.SoftShadow.sharedMaterial, Is.SameAs(OwnShadowOf(Vesper)));
+            Assert.That(_room.FighterView.name, Is.EqualTo("Tamsin"));
+            var look = Object.FindAnyObjectByType<ArenaLook>();
+            Assert.That(_room.OpponentView.SoftShadow.sharedMaterial, Is.SameAs(look.SoftShadow));
             yield return new WaitForSecondsRealtime(1f);
             Assert.That(IsShown("connection"), Is.True);
 
@@ -199,6 +201,27 @@ namespace Threnos.Tests
             Assert.That(State("other-seat"), Is.EqualTo("LOOKING AT THE RESULT"));
         }
 
+        /// <summary>The friend's body came with the first match. The arena it stood in is gone by the second.</summary>
+        [UnityTest]
+        public IEnumerator AfterAMatch_TheSameTwoCanMeetAgain_InAnotherArena()
+        {
+            yield return OpenFriendPage(isCreator: false, fights: false);
+            _friend.Room.ChooseFighter(Vesper);
+            yield return BeginFight();
+            yield return new WaitForSecondsRealtime(3f);
+            _friend.Room.Side.Match.Fight.HurtFighter(1);
+            yield return Arena.Until(GameScreen.Result);
+            yield return Tap("to-menu");
+            yield return Arena.Until(GameScreen.Room);
+
+            yield return Tap("room-arena-" + Theater);
+            _friend.Room.SayReady();
+            yield return Tap("ready");
+            yield return Arena.Until(GameScreen.Fight);
+            Assert.That((_stage.Chosen, _screens.Friend.Room.MatchNumber), Is.EqualTo((Theater, 2)));
+            Assert.That(_room.OpponentView.name, Does.StartWith("Vesper"));
+        }
+
         [UnityTest]
         public IEnumerator WhenTheMatchEndsBehindThePausePage_TheResultComesAllTheSame()
         {
@@ -261,8 +284,6 @@ namespace Threnos.Tests
             yield return Tap("ready");
             yield return Arena.Until(GameScreen.Fight);
         }
-
-        private Material OwnShadowOf(int fighter) => _room.Fighters[fighter].View.SoftShadow.sharedMaterial;
 
         private string Text(string name) => _panel.Q<Label>(name).text;
 

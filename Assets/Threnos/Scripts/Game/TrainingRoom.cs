@@ -13,7 +13,6 @@ namespace Threnos.Game
     internal sealed class TrainingRoom : MonoBehaviour
     {
         private const int TestDamage = 20;
-        private const int NoGuest = -1;
 
         /// <summary>In the menu the fighter looks past the camera, to the words.</summary>
         private const float MenuTurnDegrees = 138f;
@@ -25,7 +24,10 @@ namespace Threnos.Game
         private PlayableFighter[] _fighters;
         [SerializeField] private InputActionAsset _actions;
         [SerializeField, Tooltip("Only in the white room.")] private DummyView _dummyView;
-        [SerializeField, Tooltip("Only in a match.")] private FighterView _opponentView;
+        [SerializeField, Tooltip("Only in the white room: the body of the player. In a match the bodies come and go.")]
+        private FighterView _fighterView;
+        [SerializeField, Tooltip("Only in a match.")] private FighterStage _stage;
+        [SerializeField, Tooltip("Only in a match: the scene with the computer's body.")] private string _echoScene;
         [SerializeField, Tooltip("Only in a match: the opponent's numbers.")] private TextAsset _opponentFile;
         [SerializeField, Tooltip("Only in a match: how the computer plays.")] private TextAsset _mindFile;
         [SerializeField] private BoxView _boxView;
@@ -43,15 +45,13 @@ namespace Threnos.Game
         private FighterControls _fighterControls;
         private TestControls _testControls;
         private MindData _mind;
-        private FighterView _fighterView;
+        private FighterView _opponentView;
+        private Fight _shownInMenu;
         private int _speed;
         private bool _paused;
         private bool _isHeld;
         private bool _devTools;
         private bool _practises;
-        private FighterView _echoBody;
-        private FighterView _guestBody;
-        private int _guestFighter = NoGuest;
         private Room _online;
         private MatchReport _report;
 
@@ -76,8 +76,14 @@ namespace Threnos.Game
         /// <summary>What the report of an online match says about the speed of the phone.</summary>
         internal FrameCost Cost { private get; set; }
 
-        /// <summary>The body on the other side.</summary>
+        /// <summary>The player's body. Null until it has arrived. After another choice the last one stays until the next is there.</summary>
+        internal FighterView FighterView => _fighterView;
+
+        /// <summary>The body on the other side. Null until <see cref="LetOpponentIn"/>.</summary>
         internal FighterView OpponentView => _opponentView;
+
+        /// <summary>Whether somebody who was called is still on the way.</summary>
+        internal bool IsWaiting => _isMatch && !_stage.HasEverybody;
 
         /// <summary>While true the buttons mean something else, but the fight goes on. Nobody can stop it for both.</summary>
         internal bool HearsNothing { private get; set; }
@@ -101,7 +107,7 @@ namespace Threnos.Game
         private void Awake()
         {
             _devTools = DevTools.AreOn;
-            _echoBody = _opponentView;
+            StandsBy = _isMatch;
             if (_isMatch) _mind = MindFile.Parse(_mindFile.text);
             SetUp(0);
             _vibration = new Vibration();
@@ -110,21 +116,26 @@ namespace Threnos.Game
             _testControls = new TestControls(_actions, _touchPad);
         }
 
-        /// <summary>Puts another fighter in the player's place. Only while there is no fight.</summary>
+        /// <summary>Puts another fighter in the player's place, as soon as they are loaded. Only while there is no fight.</summary>
         internal void Choose(int index)
         {
             if (!StandsBy) throw new InvalidOperationException("Nobody can be swapped during a fight.");
 
             SetUp(index);
             BuildHud();
-            ShowOnlyTheChosen();
-            _fighterView.StandAside(MenuTurnDegrees);
+            _stage.Call(_fighters[index].Scene, null);
             ResetFight();
         }
 
+        /// <summary>Asks for the computer's body. <see cref="IsWaiting"/> says when everybody is there.</summary>
+        internal void CallEcho() => _stage.Call(_fighters[Chosen].Scene, _echoScene);
+
+        /// <summary>Asks for the two of an online match. Everybody can meet everybody, also themselves.</summary>
+        internal void CallBoth(int own, int other) => _stage.Call(_fighters[own].Scene, _fighters[other].OtherScene);
+
         private void SetUp(int index)
         {
-            Seat(index, _echoBody);
+            Chosen = index;
             var fighter = FighterFile.Parse(_fighters[index].File.text);
             if (_isMatch)
             {
@@ -136,25 +147,39 @@ namespace Threnos.Game
             Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
         }
 
-        private void Seat(int index, FighterView other)
+        /// <summary>Somebody arrived or left. The opponent waits out of sight until they are let in.</summary>
+        private void MeetFighters()
         {
-            Chosen = index;
-            _fighterView = _fighters[index].View;
-            _opponentView = other;
-            _fighterView.Target = _opponentView;
-            if (_isMatch) _opponentView.Target = _fighterView;
+            if (_stage.Other == null)
+            {
+                _opponentView = null;
+
+                // Whoever still knows a body keeps its clips in the memory.
+                if (_fighterView != null) _fighterView.Target = null;
+            }
+
+            if (_stage.Own == _fighterView) return;
+
+            _fighterView = _stage.Own;
+            if (_fighterView == null) return;
+
+            _fighterView.StandAside(MenuTurnDegrees);
+            _fighterView.ResetTo(Fight, Fight.Fighter);
+            _shownInMenu = Fight;
+            _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView);
         }
 
-        /// <summary>Puts the two of an online match in place, while nothing can be seen. It begins by itself as soon as the other
-        /// device has done the same.</summary>
+        /// <summary>Puts the two of an online match in place, while nothing can be seen and after both have arrived. It begins by
+        /// itself as soon as the other device has done the same.</summary>
         /// <param name="report">Counts how it runs. Null when nobody wants to know.</param>
         internal void SetUpOnline(Room online, MatchReport report)
         {
             if (!StandsBy) throw new InvalidOperationException("There is a fight going on.");
+            if (IsWaiting) throw new InvalidOperationException("Somebody is still on the way.");
 
             var own = FighterFile.Parse(_fighters[online.MatchFighter].File.text);
             var other = FighterFile.Parse(_fighters[online.MatchOtherFighter].File.text);
-            Seat(online.MatchFighter, BodyFor(online.MatchOtherFighter));
+            Chosen = online.MatchFighter;
             online.SayPrepared(own, other);
             _online = online;
             _report = report;
@@ -162,8 +187,9 @@ namespace Threnos.Game
             Match = online.Side.Match;
             Fight = Match.Fight;
             BuildHud();
-            ShowOnlyTheChosen();
             LetOpponentIn();
+            var opponent = _fighters[online.MatchOtherFighter];
+            if (opponent.OtherScene != _echoScene) _effects.OpponentLook = new StrikeLook(opponent.Light, _opponentView);
             _sounds.Hush();
             _roundSounds.Hush();
             SetPaused(false);
@@ -173,49 +199,11 @@ namespace Threnos.Game
             StandsBy = false;
         }
 
-        /// <summary>Everybody can meet everybody, also themselves. The copy stays until another one is needed.</summary>
-        private FighterView BodyFor(int index)
-        {
-            if (_guestFighter != index)
-            {
-                RemoveGuest();
-                var prefab = _fighters[index].OtherBody;
-                if (prefab == null) return _echoBody;
-
-                _guestBody = Instantiate(prefab);
-                _guestFighter = index;
-            }
-
-            _guestBody.FlashShare = _effects.FlashShare;
-            return _guestBody;
-        }
-
-        private void RemoveGuest()
-        {
-            if (_guestBody != null) Destroy(_guestBody.gameObject);
-            _guestBody = null;
-            _guestFighter = NoGuest;
-        }
-
-        private void BuildHud()
-        {
-            _hud.Build(Fight, _touchPad, _devTools, Match);
-            _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView);
-            _effects.OpponentLook =
-                _guestBody == null || _opponentView != _guestBody ? null : new StrikeLook(_fighters[_guestFighter].Light, _guestBody);
-        }
-
-        private void ShowOnlyTheChosen()
-        {
-            foreach (var fighter in _fighters) fighter.View.IsPresent = fighter.View == _fighterView;
-            if (!_isMatch) return;
-
-            _echoBody.IsPresent = _opponentView == _echoBody;
-            if (_guestBody != null) _guestBody.IsPresent = _opponentView == _guestBody;
-        }
+        private void BuildHud() => _hud.Build(Fight, _touchPad, _devTools, Match);
 
         private void OnEnable()
         {
+            if (_isMatch) _stage.Changed += MeetFighters;
             _fighterControls.Enable();
             _testControls.Enable();
         }
@@ -223,6 +211,7 @@ namespace Threnos.Game
         private void Start()
         {
             BuildHud();
+            if (!_isMatch) _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView);
 
             // The arena waits for the player to choose something. The white room is only for us, and starts at once.
             if (_isMatch) StandBy();
@@ -241,20 +230,25 @@ namespace Threnos.Game
                 BuildHud();
             }
 
-            _opponentView.IsVisible = false;
+            _stage.Call(_fighters[Chosen].Scene, null);
             _sounds.Hush();
             _roundSounds.Hush();
-            ShowOnlyTheChosen();
-            _fighterView.StandAside(MenuTurnDegrees);
+            if (_fighterView != null) _fighterView.StandAside(MenuTurnDegrees);
             _roomLight.IsBehindMenu = true;
             ResetFight();
         }
 
-        /// <summary>The opponent is not in the menu. Call this while their place is out of the picture. The fighter turns to
-        /// them, and the light comes back.</summary>
+        /// <summary>The opponent is not in the menu. Call this when they have arrived, while their place is out of the picture. The
+        /// fighter turns to them, and the light comes back.</summary>
         internal void LetOpponentIn()
         {
-            _opponentView.IsVisible = true;
+            if (IsWaiting) throw new InvalidOperationException("Somebody is still on the way.");
+
+            _opponentView = _stage.Other;
+            _opponentView.Target = _fighterView;
+            _fighterView.Target = _opponentView;
+            _opponentView.ResetTo(Fight, Fight.Opponent);
+            _effects.OpponentLook = null;
             _fighterView.TurnBack();
             _roomLight.IsBehindMenu = false;
         }
@@ -272,23 +266,17 @@ namespace Threnos.Game
             StandsBy = false;
         }
 
-        /// <summary>Draws everything a fight can show once, for the loading screen. <see cref="StandBy"/> clears it.</summary>
+        /// <summary>Draws the effects and the words of a fight once, for the loading screen. <see cref="StandBy"/> clears it. The bodies
+        /// do the same when they arrive.</summary>
         internal void Rehearse()
         {
             _effects.Rehearse(_sideCamera.Camera);
-            foreach (var fighter in _fighters)
-            {
-                fighter.View.IsPresent = true;
-                fighter.View.ResetTo(Fight, Fight.Fighter);
-                fighter.View.Rehearse();
-            }
-
-            _opponentView.Rehearse();
             _hud.Rehearse();
         }
 
         private void OnDisable()
         {
+            if (_isMatch) _stage.Changed -= MeetFighters;
             _touchReader.Forget();
             _fighterControls.Disable();
             _testControls.Disable();
@@ -326,8 +314,9 @@ namespace Threnos.Game
             var ticks = _timer.Advance(Time.unscaledDeltaTime, 1);
             for (var i = 0; i < ticks; i++)
             {
-                _fighterView.ShowTick(Fight, Fight.Fighter);
-                _opponentView.ShowTick(Fight, Fight.Opponent);
+                // After another choice, whoever is still here goes on with their own numbers.
+                if (_fighterView != null) _fighterView.ShowTick(_shownInMenu, _shownInMenu.Fighter);
+                if (_opponentView != null) _opponentView.ShowTick(Fight, Fight.Opponent);
                 _roomLight.Rest();
             }
         }
@@ -441,9 +430,15 @@ namespace Threnos.Game
 
         private void ResetViews()
         {
-            _fighterView.ResetTo(Fight, Fight.Fighter);
-            if (_isMatch) _opponentView.ResetTo(Fight, Fight.Opponent);
-            else _dummyView.ResetTo(Fight);
+            // Behind the menu they may not have arrived yet. Then this is done when they come.
+            if (!_isMatch || _stage.HasOwn)
+            {
+                _fighterView.ResetTo(Fight, Fight.Fighter);
+                _shownInMenu = Fight;
+            }
+
+            if (_opponentView != null) _opponentView.ResetTo(Fight, Fight.Opponent);
+            if (!_isMatch) _dummyView.ResetTo(Fight);
             _effects.ResetTo(Fight);
             _roomLight.ResetTo();
             _hud.ResetTo(Fight);

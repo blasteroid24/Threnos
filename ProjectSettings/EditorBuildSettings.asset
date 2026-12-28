@@ -23,5 +23,26 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Threnos/Scenes/TrainingRoom.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Marrow.unity
+    guid: 2af896e82570e4bb3bd88bd2756fb140
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Echo.unity
+    guid: 93c14872f33db40a79f1c895a9714486
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Vesper.unity
+    guid: b275c5819de514410afabd43ed010705
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Tamsin.unity
+    guid: 39e00f9f7918743819c478eb676fb643
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Isolde.unity
+    guid: 34de266149bfb4db29475f84b02bdf97
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Bako.unity
+    guid: c5ca55f7e032f4d9c845d3141031a911
+  - enabled: 1
+    path: Assets/Threnos/Scenes/Fighters/Oriel.unity
+    guid: 278755767625242e087ab369a40b7294
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

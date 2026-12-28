@@ -84,10 +84,16 @@ namespace Threnos.Tests
             }
 
             Press("fighter-1");
+            yield return Arena.Until(GameScreen.Menu);
+            yield return null;
             ExpectChosen("Vesper", "VESPER LUNE", "Counter fighter");
             Press("fighter-0");
+            yield return Arena.Until(GameScreen.Menu);
+            yield return null;
             ExpectChosen("Marrow", "MARROW QUILL", "Close-range striker");
             Press("fighter-1");
+            yield return Arena.Until(GameScreen.Menu);
+            yield return null;
             ExpectChosen("Vesper", "VESPER LUNE", "Counter fighter");
 
             yield return Arena.OpenMenu(_keyboard);

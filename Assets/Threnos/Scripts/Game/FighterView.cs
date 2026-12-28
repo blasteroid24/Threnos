@@ -188,12 +188,15 @@ namespace Threnos.Game
         /// <summary>On the floor, under the middle of the body.</summary>
         public Vector3 FloorPoint => new Vector3(_body.Middle.x, 0f, _body.Middle.z);
 
-        /// <summary>The body on the other side, or null for a dummy.</summary>
+        /// <summary>The body on the other side, or null for a dummy. This one learns what the other can do to it, and forgets what the
+        /// last one could, so call <see cref="ResetTo"/> before it is shown again.</summary>
         public FighterView Target
         {
             private get => _target;
             set
             {
+                if (value != null && value == _target) return;
+
                 _target = value;
                 LearnToHang();
             }
@@ -374,16 +377,6 @@ namespace Threnos.Game
             HideTarget(_paper.HoldsTarget);
         }
 
-        /// <summary>Takes the whole figure out of the scene, with everything it left behind, or brings it back.</summary>
-        public bool IsPresent
-        {
-            set
-            {
-                if (!value && gameObject.activeSelf && _afterimages != null) _afterimages.Clear();
-                gameObject.SetActive(value);
-            }
-        }
-
         /// <summary>Draws an afterimage and a flame once, so the first ones of a fight come without a pause.</summary>
         public void Rehearse()
         {
@@ -423,6 +416,7 @@ namespace Threnos.Game
         {
             if (!_isPrepared) return;
 
+            _body.Unlearn();
             if (VictimClip != null) _body.Learn(VictimClip);
             if (_target == null) return;
 

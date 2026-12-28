@@ -19,6 +19,7 @@ namespace Threnos.Tests
         private const string Numbers = "Assets/Threnos/Data/";
 
         private static readonly string[] Files = { "marrow-quill", "vesper-lune", "tamsin-rook", "isolde-kray", "bako-thorne", "oriel-dace" };
+        private static readonly string[] Scenes = { "Marrow", "Vesper", "Tamsin", "Isolde", "Bako", "Oriel" };
 
         private Scene _scene;
 
@@ -34,7 +35,9 @@ namespace Threnos.Tests
             _scene = EditorSceneManager.OpenScene(Fight, OpenSceneMode.Additive);
             var room = _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<TrainingRoom>(true)).Single();
             Assert.That(room.Fighters.Select(fighter => fighter.File.name), Is.EqualTo(Files));
-            Assert.That(room.Fighters.Select(fighter => fighter.View), Is.Unique.And.All.Not.Null);
+            Assert.That(room.Fighters.Select(fighter => fighter.Scene), Is.EqualTo(Scenes));
+            // Everybody can meet themselves. Only Marrow has other colors for that, which are Echo's.
+            Assert.That(room.Fighters.Select(fighter => fighter.OtherScene), Is.EqualTo(Scenes.Select(name => name == "Marrow" ? "Echo" : name)));
             Assert.That(room.Fighters.Select(fighter => fighter.Style), Is.Unique.And.All.Not.Empty);
             Assert.That(room.Fighters.Select(fighter => fighter.Portrait), Is.Unique.And.All.Not.Null);
             Assert.That(

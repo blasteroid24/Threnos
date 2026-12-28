@@ -16,6 +16,7 @@ namespace Threnos.Game
         private readonly List<AnimationClipPlayable> _clips = new List<AnimationClipPlayable>();
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
+        private int _own;
         private int _shown;
 
         /// <param name="clips">Everything it will ever show, so nothing has to be prepared during a fight.</param>
@@ -28,6 +29,7 @@ namespace Threnos.Game
                 if (_inputs.TryAdd(clip, _clips.Count)) _clips.Add(AnimationClipPlayable.Create(_graph, clip));
             }
 
+            _own = _clips.Count;
             _mixer = AnimationMixerPlayable.Create(_graph, _clips.Count);
             for (var i = 0; i < _clips.Count; i++) _graph.Connect(_clips[i], 0, _mixer, i);
             AnimationPlayableOutput.Create(_graph, nameof(ClipPlayer), animator).SetSourcePlayable(_mixer);
@@ -41,6 +43,22 @@ namespace Threnos.Game
             _clips.Add(AnimationClipPlayable.Create(_graph, clip));
             _mixer.SetInputCount(_clips.Count);
             _graph.Connect(_clips[^1], 0, _mixer, _clips.Count - 1);
+        }
+
+        /// <summary>Lets go of every clip that was added later, or they would stay in the memory. Whoever shows one of them has to
+        /// show something else next.</summary>
+        public void RemoveAdded()
+        {
+            for (var i = _clips.Count - 1; i >= _own; i--)
+            {
+                _inputs.Remove(_clips[i].GetAnimationClip());
+                _graph.Disconnect(_mixer, i);
+                _clips[i].Destroy();
+                _clips.RemoveAt(i);
+            }
+
+            _mixer.SetInputCount(_own);
+            if (_shown >= _own) _shown = 0;
         }
 
         public void Show(AnimationClip clip, float seconds)

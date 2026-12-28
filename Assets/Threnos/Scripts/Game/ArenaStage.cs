@@ -24,7 +24,7 @@ namespace Threnos.Game
         [SerializeField] private Light _edgeLight;
         [SerializeField] private Light _sideLight;
         [SerializeField, Tooltip("Take the color of the arena's own light.")] private MenuEmbers _embers;
-        [SerializeField, Tooltip("At the feet of every fighter.")] private Renderer[] _softShadows;
+        [SerializeField, Tooltip("The soft shadows at their feet get the color of the arena.")] private FighterStage _fighters;
 
         private ArenaLook _look;
         private AsyncOperation _loading;
@@ -50,12 +50,23 @@ namespace Threnos.Game
             StartCoroutine(Change(_arenas[index].Scene));
         }
 
-        /// <summary>For a body that is not always here: the soft shadow at its feet gets the color of this arena.</summary>
-        public void Shade(Renderer softShadow)
-        {
-            if (IsChanging) throw new InvalidOperationException("The arena is still on its way.");
+        private void OnEnable() => _fighters.Changed += ShadeFighters;
 
-            softShadow.sharedMaterial = _look.SoftShadow;
+        private void OnDisable() => _fighters.Changed -= ShadeFighters;
+
+        /// <summary>Fighters and arenas come and go on their own, so this follows after either.</summary>
+        private void ShadeFighters()
+        {
+            if (_look == null) return;
+
+            Shade(_fighters.Own);
+            Shade(_fighters.Other);
+        }
+
+        private void Shade(FighterView fighter)
+        {
+            var shadow = fighter == null ? null : fighter.SoftShadow;
+            if (shadow != null) shadow.sharedMaterial = _look.SoftShadow;
         }
 
         private IEnumerator Change(string sceneName)
@@ -98,7 +109,7 @@ namespace Threnos.Game
             _look.EdgeLight.ApplyTo(_edgeLight);
             _look.SideLight.ApplyTo(_sideLight);
             _embers.Color = _look.SideLight.Color;
-            foreach (var shadow in _softShadows) shadow.sharedMaterial = _look.SoftShadow;
+            ShadeFighters();
             _roomLight.Surround(_look.Surfaces, _look.Background, RenderersOf(scene), _mainLight);
             _sound.Begin(_look.Ambience, _look.AmbienceVolume);
             _fightSounds.StandOn(_look.Steps, _look.Falls);

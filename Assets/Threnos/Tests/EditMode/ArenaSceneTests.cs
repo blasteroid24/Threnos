@@ -18,6 +18,7 @@ namespace Threnos.Tests
 
         private static readonly string[] Arenas = { "BellFoundry", "Amphitheater", "NightMarket" };
         private static readonly string[] Shared = { "Loading", "Fight", "TrainingRoom" };
+        private static readonly string[] Fighters = FighterSceneTests.Bodies.Select(body => "Fighters/" + body.Scene).ToArray();
 
         private Scene _scene;
 
@@ -47,7 +48,7 @@ namespace Threnos.Tests
             Assert.That(offered, Is.EqualTo(Arenas));
             var built = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
             Assert.That(built[0], Is.EqualTo(Scenes + "Loading.unity"), "The app starts there");
-            Assert.That(built, Is.EquivalentTo(Shared.Concat(Arenas).Select(name => Scenes + name + ".unity")));
+            Assert.That(built, Is.EquivalentTo(Shared.Concat(Arenas).Concat(Fighters).Select(name => Scenes + name + ".unity")));
         }
 
         [TestCaseSource(nameof(Arenas))]

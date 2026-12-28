@@ -22,6 +22,11 @@ namespace Threnos.Game
         {
         }
 
+        /// <summary>Forgets everything it had to <see cref="Learn"/>.</summary>
+        public virtual void Unlearn()
+        {
+        }
+
         /// <summary>Lets go of how the body looked, so whatever comes next shows at once instead of easing in.</summary>
         public virtual void Forget()
         {

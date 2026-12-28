@@ -33,7 +33,8 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
                                     make_blows.py, make_weight.sh, make_vesper.py, make_tamsin.py, make_isolde.py,
                                     make_bako.py, make_oriel.py, make_steps.py, make_sea.py, make_train.py,
                                     make_foundry.py and cut_announcer.sh
-    Assets/Threnos/Scenes           Loading, Fight (fighters, camera, screens) and one scene per arena, loaded into the fight
+    Assets/Threnos/Scenes           Loading, Fight (camera, light, screens) and one scene per arena and per fighter,
+                                    loaded into the fight when they are needed
     Assets/Threnos/UI               Layout and style of the HUD and the screens (UI Toolkit)
     Assets/Threnos/Tests            Tests
     Assets/Settings                   URP settings

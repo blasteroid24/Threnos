@@ -60,6 +60,33 @@ namespace Threnos.Tests
             Assert.That(() => player.Show(clips[0], 0f), Throws.TypeOf<ArgumentException>());
         }
 
+        /// <summary>What a body learned from one opponent must not stay in the memory when the next one comes.</summary>
+        [Test]
+        public void ClipsThatWereAdded_CanBeTakenAwayAgain_AndTheOthersStillPlay()
+        {
+            var clips = Clips();
+            var rig = RigOf(_shown);
+            using var player = new ClipPlayer(rig.AddComponent<Animator>(), clips.Take(2));
+            var hand = rig.GetComponentsInChildren<Transform>().Single(bone => bone.name == "Hand.R");
+            var time = clips[1].length * 0.5f;
+            player.Show(clips[1], time);
+            var expected = hand.position;
+
+            // One of them was there from the start, and stays.
+            for (var opponent = 2; opponent < 5; opponent++)
+            {
+                player.Add(clips[opponent]);
+                player.Add(clips[0]);
+                player.Show(clips[opponent], 0f);
+                player.RemoveAdded();
+                var added = clips[opponent];
+                Assert.That(() => player.Show(added, 0f), Throws.TypeOf<ArgumentException>());
+                player.Show(clips[0], 0f);
+                player.Show(clips[1], time);
+                Assert.That(Vector3.Distance(hand.position, expected), Is.LessThan(0.0001f));
+            }
+        }
+
         /// <param name="between">0 looks at the clips' own frames, 0.5 halfway to the next ones.</param>
         private (float Degrees, float Meters) MostDifference(float between)
         {

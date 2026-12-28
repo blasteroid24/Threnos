@@ -85,6 +85,7 @@ namespace Threnos.Tests
             Assert.That(_panel.Q(Picture).layout.height, Is.GreaterThanOrEqualTo(SmallestTarget));
 
             Press(Picture);
+            yield return Arena.Until(GameScreen.Menu);
             yield return null;
             ExpectHim();
             var page = _panel.Q("moves-bako-thorne");

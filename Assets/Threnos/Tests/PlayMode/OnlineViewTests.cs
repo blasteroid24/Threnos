@@ -51,12 +51,14 @@ namespace Threnos.Tests
         {
             var room = Object.FindAnyObjectByType<TrainingRoom>();
             var mind = MindFile.Parse(((TextAsset)typeof(TrainingRoom).GetField("_mindFile", Hidden).GetValue(room)).text);
-            // From here on only this test moves the fight.
-            room.enabled = false;
             for (var fighter = 0; fighter < Fighters; fighter++)
             {
+                room.enabled = true;
                 room.Choose(fighter);
-                room.LetOpponentIn();
+                yield return LetOpponentIn(room);
+
+                // From here on only this test moves the fight.
+                room.enabled = false;
                 var (own, other) = (room.Match.Fight.Fighter.Data, room.Match.Fight.Opponent.Data);
                 var us = new RollbackSide(own, other, isFirst: true, inputDelay: 2);
                 var them = new RollbackSide(other, own, isFirst: false, inputDelay: 2);
@@ -92,8 +94,8 @@ namespace Threnos.Tests
         public IEnumerator AfterAWrongGuess_TheFighterGlidesToTheirPlace_ButAThrownOneIsThereAtOnce()
         {
             var room = Object.FindAnyObjectByType<TrainingRoom>();
+            yield return LetOpponentIn(room);
             room.enabled = false;
-            room.LetOpponentIn();
 
             // At the first tick of a round everybody is put in their place.
             for (var tick = 0; tick < 3; tick++)
@@ -127,6 +129,13 @@ namespace Threnos.Tests
             }
 
             float Off() => Vector3.Distance(view.position, right);
+        }
+
+        private static IEnumerator LetOpponentIn(TrainingRoom room)
+        {
+            room.CallEcho();
+            while (room.IsWaiting) yield return null;
+            room.LetOpponentIn();
         }
 
         /// <summary>Past the screens, so that it can run faster than real time.</summary>

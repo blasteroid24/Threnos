@@ -128,7 +128,7 @@ namespace Threnos.Tests
         public IEnumerator TheFighter_LooksAsideInTheMenu_AndFacesTheOpponentWhenTheFightBegins()
         {
             yield return OpenMenu();
-            var body = _room.Fighters[_room.Chosen].View.transform;
+            var body = _room.FighterView.transform;
             Assert.That(Vector3.Dot(body.forward, Vector3.right), Is.LessThan(-0.4f));
             yield return Tap("match");
             yield return Arena.Until(GameScreen.Fight);
@@ -744,7 +744,8 @@ namespace Threnos.Tests
             .SelectMany(body => body.bones).First(bone => bone.name == "Hand.R" && bone.position.x < 0f);
 
         private static Renderer[] Opponent() =>
-            GameObject.Find("Opponent").GetComponentsInChildren<Renderer>().Where(part => part.enabled).ToArray();
+            Object.FindObjectsByType<FighterView>().Where(view => view.name == "Opponent")
+                .SelectMany(view => view.GetComponentsInChildren<Renderer>()).Where(part => part.enabled).ToArray();
 
         private bool Shown(string name)
         {
