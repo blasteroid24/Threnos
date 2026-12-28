@@ -64,6 +64,9 @@ namespace Threnos.Game
 
         internal AccountPlay Account { get; private set; }
 
+        /// <summary>Whom the player meets next, as a place in the list of fighters. A test may want somebody certain.</summary>
+        internal Func<int> NextOpponent { private get; set; }
+
         /// <summary>Whether the change to the current screen is still going on behind it.</summary>
         internal bool IsChanging =>
             _inTheDark != null || _onceTheyAreHere != null || _walksIn || _room.IsWaiting || _stage.IsChanging || Friend.IsGettingReady;
@@ -78,6 +81,7 @@ namespace Threnos.Game
             Account = new AccountPlay(new PlayerAccount(guest), _settings, PhoneMark.OfThisPhone(), _hud.Texts);
             if (DevTools.AreOn) _report = new MatchReport();
             _room.Cost = _cost;
+            NextOpponent = new OpponentDraw(_room.Fighters.Count, Environment.TickCount).Next;
         }
 
         private void OnEnable() => _controls.Enable();
@@ -633,7 +637,7 @@ namespace Threnos.Game
         private void WalkIn()
         {
             _walksIn = true;
-            _room.CallEcho();
+            _room.CallOpponent(NextOpponent());
             _onceTheyAreHere = () =>
             {
                 _room.LetOpponentIn();
@@ -653,7 +657,9 @@ namespace Threnos.Game
             }
 
             _camera.Release();
-            _room.CallEcho();
+
+            // A rematch is one against the same opponent.
+            _room.CallOpponent(_room.Opponent);
             _onceTheyAreHere = () =>
             {
                 _room.LetOpponentIn();

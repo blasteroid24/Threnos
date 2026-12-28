@@ -36,8 +36,9 @@ namespace Threnos.Tests
             Assert.That(room.Fighters.Select(fighter => FighterFile.Parse(fighter.File.text).Id), Is.EqualTo(Files), "The texts are found by both.");
             Assert.That(room.Fighters.Select(fighter => MindFile.ParseHabits(fighter.Habits.text).Fighter), Is.EqualTo(Files), "The computer plays them.");
             Assert.That(room.Fighters.Select(fighter => fighter.Scene), Is.EqualTo(Scenes));
-            // Everybody can meet themselves. Only Marrow has other colors for that, which are Echo's.
-            Assert.That(room.Fighters.Select(fighter => fighter.OtherScene), Is.EqualTo(Scenes.Select(name => name == "Marrow" ? "Echo" : name)));
+            // Everybody can meet themselves, and nobody in the same colors.
+            Assert.That(
+                room.Fighters.Select(fighter => fighter.OtherScene), Is.EqualTo(Scenes.Select(name => name == "Marrow" ? "Echo" : name + "Second")));
             Assert.That(room.Fighters.Select(fighter => EnglishTexts.Load()[fighter.StyleKey]), Is.Unique.And.All.Not.Empty);
             Assert.That(room.Fighters.Select(fighter => fighter.Portrait), Is.Unique.And.All.Not.Null);
             Assert.That(

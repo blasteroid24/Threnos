@@ -181,7 +181,7 @@ namespace Threnos.Tests
         private static Match Start(
             string player, string opponent, HabitsData habits, int reaction = 10, int specialChance = 0, bool rests = false)
         {
-            var mind = new MindData("Test", reaction, 0, 5, 0, 0, 0, 100, 100, specialChance, 0, 0, 1, 0, 9, 0, habits);
+            var mind = new MindData(reaction, 0, 5, 0, 0, 0, 100, 100, specialChance, 0, 0, 1, 0, 9, 0, habits);
             var match = new Match(SixFighters.Load(player), SixFighters.Load(opponent), new OpponentMind(mind, 1)) { OpponentRests = rests };
             while (match.Phase != MatchPhase.Fighting) match.Tick(default);
             return match;

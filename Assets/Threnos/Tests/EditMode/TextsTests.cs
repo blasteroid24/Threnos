@@ -23,7 +23,7 @@ namespace Threnos.Tests
         private static readonly string[] Layouts = { "Screens", "TrainingHud", "Intro" };
 
         /// <summary>Their keys are put together from the name of a fighter, an effect, a button or a scene.</summary>
-        private static readonly string[] PutTogether = { "effect", "arena", "echo", "dummy" };
+        private static readonly string[] PutTogether = { "effect", "arena", "dummy" };
 
         private static readonly string[] Buttons = { "button.light", "button.heavy", "button.palm", "button.special" };
 
@@ -92,11 +92,9 @@ namespace Threnos.Tests
                 Is.SubsetOf(Enum.GetNames(typeof(MoveEffect))));
 
         [Test]
-        public void TheOpponentAndTheDummy_HaveNames()
+        public void TheDummy_HasAName()
         {
-            var texts = EnglishTexts.Load();
-            Assert.That(texts[SixFighters.LoadMind().Id + ".name"], Is.EqualTo("Echo"));
-            Assert.That(texts.NameOf(FighterData.Dummy), Is.EqualTo("Training dummy"));
+            Assert.That(EnglishTexts.Load().NameOf(FighterData.Dummy), Is.EqualTo("Training dummy"));
         }
 
         private static string GroupOf(string key) => key.Substring(0, key.IndexOf('.'));

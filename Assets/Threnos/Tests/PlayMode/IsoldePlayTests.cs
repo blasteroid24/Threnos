@@ -104,7 +104,7 @@ namespace Threnos.Tests
             _room.enabled = false;
             var (tick, held, pressed) = Hands();
             var camera = Object.FindAnyObjectByType<SideCamera>();
-            var body = Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent");
+            var body = _room.OpponentView;
             var bones = body.GetComponentsInChildren<Transform>().Where(bone => bone.name is "Head" or "Chest" or "Hips").ToArray();
             Assert.That(bones, Has.Length.EqualTo(3));
             while (_room.Match.Phase != MatchPhase.Fighting) tick();
@@ -272,7 +272,7 @@ namespace Threnos.Tests
 
         private void ExpectHer()
         {
-            var standing = Object.FindObjectsByType<FighterView>().Where(view => view.name != "Opponent").Select(view => view.name);
+            var standing = Object.FindObjectsByType<FighterView>().Where(view => view != _room.OpponentView).Select(view => view.name);
             Assert.That(standing, Is.EqualTo(new[] { "Isolde" }));
             Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo("ISOLDE KRAY"));
             Assert.That(_panel.Q<Label>("menu-fighter-style").text, Is.EqualTo("Magnet-boot fighter"));

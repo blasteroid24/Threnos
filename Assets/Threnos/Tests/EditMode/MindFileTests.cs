@@ -17,7 +17,6 @@ namespace Threnos.Tests
         public void Parse_ReadsTheMediumOpponent()
         {
             var mind = MindFile.Parse(Medium, Marrow);
-            Assert.That(mind.Id, Is.EqualTo("echo"));
             Assert.That((mind.RecognizeAfter, mind.RecognizeChance), Is.EqualTo((2, 50)));
             Assert.That(mind.Habits.Fighter, Is.EqualTo("marrow-quill"));
             Assert.That(

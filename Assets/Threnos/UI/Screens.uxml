@@ -316,14 +316,14 @@
             </ui:VisualElement>
             <ui:VisualElement class="card account__record">
                 <ui:VisualElement class="row account__sums">
-                    <ui:Label text="#account.against-echo" class="card__title" />
+                    <ui:Label text="#account.against-computer" class="card__title" />
                     <ui:Label name="record-echo" class="account__sum" />
                     <ui:Label text="#account.against-friends" class="card__title" />
                     <ui:Label name="record-friends" class="account__sum" />
                 </ui:VisualElement>
                 <ui:VisualElement class="account__table">
                     <ui:VisualElement class="account__table-words">
-                        <ui:Label text="#account.echo" class="record__line" />
+                        <ui:Label text="#account.computer" class="record__line" />
                         <ui:Label text="#account.friends" class="record__line" />
                     </ui:VisualElement>
                     <ui:VisualElement name="record-fighters" class="account__fighters" />

@@ -153,7 +153,7 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator WhenTheFriendLeavesTheFight_ThePlayerIsTold_AndEchoIsBack()
+        public IEnumerator WhenTheFriendLeavesTheFight_ThePlayerIsTold_AndTheComputerIsBack()
         {
             yield return OpenFriendPage(isCreator: false, fights: false);
             yield return BeginFight();

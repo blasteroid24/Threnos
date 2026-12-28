@@ -20,8 +20,11 @@ namespace Threnos.Tests
         internal static readonly (string Scene, string Prefab)[] Bodies =
         {
             ("Marrow", "Marrow"), ("Echo", "Opponent"), ("Vesper", "Vesper"), ("Tamsin", "Tamsin"), ("Isolde", "Isolde"),
-            ("Bako", "Bako"), ("Oriel", "Oriel"),
+            ("Bako", "Bako"), ("Oriel", "Oriel"), ("VesperSecond", "VesperSecond"), ("TamsinSecond", "TamsinSecond"),
+            ("IsoldeSecond", "IsoldeSecond"), ("BakoSecond", "BakoSecond"), ("OrielSecond", "OrielSecond"),
         };
+
+        private const string Second = "Second";
 
         private Scene _scene;
 
@@ -40,8 +43,10 @@ namespace Threnos.Tests
             Assert.That(root.name, Is.EqualTo("Stored fighter"), "With the name of the body it would be taken for it.");
             Assert.That(root.GetComponents<Component>(), Has.Length.EqualTo(2), "Its place and the body");
             Assert.That(AssetDatabase.GetAssetPath(root.GetComponent<StoredFighter>().Body), Is.EqualTo(PathOf(body.Prefab)));
-            // Echo is made from Marrow's body. Of that a build takes only what Echo shows.
-            var needed = body.Scene == "Echo" ? new[] { body.Prefab, "Marrow" } : new[] { body.Prefab };
+            // The second colors are made from the first body. Of that a build takes only what is shown.
+            var needed = body.Scene == "Echo" ? new[] { body.Prefab, "Marrow" }
+                : body.Scene.EndsWith(Second) ? new[] { body.Prefab, body.Prefab.Replace(Second, string.Empty) }
+                : new[] { body.Prefab };
             Assert.That(BodiesNeededBy("Fighters/" + body.Scene), Is.EquivalentTo(needed.Select(PathOf)));
         }
 

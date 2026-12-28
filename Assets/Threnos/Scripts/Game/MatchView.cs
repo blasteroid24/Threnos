@@ -54,15 +54,14 @@ namespace Threnos.Game
             _knockOut = texts["fight.knock-out"];
             _time = texts["fight.time"];
             _draw = texts["fight.draw"];
-            if (match.Mind != null)
+            if (match.Mind != null && match.Fight.Fighter.Data.Id != match.Fight.Opponent.Data.Id)
             {
-                root.Q<Label>("opponent-name").text = texts[match.Mind.Id + ".name"].ToUpperInvariant();
                 _fighterWins = texts.With("fight.wins", "name", root.Q<Label>("fighter-name").text);
                 _opponentWins = texts.With("fight.wins", "name", root.Q<Label>("opponent-name").text);
             }
             else
             {
-                // Two people can play the same fighter, so a name would not say who it was.
+                // Both can play the same fighter, and then a name would not say who it was. Two people are always called this.
                 _fighterWins = texts["fight.you-win"];
                 _opponentWins = texts["fight.you-lose"];
             }

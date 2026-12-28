@@ -129,7 +129,7 @@ namespace Threnos.Tests
         {
             yield return Fight();
             Assert.That(_panel.Q<Label>("fighter-name").text, Is.EqualTo("VESPER LUNE"));
-            Assert.That(_panel.Q<Label>("opponent-name").text, Is.EqualTo("ECHO"));
+            Assert.That(_panel.Q<Label>("opponent-name").text, Is.EqualTo("MARROW QUILL"));
             Assert.That(Echo.Data.Id, Is.EqualTo("marrow-quill"));
             Assert.That(_panel.Q("fighter-rounds").childCount, Is.EqualTo(Match.RoundsToWin));
 
@@ -137,6 +137,9 @@ namespace Threnos.Tests
             Press("pause-button");
             Press("quit");
             yield return Arena.Until(GameScreen.Menu);
+
+            // Whoever was sent away is gone at the end of the frame.
+            yield return null;
             ExpectChosen("Vesper", "VESPER LUNE", "Counter fighter");
         }
 
@@ -486,7 +489,7 @@ namespace Threnos.Tests
         {
             yield return Fight();
             CatchAKick();
-            var opponent = Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent");
+            var opponent = _room.OpponentView;
             var sound = Figure().GetComponent<ArmSound>();
             var face = Figure().GetComponent<FaceShapes>();
             var lit = 0;
@@ -556,7 +559,7 @@ namespace Threnos.Tests
 
         private void ExpectChosen(string figure, string name, string style)
         {
-            var standing = Object.FindObjectsByType<FighterView>().Where(view => view.name != "Opponent").Select(view => view.name);
+            var standing = Object.FindObjectsByType<FighterView>().Where(view => view != _room.OpponentView).Select(view => view.name);
             Assert.That(standing, Is.EqualTo(new[] { figure }));
             Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo(name));
             Assert.That(_panel.Q<Label>("menu-fighter-style").text, Is.EqualTo(style));
@@ -648,7 +651,7 @@ namespace Threnos.Tests
 
         private Transform EchoBone(string name) => EchoBones().Single(bone => bone.name == name);
 
-        private static Transform[] EchoBones() => Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent")
+        private Transform[] EchoBones() => _room.OpponentView
             .GetComponentInChildren<SkinnedMeshRenderer>().bones;
 
         private float GapToAnyJoint(string joint)

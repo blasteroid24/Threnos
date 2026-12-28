@@ -173,7 +173,7 @@ namespace Threnos.Tests
         {
             yield return FightUpClose();
             var oriel = _room.Fight.Fighter;
-            var echo = Object.FindObjectsByType<FighterView>().Single(view => view.name == "Opponent");
+            var echo = _room.OpponentView;
             bool IsHidden() => echo.GetComponentsInChildren<Renderer>().All(part => part.forceRenderingOff);
             yield return Arena.Press(_keyboard, Key.I);
             yield return WaitUntil(() => oriel.Action == FighterAction.Finisher && oriel.Frame > 130, "The finisher never caught Echo.");
@@ -240,7 +240,7 @@ namespace Threnos.Tests
 
         private void ExpectHer()
         {
-            var standing = Object.FindObjectsByType<FighterView>().Where(view => view.name != "Opponent").Select(view => view.name);
+            var standing = Object.FindObjectsByType<FighterView>().Where(view => view != _room.OpponentView).Select(view => view.name);
             Assert.That(standing, Is.EqualTo(new[] { "Oriel" }));
             Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo("ORIEL DACE"));
             Assert.That(_panel.Q<Label>("menu-fighter-style").text, Is.EqualTo("Paper-bomb trickster"));

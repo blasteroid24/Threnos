@@ -16,7 +16,7 @@ namespace Threnos.Game
         {
             var file = JsonUtility.FromJson<MindEntry>(json);
             return new MindData(
-                file.id, file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
+                file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
                 file.dodgeChance, file.punishChance, file.comboChance, file.specialChance, file.warinessPerHit,
                 file.mostWariness, file.recognizeAfter, file.recognizeChance, file.rowKnownAfter, file.rowChance,
                 ParseHabits(habits));
@@ -68,7 +68,6 @@ namespace Threnos.Game
         [Serializable]
         private sealed class MindEntry
         {
-            public string id;
             public int reaction;
             public int reactionSpread;
             public int pause;

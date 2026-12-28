@@ -196,7 +196,7 @@ namespace Threnos.Tests
 
         private void ExpectHim()
         {
-            var standing = Object.FindObjectsByType<FighterView>().Where(view => view.name != "Opponent").Select(view => view.name);
+            var standing = Object.FindObjectsByType<FighterView>().Where(view => view != _room.OpponentView).Select(view => view.name);
             Assert.That(standing, Is.EqualTo(new[] { "Bako" }));
             Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo("BAKO THORNE"));
             Assert.That(_panel.Q<Label>("menu-fighter-style").text, Is.EqualTo("Stone-armor grappler"));

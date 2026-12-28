@@ -114,10 +114,9 @@ namespace Threnos.Game
             set => TakeLook(_fighterTraces, value);
         }
 
-        /// <summary>The same for the other side. Null for Echo, who strikes with nothing but embers.</summary>
-        public StrikeLook? OpponentLook
+        public StrikeLook OpponentLook
         {
-            set => TakeLook(_opponentTraces, value ?? StrikeLook.Plain(_ember));
+            set => TakeLook(_opponentTraces, value);
         }
 
         /// <summary>Where the player's paper bomb is, or was when it burst.</summary>

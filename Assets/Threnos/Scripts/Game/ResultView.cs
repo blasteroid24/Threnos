@@ -83,7 +83,7 @@ namespace Threnos.Game
 
             // The loser lies on the floor, so there is room above them. The winner stays in sight.
             _numbers.EnableInClassList(OnTheRightClass, match.Outcome == MatchOutcome.FighterWins);
-            _otherName.text = match.Mind == null ? _texts["result.friend"] : _texts[match.Mind.Id + ".name"].ToUpperInvariant();
+            _otherName.text = match.Mind == null ? _texts["result.friend"] : _texts.NameOf(match.Fight.Opponent.Data).ToUpperInvariant();
             Write(_own, match.FighterTally);
             Write(_other, match.OpponentTally);
         }

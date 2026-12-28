@@ -106,7 +106,7 @@ namespace Threnos.Tests
             yield return Until(MatchPhase.RoundOver);
             yield return new WaitForSecondsRealtime(2f);
             Assert.That(Text("announcement-word"), Is.EqualTo("K.O."));
-            Assert.That(Text("announcement-detail"), Is.EqualTo("MARROW QUILL WINS"));
+            Assert.That(Text("announcement-detail"), Is.EqualTo("YOU WIN"));
             Assert.That(_hud.Q("fighter-rounds").Query(className: "round--won").ToList(), Has.Count.EqualTo(1));
             var opponent = GameObject.Find("Opponent").transform;
             Assert.That(HeightOf(opponent, "Head"), Is.LessThan(0.35f));
@@ -310,7 +310,7 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(2f);
             // Both models are called Marrow too. The slash asks for the fighter at the top of the scene.
             Assert.That(HeightOf(GameObject.Find("/Marrow").transform, "Head"), Is.LessThan(0.35f));
-            Assert.That(Text("announcement-detail"), Is.EqualTo("ECHO WINS"));
+            Assert.That(Text("announcement-detail"), Is.EqualTo("YOU LOSE"));
         }
 
         [UnityTest]
@@ -391,7 +391,7 @@ namespace Threnos.Tests
             yield return Until(MatchPhase.MatchOver);
             yield return null;
             yield return null;
-            Assert.That(Text("result-title"), Is.EqualTo("ECHO WINS"));
+            Assert.That(Text("result-title"), Is.EqualTo("YOU LOSE"));
 
             // The buttons can be pressed once they have faded in.
             yield return new WaitForSecondsRealtime(0.4f);

@@ -14,7 +14,7 @@ namespace Threnos.Tests
     {
         private const float LongestWait = 10f;
 
-        private static readonly string[] Scenes = { "Marrow", "Echo", "Vesper", "Tamsin", "Isolde", "Bako", "Oriel" };
+        private static readonly string[] Scenes = { "Marrow", "Echo", "Vesper", "Tamsin", "Isolde", "Bako", "Oriel", "TamsinSecond" };
 
         private Keyboard _keyboard;
         private KeptSettings _settings;
@@ -47,7 +47,7 @@ namespace Threnos.Tests
         {
             yield return Settled();
             Expect(new[] { "Marrow" }, "Marrow");
-            _room.CallEcho();
+            _room.CallOpponent(0);
             yield return Settled();
             Expect(new[] { "Marrow", "Echo" }, "Marrow", "Opponent");
             Assert.That(_room.OpponentView, Is.Null, "Nobody let them in yet.");
@@ -106,33 +106,33 @@ namespace Threnos.Tests
                 for (var i = 0; i < framesBetween; i++) yield return Count();
             }
 
-            _room.CallEcho();
+            _room.CallOpponent(0);
             yield return Settled();
-            Expect(new[] { "Isolde", "Echo" }, "Isolde", "Opponent");
+            Expect(new[] { "Isolde", "Marrow" }, "Isolde", "Marrow");
             Assert.That(_most, Is.EqualTo(2));
         }
 
         [UnityTest]
-        public IEnumerator SomebodyWhoMeetsThemselves_IsThereTwice_ButInTheMemoryOnce()
+        public IEnumerator SomebodyWhoMeetsThemselves_MeetsThemInOtherColors()
         {
             _room.Choose(2);
             _room.CallBoth(2, 2);
             yield return Settled();
-            Expect(new[] { "Tamsin" }, "Tamsin", "Tamsin");
-            Assert.That(_stage.Own, Is.Not.SameAs(_stage.Other));
+            Expect(new[] { "Tamsin", "TamsinSecond" }, "Tamsin", "TamsinSecond");
+            Assert.That(_stage.Other.name, Is.EqualTo("TamsinSecond"));
         }
 
         /// <summary>From the result page, where two are there and the next one is a third.</summary>
         [UnityTest]
-        public IEnumerator AnotherFighterAfterAFight_GetsThePlaceOfTheLastOne_AndTheOpponentStays()
+        public IEnumerator AnotherFighterAfterAFight_GetsThePlaceOfTheLastOne()
         {
-            _room.CallEcho();
+            _room.CallOpponent(0);
             yield return Settled();
             _room.StandBy();
             _room.Choose(4);
-            _room.CallEcho();
+            _room.CallOpponent(0);
             yield return Settled();
-            Expect(new[] { "Echo", "Bako" }, "Bako", "Opponent");
+            Expect(new[] { "Marrow", "Bako" }, "Bako", "Marrow");
             Assert.That(_most, Is.EqualTo(2));
         }
 

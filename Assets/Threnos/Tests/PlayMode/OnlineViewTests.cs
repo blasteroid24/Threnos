@@ -132,7 +132,7 @@ namespace Threnos.Tests
 
         private static IEnumerator LetOpponentIn(TrainingRoom room)
         {
-            room.CallEcho();
+            room.CallOpponent(0);
             while (room.IsWaiting) yield return null;
             room.LetOpponentIn();
         }

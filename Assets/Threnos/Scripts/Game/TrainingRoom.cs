@@ -27,8 +27,6 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Only in the white room: the body of the player. In a match the bodies come and go.")]
         private FighterView _fighterView;
         [SerializeField, Tooltip("Only in a match.")] private FighterStage _stage;
-        [SerializeField, Tooltip("Only in a match: the scene with the computer's body.")] private string _echoScene;
-        [SerializeField, Tooltip("Only in a match: the opponent's numbers.")] private TextAsset _opponentFile;
         [SerializeField, Tooltip("Only in a match: how good the computer is. What it likes to do is with each fighter.")]
         private TextAsset _mindFile;
         [SerializeField] private BoxView _boxView;
@@ -45,9 +43,10 @@ namespace Threnos.Game
         private TouchReader _touchReader;
         private FighterControls _fighterControls;
         private TestControls _testControls;
-        private MindData _mind;
         private FighterView _opponentView;
         private Fight _shownInMenu;
+        private int _otherSide;
+        private bool _isSameFighter;
         private int _speed;
         private bool _paused;
         private bool _isHeld;
@@ -64,6 +63,9 @@ namespace Threnos.Game
 
         /// <summary>The chosen fighter's place in <see cref="Fighters"/>.</summary>
         internal int Chosen { get; private set; }
+
+        /// <summary>The same for whom the computer plays.</summary>
+        internal int Opponent { get; private set; }
 
         /// <summary>Null in the white room.</summary>
         internal Match Match { get; private set; }
@@ -112,7 +114,6 @@ namespace Threnos.Game
         {
             _devTools = DevTools.AreOn;
             StandsBy = _isMatch;
-            if (_isMatch) _mind = MindOf(Array.FindIndex(_fighters, fighter => fighter.File == _opponentFile));
             SetUp(0);
             _vibration = new Vibration();
             _touchReader = new TouchReader(_touchPad);
@@ -134,11 +135,34 @@ namespace Threnos.Game
         /// <summary>How the computer plays this fighter.</summary>
         internal MindData MindOf(int fighter) => MindFile.Parse(_mindFile.text, _fighters[fighter].Habits.text);
 
-        /// <summary>Asks for the computer's body. <see cref="IsWaiting"/> says when everybody is there.</summary>
-        internal void CallEcho() => _stage.Call(_fighters[Chosen].Scene, _echoScene);
+        /// <summary>Lets the computer play somebody, and asks for their body. <see cref="IsWaiting"/> says when everybody is there. Another
+        /// one than before can only come while there is no fight.</summary>
+        internal void CallOpponent(int fighter)
+        {
+            if (fighter != Opponent)
+            {
+                if (!StandsBy) throw new InvalidOperationException("Nobody can be swapped during a fight.");
 
-        /// <summary>Asks for the two of an online match. Everybody can meet everybody, also themselves.</summary>
-        internal void CallBoth(int own, int other) => _stage.Call(_fighters[own].Scene, _fighters[other].OtherScene);
+                Opponent = fighter;
+                SetUp(Chosen);
+                BuildHud();
+                StartOver();
+
+                // Whoever stands behind the menu goes on standing there.
+                _shownInMenu = Fight;
+                ResetSurroundings();
+            }
+
+            CallBoth(Chosen, fighter);
+        }
+
+        /// <summary>Asks for the bodies of two. Everybody can meet everybody. Whoever meets themselves meets them in other colors.</summary>
+        internal void CallBoth(int own, int other)
+        {
+            _otherSide = other;
+            _isSameFighter = own == other;
+            _stage.Call(_fighters[own].Scene, _isSameFighter ? _fighters[other].OtherScene : _fighters[other].Scene);
+        }
 
         private void SetUp(int index)
         {
@@ -147,8 +171,8 @@ namespace Threnos.Game
             if (_isMatch)
             {
                 // The seed is the only thing that differs between two matches with the same presses.
-                var mind = new OpponentMind(_mind, Environment.TickCount);
-                Match = new Match(fighter, FighterFile.Parse(_opponentFile.text), mind);
+                var mind = new OpponentMind(MindOf(Opponent), Environment.TickCount);
+                Match = new Match(fighter, FighterFile.Parse(_fighters[Opponent].File.text), mind);
             }
 
             Fight = _isMatch ? Match.Fight : Fight.Practice(fighter);
@@ -198,8 +222,6 @@ namespace Threnos.Game
             Fight = Match.Fight;
             BuildHud();
             LetOpponentIn();
-            var opponent = _fighters[online.MatchOtherFighter];
-            if (opponent.OtherScene != _echoScene) _effects.OpponentLook = new StrikeLook(opponent.Light, _opponentView.StrikeStyle);
             _sounds.Hush();
             _roundSounds.Hush();
             SetPaused(false);
@@ -244,7 +266,7 @@ namespace Threnos.Game
             StandsBy = true;
             if (IsOnline)
             {
-                // Back to the match against Echo that waits behind the menu.
+                // Back to the match against the computer that waits behind the menu.
                 _online = null;
                 SetUp(Chosen);
                 BuildHud();
@@ -268,7 +290,8 @@ namespace Threnos.Game
             _opponentView.Target = _fighterView;
             _fighterView.Target = _opponentView;
             _opponentView.ResetTo(Fight, Fight.Opponent);
-            _effects.OpponentLook = null;
+            var opponent = _fighters[_otherSide];
+            _effects.OpponentLook = new StrikeLook(_isSameFighter ? opponent.OtherLight : opponent.Light, _opponentView.StrikeStyle);
             _sounds.OpponentSounds = _opponentView.Sounds;
             _fighterView.TurnBack();
             _roomLight.IsBehindMenu = false;
@@ -387,11 +410,24 @@ namespace Threnos.Game
             if (_isMatch) _sounds.ShowFeet(_opponentView.Footfall);
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
-            var height = _isMatch ? Mathf.Max(_fighterView.Lift, _opponentView.Lift) : 0f;
-            _sideCamera.ShowTick(
-                Fight, Mathf.Max(height, _fighterView.Headroom, _fighterView.LeapLift), _fighterView.Climb,
-                _fighterView.NeedsRoom);
+            ShowCamera();
             _hud.ShowTick(Fight);
+        }
+
+        /// <summary>Whatever goes up or far to the sides has to stay in the picture, whoever does it.</summary>
+        private void ShowCamera()
+        {
+            var height = Mathf.Max(_fighterView.Lift, _fighterView.Headroom, _fighterView.LeapLift);
+            var climb = _fighterView.Climb;
+            var needsRoom = _fighterView.NeedsRoom;
+            if (_isMatch)
+            {
+                height = Mathf.Max(height, Mathf.Max(_opponentView.Lift, _opponentView.Headroom, _opponentView.LeapLift));
+                climb = Mathf.Max(climb, _opponentView.Climb);
+                needsRoom |= _opponentView.NeedsRoom;
+            }
+
+            _sideCamera.ShowTick(Fight, height, climb, needsRoom);
         }
 
         /// <summary>Whoever is thrown hangs on the hands of the other, so those have to be in place first.</summary>
@@ -459,6 +495,12 @@ namespace Threnos.Game
             }
 
             if (_opponentView != null) _opponentView.ResetTo(Fight, Fight.Opponent);
+            ResetSurroundings();
+        }
+
+        /// <summary>Everything but the two bodies.</summary>
+        private void ResetSurroundings()
+        {
             if (!_isMatch) _dummyView.ResetTo(Fight);
             _effects.ResetTo(Fight);
             _roomLight.ResetTo();

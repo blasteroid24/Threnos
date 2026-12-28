@@ -3775,47 +3775,51 @@ MonoBehaviour:
     _portrait: {fileID: 2800000, guid: 1689bc65eb18c4094af14a68882fb25e, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: 62a7d48b5415a45ae99e78a7667e5f8d, type: 3}
     _light: {r: 0.05, g: 0.72, b: 0.68, a: 1}
+    _otherLight: {r: 0.95, g: 0.24, b: 0.08, a: 1}
   - _file: {fileID: 4900000, guid: fa026ed4b5a1d46e4a9e70a6e564f035, type: 3}
     _habits: {fileID: 4900000, guid: bc1dd05375112491281823a59e4b548d, type: 3}
     _scene: Vesper
-    _otherScene: 
+    _otherScene: VesperSecond
     _portrait: {fileID: 2800000, guid: d904689653f894736b061b47076e6aa3, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: 33a192987eec0434c8559f74493f54c5, type: 3}
     _light: {r: 0.62, g: 0.72, b: 1, a: 1}
+    _otherLight: {r: 0.62, g: 0.72, b: 1, a: 1}
   - _file: {fileID: 4900000, guid: f18b892122d24414c8d6bcb43ed2e94d, type: 3}
     _habits: {fileID: 4900000, guid: e21a17701f1bf4f01be6aef2e84d9570, type: 3}
     _scene: Tamsin
-    _otherScene: 
+    _otherScene: TamsinSecond
     _portrait: {fileID: 2800000, guid: 5f6b4a0ee469b40f9908509c874147c3, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: 86ab8aadc395845ab8cd37be72a0a071, type: 3}
     _light: {r: 1, g: 0.45, b: 0.08, a: 1}
+    _otherLight: {r: 1, g: 0.45, b: 0.08, a: 1}
   - _file: {fileID: 4900000, guid: 7ab7168853d26475b94e6fadca167ba7, type: 3}
     _habits: {fileID: 4900000, guid: 0296f17afc1214261aa9776b26222ed8, type: 3}
     _scene: Isolde
-    _otherScene: 
+    _otherScene: IsoldeSecond
     _portrait: {fileID: 2800000, guid: e8d53eb1e8894fc7abd9e7b65831f0dc, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: d2806902f617e4575a3be1ad451a038e, type: 3}
     _light: {r: 0.12, g: 0.38, b: 1, a: 1}
+    _otherLight: {r: 0.12, g: 0.38, b: 1, a: 1}
   - _file: {fileID: 4900000, guid: 7455063f5d1fd4ad09bb1c764f54463d, type: 3}
     _habits: {fileID: 4900000, guid: d8b3e0c2f2af64de99e83eaadf56fff2, type: 3}
     _scene: Bako
-    _otherScene: 
+    _otherScene: BakoSecond
     _portrait: {fileID: 2800000, guid: 8afb8938fb57d4e9e9daba81717715c5, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: a92905318db8847ad8410790e5edc5b3, type: 3}
     _light: {r: 0.36, g: 0.85, b: 0.22, a: 1}
+    _otherLight: {r: 0.36, g: 0.85, b: 0.22, a: 1}
   - _file: {fileID: 4900000, guid: f3bc199bb2e2741fbadc497bc76de6e4, type: 3}
     _habits: {fileID: 4900000, guid: 4cbe8c2af9ab2480dbb7fa318300c643, type: 3}
     _scene: Oriel
-    _otherScene: 
+    _otherScene: OrielSecond
     _portrait: {fileID: 2800000, guid: 14aa756bf027e497ca7f312d07454769, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: e8d7df14e5e504acbaa587ebf097533b, type: 3}
     _light: {r: 0.8, g: 0.88, b: 1, a: 1}
+    _otherLight: {r: 0.8, g: 0.88, b: 1, a: 1}
   _actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _dummyView: {fileID: 0}
   _fighterView: {fileID: 0}
   _stage: {fileID: 864836388}
-  _echoScene: Echo
-  _opponentFile: {fileID: 4900000, guid: 6174f8822e2cf436d8a50f0e1c0dfbf5, type: 3}
   _mindFile: {fileID: 4900000, guid: 37bd118490ec4dea9d7a6da958265cfc, type: 3}
   _boxView: {fileID: 1183876672}
   _sideCamera: {fileID: 2037351000}

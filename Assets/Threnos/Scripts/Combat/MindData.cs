@@ -10,12 +10,11 @@ namespace Threnos.Combat
         public const int LongestReaction = 40;
 
         public MindData(
-            string id, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
+            int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
             int punishChance, int comboChance, int specialChance,
             int warinessPerHit, int mostWariness, int recognizeAfter, int recognizeChance,
             int rowKnownAfter, int rowChance, HabitsData habits)
         {
-            if (string.IsNullOrEmpty(id)) throw new ArgumentException("The opponent needs an id.", nameof(id));
             if (reaction < 1 || reactionSpread < 0 || reaction + reactionSpread > LongestReaction)
                 throw new ArgumentOutOfRangeException(nameof(reaction), $"Must be 1 to {LongestReaction} with its spread.");
             if (pause < 1) throw new ArgumentOutOfRangeException(nameof(pause));
@@ -27,7 +26,6 @@ namespace Threnos.Combat
             if (blockChance + mostWariness + dodgeChance > 100)
                 throw new ArgumentException("Blocking, wariness and dodging together must stay within 100.");
 
-            Id = id;
             Reaction = reaction;
             ReactionSpread = reactionSpread;
             Pause = pause;
@@ -45,8 +43,6 @@ namespace Threnos.Combat
             RowChance = Percent(rowChance, nameof(rowChance));
             Habits = habits ?? throw new ArgumentNullException(nameof(habits));
         }
-
-        public string Id { get; }
 
         /// <summary>It sees everything the player does this late, as a person would.</summary>
         public int Reaction { get; }

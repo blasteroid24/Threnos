@@ -2,7 +2,7 @@
 
 Threnos is an original 3D fighting game for Android and iOS, built in Unity. A Roblox version comes later.
 Current goal: **V1: 15 finished fighters and online one-on-one fights, at random or with a friend, in three arenas, the bell foundry,
-the drowned amphitheater and the night market train.** Playing against the opponent, Echo, and Practice stay. Six fighters are built:
+the drowned amphitheater and the night market train.** Playing against the computer, which takes a random fighter, and Practice stay. Six fighters are built:
 Marrow Quill, Vesper Lune, Tamsin Rook, Bako Thorne, Isolde Kray and Oriel Dace.
 Order (D157, D159): the core of online play with these six first, then the nine approved fighters in `docs/V1_PLAN.md`. Do not build a
 seventh fighter before that core works, and in V1 no sixteenth fighter and no fourth arena. The screens around the fight

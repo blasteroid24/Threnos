@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Won and lost matches of every fighter, against Echo and against friends.</summary>
+    /// <summary>Won and lost matches of every fighter, against the computer and against friends.</summary>
     internal sealed class MatchRecord
     {
         private readonly List<FighterRecord> _fighters;

@@ -14,16 +14,18 @@ namespace Threnos.Tests
         private const float LongestWait = 10f;
 
         /// <summary>Ends on the first tick of the first round. The player must know the controls page already.</summary>
-        public static IEnumerator OpenFight(Keyboard keyboard)
+        /// <param name="opponent">Whom the computer plays, always. In the game it is somebody else every time.</param>
+        public static IEnumerator OpenFight(Keyboard keyboard, int opponent = 0)
         {
-            yield return OpenMenu(keyboard);
+            yield return OpenMenu(keyboard, opponent);
             yield return Press(keyboard, Key.Enter);
             yield return Until(GameScreen.Fight);
         }
 
-        public static IEnumerator OpenMenu(Keyboard keyboard)
+        public static IEnumerator OpenMenu(Keyboard keyboard, int opponent = 0)
         {
             yield return SceneManager.LoadSceneAsync("Fight");
+            Object.FindAnyObjectByType<GameScreens>().NextOpponent = () => opponent;
             yield return Until(GameScreen.Menu);
 
             // The buttons come in, and the camera arrives.

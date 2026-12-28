@@ -429,7 +429,7 @@ namespace Threnos.Tests
             yield return Arena.Until(GameScreen.Result);
             yield return new WaitForSecondsRealtime(Settled);
             Assert.That(_screens.Account.Progress.Total().Sum().echoLosses, Is.EqualTo(1));
-            Assert.That(_panel.Q<Label>("result-title").text, Is.EqualTo("ECHO WINS"));
+            Assert.That(_panel.Q<Label>("result-title").text, Is.EqualTo("YOU LOSE"));
             Assert.That(Shown("pause-button"), Is.False);
             yield return Tap("to-menu");
             yield return Arena.Until(GameScreen.Menu);
@@ -451,7 +451,7 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(Settled);
             Assert.That(_panel.Q<Label>("own-damage").text, Is.EqualTo(_room.Match.FighterTally.Damage.ToString()));
             Assert.That(_panel.Q<Label>("other-damage").text, Is.EqualTo(_room.Match.OpponentTally.Damage.ToString()));
-            Assert.That(_panel.Q<Label>("result-other").text, Is.EqualTo("ECHO"));
+            Assert.That(_panel.Q<Label>("result-other").text, Is.EqualTo("MARROW QUILL"));
             Assert.That(Shown("result-fighters"), Is.False);
 
             yield return Tap("change-fighter");

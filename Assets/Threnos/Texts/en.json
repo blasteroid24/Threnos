@@ -104,9 +104,9 @@
 
     { "key": "account.name", "text": "YOUR NAME" },
     { "key": "account.new-name", "text": "NEW NAME" },
-    { "key": "account.against-echo", "text": "AGAINST ECHO" },
-    { "key": "account.against-friends", "text": "AGAINST FRIENDS" },
-    { "key": "account.echo", "text": "ECHO" },
+    { "key": "account.against-computer", "text": "VS COMPUTER" },
+    { "key": "account.against-friends", "text": "VS FRIENDS" },
+    { "key": "account.computer", "text": "COMPUTER" },
     { "key": "account.friends", "text": "FRIENDS" },
     { "key": "account.number", "text": "PLAYER NUMBER" },
     { "key": "account.copy", "text": "COPY" },
@@ -192,8 +192,6 @@
     { "key": "arena.Amphitheater.style", "text": "Drowned, at misty dawn" },
     { "key": "arena.NightMarket.name", "text": "NIGHT MARKET" },
     { "key": "arena.NightMarket.style", "text": "A train that never stops" },
-
-    { "key": "echo.name", "text": "Echo" },
 
     { "key": "dummy.name", "text": "Training dummy" },
 
