@@ -52,7 +52,7 @@ namespace Threnos.Tests
             Assert.That(_events.TakeNew(11).Single().Kind, Is.EqualTo(CombatEventKind.HitBlocked));
             Assert.That(_events.False, Is.Zero, "It could still land a few ticks later.");
 
-            _events.TakeNew(19);
+            _events.TakeNew(10 + RollbackSide.MostGuessedTicks + 1);
             Assert.That(_events.False, Is.EqualTo(1));
         }
 

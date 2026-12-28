@@ -11,7 +11,7 @@ namespace Threnos.Online
     public sealed class Room
     {
         /// <summary>Raise it when the packets or the rules in the code change. Otherwise two versions could meet and disagree.</summary>
-        public const int Protocol = 2;
+        public const int Protocol = 3;
 
         /// <summary>Half a minute without a word during a match. The line may be mended in that time, and then it goes on.</summary>
         public const int TicksUntilLost = 30 * CombatClock.TicksPerSecond;
@@ -30,6 +30,8 @@ namespace Threnos.Online
         /// <summary>So long nobody has to be told that something is wrong.</summary>
         public const int TicksUntilWorry = CombatClock.TicksPerSecond / 2;
 
+        /// <summary>A shorter one is only a slow picture.</summary>
+        private const int TicksUntilSeen = 3;
         private const int TicksBetweenNews = 6;
 
         /// <summary>One of them will arrive.</summary>
@@ -52,6 +54,9 @@ namespace Threnos.Online
         /// <summary>The newest news of the other one: when they said it, by their own count, and when it was heard.</summary>
         private int _heardStamp;
         private int _heardAt;
+
+        /// <summary>For how many ticks the match has been standing still without a break.</summary>
+        private int _stop;
         private FighterButtons _unused;
 
         /// <param name="isCreator">Whether this one opened the room. True on exactly one of the two devices.</param>
@@ -123,6 +128,12 @@ namespace Threnos.Online
         /// <summary>How often the match stood still for a tick, to wait for the other one or to let them catch up.</summary>
         public int TicksStoodStill { get; private set; }
 
+        /// <summary>How often it stood still for so long that somebody sees it.</summary>
+        public int Stops { get; private set; }
+
+        /// <summary>In ticks.</summary>
+        public int LongestStop { get; private set; }
+
         /// <summary>Whether the current match has its final result, or has to stop because the two devices disagree.</summary>
         public bool IsMatchDone => Side != null && (Side.IsOver || Side.Agreement.IsBroken);
 
@@ -188,10 +199,11 @@ namespace Threnos.Online
             _unused |= input.Pressed;
             if (!Side.Advance(new FighterInput(input.Held, _unused)))
             {
-                if (!IsMatchDone) TicksStoodStill++;
+                if (!IsMatchDone) CountStop();
                 return false;
             }
 
+            _stop = 0;
             _unused = FighterButtons.None;
             var again = Side.TicksPlayedAgain;
             if (again == 0) return true;
@@ -200,6 +212,14 @@ namespace Threnos.Online
             TicksPlayedAgain += again;
             DeepestJump = Math.Max(DeepestJump, again);
             return true;
+        }
+
+        private void CountStop()
+        {
+            TicksStoodStill++;
+            _stop++;
+            LongestStop = Math.Max(LongestStop, _stop);
+            if (_stop == TicksUntilSeen) Stops++;
         }
 
         private void Listen()
@@ -297,13 +317,15 @@ namespace Threnos.Online
         {
             if (!HasOther || _otherMatch != MatchNumber) return;
 
-            if (IsCreator && Stage == RoomStage.Ready && OtherStage == RoomStage.Ready) Prepare(Fighter, OtherFighter, OwnArena, InputDelayFor(RoundTrip));
+            if (IsCreator && Stage == RoomStage.Ready && OtherStage == RoomStage.Ready) Prepare(Fighter, OtherFighter, OwnArena, InputDelayFor(_ping.SlowTicks));
             else if (Stage == RoomStage.Prepared && OtherStage >= RoomStage.Prepared) Stage = RoomStage.Playing;
         }
 
-        /// <summary>So much that a wrong guess is put right within about two ticks, as long as that is not too much to feel.</summary>
-        internal static int InputDelayFor(int roundTrip) =>
-            roundTrip == 0 ? UsualInputDelay : Math.Clamp((roundTrip - 1) / 2, LeastInputDelay, MostInputDelay);
+        /// <summary>So much that most presses arrive before they count and nothing has to be guessed, as long as that is not too much to
+        /// feel. Half of the way there and back, rounded up.</summary>
+        /// <param name="slowRoundTrip">See <see cref="PingMeter.SlowTicks"/>.</param>
+        private static int InputDelayFor(int slowRoundTrip) =>
+            slowRoundTrip == 0 ? UsualInputDelay : Math.Clamp((slowRoundTrip + 1) / 2, LeastInputDelay, MostInputDelay);
 
         private void Prepare(int fighter, int otherFighter, int arena, int inputDelay)
         {
@@ -312,6 +334,7 @@ namespace Threnos.Online
             (MatchFighter, MatchOtherFighter, MatchArena) = (fighter, otherFighter, arena);
             (BytesSent, BytesReceived, PacketsSent, PacketsReceived) = (0, 0, 0, 0);
             (Jumps, TicksPlayedAgain, DeepestJump, TicksStoodStill) = (0, 0, 0, 0);
+            (Stops, LongestStop, _stop) = (0, 0, 0);
             Side = null;
             Stage = RoomStage.Preparing;
         }

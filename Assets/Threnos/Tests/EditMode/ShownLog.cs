@@ -12,7 +12,7 @@ namespace Threnos.Tests
     /// </summary>
     internal sealed class ShownLog
     {
-        /// <summary>One correction moves something by up to 8 ticks, and it can be corrected more than once.</summary>
+        /// <summary>One correction moves something by at most that many ticks, and it can be corrected more than once.</summary>
         private const int MostShift = 2 * RollbackSide.MostGuessedTicks;
 
         private readonly Dictionary<(CombatEventKind, bool, MoveData, int, bool), List<int>> _events =

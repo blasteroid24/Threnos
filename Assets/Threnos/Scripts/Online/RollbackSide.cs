@@ -13,8 +13,9 @@ namespace Threnos.Online
     /// </summary>
     public sealed class RollbackSide
     {
-        /// <summary>So many ticks at most are played on a guess, and so many at most are played again.</summary>
-        public const int MostGuessedTicks = 8;
+        /// <summary>So many ticks at most are played on a guess, and so many at most are played again. A quarter of a second, because
+        /// mobile data often holds everything back for about so long, and a fight that stands still is worse than a late correction.</summary>
+        public const int MostGuessedTicks = CombatClock.TicksPerSecond / 4;
 
         public const int MostInputDelay = 8;
 

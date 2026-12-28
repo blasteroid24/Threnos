@@ -79,11 +79,12 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void WithoutAWordFromTheOther_ASideWaitsAfterEightTicks()
+        public void WithoutAWordFromTheOther_ASideWaitsAfterAQuarterOfASecond()
         {
             var match = Between(0, CutLine, 0);
             for (var i = 0; i < 30; i++) match.Step();
 
+            Assert.That(RollbackSide.MostGuessedTicks, Is.EqualTo(CombatClock.TicksPerSecond / 4));
             Assert.That(match.First.Side.Tick, Is.EqualTo(RollbackSide.MostGuessedTicks));
             Assert.That(match.First.Side.MustWait, Is.True);
             Assert.That(match.First.Waited, Is.EqualTo(30 - RollbackSide.MostGuessedTicks));
@@ -237,7 +238,7 @@ namespace Threnos.Tests
             var length = jumps.Select((times, i) => times * i).Sum();
             var perSecond = CombatClock.TicksPerSecond / (double)ticks;
             return $"{results.Length} matches. Jumps a second: {count * perSecond:F1}, {length / (double)count:F1} ticks on average, " +
-                $"by length 1 to 8: {string.Join(" ", jumps.Skip(1).Select(times => $"{100.0 * times / count:F0}%"))}. " +
+                $"by length from 1: {string.Join(" ", jumps.Skip(1).Select(times => $"{100.0 * times / count:F0}%"))}. " +
                 $"Waited {100.0 * results.Sum(result => result.Waited) / (ticks + results.Sum(result => result.Waited)):F2}% of the time. " +
                 $"{results.Sum(result => result.Events)} events shown once, and {results.Sum(result => result.FalseEvents)} that did not happen. " +
                 $"Of {results.Sum(result => result.Frames)} frames {results.Sum(result => result.MissingFrames)} were not reached and " +

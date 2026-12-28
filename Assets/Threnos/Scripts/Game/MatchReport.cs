@@ -70,10 +70,11 @@ namespace Threnos.Game
             return FormattableString.Invariant(
                 $@"Match {room.MatchNumber}, {seconds:F0} s, {agreement}
 There and back {Milliseconds(_roundTrips / (double)Math.Max(1, _passes)):F0} ms, longest {Milliseconds(_longestRoundTrip):F0} ms, a press waits {Milliseconds(room.MatchInputDelay):F0} ms
-Jumps {room.Jumps / seconds:F1} a second, {room.TicksPlayedAgain / (double)Math.Max(1, room.Jumps):F1} ticks each, deepest {room.DeepestJump}, stood still {room.TicksStoodStill} ticks
+Jumps {room.Jumps / seconds:F1} a second, {room.TicksPlayedAgain / (double)Math.Max(1, room.Jumps):F1} ticks each, deepest {room.DeepestJump}
+Stood still {room.Stops} times, longest {Milliseconds(room.LongestStop):F0} ms, all together {Milliseconds(room.TicksStoodStill):F0} ms, {side.TicksHeldBack} ticks of it to stay level
 {_frames / Math.Max(0.001f, _seconds):F1} FPS, {_slowFrames} slow frames of {_frames}, longest {_longestFrame * 1000f:F0} ms
 Game {_thinking * 1000 / Math.Max(1, _frames):F1} ms and drawing {_drawing * 1000 / Math.Max(1, _frames):F1} ms a frame, {RenderSharpness.Lines} lines, screen {FrameRate.ScreenRate:F0} Hz
-{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}
+{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Network()}
 Combat {PassMilliseconds(_allPasses / (double)Math.Max(1, _passes)):F2} ms a tick, longest {PassMilliseconds(_longestPass):F2} ms
 Sent {room.BytesSent / seconds:F0} bytes in {room.PacketsSent / seconds:F0} packets a second, received {room.BytesReceived / seconds:F0} bytes in {room.PacketsReceived / seconds:F0} packets");
         }
@@ -90,6 +91,13 @@ Sent {room.BytesSent / seconds:F0} bytes in {room.PacketsSent / seconds:F0} pack
             var time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             File.AppendAllText(Path.Combine(Application.persistentDataPath, FileName), $"{time}\n{words}\n\n");
         }
+
+        private static string Network() => Application.internetReachability switch
+        {
+            NetworkReachability.ReachableViaCarrierDataNetwork => "mobile data",
+            NetworkReachability.ReachableViaLocalAreaNetwork => "WiFi",
+            _ => "no network",
+        };
 
         private static string Differences(Agreement agreement) =>
             agreement.Differences == null ? "not known yet" : string.Join("; ", agreement.Differences);

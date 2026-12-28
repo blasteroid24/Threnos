@@ -16,6 +16,9 @@ namespace Threnos.Tests
         /// <summary>Longer than anything needs that is said again and again, even when some of it is lost.</summary>
         private const int AWhile = 120;
 
+        /// <summary>Of a connection that is broken for 200 ms, in ticks.</summary>
+        private const int ShortGap = 12;
+
         /// <summary>150 ms there and back, uneven, and 5 of 100 packets are lost.</summary>
         private static readonly LineQuality BadLine = new LineQuality(4, 3, 5);
 
@@ -193,6 +196,44 @@ namespace Threnos.Tests
             Assert.That((_creator.End, _guest.End), Is.EqualTo((RoomEnd.LineLost, RoomEnd.LineLost)));
         }
 
+        /// <summary>Mobile data often holds everything back for a fifth of a second.</summary>
+        [Test]
+        public void AShortGapInTheConnection_DoesNotStopTheFight()
+        {
+            Open(new LineQuality(2, 0, 0), Rules);
+            Start();
+            Pass(AWhile);
+            var before = (_creator.TicksStoodStill, _guest.TicksStoodStill);
+            _creatorLine.IsSilent = _guestLine.IsSilent = true;
+            Pass(ShortGap);
+            _creatorLine.IsSilent = _guestLine.IsSilent = false;
+            Pass(AWhile);
+
+            Assert.That((_creator.TicksStoodStill, _guest.TicksStoodStill), Is.EqualTo(before));
+            Assert.That(_creator.Side.Agreement.IsBroken, Is.False);
+        }
+
+        /// <summary>For the report: many short stops feel different from a long one.</summary>
+        [Test]
+        public void TheRoomKnows_HowOftenAndHowLongTheFightStood()
+        {
+            Open(new LineQuality(2, 0, 0), Rules);
+            Start();
+            Pass(AWhile);
+            Assert.That((_creator.Stops, _creator.LongestStop), Is.EqualTo((0, 0)));
+            foreach (var gap in new[] { 60, 40 })
+            {
+                _creatorLine.IsSilent = _guestLine.IsSilent = true;
+                Pass(gap);
+                _creatorLine.IsSilent = _guestLine.IsSilent = false;
+                Pass(AWhile);
+            }
+
+            Assert.That(_creator.Stops, Is.EqualTo(2));
+            Assert.That(_creator.LongestStop, Is.InRange(60 - RollbackSide.MostGuessedTicks - 5, 60));
+            Assert.That(_creator.TicksStoodStill, Is.GreaterThan(_creator.LongestStop));
+        }
+
         /// <summary>Somebody who sends the code with another app is not there for a while.</summary>
         [Test]
         public void WhileNobodyFights_AFriendMayBeAwayForThreeMinutes()
@@ -218,8 +259,8 @@ namespace Threnos.Tests
         /// <summary>One way in ticks, how much longer some packets take, and the ticks that a press then waits.</summary>
         [TestCase(0, 0, 2)]
         [TestCase(2, 0, 2)]
-        [TestCase(4, 1, 3)]
-        [TestCase(5, 1, 4)]
+        [TestCase(2, 4, 5)]
+        [TestCase(4, 1, 5)]
         [TestCase(6, 1, 5)]
         [TestCase(12, 3, 5)]
         public void TheSlowerTheConnection_TheLongerAPressWaits_OnBothDevicesAlike(int delay, int unevenness, int expected)
