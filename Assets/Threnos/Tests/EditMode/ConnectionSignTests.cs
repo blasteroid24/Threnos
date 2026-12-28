@@ -15,5 +15,19 @@ namespace Threnos.Tests
         [TestCase(5000, 1)]
         public void SlowerConnections_HaveFewerBars_ButNeverNone(int milliseconds, int bars) =>
             Assert.That(ConnectionSign.BarsFor(milliseconds), Is.EqualTo(bars));
+
+        [Test]
+        public void ItSaysWhoseLineIsDown()
+        {
+            Assert.That(ConnectionSign.WordsFor(hasInternet: false), Is.EqualTo("YOU HAVE NO CONNECTION"));
+            Assert.That(ConnectionSign.WordsFor(hasInternet: true), Is.EqualTo("WAITING FOR YOUR FRIEND"));
+        }
+
+        [TestCase(false, true, true, "ONLY ON THIS PHONE. SIGN IN TO KEEP IT")]
+        [TestCase(false, false, true, "ONLY ON THIS PHONE")]
+        [TestCase(true, true, true, "SAVED WITH YOUR GOOGLE ACCOUNT")]
+        [TestCase(true, true, false, "SAVED ON THIS PHONE")]
+        public void ItSaysWhereTheMatchesAreKept(bool isWithGoogle, bool canSignIn, bool isSaved, string words) =>
+            Assert.That(AccountView.WhereItIsKept(isWithGoogle, canSignIn, isSaved), Is.EqualTo(words));
     }
 }

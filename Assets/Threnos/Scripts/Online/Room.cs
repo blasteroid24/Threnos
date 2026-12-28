@@ -11,7 +11,7 @@ namespace Threnos.Online
     public sealed class Room
     {
         /// <summary>Raise it when the packets or the rules in the code change. Otherwise two versions could meet and disagree.</summary>
-        public const int Protocol = 4;
+        public const int Protocol = 5;
 
         /// <summary>Half a minute without a word during a match. The line may be mended in that time, and then it goes on.</summary>
         public const int TicksUntilLost = 30 * CombatClock.TicksPerSecond;
@@ -113,6 +113,10 @@ namespace Threnos.Online
 
         /// <summary>For how many ticks nothing was heard of the other one.</summary>
         public int SilentTicks { get; private set; }
+
+        /// <summary>Until a match ends because nothing is heard any more. A second that has begun counts as a whole one.</summary>
+        public int SecondsUntilLost =>
+            Math.Max(0, TicksUntilLost - SilentTicks + CombatClock.TicksPerSecond - 1) / CombatClock.TicksPerSecond;
 
         /// <summary>In the current match, without what the internet adds to every packet.</summary>
         public long BytesSent { get; private set; }

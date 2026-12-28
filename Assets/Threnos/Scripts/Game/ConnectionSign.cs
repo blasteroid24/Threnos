@@ -1,5 +1,6 @@
 using Threnos.Combat;
 using Threnos.Online;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Threnos.Game
@@ -22,8 +23,11 @@ namespace Threnos.Game
         private readonly VisualElement _waiting;
         private readonly VisualElement[] _bars;
         private readonly Label _number;
+        private readonly Label _word;
+        private readonly Label _time;
         private int _shownBars = -1;
         private int _shownPeriod = -1;
+        private int _shownSeconds = -1;
         private bool _isShown = true;
 
         public ConnectionSign(VisualElement root)
@@ -32,6 +36,8 @@ namespace Threnos.Game
             _waiting = root.Q("connection-waiting");
             _bars = root.Query(className: "connection__bar").ToList().ToArray();
             _number = root.Q<Label>("connection-number");
+            _word = root.Q<Label>("connection-word");
+            _time = root.Q<Label>("connection-seconds");
             Hide();
         }
 
@@ -45,6 +51,8 @@ namespace Threnos.Game
             _isShown = true;
             Display(_root, true);
             Display(_waiting, isSilent);
+            if (isSilent) SayWhatIsWrong(room.SecondsUntilLost);
+            else _shownSeconds = -1;
 
             // A number that changes all the time cannot be read.
             var period = side.Tick * NumbersPerSecond / CombatClock.TicksPerSecond;
@@ -64,6 +72,20 @@ namespace Threnos.Game
             Display(_root, false);
             Display(_waiting, false);
             _shownPeriod = -1;
+            _shownSeconds = -1;
+        }
+
+        /// <param name="hasInternet">Whether this device itself is connected to anything.</param>
+        internal static string WordsFor(bool hasInternet) => hasInternet ? "WAITING FOR YOUR FRIEND" : "YOU HAVE NO CONNECTION";
+
+        /// <summary>Once a second: asking the phone and building words is too much for every frame.</summary>
+        private void SayWhatIsWrong(int seconds)
+        {
+            if (seconds == _shownSeconds) return;
+
+            _shownSeconds = seconds;
+            _word.text = WordsFor(Application.internetReachability != NetworkReachability.NotReachable);
+            _time.text = seconds == 1 ? "1 SECOND LEFT" : $"{seconds} SECONDS LEFT";
         }
 
         internal static int BarsFor(int milliseconds)

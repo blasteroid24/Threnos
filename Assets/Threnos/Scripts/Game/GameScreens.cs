@@ -165,7 +165,7 @@ namespace Threnos.Game
         private void ShowResult()
         {
             var isBroken = _room.IsOnline && Friend.Room.Side.Agreement.IsBroken;
-            _view.ShowResult(isBroken ? "NO RESULT" : _hud.ResultText);
+            _view.Result.Show(isBroken ? "NO RESULT" : _hud.ResultText, isBroken ? null : _room.Match, _room.Chosen);
             _reportIsDue = _room.IsOnline && _report != null;
         }
 
@@ -194,7 +194,7 @@ namespace Threnos.Game
             _reportIsDue = false;
             var words = _report.InWords(room);
             MatchReport.Keep(words);
-            _view.ShowReport(words);
+            _view.Result.ShowReport(words);
         }
 
         private void HandlePresses()
@@ -277,6 +277,10 @@ namespace Threnos.Game
                     if (!Flow.Rematch()) return;
                     StartInTheDark();
                     break;
+                case "change-fighter":
+                    _view.Result.IsChoosing = !_view.Result.IsChoosing;
+                    _buttonSounds.Move();
+                    return;
                 case "show-controls":
                     if (!Flow.ShowControls()) return;
                     break;
@@ -335,6 +339,14 @@ namespace Threnos.Game
                     GoBack();
                     return;
                 default:
+                    var next = _view.Result.Fighters.IndexOf(button);
+                    if (next >= 0)
+                    {
+                        if (!_view.Result.IsChoosing || !Flow.Rematch()) return;
+                        StartInTheDark(next);
+                        break;
+                    }
+
                     if (!ChooseForRoom(button) && !TypeCode(button) && !ChoosePicture(button)) ChangeSetting(button);
                     // Afterwards, so the player hears the volume that was just chosen.
                     _buttonSounds.Move();
@@ -444,6 +456,13 @@ namespace Threnos.Game
             if (Account.IsBusy) return;
 
             var from = Flow.Current;
+            if (from == GameScreen.Result && _view.Result.IsChoosing)
+            {
+                _view.Result.IsChoosing = false;
+                _buttonSounds.Back();
+                return;
+            }
+
             if (Flow.IsOnline && from == GameScreen.Result)
             {
                 BackToRoom();
@@ -496,7 +515,7 @@ namespace Threnos.Game
             if (Flow.Current == GameScreen.Room) _view.Room.Show(room, Friend.Code, _roomNote);
             if (_room.IsOnline && !room.IsMatchDone) _view.Connection.Show(room);
             else _view.Connection.Hide();
-            if (Flow.Current == GameScreen.Result) _view.ShowRematch(room.Stage == RoomStage.Ready, NoteForResult(room));
+            if (Flow.Current == GameScreen.Result) _view.Result.ShowRematch(room.Stage == RoomStage.Ready, NoteForResult(room));
 
             // The result stays to be read, also when the other one has gone.
             if (room.End != RoomEnd.None && Flow.Current != GameScreen.Result) LoseRoom();
@@ -618,8 +637,17 @@ namespace Threnos.Game
             _camera.MoveToFight(_sideCamera, _room.Fight, ToFightSeconds);
         }
 
-        private void StartInTheDark() => ChangeInTheDark(travels: false, () =>
+        private void StartInTheDark() => StartInTheDark(_room.Chosen);
+
+        /// <param name="fighter">Whom the player goes on with.</param>
+        private void StartInTheDark(int fighter) => ChangeInTheDark(travels: false, () =>
         {
+            if (fighter != _room.Chosen)
+            {
+                _room.StandBy();
+                Choose(fighter);
+            }
+
             _camera.Release();
             _room.LetOpponentIn();
             _room.Begin(Flow.IsPractice);

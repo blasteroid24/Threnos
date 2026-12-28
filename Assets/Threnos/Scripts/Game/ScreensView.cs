@@ -11,6 +11,8 @@ namespace Threnos.Game
     internal sealed class ScreensView
     {
         private const string TouchClass = "touch";
+        private const string NarrowClass = "narrow";
+        private const float NarrowBelow = 1.6f;
         private const string CalmClass = "dim--calm";
         private const string LearningClass = "learning";
         private const string MovesClass = "columns";
@@ -31,11 +33,6 @@ namespace Threnos.Game
         private readonly ScreenPanel _cover;
         private readonly ScreenPanel _hud;
         private readonly VisualElement _announcement;
-        private readonly Label _result;
-        private readonly Label _resultNote;
-        private readonly Label _resultReport;
-        private readonly Label _rematchWord;
-        private readonly Label _toMenuWord;
         private readonly Label _pauseTitle;
         private readonly VisualElement _restart;
         private readonly VisualElement _openAccount;
@@ -57,6 +54,9 @@ namespace Threnos.Game
         {
             _root = root;
             _safeArea = new SafeArea(root.Q("screens-safe-area"));
+            // Tablets. They are so much larger that the longest page may use smaller letters there.
+            root.RegisterCallback<GeometryChangedEvent>(
+                change => root.EnableInClassList(NarrowClass, change.newRect.width < NarrowBelow * change.newRect.height));
             Line = new LoadingLine(root);
             Music = new StepRow(root, "music");
             Sound = new StepRow(root, "sound");
@@ -64,11 +64,6 @@ namespace Threnos.Game
             Flashes = new StepRow(root, "flashes");
             Vibration = new StepRow(root, "vibration");
             _announcement = hud.Q("announcement");
-            _result = root.Q<Label>("result-title");
-            _resultNote = root.Q<Label>("result-note");
-            _resultReport = root.Q<Label>("result-report");
-            _rematchWord = root.Q<Label>("rematch-word");
-            _toMenuWord = root.Q<Label>("to-menu-word");
             _pauseTitle = root.Q<Label>("pause-title");
             _restart = root.Q("restart");
             _openAccount = root.Q("open-account");
@@ -78,6 +73,7 @@ namespace Threnos.Game
             // Before the screens are looked through for their buttons.
             Room = new RoomView(root, fighters, arenas);
             Account = new AccountView(root, fighters);
+            Result = new ResultView(root, fighters);
             Fighters = new PictureRow(root.Q("menu-fighters"), "fighter-", fighters.Select(fighter => fighter.Portrait));
             Arenas = new PictureRow(root.Q("menu-arenas"), "arena-", arenas.Select(arena => arena.Picture));
 
@@ -129,6 +125,7 @@ namespace Threnos.Game
         public PictureRow Arenas { get; }
         public RoomView Room { get; }
         public AccountView Account { get; }
+        public ResultView Result { get; }
         public ConnectionSign Connection { get; }
         public StepRow Music { get; }
         public StepRow Sound { get; }
@@ -190,7 +187,7 @@ namespace Threnos.Game
             _screen = screen;
             _pauseTitle.text = flow.IsOnline ? "THE FIGHT GOES ON" : "PAUSED";
             _restart.style.display = flow.IsOnline ? DisplayStyle.None : DisplayStyle.Flex;
-            _toMenuWord.text = flow.IsOnline ? "ROOM" : "MENU";
+            Result.IsOnline = flow.IsOnline;
             if (screen == GameScreen.Settings) _openAccount.style.display = flow.MayOpenAccount ? DisplayStyle.Flex : DisplayStyle.None;
 
             // "Round 1" stands where the word "Paused" does.
@@ -202,28 +199,6 @@ namespace Threnos.Game
             if (isCalm || screen != GameScreen.Menu) _dimElement.EnableInClassList(CalmClass, isCalm);
             _dim.IsShown = isCalm ||
                 screen is GameScreen.Pause or GameScreen.Settings or GameScreen.Credits or GameScreen.Controls;
-        }
-
-        /// <summary>Only for us, below the result of an online match.</summary>
-        public void ShowReport(string words)
-        {
-            _resultReport.text = words;
-            _resultReport.style.display = DisplayStyle.Flex;
-        }
-
-        public void ShowResult(string words)
-        {
-            _result.text = words;
-            _resultReport.style.display = DisplayStyle.None;
-            ShowRematch(isWanted: false, string.Empty);
-        }
-
-        /// <param name="isWanted">Whether this player has asked for another match and waits for the other one.</param>
-        /// <param name="note">Under the result.</param>
-        public void ShowRematch(bool isWanted, string note)
-        {
-            _rematchWord.text = isWanted ? "WAITING" : "REMATCH";
-            _resultNote.text = note;
         }
 
         /// <summary>Call once per rendered frame.</summary>

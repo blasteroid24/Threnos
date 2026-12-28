@@ -60,8 +60,7 @@ namespace Threnos.Game
             _state.text = note.Length > 0 ? note
                 : account.Message.Length > 0 ? account.Message
                 : account.IsBusy ? "ONE MOMENT"
-                : !account.IsSaved ? "SAVED ON THIS PHONE"
-                : account.IsWithGoogle ? "SAVED WITH YOUR GOOGLE ACCOUNT" : "SAVED ONLINE FOR THIS PHONE";
+                : WhereItIsKept(account.IsWithGoogle, account.OffersGoogle, account.IsSaved);
             var total = account.Progress.Total();
             var sum = total.Sum();
             _echo.text = $"{sum.echoWins} WON   {sum.echoLosses} LOST";
@@ -76,6 +75,13 @@ namespace Threnos.Game
             _page.EnableInClassList(BusyClass, account.IsBusy);
             _deletion.EnableInClassList(BusyClass, account.IsBusy);
             _message.text = account.IsBusy ? "DELETING" : account.Message;
+        }
+
+        /// <summary>A guest's matches are lost with the phone, even if they are online too: nobody else can prove whose they are.</summary>
+        internal static string WhereItIsKept(bool isWithGoogle, bool canSignIn, bool isSaved)
+        {
+            if (isWithGoogle) return isSaved ? "SAVED WITH YOUR GOOGLE ACCOUNT" : "SAVED ON THIS PHONE";
+            return canSignIn ? "ONLY ON THIS PHONE. SIGN IN TO KEEP IT" : "ONLY ON THIS PHONE";
         }
 
         private static void Show(VisualElement element, bool isShown) =>

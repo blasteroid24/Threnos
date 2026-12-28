@@ -188,6 +188,7 @@ namespace Threnos.Tests
             Assert.That(_creator.End, Is.EqualTo(RoomEnd.None));
             Assert.That(_creator.Side.Tick, Is.LessThan(tick + 30), "The match waits.");
             Assert.That(_creator.SilentTicks, Is.GreaterThan(Room.TicksUntilWorry));
+            Assert.That(_creator.SecondsUntilLost, Is.InRange(1, 2), "What the player is told.");
 
             _creatorLine.IsSilent = _guestLine.IsSilent = false;
             Pass(300);

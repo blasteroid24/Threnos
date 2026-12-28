@@ -22,6 +22,12 @@ namespace Threnos.Game
         private const float BurstFlash = 1.6f;
         private const int FlashTicks = 6;
 
+        private const float GuardRingStart = 0.25f;
+        private const float GuardRingEnd = 0.7f;
+        private const int GuardTicks = 9;
+
+        private static readonly Color GuardColor = new Color(0.32f, 0.56f, 1f);
+
         /// <summary>From this freeze on a hit is one of the great ones, and raises more dust.</summary>
         private const int GreatHitStop = 12;
 
@@ -308,8 +314,8 @@ namespace Threnos.Game
 
                     break;
                 case CombatEventKind.HitBlocked:
-                    // As small as the lightest hit: it stopped here.
-                    Glint(point, through, _glint, 0f);
+                    // A flat blue ring instead of the star of a clean hit: another shape, not only another color.
+                    AddPulse(point, GuardColor, GuardRingStart, GuardRingEnd, GuardTicks);
                     break;
                 case CombatEventKind.MarkBurst:
                     // The mark is already gone from the count, so the count is its place in the row.

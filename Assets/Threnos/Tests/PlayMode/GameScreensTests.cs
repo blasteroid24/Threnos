@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -435,6 +436,39 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheResultPage_ShowsWhatBothDid_AndTheNextMatchCanHaveAnotherFighter()
+        {
+            yield return OpenFight();
+            var chosen = _room.Chosen;
+            for (var round = 0; round < Match.RoundsToWin; round++)
+            {
+                while (_room.Match.Phase != MatchPhase.Fighting) yield return null;
+                _room.Fight.HurtFighter(1000);
+                while (_room.Match.Phase == MatchPhase.Fighting) yield return null;
+            }
+
+            yield return Arena.Until(GameScreen.Result);
+            yield return new WaitForSecondsRealtime(Settled);
+            Assert.That(_panel.Q<Label>("own-damage").text, Is.EqualTo(_room.Match.FighterTally.Damage.ToString()));
+            Assert.That(_panel.Q<Label>("other-damage").text, Is.EqualTo(_room.Match.OpponentTally.Damage.ToString()));
+            Assert.That(_panel.Q<Label>("result-other").text, Is.EqualTo("ECHO"));
+            Assert.That(Shown("result-fighters"), Is.False);
+
+            yield return Tap("change-fighter");
+            Assert.That(Shown("result-fighters"), Is.True);
+            yield return Back(GameScreen.Result);
+            Assert.That(Shown("result-fighters"), Is.False, "Back closes the faces first.");
+            yield return Tap("change-fighter");
+            yield return null;
+            var next = (chosen + 1) % 6;
+            yield return Tap("again-" + next);
+            yield return Arena.Until(GameScreen.Fight);
+            Assert.That(_room.Chosen, Is.EqualTo(next));
+            Assert.That((_room.Match.FighterRounds, _room.Match.OpponentRounds), Is.EqualTo((0, 0)));
+            Assert.That(_room.Match.FighterTally.Damage, Is.Zero);
+        }
+
+        [UnityTest]
         public IEnumerator Settings_AreUsedAtOnce_AndSaved()
         {
             yield return OpenMenu();
@@ -482,7 +516,7 @@ namespace Threnos.Tests
             Assert.That(_panel.Q<Label>("record-echo").text, Is.EqualTo("1 WON   0 LOST"));
             Assert.That(_panel.Q<Label>("record-friends").text, Is.EqualTo("0 WON   1 LOST"));
             Assert.That(_panel.Q<Label>("player-number").text, Is.EqualTo(MadeUpAccount.FirstNumber));
-            Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("SAVED ONLINE FOR THIS PHONE"));
+            Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("ONLY ON THIS PHONE. SIGN IN TO KEEP IT"));
             var name = _panel.Q<Label>("player-name").text;
             Assert.That((Shown("use-google"), Shown("sign-out")), Is.EqualTo((true, false)));
             yield return Tap("use-google");
@@ -561,6 +595,16 @@ namespace Threnos.Tests
                     if (name == "fight") Hud().style.display = DisplayStyle.Flex;
                     for (var i = 0; i < 3; i++) yield return null;
                     CheckButtons(screen, _panel.Q("screens-safe-area").worldBound);
+                    if (name == "result")
+                    {
+                        screen.AddToClassList("result--choosing");
+                        yield return null;
+                        yield return null;
+                        CheckButtons(screen, _panel.Q("screens-safe-area").worldBound);
+                        Assert.That(ButtonsIn(screen).Count(button => button.name.StartsWith("again-")), Is.EqualTo(6));
+                        screen.RemoveFromClassList("result--choosing");
+                    }
+
                     if (name == "fight") CheckPauseButton();
                     screen.style.display = DisplayStyle.None;
                 }
@@ -596,10 +640,14 @@ namespace Threnos.Tests
             }
         }
 
+        /// <summary>Those that are shown. The faces on the result page only come when they are asked for.</summary>
+        private static List<VisualElement> ButtonsIn(VisualElement screen) => screen.Query(className: "button").ToList()
+            .Where(button => button.resolvedStyle.display == DisplayStyle.Flex
+                && button.parent.resolvedStyle.display == DisplayStyle.Flex).ToList();
+
         private static void CheckButtons(VisualElement screen, Rect area)
         {
-            var buttons = screen.Query(className: "button").ToList()
-                .Where(button => button.resolvedStyle.display == DisplayStyle.Flex).ToList();
+            var buttons = ButtonsIn(screen);
             Assert.That(buttons, Is.Not.Empty, screen.name);
             foreach (var button in buttons)
             {

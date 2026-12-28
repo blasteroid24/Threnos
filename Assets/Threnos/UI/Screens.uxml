@@ -22,7 +22,8 @@
                 <ui:Label name="connection-number" class="connection__number" />
             </ui:VisualElement>
             <ui:VisualElement name="connection-waiting" class="connection-waiting" picking-mode="Ignore">
-                <ui:Label text="WAITING FOR YOUR FRIEND" class="connection-waiting__word" />
+                <ui:Label name="connection-word" class="connection-waiting__word" />
+                <ui:Label name="connection-seconds" class="connection-waiting__time" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -69,10 +70,37 @@
                 <ui:Label name="result-note" class="result__note" />
                 <ui:Label name="result-report" class="result__report dev-only" />
             </ui:VisualElement>
+            <ui:VisualElement name="result-numbers" class="numbers" picking-mode="Ignore">
+                <ui:VisualElement class="numbers__row">
+                    <ui:Label class="numbers__what" />
+                    <ui:Label text="YOU" class="numbers__side numbers__side--own" />
+                    <ui:Label name="result-other" class="numbers__side" />
+                </ui:VisualElement>
+                <ui:VisualElement class="numbers__row">
+                    <ui:Label text="LONGEST COMBO" class="numbers__what" />
+                    <ui:Label name="own-combo" class="numbers__side numbers__side--own" />
+                    <ui:Label name="other-combo" class="numbers__side" />
+                </ui:VisualElement>
+                <ui:VisualElement class="numbers__row">
+                    <ui:Label text="DAMAGE" class="numbers__what" />
+                    <ui:Label name="own-damage" class="numbers__side numbers__side--own" />
+                    <ui:Label name="other-damage" class="numbers__side" />
+                </ui:VisualElement>
+                <ui:VisualElement class="numbers__row">
+                    <ui:Label text="HITS GUARDED" class="numbers__what" />
+                    <ui:Label name="own-guarded" class="numbers__side numbers__side--own" />
+                    <ui:Label name="other-guarded" class="numbers__side" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="result-fighters" class="result__fighters" picking-mode="Ignore" />
             <ui:VisualElement class="row">
                 <ui:VisualElement name="rematch" class="button button--main button--wide">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label name="rematch-word" text="REMATCH" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement name="change-fighter" class="button button--wide">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label name="change-fighter-word" text="CHANGE FIGHTER" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="to-menu" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />

@@ -21,6 +21,8 @@ namespace Threnos.Combat
         /// <summary>Whether the opponent is the first in the order of play. What is counted below goes by that order, so that it is the same
         /// on both devices of an online match.</summary>
         private readonly bool _isSecond;
+        private readonly SideTally _firstTally = new SideTally();
+        private readonly SideTally _secondTally = new SideTally();
         private int _firstRounds;
         private int _secondRounds;
         private MatchOutcome _roundOutcome;
@@ -82,6 +84,11 @@ namespace Threnos.Combat
         public MatchOutcome Outcome => SeenFromHere(_outcome);
         public bool EndedByTime { get; private set; }
 
+        /// <summary>What the player has done since the first round.</summary>
+        public SideTally FighterTally => _isSecond ? _secondTally : _firstTally;
+
+        public SideTally OpponentTally => _isSecond ? _firstTally : _secondTally;
+
         /// <summary>True on the tick that puts both sides back for a new round.</summary>
         public bool RoundBegins { get; private set; }
 
@@ -101,6 +108,8 @@ namespace Threnos.Combat
             _firstRounds = 0;
             _secondRounds = 0;
             _outcome = MatchOutcome.Undecided;
+            _firstTally.Clear();
+            _secondTally.Clear();
             Mind?.Meet(Fight.Opponent);
             StartRound();
         }
@@ -185,6 +194,12 @@ namespace Threnos.Combat
             _secondCalm = moment.Keep(_secondCalm, nameof(_secondCalm));
             _firstLost = moment.Keep(_firstLost, nameof(_firstLost));
             _secondLost = moment.Keep(_secondLost, nameof(_secondLost));
+            moment.Enter(nameof(First));
+            _firstTally.SaveOrRestore(moment);
+            moment.Leave();
+            moment.Enter(nameof(Second));
+            _secondTally.SaveOrRestore(moment);
+            moment.Leave();
             Fight.SaveOrRestore(moment);
             if (Mind == null) return;
 
@@ -214,6 +229,8 @@ namespace Threnos.Combat
         {
             if (TicksLeft == 0) Fight.Tick(default);
             else Fight.Tick(fighter, opponent);
+            _firstTally.Count(First, Fight);
+            _secondTally.Count(Second, Fight);
 
             // The finisher plays to its end, and stops the clock, so it is never cut off.
             if (Fight.IsInFinisher) return;

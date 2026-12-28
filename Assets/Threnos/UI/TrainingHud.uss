@@ -86,11 +86,17 @@
 .side__name {
     height: 42px;
     margin: 0 4px 6px 4px;
-    padding: 0;
+    align-self: flex-start;
+    padding: 0 16px 0 16px;
     font-size: 36px;
     letter-spacing: 3px;
     color: var(--ink);
+    background-color: rgba(10, 7, 12, 0.66);
     -unity-font-style: bold-and-italic;
+}
+
+.side--right .side__name {
+    align-self: flex-end;
 }
 
 .bar {
@@ -245,12 +251,15 @@
     background-color: var(--ink);
 }
 
+/* The word stands between the bars and the heads, who won stands on the floor: the faces belong to the fighters. */
 .announcement {
     position: absolute;
     left: 0;
     right: 0;
-    top: 26%;
+    top: 12%;
+    bottom: 5%;
     align-items: center;
+    justify-content: space-between;
     opacity: 0;
     scale: 1.25 1.25;
     transition-property: opacity, scale;
@@ -265,10 +274,12 @@
 .announcement__word {
     margin: 0;
     padding: 0;
-    font-size: 150px;
+    height: 130px;
+    font-size: 108px;
     letter-spacing: 10px;
     color: var(--ink);
     -unity-font-style: bold-and-italic;
+    -unity-text-align: middle-center;
     -unity-text-outline-width: 2px;
     -unity-text-outline-color: var(--number-edge);
 }
@@ -276,10 +287,12 @@
 .announcement__detail {
     margin: 0;
     padding: 0;
-    font-size: 44px;
+    font-size: 56px;
     letter-spacing: 6px;
     color: var(--ink);
     -unity-font-style: bold;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: var(--number-edge);
 }
 
 /* The combo of whoever lands the hits, on their side: pale metal that heats up as the combo grows */
@@ -391,7 +404,7 @@
 .combo .combo__unit {
     margin-left: 12px;
     margin-bottom: 8px;
-    font-size: 28px;
+    font-size: 36px;
     letter-spacing: 4px;
     color: var(--ink);
 }
@@ -406,7 +419,7 @@
 
 .combo .combo__best-word,
 .combo .combo__best-value {
-    font-size: 28px;
+    font-size: 36px;
     letter-spacing: 3px;
     color: var(--metal);
 }
@@ -624,8 +637,8 @@
 }
 
 .touch-button__icon {
-    width: 86px;
-    height: 86px;
+    width: 78px;
+    height: 78px;
     -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
@@ -646,10 +659,11 @@
 }
 
 .touch-button__name {
-    width: 130px;
+    width: 140px;
     margin: 0;
     padding: 0;
-    font-size: 32px;
+    font-size: 36px;
+    letter-spacing: -1px;
     color: rgb(255, 255, 255);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
