@@ -1,6 +1,7 @@
 using System;
 using Threnos.Combat;
 using Threnos.Online;
+using Threnos.Services;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -60,6 +61,8 @@ namespace Threnos.Game
 
         internal FriendPlay Friend { get; private set; }
 
+        internal AccountPlay Account { get; private set; }
+
         /// <summary>Whether the change to the current screen is still going on behind it.</summary>
         internal bool IsChanging => _inTheDark != null || _walksIn || _stage.IsChanging || Friend.IsGettingReady;
 
@@ -68,7 +71,9 @@ namespace Threnos.Game
             _settings = new SavedSettings();
             _controls = new ScreenControls(_actions);
             Flow = new ScreenFlow(_settings.KnowsControls);
-            Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count);
+            var guest = new UnityGuest(note: DevTools.AreOn && !Application.isEditor ? MatchReport.Write : (Action<string>)null);
+            Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count, new OnlineRooms(guest));
+            Account = new AccountPlay(new PlayerAccount(guest), _settings);
             if (DevTools.AreOn) _report = new MatchReport();
             _room.Cost = _cost;
         }
@@ -128,11 +133,13 @@ namespace Threnos.Game
 
             if (IsMatchOver && Flow.EndMatch())
             {
+                CountMatch();
                 ShowResult();
                 ShowScreen();
             }
 
             FollowTheRoom();
+            FollowTheAccount();
             MoveOn(seconds);
             BeginWhenDark();
             if (!_room.IsOnline) Friend.Advance(seconds);
@@ -160,6 +167,19 @@ namespace Threnos.Game
             var isBroken = _room.IsOnline && Friend.Room.Side.Agreement.IsBroken;
             _view.ShowResult(isBroken ? "NO RESULT" : _hud.ResultText);
             _reportIsDue = _room.IsOnline && _report != null;
+        }
+
+        /// <summary>Nobody has won when it was a draw, or when the two devices saw different fights.</summary>
+        private void CountMatch()
+        {
+            var room = _room.IsOnline ? Friend.Room : null;
+            if (room != null && room.Side.Agreement.IsBroken) return;
+
+            var outcome = room != null ? room.Side.Match.Outcome : _room.Match.Outcome;
+            if (outcome is not (MatchOutcome.FighterWins or MatchOutcome.OpponentWins)) return;
+
+            var fighter = _room.Fighters[room?.MatchFighter ?? _room.Chosen].File.name;
+            Account.Progress.CountMatch(fighter, againstFriend: room != null, isWon: outcome == MatchOutcome.FighterWins);
         }
 
         /// <summary>Only for us. After a disagreement it waits until the other device has said what it saw.</summary>
@@ -273,6 +293,40 @@ namespace Threnos.Game
                 case "open-credits":
                     if (!Flow.OpenCredits()) return;
                     break;
+                case "open-account":
+                    if (!Flow.OpenAccount()) return;
+                    Account.ForgetMessage();
+                    ShowAccount();
+                    break;
+                case "new-name":
+                    if (Account.IsBusy) return;
+                    Account.ForgetMessage();
+                    Account.Progress.Rename();
+                    ShowAccount();
+                    _buttonSounds.Move();
+                    return;
+                case "copy-number":
+                    if (Account.Number == null) return;
+                    GUIUtility.systemCopyBuffer = Account.Number;
+                    ShowAccount("NUMBER COPIED");
+                    _buttonSounds.Confirm();
+                    return;
+                case "open-deletion":
+                    if (Account.IsBusy || !Flow.OpenDeletion()) return;
+                    Account.ForgetMessage();
+                    ShowAccount();
+                    break;
+                case "delete-account":
+                case "use-google":
+                case "sign-out":
+                    var errand = button == "delete-account" ? AccountErrand.Delete
+                        : button == "use-google" ? AccountErrand.UseGoogle : AccountErrand.SignOut;
+                    if (!Account.Begin(errand)) return;
+                    ShowAccount();
+                    _buttonSounds.Confirm();
+                    return;
+                case "account-back":
+                case "deletion-back":
                 case "settings-back":
                 case "credits-back":
                 case "controls-back":
@@ -386,6 +440,9 @@ namespace Threnos.Game
 
         private void GoBack()
         {
+            // It is only known in a moment who the player is, or whether the account is gone.
+            if (Account.IsBusy) return;
+
             var from = Flow.Current;
             if (Flow.IsOnline && from == GameScreen.Result)
             {
@@ -408,7 +465,11 @@ namespace Threnos.Game
         private void ShowScreen()
         {
             _view.Show(Flow);
-            if (Flow.Current == GameScreen.Menu) Friend.SignIn();
+            if (Flow.Current == GameScreen.Menu)
+            {
+                if (!Account.IsGone) Friend.SignIn();
+                Account.Save();
+            }
             else if (Flow.Current == GameScreen.Friend) Friend.Prepare();
         }
 
@@ -442,12 +503,33 @@ namespace Threnos.Game
             else if (room.Stage == RoomStage.Preparing && Flow.BeginOnline()) BeginOnline(room);
         }
 
+        /// <summary>Uses what came from the player's other phone, and says how the deletion went.</summary>
+        private void FollowTheAccount()
+        {
+            var mayChange = _room.StandsBy && !IsChanging && Flow.Current is GameScreen.Menu or GameScreen.Settings or GameScreen.Account;
+            if (!Account.Advance(mayChange)) return;
+
+            if (Account.IsGone && Flow.FinishDeletion()) ShowScreen();
+            ShowAccount();
+            if (!mayChange) return;
+
+            ApplySettings();
+
+            // Another phone may have a newer version of the game with more to choose from.
+            if (_settings.Fighter != _room.Chosen && _settings.Fighter < _room.Fighters.Count) Choose(_settings.Fighter);
+            if (_settings.Arena != _stage.Chosen && _settings.Arena < _stage.Arenas.Count) ChooseArena(_settings.Arena);
+        }
+
+        /// <param name="note">What has just happened. It stays until something else happens.</param>
+        private void ShowAccount(string note = "") => _view.Account.Show(Account, note);
+
         private void EnterRoom()
         {
             if (!Flow.EnterRoom()) return;
 
             var room = Friend.Room;
             _roomNote = string.Empty;
+            room.Introduce(Account.Progress.Name);
             room.ChooseFighter(_room.Chosen);
             if (room.IsCreator) room.ChooseArena(_stage.Chosen);
             _buttonSounds.Confirm();

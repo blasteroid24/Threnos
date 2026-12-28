@@ -11,7 +11,7 @@ namespace Threnos.Online
     public sealed class Room
     {
         /// <summary>Raise it when the packets or the rules in the code change. Otherwise two versions could meet and disagree.</summary>
-        public const int Protocol = 3;
+        public const int Protocol = 4;
 
         /// <summary>Half a minute without a word during a match. The line may be mended in that time, and then it goes on.</summary>
         public const int TicksUntilLost = 30 * CombatClock.TicksPerSecond;
@@ -85,6 +85,10 @@ namespace Threnos.Online
         /// <summary>Whether the other one is here.</summary>
         public bool HasOther { get; private set; }
 
+        /// <summary>What the player is called: a place in <see cref="PlayerNames"/>.</summary>
+        public int Name { get; private set; }
+
+        public int OtherName { get; private set; }
         public int OtherFighter { get; private set; }
         public RoomStage OtherStage { get; private set; }
 
@@ -138,6 +142,8 @@ namespace Threnos.Online
         public bool IsMatchDone => Side != null && (Side.IsOver || Side.Agreement.IsBroken);
 
         private int OwnArena { get; set; }
+
+        public void Introduce(int name) => Name = InRange(name, PlayerNames.Count);
 
         /// <summary>Counts for the next match.</summary>
         public void ChooseFighter(int index) => Fighter = InRange(index, _fighters);
@@ -279,12 +285,13 @@ namespace Threnos.Online
             var stamp = _incoming.Read(int.MaxValue);
             var answered = _incoming.Read(int.MaxValue);
             var kept = _incoming.Read(int.MaxValue);
+            var name = _incoming.Read(PlayerNames.Count - 1);
             if (_incoming.IsFaulty || !_incoming.IsAtEnd) return;
 
             SilentTicks = 0;
             HasOther = true;
             Measure(stamp, answered, kept);
-            (_otherMatch, OtherStage, OtherFighter, _otherArena) = (match, stage, fighter, arena);
+            (_otherMatch, OtherStage, OtherFighter, _otherArena, OtherName) = (match, stage, fighter, arena, name);
             if (IsCreator || match != MatchNumber + 1 || stage < RoomStage.Preparing) return;
 
             // It was this one's own choice when they decided, even if it was changed a moment ago.
@@ -368,6 +375,7 @@ namespace Threnos.Online
             _outgoing.Write((ulong)_ticks + 1);
             _outgoing.Write((ulong)_heardStamp);
             _outgoing.Write((ulong)(_ticks - _heardAt));
+            _outgoing.Write((ulong)Name);
             Send();
         }
 

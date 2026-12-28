@@ -11,6 +11,7 @@ namespace Threnos.Tests
         {
             SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
             SavedSettings.FighterKey, SavedSettings.ArenaKey, SavedSettings.KnowsControlsKey,
+            SavedSettings.AreNewKey,
         };
 
         private readonly int?[] _before = new int?[Keys.Length];
@@ -23,6 +24,11 @@ namespace Threnos.Tests
                 _before[i] = PlayerPrefs.HasKey(Keys[i]) ? PlayerPrefs.GetInt(Keys[i]) : null;
                 PlayerPrefs.DeleteKey(Keys[i]);
             }
+        }
+
+        private static void StartOver()
+        {
+            foreach (var key in Keys) PlayerPrefs.DeleteKey(key);
         }
 
         [TearDown]
@@ -68,6 +74,36 @@ namespace Threnos.Tests
         {
             PlayerPrefs.SetInt(SavedSettings.ArenaKey, -3);
             Assert.That(new SavedSettings().Arena, Is.Zero);
+        }
+
+        [Test]
+        public void OnlyAChange_IsNew_UntilItWasSaved()
+        {
+            var settings = new SavedSettings();
+            settings.Sound = settings.Sound;
+            Assert.That(settings.AreNew, Is.False);
+            settings.Sound = 2;
+            var sent = settings.ToText();
+            settings.Shake = 1;
+            settings.WereSaved(sent);
+            Assert.That(settings.AreNew, Is.True, "The second change was not in there.");
+            Assert.That(new SavedSettings().AreNew, Is.True, "Also after the app was closed.");
+            settings.WereSaved(settings.ToText());
+            Assert.That(new SavedSettings().AreNew, Is.False);
+        }
+
+        [Test]
+        public void TheSettingsOfAnotherPhone_ReplaceTheOwn()
+        {
+            var text = new SavedSettings { Sound = 1, Shake = 0, Fighter = 4, Arena = 2 }.ToText();
+            StartOver();
+            var settings = new SavedSettings();
+            settings.Take(text);
+            Assert.That((settings.Sound, settings.Shake, settings.Flashes), Is.EqualTo((1, 0, 4)));
+            Assert.That((new SavedSettings().Fighter, settings.Arena, settings.AreNew), Is.EqualTo((4, 2, false)));
+
+            settings.Take("{\"sound\":3}");
+            Assert.That((settings.Sound, settings.Flashes), Is.EqualTo((3, 4)), "What is not in there is on, as for a new player.");
         }
 
         [TestCase(-3, 0)]

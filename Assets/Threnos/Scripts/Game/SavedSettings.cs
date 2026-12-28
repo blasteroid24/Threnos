@@ -15,6 +15,7 @@ namespace Threnos.Game
         public const string FighterKey = "settings.fighter";
         public const string ArenaKey = "settings.arena";
         public const string KnowsControlsKey = "knows-controls";
+        public const string AreNewKey = "settings.are-new";
 
         private int _sound = Read(SoundKey);
         private int _shake = Read(ShakeKey);
@@ -74,6 +75,32 @@ namespace Threnos.Game
             }
         }
 
+        /// <summary>Whether something was changed since the settings were last saved online.</summary>
+        public bool AreNew { get; private set; } = PlayerPrefs.GetInt(AreNewKey) == 1;
+
+        /// <summary>Everything that the player finds again on another phone.</summary>
+        public string ToText() => JsonUtility.ToJson(new Entry
+        {
+            sound = _sound, shake = _shake, flashes = _flashes, vibration = _vibration, fighter = _fighter, arena = _arena,
+        });
+
+        /// <param name="text">From <see cref="ToText"/>, perhaps by another version of the game.</param>
+        public void Take(string text)
+        {
+            var saved = SavedText.Read<Entry>(text);
+            if (saved == null) return;
+
+            (Sound, Shake, Flashes, Vibration) = (saved.sound, saved.shake, saved.flashes, saved.vibration);
+            (Fighter, Arena) = (saved.fighter, saved.arena);
+            MarkNew(false);
+        }
+
+        /// <summary>This is online now. If something was changed in the meantime, that still is not.</summary>
+        public void WereSaved(string text)
+        {
+            if (text == ToText()) MarkNew(false);
+        }
+
         public static float ShareOf(int steps) => steps / (float)MostSteps;
 
         // A damaged file must not make the game silent or ten times too loud.
@@ -81,19 +108,40 @@ namespace Threnos.Game
 
         private static int ReadPlace(string key) => Math.Max(0, PlayerPrefs.GetInt(key, 0));
 
-        private static void Write(string key, ref int field, int value) =>
+        private void Write(string key, ref int field, int value) =>
             Save(key, ref field, Math.Clamp(value, 0, MostSteps));
 
-        private static void WritePlace(string key, ref int field, int value) =>
+        private void WritePlace(string key, ref int field, int value) =>
             Save(key, ref field, Math.Max(0, value));
 
-        private static void Save(string key, ref int field, int value)
+        private void Save(string key, ref int field, int value)
         {
+            if (value == field) return;
+
             field = value;
             PlayerPrefs.SetInt(key, field);
+            MarkNew(true);
+        }
+
+        private void MarkNew(bool areNew)
+        {
+            AreNew = areNew;
+            PlayerPrefs.SetInt(AreNewKey, areNew ? 1 : 0);
 
             // At once, because a phone may end the app without a warning.
             PlayerPrefs.Save();
+        }
+
+        /// <summary>The field names are how it is saved online, so they stay. What an older version did not know yet keeps its value here.</summary>
+        [Serializable]
+        private sealed class Entry
+        {
+            public int sound = MostSteps;
+            public int shake = MostSteps;
+            public int flashes = MostSteps;
+            public int vibration = MostSteps;
+            public int fighter;
+            public int arena;
         }
     }
 }

@@ -427,6 +427,7 @@ namespace Threnos.Tests
 
             yield return Arena.Until(GameScreen.Result);
             yield return new WaitForSecondsRealtime(Settled);
+            Assert.That(_screens.Account.Progress.Total().Sum().echoLosses, Is.EqualTo(1));
             Assert.That(_panel.Q<Label>("result-title").text, Is.EqualTo("ECHO WINS"));
             Assert.That(Shown("pause-button"), Is.False);
             yield return Tap("to-menu");
@@ -457,6 +458,56 @@ namespace Threnos.Tests
             // As after closing and opening the app.
             yield return Arena.OpenMenu(_keyboard);
             Assert.That(AudioListener.volume, Is.EqualTo(0.75f));
+        }
+
+        [UnityTest]
+        public IEnumerator TheAccountPage_ShowsTheMatches_ANewName_AndDeletesEverything()
+        {
+            _settings = new KeptSettings(knowsControls: true);
+            var before = new SavedProgress();
+            before.CountMatch("vesper-lune", againstFriend: false, isWon: true);
+            before.CountMatch("vesper-lune", againstFriend: true, isWon: false);
+            yield return Arena.OpenMenu(_keyboard);
+            Find();
+            var online = NoRealRooms.LastAccount;
+            Assert.That(online.Texts, Has.Count.EqualTo(3), "The menu has saved it.");
+            yield return Tap("open-settings");
+            yield return Tap("open-account");
+            yield return new WaitForSecondsRealtime(Settled);
+            Assert.That(_panel.Q<Label>("record-echo").text, Is.EqualTo("1 WON   0 LOST"));
+            Assert.That(_panel.Q<Label>("record-friends").text, Is.EqualTo("0 WON   1 LOST"));
+            Assert.That(_panel.Q<Label>("player-number").text, Is.EqualTo(MadeUpAccount.FirstNumber));
+            Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("SAVED ONLINE FOR THIS PHONE"));
+            var name = _panel.Q<Label>("player-name").text;
+            Assert.That((Shown("use-google"), Shown("sign-out")), Is.EqualTo((true, false)));
+            yield return Tap("use-google");
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("SIGNED IN WITH GOOGLE"));
+            Assert.That((Shown("use-google"), Shown("sign-out")), Is.EqualTo((false, true)));
+            yield return Tap("new-name");
+            Assert.That(_panel.Q<Label>("player-name").text, Is.Not.EqualTo(name));
+            Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("SAVED ON THIS PHONE"));
+
+            yield return Tap("open-deletion");
+            yield return new WaitForSecondsRealtime(Settled);
+            yield return Tap("deletion-back");
+            Assert.That((_screens.Flow.Current, online.Texts.Count), Is.EqualTo((GameScreen.Account, 3)));
+            yield return Tap("open-deletion");
+            yield return new WaitForSecondsRealtime(Settled);
+            yield return Tap("delete-account");
+            yield return new WaitForSecondsRealtime(Settled);
+            Assert.That((_screens.Flow.Current, online.Texts.Count), Is.EqualTo((GameScreen.Account, 0)));
+            Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("YOUR ACCOUNT IS DELETED"));
+            Assert.That(_panel.Q<Label>("record-echo").text, Is.EqualTo("0 WON   0 LOST"));
+            Assert.That((Shown("copy-number"), Shown("sign-out")), Is.EqualTo((false, false)));
+            yield return Back(GameScreen.Settings);
+            yield return Back(GameScreen.Menu);
+            yield return Tap("match");
+            yield return Arena.Until(GameScreen.Fight);
+            yield return Back(GameScreen.Pause);
+            yield return Tap("pause-settings");
+            yield return new WaitForSecondsRealtime(Settled);
+            Assert.That(Shown("open-account"), Is.False, "A fight goes on behind this page.");
         }
 
         [UnityTest]
@@ -497,7 +548,7 @@ namespace Threnos.Tests
             settings.targetTexture = picture;
             try
             {
-                foreach (var name in new[] { "menu", "friend", "room", "fight", "pause", "result", "settings", "credits", "controls" })
+                foreach (var name in new[] { "menu", "friend", "room", "fight", "pause", "result", "settings", "account", "deletion", "credits", "controls" })
                 {
                     var screen = _panel.Q(name);
                     screen.style.display = DisplayStyle.Flex;

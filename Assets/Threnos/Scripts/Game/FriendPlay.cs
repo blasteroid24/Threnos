@@ -20,15 +20,15 @@ namespace Threnos.Game
         private Task<IOpenRoom> _entering;
         private IOpenRoom _open;
 
-        public FriendPlay(IReadOnlyList<PlayableFighter> fighters, int arenas)
+        public FriendPlay(IReadOnlyList<PlayableFighter> fighters, int arenas, IOnlineRooms rooms)
         {
             _fighters = fighters;
             _arenas = arenas;
+            Rooms = rooms;
         }
 
         /// <summary>Unity's services. Tests put their own in.</summary>
-        public IOnlineRooms Rooms { private get; set; } =
-            new OnlineRooms(note: DevTools.AreOn && !Application.isEditor ? MatchReport.Write : (Action<string>)null);
+        public IOnlineRooms Rooms { private get; set; }
 
         /// <summary>Null while there is none.</summary>
         public Room Room { get; private set; }

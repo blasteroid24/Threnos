@@ -12,6 +12,8 @@ namespace Threnos.Tests
         /// <summary>Those of the scene that was opened last.</summary>
         internal static MadeUpRooms Last { get; private set; }
 
+        internal static MadeUpAccount LastAccount { get; private set; }
+
         [OneTimeSetUp]
         public void Begin() => SceneManager.sceneLoaded += Replace;
 
@@ -26,6 +28,8 @@ namespace Threnos.Tests
 
             Last = new MadeUpRooms(MadeUpLine.Pair().Item1);
             screens.Friend.Rooms = Last;
+            LastAccount = new MadeUpAccount();
+            screens.Account.Account = LastAccount;
         }
     }
 }

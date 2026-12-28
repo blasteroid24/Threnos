@@ -120,6 +120,16 @@ namespace Threnos.Game
 
         public bool OpenCredits() => Go(GameScreen.Settings, GameScreen.Credits);
 
+        /// <summary>Not from a fight: a friend in the room would be left standing if the account was deleted.</summary>
+        public bool MayOpenAccount => Current == GameScreen.Settings && _settingsOpenedFrom == GameScreen.Menu;
+
+        public bool OpenAccount() => MayOpenAccount && Go(GameScreen.Settings, GameScreen.Account);
+
+        public bool OpenDeletion() => Go(GameScreen.Account, GameScreen.Deletion);
+
+        /// <summary>The account is gone.</summary>
+        public bool FinishDeletion() => Go(GameScreen.Deletion, GameScreen.Account);
+
         /// <summary>
         /// The back button of the phone, Escape, and the back buttons on the pages. False means there is nothing to go
         /// back to: the player wants to leave the app.
@@ -133,6 +143,8 @@ namespace Threnos.Game
             GameScreen.Room => LoseRoom(),
             GameScreen.Settings => Go(GameScreen.Settings, _settingsOpenedFrom),
             GameScreen.Credits => Go(GameScreen.Credits, GameScreen.Settings),
+            GameScreen.Account => Go(GameScreen.Account, GameScreen.Settings),
+            GameScreen.Deletion => Go(GameScreen.Deletion, GameScreen.Account),
             GameScreen.Controls => Go(GameScreen.Controls, _controlsOpenedFrom),
             _ => false,
         };

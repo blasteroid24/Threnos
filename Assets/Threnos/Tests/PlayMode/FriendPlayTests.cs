@@ -71,6 +71,8 @@ namespace Threnos.Tests
             yield return Frames(3);
             Assert.That(Text("room-code"), Is.EqualTo(MadeUpRooms.Code));
             Assert.That(State("other-seat"), Is.EqualTo("NOT HERE YET"));
+            Assert.That(PlayerIn("own-seat"), Is.EqualTo(PlayerNames.WordsFor(_screens.Account.Progress.Name)));
+            Assert.That(PlayerIn("other-seat"), Is.Empty);
             Assert.That(IsShown("share-code"), Is.True);
 
             _friend.Room.ChooseFighter(Vesper);
@@ -79,6 +81,7 @@ namespace Threnos.Tests
             yield return Tap("room-fighter-" + Tamsin);
             yield return Tap("room-arena-" + Theater);
             Assert.That((State("own-seat"), State("other-seat")), Is.EqualTo(("CHOOSING", "READY")));
+            Assert.That(PlayerIn("other-seat"), Is.EqualTo(PlayerNames.WordsFor(_friend.Room.Name)));
             Assert.That(IsShown("share-code"), Is.False);
             Assert.That(_stage.Chosen, Is.Zero, "The arena comes when the fight does.");
             yield return Tap("ready");
@@ -111,6 +114,8 @@ namespace Threnos.Tests
             Assert.That(_screens.Friend.Room.Side.IsOver, Is.True, "A guess is no result.");
             Assert.That(Text("result-title"), Is.EqualTo("YOU LOSE"));
             Assert.That(_friend.Room.Side.Match.Outcome, Is.EqualTo(MatchOutcome.FighterWins));
+            var record = _screens.Account.Progress.Total().Of("tamsin-rook");
+            Assert.That((record.friendWins, record.friendLosses, record.echoLosses), Is.EqualTo((0, 1, 0)));
         }
 
         [UnityTest]
@@ -177,6 +182,7 @@ namespace Threnos.Tests
             yield return Frames(3);
             Assert.That(Text("result-title"), Is.EqualTo("NO RESULT"));
             Assert.That(Text("result-note"), Is.EqualTo("THE TWO DEVICES SAW DIFFERENT FIGHTS"));
+            Assert.That(_screens.Account.Progress.HasOwn, Is.False, "It counts for nobody.");
 
             yield return Tap("rematch");
             Assert.That(Text("rematch-word"), Is.EqualTo("WAITING"));
@@ -259,6 +265,8 @@ namespace Threnos.Tests
         private Material OwnShadowOf(int fighter) => _room.Fighters[fighter].View.SoftShadow.sharedMaterial;
 
         private string Text(string name) => _panel.Q<Label>(name).text;
+
+        private string PlayerIn(string seat) => _panel.Q(seat).Q<Label>(className: "seat__player").text;
 
         private string State(string seat) => _panel.Q(seat).Q<Label>(className: "seat__state").text;
 

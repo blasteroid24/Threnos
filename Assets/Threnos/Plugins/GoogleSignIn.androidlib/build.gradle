@@ -1,0 +1,23 @@
+apply plugin: 'com.android.library'
+
+// Google's way to sign in since 2024. The first two work from Android 6 on, the third from Android 7 on; the game needs Android 8.
+dependencies {
+    implementation 'androidx.credentials:credentials:1.6.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+}
+
+android {
+    namespace "com.threnos.google"
+    compileSdk getProperty("unity.compileSdkVersionMajor") as int
+    buildToolsVersion getProperty("unity.buildToolsVersion")
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+    }
+}

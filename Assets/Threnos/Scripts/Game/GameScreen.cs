@@ -12,6 +12,12 @@ namespace Threnos.Game
         Settings,
         Credits,
 
+        /// <summary>The player's name, their matches and their number.</summary>
+        Account,
+
+        /// <summary>The question whether all of that shall really go.</summary>
+        Deletion,
+
         /// <summary>Opening a room for a friend, or typing the code of theirs.</summary>
         Friend,
 

@@ -116,6 +116,23 @@ namespace Threnos.Tests
             Assert.That(flow.Current, Is.EqualTo(GameScreen.Friend));
         }
 
+        [Test]
+        public void TheAccount_IsReachedFromTheMenu_ButNotFromAFight()
+        {
+            var flow = At(GameScreen.Menu);
+            Assert.That(flow.OpenAccount(), Is.False);
+            flow.OpenSettings();
+            Assert.That((flow.MayOpenAccount, flow.OpenAccount(), flow.OpenDeletion()), Is.EqualTo((true, true, true)));
+            Assert.That((flow.Back(), flow.Current), Is.EqualTo((true, GameScreen.Account)));
+            flow.OpenDeletion();
+            Assert.That((flow.FinishDeletion(), flow.Current), Is.EqualTo((true, GameScreen.Account)));
+            Assert.That(flow.FinishDeletion(), Is.False);
+            Assert.That((flow.Back(), flow.Current), Is.EqualTo((true, GameScreen.Settings)));
+
+            var fighting = At(GameScreen.Settings);
+            Assert.That((fighting.MayOpenAccount, fighting.OpenAccount()), Is.EqualTo((false, false)));
+        }
+
         private static ScreenFlow InRoom()
         {
             var flow = At(GameScreen.Menu);
@@ -263,6 +280,15 @@ namespace Threnos.Tests
             {
                 flow.PlayFriend();
                 if (screen == GameScreen.Room) flow.EnterRoom();
+                Assert.That(flow.Current, Is.EqualTo(screen));
+                return flow;
+            }
+
+            if (screen is GameScreen.Account or GameScreen.Deletion)
+            {
+                flow.OpenSettings();
+                flow.OpenAccount();
+                if (screen == GameScreen.Deletion) flow.OpenDeletion();
                 Assert.That(flow.Current, Is.EqualTo(screen));
                 return flow;
             }

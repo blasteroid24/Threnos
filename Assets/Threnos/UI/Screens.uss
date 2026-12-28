@@ -737,6 +737,13 @@
     letter-spacing: 2px;
 }
 
+.layer .seat__player {
+    margin-left: 10px;
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: rgb(244, 234, 219);
+}
+
 .layer .seat__state {
     margin-left: 10px;
     font-size: 32px;
@@ -910,6 +917,141 @@
     margin-left: 22px;
     font-size: 40px;
     -unity-font-style: bold;
+}
+
+/* The player: name, matches and number. As wide as a 4:3 screen allows. */
+
+.account__row,
+.account__record {
+    width: 1404px;
+    margin-bottom: 16px;
+}
+
+.account__row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.account__words {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.account__button {
+    width: 330px;
+}
+
+.layer .account__name,
+.layer .account__sum {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+}
+
+.layer .account__name {
+    margin-left: 8px;
+    font-size: 64px;
+    letter-spacing: 4px;
+}
+
+.layer .account__number {
+    margin-left: 8px;
+    font-size: 40px;
+}
+
+.account__sums {
+    justify-content: flex-start;
+    align-items: flex-end;
+}
+
+.layer .account__sum {
+    width: 420px;
+    margin-left: 24px;
+    font-size: 38px;
+    letter-spacing: 2px;
+    white-space: pre;
+}
+
+.account__table {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-top: 14px;
+}
+
+.account__table-words {
+    width: 190px;
+    margin-left: 8px;
+}
+
+.account__fighters {
+    flex-direction: row;
+    flex-grow: 1;
+    justify-content: space-between;
+}
+
+.record {
+    width: 180px;
+    align-items: center;
+}
+
+.record__face {
+    width: 150px;
+    height: 150px;
+    --plate-edge: rgba(214, 164, 104, 0.45);
+    --plate-line: 3;
+    --picture-tint: rgb(255, 255, 255);
+}
+
+.layer .record__line {
+    margin-top: 4px;
+    font-size: 32px;
+    letter-spacing: 1px;
+}
+
+.account__end {
+    margin-top: 6px;
+}
+
+.account__end > .button {
+    width: 420px;
+}
+
+.account__end > #open-deletion {
+    width: 490px;
+}
+
+/* Google's own picture, which may not be changed. Around it the finger has some more room. */
+.account__end > .account__google {
+    width: 450px;
+    background-image: url("../../ThirdParty/GoogleSignIn/SignInWithGoogle.png");
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.layer .deletion__text {
+    width: 1200px;
+    margin-top: 16px;
+    font-size: 40px;
+    white-space: normal;
+    -unity-text-align: upper-center;
+}
+
+.layer .deletion__message {
+    height: 60px;
+    margin-top: 24px;
+    font-size: 40px;
+    letter-spacing: 2px;
+    color: rgb(255, 190, 110);
+}
+
+.account--busy .button {
+    opacity: 0.35;
+}
+
+/* Three beside each other still fit on a 4:3 screen. */
+.settings__buttons > .button {
+    width: 430px;
 }
 
 /* Credits */

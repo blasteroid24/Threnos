@@ -67,8 +67,8 @@ namespace Threnos.Game
                 : room.HasOther ? string.Empty
                 : note.Length > 0 ? note : "YOUR FRIEND TYPES THIS CODE";
             var isReady = room.Stage != RoomStage.Choosing;
-            _own.Show(room.Fighter, isReady ? "READY" : "CHOOSING", isReady);
-            if (room.HasOther) _other.Show(room.OtherFighter, StateOfOther(room), IsOtherReady(room));
+            _own.Show(room.Name, room.Fighter, isReady ? "READY" : "CHOOSING", isReady);
+            if (room.HasOther) _other.Show(room.OtherName, room.OtherFighter, StateOfOther(room), IsOtherReady(room));
             else _other.ShowNobody(room.IsCreator ? "NOT HERE YET" : "CONNECTING");
             _readyWord.text = isReady ? "NOT READY" : "READY";
             _mapName.text = _arenaNames[room.Arena];

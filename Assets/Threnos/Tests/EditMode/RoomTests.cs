@@ -44,9 +44,12 @@ namespace Threnos.Tests
             _creator.ChooseFighter(4);
             _creator.ChooseArena(2);
             _guest.ChooseFighter(5);
+            _creator.Introduce(PlayerNames.Count - 1);
+            _guest.Introduce(1234);
             Pass(AWhile);
 
             Assert.That(_creator.HasOther && _guest.HasOther, Is.True);
+            Assert.That((_guest.OtherName, _creator.OtherName), Is.EqualTo((PlayerNames.Count - 1, 1234)));
             Assert.That((_guest.OtherFighter, _guest.Arena), Is.EqualTo((4, 2)));
             Assert.That(_creator.OtherFighter, Is.EqualTo(5));
             Assert.Throws<InvalidOperationException>(() => _guest.ChooseArena(1));

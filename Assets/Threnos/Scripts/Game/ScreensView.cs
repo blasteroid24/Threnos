@@ -38,6 +38,7 @@ namespace Threnos.Game
         private readonly Label _toMenuWord;
         private readonly Label _pauseTitle;
         private readonly VisualElement _restart;
+        private readonly VisualElement _openAccount;
         private readonly Label _controlsDone;
         private readonly Label _fighterName;
         private readonly Label _fighterStyle;
@@ -69,11 +70,13 @@ namespace Threnos.Game
             _toMenuWord = root.Q<Label>("to-menu-word");
             _pauseTitle = root.Q<Label>("pause-title");
             _restart = root.Q("restart");
+            _openAccount = root.Q("open-account");
             Connection = new ConnectionSign(root);
             _controlsDone = root.Q<Label>("controls-done-word");
 
             // Before the screens are looked through for their buttons.
             Room = new RoomView(root, fighters, arenas);
+            Account = new AccountView(root, fighters);
             Fighters = new PictureRow(root.Q("menu-fighters"), "fighter-", fighters.Select(fighter => fighter.Portrait));
             Arenas = new PictureRow(root.Q("menu-arenas"), "arena-", arenas.Select(arena => arena.Picture));
 
@@ -87,6 +90,8 @@ namespace Threnos.Game
                 [GameScreen.Result] = new ScreenPanel(root.Q("result"), FromBelow, FadeSeconds, "rematch"),
                 [GameScreen.Settings] = new ScreenPanel(root.Q("settings"), FromBelow, FadeSeconds, "settings-back"),
                 [GameScreen.Credits] = new ScreenPanel(root.Q("credits"), FromBelow, FadeSeconds, "credits-back"),
+                [GameScreen.Account] = new ScreenPanel(root.Q("account"), FromBelow, FadeSeconds, "account-back"),
+                [GameScreen.Deletion] = new ScreenPanel(root.Q("deletion"), FromBelow, FadeSeconds, "deletion-back"),
                 [GameScreen.Friend] = new ScreenPanel(root.Q("friend"), FromBelow, FadeSeconds, "create-room"),
                 [GameScreen.Room] = new ScreenPanel(root.Q("room"), FromBelow, FadeSeconds, "ready"),
             };
@@ -122,6 +127,7 @@ namespace Threnos.Game
 
         public PictureRow Arenas { get; }
         public RoomView Room { get; }
+        public AccountView Account { get; }
         public ConnectionSign Connection { get; }
         public StepRow Sound { get; }
         public StepRow Shake { get; }
@@ -183,15 +189,16 @@ namespace Threnos.Game
             _pauseTitle.text = flow.IsOnline ? "THE FIGHT GOES ON" : "PAUSED";
             _restart.style.display = flow.IsOnline ? DisplayStyle.None : DisplayStyle.Flex;
             _toMenuWord.text = flow.IsOnline ? "ROOM" : "MENU";
+            if (screen == GameScreen.Settings) _openAccount.style.display = flow.MayOpenAccount ? DisplayStyle.Flex : DisplayStyle.None;
 
             // "Round 1" stands where the word "Paused" does.
             _announcement.visible = screen != GameScreen.Pause;
             foreach (var pair in _screens) pair.Value.IsShown = pair.Key == screen;
             _shade.IsShown = screen == GameScreen.Menu;
             // Behind words and letters to read, a fighter is only in the way. Not while the page fades out: it would flicker.
-            var isRoom = screen is GameScreen.Friend or GameScreen.Room;
-            if (isRoom || screen != GameScreen.Menu) _dimElement.EnableInClassList(CalmClass, isRoom);
-            _dim.IsShown = isRoom ||
+            var isCalm = screen is GameScreen.Friend or GameScreen.Room or GameScreen.Account or GameScreen.Deletion;
+            if (isCalm || screen != GameScreen.Menu) _dimElement.EnableInClassList(CalmClass, isCalm);
+            _dim.IsShown = isCalm ||
                 screen is GameScreen.Pause or GameScreen.Settings or GameScreen.Credits or GameScreen.Controls;
         }
 

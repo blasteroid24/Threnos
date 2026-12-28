@@ -124,6 +124,7 @@
                     <ui:VisualElement class="seat__face" />
                     <ui:VisualElement class="seat__words">
                         <ui:Label text="YOU" class="menu__choice-word" />
+                        <ui:Label class="seat__player" />
                         <ui:Label class="seat__name" />
                         <ui:Label class="seat__state" />
                     </ui:VisualElement>
@@ -132,6 +133,7 @@
                     <ui:VisualElement class="seat__face" />
                     <ui:VisualElement class="seat__words">
                         <ui:Label text="YOUR FRIEND" class="menu__choice-word" />
+                        <ui:Label class="seat__player" />
                         <ui:Label class="seat__name" />
                         <ui:Label class="seat__state" />
                     </ui:VisualElement>
@@ -244,7 +246,11 @@
                 </ui:VisualElement>
                 <ui:Label class="setting__word" />
             </ui:VisualElement>
-            <ui:VisualElement class="row page__buttons">
+            <ui:VisualElement class="row page__buttons settings__buttons">
+                <ui:VisualElement name="open-account" class="button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="ACCOUNT" class="button__word" />
+                </ui:VisualElement>
                 <ui:VisualElement name="open-credits" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="CREDITS" class="button__word" />
@@ -252,6 +258,77 @@
                 <ui:VisualElement name="settings-back" class="button button--main">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="BACK" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="account" class="layer page">
+            <ui:VisualElement class="card account__row">
+                <ui:VisualElement class="account__words">
+                    <ui:Label text="YOUR NAME" class="card__title" />
+                    <ui:Label name="player-name" class="account__name" />
+                </ui:VisualElement>
+                <ui:VisualElement name="new-name" class="button account__button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="NEW NAME" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="card account__record">
+                <ui:VisualElement class="row account__sums">
+                    <ui:Label text="AGAINST ECHO" class="card__title" />
+                    <ui:Label name="record-echo" class="account__sum" />
+                    <ui:Label text="AGAINST FRIENDS" class="card__title" />
+                    <ui:Label name="record-friends" class="account__sum" />
+                </ui:VisualElement>
+                <ui:VisualElement class="account__table">
+                    <ui:VisualElement class="account__table-words">
+                        <ui:Label text="ECHO" class="record__line" />
+                        <ui:Label text="FRIENDS" class="record__line" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="record-fighters" class="account__fighters" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="card account__row">
+                <ui:VisualElement class="account__words">
+                    <ui:Label text="PLAYER NUMBER" class="card__title" />
+                    <ui:Label name="player-number" class="account__number" />
+                    <ui:Label name="account-state" class="seat__state" />
+                </ui:VisualElement>
+                <ui:VisualElement name="copy-number" class="button account__button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="COPY" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="row account__end">
+                <ui:VisualElement name="open-deletion" class="button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="DELETE ACCOUNT" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement name="use-google" class="button account__google" />
+                <ui:VisualElement name="sign-out" class="button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="SIGN OUT" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement name="account-back" class="button button--main">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="BACK" class="button__word" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="deletion" class="layer page">
+            <ui:Label text="DELETE YOUR ACCOUNT?" class="page__title page__title--small" />
+            <ui:Label text="Your name, your won and lost matches and your online settings are deleted, here and online. Nobody can bring them back." class="deletion__text" />
+            <ui:Label text="You can go on playing afterwards. You begin with a new name and no matches." class="deletion__text" />
+            <ui:Label name="deletion-message" class="deletion__message" />
+            <ui:VisualElement class="row page__buttons deletion__buttons">
+                <ui:VisualElement name="delete-account" class="button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="DELETE" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement name="deletion-back" class="button button--main">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="KEEP IT" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
