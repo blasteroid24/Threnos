@@ -206,6 +206,15 @@ namespace Threnos.Tests
             Assert.That((IsShown("result-title"), IsShown("resume")), Is.EqualTo((true, false)));
         }
 
+        /// <summary>It takes the longest of all steps into a room, so it must not wait until somebody wants one.</summary>
+        [UnityTest]
+        public IEnumerator InTheMenu_ThePlayerIsSignedInAlready_ButNoRoomIsOpenedYet()
+        {
+            _settings = new KeptSettings(knowsControls: true);
+            yield return Arena.OpenMenu(_keyboard);
+            Assert.That((NoRealRooms.Last.IsSignedIn, NoRealRooms.Last.IsPrepared), Is.EqualTo((true, false)));
+        }
+
         [UnityTest]
         public IEnumerator TheScreens_AllocateNoMemory_DuringAnOnlineFight()
         {

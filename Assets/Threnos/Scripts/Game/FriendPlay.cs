@@ -27,7 +27,8 @@ namespace Threnos.Game
         }
 
         /// <summary>Unity's services. Tests put their own in.</summary>
-        public IOnlineRooms Rooms { private get; set; } = new OnlineRooms();
+        public IOnlineRooms Rooms { private get; set; } =
+            new OnlineRooms(note: DevTools.AreOn && !Application.isEditor ? MatchReport.Write : (Action<string>)null);
 
         /// <summary>Null while there is none.</summary>
         public Room Room { get; private set; }
@@ -43,6 +44,9 @@ namespace Threnos.Game
 
         /// <summary>From the moment both are ready until the match can be seen.</summary>
         public bool IsGettingReady => Room != null && Room.Stage is RoomStage.Preparing or RoomStage.Prepared;
+
+        /// <summary>The menu is shown, so the player may want to play a friend later.</summary>
+        public void SignIn() => Rooms.SignIn();
 
         /// <summary>The player came to the page for it, so a room may be wanted soon.</summary>
         public void Prepare() => Rooms.Prepare();

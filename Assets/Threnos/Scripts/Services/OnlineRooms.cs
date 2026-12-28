@@ -21,10 +21,14 @@ namespace Threnos.Services
         private const string EnvironmentName = "development";
         private const int People = 2;
 
+        /// <summary>Unity wants one. Nobody sees it.</summary>
+        private const string RoomName = "room";
+
         /// <summary>The nearest relay of last time. Finding it takes some seconds, and it seldom changes.</summary>
         private const string RegionKey = "online-region";
 
         private readonly string _guest;
+        private readonly StepTimes _times;
         private IUnityServices _services;
         private Task _signingIn;
         private Task<string> _measuring;
@@ -32,7 +36,26 @@ namespace Threnos.Services
         private int _rooms;
 
         /// <param name="guest">Only for tests: another guest beside the one of this device, such as "b".</param>
-        public OnlineRooms(string guest = null) => _guest = guest;
+        /// <param name="note">Only for us: is told how long each step took.</param>
+        public OnlineRooms(string guest = null, Action<string> note = null)
+        {
+            _guest = guest;
+            _times = new StepTimes(note);
+        }
+
+        public async void SignIn()
+        {
+            if (Application.internetReachability == NetworkReachability.NotReachable) return;
+
+            try
+            {
+                await SignInAsync();
+            }
+            catch (Exception exception) when (IsExpected(exception))
+            {
+                Debug.LogWarning($"Not signed in yet: {exception.GetType().Name}: {exception.Message}");
+            }
+        }
 
         public void Prepare()
         {
@@ -50,7 +73,7 @@ namespace Threnos.Services
         {
             var room = IsUsable(_prepared) ? _prepared : OpenAsync();
             _prepared = null;
-            return room;
+            return _times.Take("From CREATE to the code", room);
         }
 
         /// <summary>Whether it is on its way or open.</summary>
@@ -72,18 +95,28 @@ namespace Threnos.Services
 
         private Task<IOpenRoom> OpenAsync() => Try(async () =>
         {
-            // The room can be opened without it. It is there when the line is laid.
+            // One question is enough for a code. Unity's CreateSessionAsync asks several more before it says it, and all of them only
+            // matter once a friend comes.
+            var options = new CreateLobbyOptions { IsPrivate = true };
+            var room = await _times.Take("Opening the room", _services.GetLobbyService().CreateLobbyAsync(RoomName, People, options));
+
+            // It is there when the line is laid.
             _ = NearestRegionAsync();
-            var options = new SessionOptions { MaxPlayers = People, IsPrivate = true, Type = NextType() };
-            return Open(await _services.GetMultiplayerService().CreateSessionAsync(options));
+            return Open(room.Id, room.LobbyCode, isCreator: true, () => _services.GetMultiplayerService()
+                .ReconnectToSessionAsync(room.Id, new ReconnectSessionOptions { Type = NextType() }));
         });
 
         /// <exception cref="RoomException">It did not work, and why.</exception>
-        public Task<IOpenRoom> JoinAsync(string code) => Try(async () => Open(
-            await _services.GetMultiplayerService().JoinSessionByCodeAsync(code, new JoinSessionOptions { Type = NextType() })));
+        public Task<IOpenRoom> JoinAsync(string code) => Try(async () =>
+        {
+            var options = new JoinSessionOptions { Type = NextType() };
+            var session = await _times.Take(
+                "Entering the friend's room", _services.GetMultiplayerService().JoinSessionByCodeAsync(code, options));
+            return Open(session.Id, session.Code, isCreator: false, () => Task.FromResult(session));
+        });
 
-        private OpenRoom Open(ISession session) =>
-            new OpenRoom(session, _services.GetRelayService(), _services.GetLobbyService(), RegionAsync);
+        private OpenRoom Open(string id, string code, bool isCreator, Func<Task<ISession>> enter) =>
+            new OpenRoom(id, code, isCreator, enter, _services.GetRelayService(), _services.GetLobbyService(), RegionAsync, _times);
 
         /// <summary>Unity allows one room of a type, and the last one may still be closing.</summary>
         private string NextType() => $"room-{++_rooms}";
@@ -115,9 +148,9 @@ namespace Threnos.Services
             exception is SessionException or RequestFailedException or ServicesInitializationException;
 
         /// <summary>Whoever comes while it is going on waits for the same one.</summary>
-        private Task SignInAsync() => _signingIn = _signingIn is { IsCompleted: false } ? _signingIn : SignIn();
+        private Task SignInAsync() => _signingIn = _signingIn is { IsCompleted: false } ? _signingIn : SignInNowAsync();
 
-        private async Task SignIn()
+        private async Task SignInNowAsync()
         {
             _services ??= _guest == null ? UnityServices.Instance : UnityServices.CreateServices(_guest);
             if (_services.State != ServicesInitializationState.Initialized)
@@ -128,7 +161,7 @@ namespace Threnos.Services
             }
 
             var authentication = _services.GetAuthenticationService();
-            if (!authentication.IsSignedIn) await authentication.SignInAnonymouslyAsync();
+            if (!authentication.IsSignedIn) await _times.Take("Signing in", authentication.SignInAnonymouslyAsync());
         }
 
         /// <returns>Null when it could not be found out. Unity chooses one then.</returns>
@@ -139,7 +172,7 @@ namespace Threnos.Services
         {
             try
             {
-                var regions = await _services.GetQosService().GetSortedRelayQosResultsAsync(null);
+                var regions = await _times.Take("Finding the nearest relay", _services.GetQosService().GetSortedRelayQosResultsAsync(null));
                 if (regions.Count == 0) return null;
 
                 PlayerPrefs.SetString(RegionKey, regions[0].Region);
@@ -170,6 +203,19 @@ namespace Threnos.Services
                         return RoomProblem.TooManyTries;
                     case SessionError.NetworkSetupFailed:
                     case SessionError.QoSMeasurementFailed:
+                        return RoomProblem.NoInternet;
+                }
+            }
+
+            if (exception is LobbyServiceException lobby)
+            {
+                switch (lobby.Reason)
+                {
+                    case LobbyExceptionReason.RateLimited:
+                        return RoomProblem.TooManyTries;
+                    case LobbyExceptionReason.NetworkError:
+                    case LobbyExceptionReason.RequestTimeOut:
+                    case LobbyExceptionReason.GatewayTimeout:
                         return RoomProblem.NoInternet;
                 }
             }

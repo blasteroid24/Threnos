@@ -408,7 +408,8 @@ namespace Threnos.Game
         private void ShowScreen()
         {
             _view.Show(Flow);
-            if (Flow.Current == GameScreen.Friend) Friend.Prepare();
+            if (Flow.Current == GameScreen.Menu) Friend.SignIn();
+            else if (Flow.Current == GameScreen.Friend) Friend.Prepare();
         }
 
         /// <summary>Goes where the room has gone, because the other one decides that too.</summary>

@@ -28,11 +28,18 @@ namespace Threnos.Services
         /// when they are long back. Only an own word that they are here stops that.</summary>
         private const float SecondsBetweenSigns = 30f;
 
-        private readonly ISession _session;
+        private readonly string _id;
+        private readonly Func<Task<ISession>> _enter;
         private readonly IRelayService _relay;
         private readonly ILobbyService _lobbies;
         private readonly Func<Task<string>> _region;
+        private readonly StepTimes _times;
         private readonly RelayLine _line = new RelayLine();
+
+        /// <summary>Unity's side of the room, which says when something in it changes. Null for the first seconds: the code can be shown
+        /// before, and nothing else is needed until a friend comes.</summary>
+        private ISession _session;
+        private Task _entering;
 
         /// <summary>The code of the relay that the line leads to, and the one that is written in the room.</summary>
         private string _laid;
@@ -50,18 +57,23 @@ namespace Threnos.Services
         private int _arrived;
         private float _lastArrival;
 
+        /// <param name="enter">Gets Unity's side of the room. It is asked again if that failed.</param>
         /// <param name="region">Says which relay is the nearest.</param>
-        internal OpenRoom(ISession session, IRelayService relay, ILobbyService lobbies, Func<Task<string>> region)
+        internal OpenRoom(
+            string id, string code, bool isCreator, Func<Task<ISession>> enter, IRelayService relay, ILobbyService lobbies,
+            Func<Task<string>> region, StepTimes times)
         {
-            _session = session;
+            _id = id;
+            _enter = enter;
             _relay = relay;
             _lobbies = lobbies;
             _nextSign = Time.realtimeSinceStartup + SecondsBetweenSigns;
             _region = region;
-            Code = session.Code;
-            IsCreator = session.IsHost;
-            _session.Deleted += LoseRoom;
-            _session.RemovedFromSession += LoseRoom;
+            _times = times;
+            Code = code;
+            IsCreator = isCreator;
+            _nextTry = Time.realtimeSinceStartup + SecondsBetweenTries;
+            _entering = EnterAsync();
         }
 
         public string Code { get; }
@@ -89,10 +101,11 @@ namespace Threnos.Services
                 SayHere();
             }
 
-            if (_isMending || now < _nextTry || !NeedsMending(now)) return;
+            if (_isMending || !_entering.IsCompleted || now < _nextTry || (_session != null && !NeedsMending(now))) return;
 
             _nextTry = now + SecondsBetweenTries;
-            Mend();
+            if (_session == null) _entering = EnterAsync();
+            else Mend();
         }
 
         private bool NeedsMending(float now)
@@ -113,14 +126,22 @@ namespace Threnos.Services
             // What was just said must still get out.
             _line.EndFrame();
             _isClosed = true;
-            _session.Deleted -= LoseRoom;
-            _session.RemovedFromSession -= LoseRoom;
             _line.Close();
+
+            // It never fails. Unity would go on with a room that was deleted while it was still being entered.
+            await _entering;
+            if (_session != null)
+            {
+                _session.Deleted -= LoseRoom;
+                _session.RemovedFromSession -= LoseRoom;
+            }
+
             if (_isOut) return;
 
             try
             {
-                if (_session.IsHost) await _session.AsHost().DeleteAsync();
+                if (_session == null) await _lobbies.DeleteLobbyAsync(_id);
+                else if (_session.IsHost) await _session.AsHost().DeleteAsync();
                 else await _session.LeaveAsync();
             }
             catch (Exception exception)
@@ -137,11 +158,38 @@ namespace Threnos.Services
             if (_laid == null) _line.IsGone = true;
         }
 
+        private async Task EnterAsync()
+        {
+            try
+            {
+                var session = await _times.Take("Unity's side of the room", _enter());
+                session.Deleted += LoseRoom;
+                session.RemovedFromSession += LoseRoom;
+                _session = session;
+
+                // The line can be laid at once.
+                _nextTry = 0f;
+            }
+            catch (Exception exception) when (exception is SessionException or RequestFailedException)
+            {
+                // It is tried again. If the room is gone, there is nothing to enter.
+                Debug.LogWarning($"The room was not entered yet: {exception.GetType().Name}: {exception.Message}");
+                if (IsRoomGone(exception)) LoseRoom();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+        }
+
+        private static bool IsRoomGone(Exception exception) =>
+            exception is SessionException { Error: SessionError.SessionNotFound or SessionError.SessionDeleted };
+
         private async void SayHere()
         {
             try
             {
-                await _lobbies.ReconnectToLobbyAsync(_session.Id);
+                await _lobbies.ReconnectToLobbyAsync(_id);
             }
             catch (RequestFailedException exception)
             {
@@ -167,7 +215,7 @@ namespace Threnos.Services
             {
                 // It is tried again. If the room is gone, nobody needs a line to it.
                 Debug.LogWarning($"The line could not be laid yet: {exception.GetType().Name}: {exception.Message}");
-                if (exception is SessionException { Error: SessionError.SessionNotFound or SessionError.SessionDeleted }) LoseRoom();
+                if (IsRoomGone(exception)) LoseRoom();
             }
             catch (Exception exception)
             {
@@ -183,7 +231,7 @@ namespace Threnos.Services
         {
             if (_line.IsBroken || !_isOwnLine)
             {
-                var place = await RelayPlace.ReserveAsync(_relay, await _region());
+                var place = await _times.Take("Laying the line", RelayPlace.ReserveAsync(_relay, await _region()));
                 if (_isClosed) return;
 
                 _line.Open(place.Data, waitsForOther: true);
@@ -204,7 +252,7 @@ namespace Threnos.Services
             if (!_session.Properties.TryGetValue(LineKey, out var written)) return;
             if (written.Value == _laid && !_line.IsBroken) return;
 
-            var place = await RelayPlace.FindAsync(_relay, written.Value);
+            var place = await _times.Take("Following the line", RelayPlace.FindAsync(_relay, written.Value));
             if (_isClosed) return;
 
             _line.Open(place.Data, waitsForOther: false);

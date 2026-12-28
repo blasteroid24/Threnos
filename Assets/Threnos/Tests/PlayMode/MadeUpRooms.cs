@@ -18,6 +18,11 @@ namespace Threnos.Tests
         /// <summary>Whether a room would be ready to be shown.</summary>
         public bool IsPrepared { get; private set; }
 
+        /// <summary>Whether the game asked for it in time.</summary>
+        public bool IsSignedIn { get; private set; }
+
+        public void SignIn() => IsSignedIn = true;
+
         public void Prepare() => IsPrepared = true;
 
         public void Forget() => IsPrepared = false;

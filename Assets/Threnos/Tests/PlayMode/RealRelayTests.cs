@@ -29,7 +29,7 @@ namespace Threnos.Tests
         [Timeout(400000)]
         public IEnumerator TwoGuests_MeetByACode_AndPlayAMatch_WithoutADifference()
         {
-            var (one, two) = (new OnlineRooms("test-a"), new OnlineRooms("test-b"));
+            var (one, two) = (new OnlineRooms("test-a", TestContext.WriteLine), new OnlineRooms("test-b"));
             var opening = one.CreateAsync();
             yield return Until(opening);
             var ours = opening.Result;
@@ -99,6 +99,21 @@ namespace Threnos.Tests
             yield return new WaitUntil(() => late.IsCompleted);
             Assert.That(late.Exception?.InnerException, Is.TypeOf<RoomException>());
             Assert.That(((RoomException)late.Exception.InnerException).Problem, Is.EqualTo(RoomProblem.NoSuchRoom));
+        }
+
+        /// <summary>The code is there before Unity's side of the room is. Somebody who goes back in between must not leave a room behind.</summary>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator ARoomThatIsLeftAtOnce_IsGone()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            var (one, two) = (new OnlineRooms("test-e", TestContext.WriteLine), new OnlineRooms("test-f"));
+            var opening = one.CreateAsync();
+            yield return Until(opening);
+            yield return Until(opening.Result.CloseAsync());
+            var late = two.JoinAsync(opening.Result.Code);
+            yield return new WaitUntil(() => late.IsCompleted);
+            Assert.That((late.Exception?.InnerException as RoomException)?.Problem, Is.EqualTo(RoomProblem.NoSuchRoom));
         }
 
         /// <summary>The relay forgets a phone in which another app is in front for about ten seconds. The room must live on.</summary>
