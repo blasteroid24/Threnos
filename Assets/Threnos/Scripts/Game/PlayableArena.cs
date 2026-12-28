@@ -3,19 +3,19 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>A place the player can choose: its scene, and how the menu speaks of it.</summary>
+    /// <summary>A place the player can choose: its scene, and its picture. Its words are in the table of texts, under the name of the scene.</summary>
     [Serializable]
     internal sealed class PlayableArena
     {
         [SerializeField, Tooltip("A scene of the build that holds nothing but the place and its ArenaLook.")]
         private string _scene;
-        [SerializeField] private string _name;
-        [SerializeField, Tooltip("One line for the way there.")] private string _style;
         [SerializeField, Tooltip("The small picture in the menu.")] private Texture2D _picture;
 
         public string Scene => _scene;
-        public string Name => _name;
-        public string Style => _style;
+        public string NameKey => $"arena.{_scene}.name";
+
+        /// <summary>One line for the way there.</summary>
+        public string StyleKey => $"arena.{_scene}.style";
         public Texture2D Picture => _picture;
     }
 }

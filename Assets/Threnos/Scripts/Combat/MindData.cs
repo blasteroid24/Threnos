@@ -10,13 +10,13 @@ namespace Threnos.Combat
         public const int LongestReaction = 40;
 
         public MindData(
-            string name, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
+            string id, int reaction, int reactionSpread, int pause, int pauseSpread, int blockChance, int dodgeChance,
             int punishChance, int comboChance, int specialChance, int finisherChance, int dashChance,
             int warinessPerHit, int mostWariness, int recognizeAfter, int recognizeChance,
             int rowKnownAfter, int rowChance,
             IReadOnlyList<RangeHabits> ranges, IReadOnlyList<AttackString> attacks)
         {
-            if (string.IsNullOrEmpty(name)) throw new ArgumentException("The opponent needs a name.", nameof(name));
+            if (string.IsNullOrEmpty(id)) throw new ArgumentException("The opponent needs an id.", nameof(id));
             if (reaction < 1 || reactionSpread < 0 || reaction + reactionSpread > LongestReaction)
                 throw new ArgumentOutOfRangeException(nameof(reaction), $"Must be 1 to {LongestReaction} with its spread.");
             if (pause < 1) throw new ArgumentOutOfRangeException(nameof(pause));
@@ -35,7 +35,7 @@ namespace Threnos.Combat
                     throw new ArgumentException("Ranges must go from near to far.");
             }
 
-            Name = name;
+            Id = id;
             Reaction = reaction;
             ReactionSpread = reactionSpread;
             Pause = pause;
@@ -57,7 +57,7 @@ namespace Threnos.Combat
             Attacks = attacks;
         }
 
-        public string Name { get; }
+        public string Id { get; }
 
         /// <summary>It sees everything the player does this late, as a person would.</summary>
         public int Reaction { get; }

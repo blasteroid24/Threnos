@@ -16,12 +16,14 @@ namespace Threnos.Game
     {
         private readonly IReadOnlyList<PlayableFighter> _fighters;
         private readonly int _arenas;
+        private readonly Texts _texts;
         private readonly TickTimer _timer = new TickTimer();
         private Task<IOpenRoom> _entering;
         private IOpenRoom _open;
 
-        public FriendPlay(IReadOnlyList<PlayableFighter> fighters, int arenas, IOnlineRooms rooms)
+        public FriendPlay(IReadOnlyList<PlayableFighter> fighters, int arenas, IOnlineRooms rooms, Texts texts)
         {
+            _texts = texts;
             _fighters = fighters;
             _arenas = arenas;
             Rooms = rooms;
@@ -53,7 +55,7 @@ namespace Threnos.Game
 
         public void Create()
         {
-            if (Room == null && !IsEntering) Enter(Rooms.CreateAsync(), "OPENING A ROOM");
+            if (Room == null && !IsEntering) Enter(Rooms.CreateAsync(), "friend.opening");
         }
 
         public void Join(string code)
@@ -61,7 +63,7 @@ namespace Threnos.Game
             if (Room != null || IsEntering) return;
 
             Rooms.Forget();
-            Enter(Rooms.JoinAsync(code), "LOOKING FOR YOUR FRIEND");
+            Enter(Rooms.JoinAsync(code), "friend.looking");
         }
 
         /// <summary>Out of the room, or no longer into it.</summary>
@@ -96,18 +98,18 @@ namespace Threnos.Game
         /// <summary>Call last in every rendered frame.</summary>
         public void EndFrame() => _open?.EndFrame();
 
-        public static string WordsFor(RoomEnd end) => end switch
+        public string WordsFor(RoomEnd end) => end switch
         {
-            RoomEnd.OtherLeft => "YOUR FRIEND LEFT",
-            RoomEnd.LineLost => "THE CONNECTION WAS LOST",
-            RoomEnd.DifferentVersion => "YOUR FRIEND HAS ANOTHER VERSION OF THE GAME",
+            RoomEnd.OtherLeft => _texts["friend.left"],
+            RoomEnd.LineLost => _texts["friend.line-lost"],
+            RoomEnd.DifferentVersion => _texts["friend.other-version"],
             _ => string.Empty,
         };
 
-        private void Enter(Task<IOpenRoom> entering, string message)
+        private void Enter(Task<IOpenRoom> entering, string key)
         {
             _entering = entering;
-            Message = message;
+            Message = _texts[key];
         }
 
         private void Settle()
@@ -134,21 +136,21 @@ namespace Threnos.Game
             return RulesPrint.Of(texts);
         }
 
-        private static string WordsFor(Exception exception)
+        private string WordsFor(Exception exception)
         {
             if (exception is RoomException room)
             {
                 switch (room.Problem)
                 {
-                    case RoomProblem.NoInternet: return "NO CONNECTION TO THE INTERNET";
-                    case RoomProblem.NoSuchRoom: return "NO ROOM HAS THIS CODE";
-                    case RoomProblem.RoomIsFull: return "THIS ROOM IS FULL";
-                    case RoomProblem.TooManyTries: return "TOO MANY TRIES, WAIT A MOMENT";
+                    case RoomProblem.NoInternet: return _texts["problem.no-internet"];
+                    case RoomProblem.NoSuchRoom: return _texts["friend.no-such-room"];
+                    case RoomProblem.RoomIsFull: return _texts["friend.room-is-full"];
+                    case RoomProblem.TooManyTries: return _texts["friend.too-many-tries"];
                 }
             }
 
             Debug.LogException(exception);
-            return "THAT DID NOT WORK, TRY AGAIN";
+            return _texts["problem.other"];
         }
 
         /// <summary>The player went back while a room was still being opened. Nobody may find an empty one.</summary>

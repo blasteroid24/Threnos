@@ -106,8 +106,7 @@ namespace Threnos.Tests
         {
             yield return null;
             Assert.That(_panel.Q<StoreMoon>(), Is.Null);
-            Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-            Assert.That(_panel.Q("moves-vesper-lune").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Q<Label>("special-1-name").text, Is.EqualTo("NEEDLE STEP"));
 
             Press("fighter-1");
             yield return null;
@@ -115,8 +114,8 @@ namespace Threnos.Tests
             yield return null;
             Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(_panel.Q("power-lantern"), Is.Null);
-            Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-            var page = _panel.Q("moves-vesper-lune");
+            Assert.That(_panel.Query<Label>().ToList().Select(label => label.text), Has.No.Member("NEEDLE STEP"), "Marrow's page is gone.");
+            var page = _panel.Q("moves");
             Assert.That(page.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(page.Q<Label>("special-1-name").text, Is.EqualTo("STILL WATER"));
             Assert.That(page.Q<Label>("special-1-presses").text, Is.EqualTo("Down + Special"));
@@ -131,7 +130,7 @@ namespace Threnos.Tests
             yield return Fight();
             Assert.That(_panel.Q<Label>("fighter-name").text, Is.EqualTo("VESPER LUNE"));
             Assert.That(_panel.Q<Label>("opponent-name").text, Is.EqualTo("ECHO"));
-            Assert.That(Echo.Data.Name, Is.EqualTo("Marrow Quill"));
+            Assert.That(Echo.Data.Id, Is.EqualTo("marrow-quill"));
             Assert.That(_panel.Q("fighter-rounds").childCount, Is.EqualTo(Match.RoundsToWin));
 
             _room.enabled = true;

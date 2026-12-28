@@ -1,3 +1,4 @@
+using System.Linq;
 using Threnos.Combat;
 using UnityEngine.UIElements;
 
@@ -15,8 +16,7 @@ namespace Threnos.Game
         private const string MatchOverClass = "match-over";
         private const int HurrySeconds = 10;
         private const int FightWordTicks = 45;
-
-        private static readonly string[] RoundNames = { "ROUND 1", "ROUND 2", "ROUND 3" };
+        private const int MostRounds = Match.RoundsToWin * 2 - 1;
 
         private readonly Match _match;
         private readonly VisualElement _root;
@@ -26,13 +26,19 @@ namespace Threnos.Game
         private readonly Label _detail;
         private readonly VisualElement[] _fighterRounds;
         private readonly VisualElement[] _opponentRounds;
+        private readonly string[] _rounds;
+        private readonly string _finalRound;
+        private readonly string _fight;
+        private readonly string _knockOut;
+        private readonly string _time;
+        private readonly string _draw;
         private readonly string _fighterWins;
         private readonly string _opponentWins;
         private int _seconds = -1;
         private bool _isOver;
         private bool _isPractising;
 
-        public MatchView(VisualElement root, Match match)
+        public MatchView(VisualElement root, Match match, Texts texts)
         {
             _match = match;
             _root = root.Q("safe-area");
@@ -42,17 +48,23 @@ namespace Threnos.Game
             _detail = root.Q<Label>("announcement-detail");
             _fighterRounds = AddRounds(root.Q("fighter-rounds"));
             _opponentRounds = AddRounds(root.Q("opponent-rounds"));
+            _rounds = Enumerable.Range(1, MostRounds).Select(number => texts.With("fight.round", "number", number)).ToArray();
+            _finalRound = texts["fight.final-round"];
+            _fight = texts["fight.fight"];
+            _knockOut = texts["fight.knock-out"];
+            _time = texts["fight.time"];
+            _draw = texts["fight.draw"];
             if (match.Mind != null)
             {
-                root.Q<Label>("opponent-name").text = match.Mind.Name.ToUpperInvariant();
-                _fighterWins = root.Q<Label>("fighter-name").text + " WINS";
-                _opponentWins = root.Q<Label>("opponent-name").text + " WINS";
+                root.Q<Label>("opponent-name").text = texts[match.Mind.Id + ".name"].ToUpperInvariant();
+                _fighterWins = texts.With("fight.wins", "name", root.Q<Label>("fighter-name").text);
+                _opponentWins = texts.With("fight.wins", "name", root.Q<Label>("opponent-name").text);
             }
             else
             {
                 // Two people can play the same fighter, so a name would not say who it was.
-                _fighterWins = "YOU WIN";
-                _opponentWins = "YOU LOSE";
+                _fighterWins = texts["fight.you-win"];
+                _opponentWins = texts["fight.you-lose"];
             }
 
             Remove(root, PracticeOnlyClass);
@@ -84,7 +96,7 @@ namespace Threnos.Game
         public void Reset() => _announcement.EnableInClassList(ShownClass, false);
 
         /// <summary>Shows every letter of the announcements once. <see cref="Reset"/> takes them away.</summary>
-        public void Rehearse() => Say("ROUND FIGHT K.O. TIME 123", _fighterWins + _opponentWins);
+        public void Rehearse() => Say(string.Concat(_rounds) + _finalRound + _fight + _knockOut + _time, _fighterWins + _opponentWins + _draw);
 
         private void ShowClock()
         {
@@ -102,13 +114,13 @@ namespace Threnos.Game
             switch (_match.Phase)
             {
                 case MatchPhase.Intro:
-                    Say(_match.IsFinalRound ? "FINAL ROUND" : RoundNames[_match.Round - 1], string.Empty);
+                    Say(_match.IsFinalRound ? _finalRound : _rounds[_match.Round - 1], string.Empty);
                     break;
                 case MatchPhase.Fighting when _match.PhaseTick < FightWordTicks:
-                    Say("FIGHT", string.Empty);
+                    Say(_fight, string.Empty);
                     break;
                 case MatchPhase.RoundOver:
-                    Say(_match.EndedByTime ? "TIME" : "K.O.", NameOf(_match.RoundOutcome));
+                    Say(_match.EndedByTime ? _time : _knockOut, NameOf(_match.RoundOutcome));
                     break;
                 default:
                     // The words stay as they are, so they can fade out.
@@ -136,7 +148,7 @@ namespace Threnos.Game
         {
             MatchOutcome.FighterWins => _fighterWins,
             MatchOutcome.OpponentWins => _opponentWins,
-            _ => "DRAW",
+            _ => _draw,
         };
 
         private static void ShowRounds(VisualElement[] rounds, int won)

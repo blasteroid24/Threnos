@@ -31,15 +31,15 @@
             <Threnos.Game.SlantedLight class="combo__smoke" picking-mode="Ignore" />
             <ui:VisualElement class="combo__row" picking-mode="Ignore">
                 <ui:Label class="combo__hits" picking-mode="Ignore" />
-                <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
+                <ui:Label text="#fight.hits" class="combo__word" picking-mode="Ignore" />
             </ui:VisualElement>
             <Threnos.Game.CrackedLine class="combo__line" picking-mode="Ignore" />
             <ui:VisualElement class="combo__row" picking-mode="Ignore">
                 <ui:Label class="combo__damage" picking-mode="Ignore" />
-                <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
+                <ui:Label text="#fight.damage" class="combo__unit" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="best-combo" class="combo__row combo__best" picking-mode="Ignore">
-                <ui:Label text="BEST" class="combo__best-word" picking-mode="Ignore" />
+                <ui:Label text="#fight.best" class="combo__best-word" picking-mode="Ignore" />
                 <ui:Label text="0" class="combo__best-value" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -47,12 +47,12 @@
             <Threnos.Game.SlantedLight class="combo__smoke" picking-mode="Ignore" />
             <ui:VisualElement class="combo__row" picking-mode="Ignore">
                 <ui:Label class="combo__hits" picking-mode="Ignore" />
-                <ui:Label text="HITS" class="combo__word" picking-mode="Ignore" />
+                <ui:Label text="#fight.hits" class="combo__word" picking-mode="Ignore" />
             </ui:VisualElement>
             <Threnos.Game.CrackedLine mirrored="true" class="combo__line" picking-mode="Ignore" />
             <ui:VisualElement class="combo__row" picking-mode="Ignore">
                 <ui:Label class="combo__damage" picking-mode="Ignore" />
-                <ui:Label text="DAMAGE" class="combo__unit" picking-mode="Ignore" />
+                <ui:Label text="#fight.damage" class="combo__unit" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -121,22 +121,22 @@
             <ui:VisualElement name="touch-light" class="touch-button touch-button--light">
                 <ui:VisualElement class="touch-button__halo" />
                 <ui:VisualElement class="touch-button__icon touch-button__icon--light" />
-                <ui:Label text="Light" class="touch-button__name" />
+                <ui:Label text="#button.light" class="touch-button__name" />
             </ui:VisualElement>
             <ui:VisualElement name="touch-heavy" class="touch-button touch-button--heavy">
                 <ui:VisualElement class="touch-button__halo" />
                 <ui:VisualElement class="touch-button__icon touch-button__icon--heavy" />
-                <ui:Label text="Heavy" class="touch-button__name" />
+                <ui:Label text="#button.heavy" class="touch-button__name" />
             </ui:VisualElement>
             <ui:VisualElement name="touch-palm" class="touch-button touch-button--palm">
                 <ui:VisualElement class="touch-button__halo" />
                 <ui:VisualElement class="touch-button__icon touch-button__icon--palm" />
-                <ui:Label text="Palm" class="touch-button__name" />
+                <ui:Label text="#button.palm" class="touch-button__name" />
             </ui:VisualElement>
             <ui:VisualElement name="touch-special" class="touch-button touch-button--special">
                 <ui:VisualElement class="touch-button__halo" />
                 <ui:VisualElement class="touch-button__icon touch-button__icon--last-chord" />
-                <ui:Label text="Special" class="touch-button__name" />
+                <ui:Label text="#button.special" class="touch-button__name" />
             </ui:VisualElement>
             <ui:VisualElement class="test-buttons dev-only" picking-mode="Ignore">
                 <ui:Label name="touch-fill-power" text="Fill&#10;power" class="touch-button touch-button--test" />

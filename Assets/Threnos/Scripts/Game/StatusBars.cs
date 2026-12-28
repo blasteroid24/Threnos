@@ -13,14 +13,14 @@ namespace Threnos.Game
         /// <summary>Null in practice, because the dummy has no power.</summary>
         private readonly PowerBar _opponentPower;
 
-        public StatusBars(VisualElement root, Fight fight)
+        public StatusBars(VisualElement root, Fight fight, Texts texts)
         {
             _fighterHealth = new HealthBar(root.Q<FightBar>("fighter-health"), fight.Fighter.Data.Health);
             _opponentHealth = new HealthBar(root.Q<FightBar>("opponent-health"), fight.Opponent.Data.Health);
             _fighterPower = new PowerBar(root.Q<FightBar>("fighter-power"));
             if (!fight.Opponent.IsDummy) _opponentPower = new PowerBar(root.Q<FightBar>("opponent-power"));
-            root.Q<Label>("fighter-name").text = fight.Fighter.Data.Name.ToUpperInvariant();
-            root.Q<Label>("opponent-name").text = fight.Opponent.Data.Name.ToUpperInvariant();
+            root.Q<Label>("fighter-name").text = texts.NameOf(fight.Fighter.Data).ToUpperInvariant();
+            root.Q<Label>("opponent-name").text = texts.NameOf(fight.Opponent.Data).ToUpperInvariant();
         }
 
         public void Reset(Fight fight)

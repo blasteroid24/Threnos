@@ -9,9 +9,11 @@ namespace Threnos.Game
 
         private readonly VisualElement[] _steps = new VisualElement[SavedSettings.MostSteps];
         private readonly Label _word;
+        private readonly string _off;
 
-        public StepRow(VisualElement root, string name)
+        public StepRow(VisualElement root, string name, Texts texts)
         {
+            _off = texts["settings.off"];
             var row = root.Q(name);
             Less = row.Q(name + "-less");
             More = row.Q(name + "-more");
@@ -33,7 +35,7 @@ namespace Threnos.Game
             for (var i = 0; i < _steps.Length; i++) _steps[i].EnableInClassList(FullClass, i < value);
 
             // A row of empty steps could also mean that it is broken.
-            _word.text = value == 0 ? "OFF" : NumberText.For(value);
+            _word.text = value == 0 ? _off : NumberText.For(value);
         }
     }
 }

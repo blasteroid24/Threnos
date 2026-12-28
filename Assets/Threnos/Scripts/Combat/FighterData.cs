@@ -10,7 +10,7 @@ namespace Threnos.Combat
         private readonly MoveData[] _moves;
 
         public FighterData(
-            string name, int health, int maxPower, int powerPerSecond, MovementData movement,
+            string id, int health, int maxPower, int powerPerSecond, MovementData movement,
             IEnumerable<MoveData> moves, FinisherData finisher, StoreData store = null,
             ArmorData armor = null, BombData bomb = null)
         {
@@ -19,7 +19,7 @@ namespace Threnos.Combat
             if (powerPerSecond < 0)
                 throw new ArgumentOutOfRangeException(nameof(powerPerSecond), powerPerSecond, "Must be 0 or more.");
 
-            Name = name;
+            Id = id;
             Health = health;
             MaxPower = maxPower;
             PowerPerSecond = powerPerSecond;
@@ -33,9 +33,9 @@ namespace Threnos.Combat
             Validate();
         }
 
-        private FighterData(string name, int health, MovementData movement)
+        private FighterData(string id, int health, MovementData movement)
         {
-            Name = name;
+            Id = id;
             Health = health;
             MaxPower = 1;
             Movement = movement;
@@ -44,9 +44,11 @@ namespace Threnos.Combat
 
         /// <summary>The practice dummy: something to hit, with nothing to do itself.</summary>
         public static FighterData Dummy { get; } =
-            new FighterData("Training dummy", 200, MovementData.Still(hurtRadius: 180, height: 1800));
+            new FighterData("dummy", 200, MovementData.Still(hurtRadius: 180, height: 1800));
 
-        public string Name { get; }
+        /// <summary>The name of the file, and where everything else about this fighter is found by.</summary>
+        public string Id { get; }
+
         public int Health { get; }
         public int MaxPower { get; }
 
@@ -90,7 +92,7 @@ namespace Threnos.Combat
                 if (_moves[i] == move) return i + 1;
             }
 
-            throw new ArgumentException($"{Name} has no move '{move.Id}'.", nameof(move));
+            throw new ArgumentException($"{Id} has no move '{move.Id}'.", nameof(move));
         }
 
         internal MoveData MoveNumbered(int number) => number == 0 ? null : _moves[number - 1];
@@ -166,7 +168,7 @@ namespace Threnos.Combat
 
         private void Validate()
         {
-            if (_moves.Length == 0) throw new ArgumentException($"{Name} has no moves.");
+            if (_moves.Length == 0) throw new ArgumentException($"{Id} has no moves.");
 
             foreach (var move in _moves)
             {
@@ -175,7 +177,7 @@ namespace Threnos.Combat
                     _moves.Any(other => other != move && SameInput(move, other)))
                     throw new ArgumentException($"Move '{move.Id}' has the same input as another move.");
                 if (move.Cost > MaxPower)
-                    throw new ArgumentException($"Move '{move.Id}' costs more power than {Name} can hold.");
+                    throw new ArgumentException($"Move '{move.Id}' costs more power than {Id} can hold.");
                 if (move.Effect == MoveEffect.Finisher) ValidateFinisher(move);
                 if (move.Effect is MoveEffect.Return or MoveEffect.Catch && Store == null)
                     throw new ArgumentException($"Move '{move.Id}' needs store data.");
@@ -185,7 +187,7 @@ namespace Threnos.Combat
             }
 
             if (Bomb != null && _moves.Count(move => move.Effect == MoveEffect.Burst) != 1)
-                throw new ArgumentException($"{Name} needs one move that bursts the bomb.");
+                throw new ArgumentException($"{Id} needs one move that bursts the bomb.");
         }
 
         private void ValidateChain(MoveData move)

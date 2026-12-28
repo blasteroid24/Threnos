@@ -29,6 +29,7 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
     Assets/Threnos/Scripts/Game     Unity side: input, animation, camera, UI, effects, sound
     Assets/Threnos/Scripts/Editor   Editor tools
     Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
+    Assets/Threnos/Texts            Every word a player reads, one file per language. Code and layouts only name the key
     Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py,
                                     make_blows.py, make_weight.sh, make_vesper.py, make_tamsin.py, make_isolde.py,
                                     make_bako.py, make_oriel.py, make_steps.py, make_sea.py, make_train.py,

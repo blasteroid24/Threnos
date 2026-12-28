@@ -7,7 +7,7 @@ namespace Threnos.Tests
     public sealed class FighterFileTests
     {
         private const string Template =
-            "{\"name\":\"Test\",\"health\":100,\"maxPower\":100,\"bodyRadius\":250,\"hurtRadius\":180,\"height\":1800,\"walkForwardPerTick\":40," +
+            "{\"id\":\"test\",\"health\":100,\"maxPower\":100,\"bodyRadius\":250,\"hurtRadius\":180,\"height\":1800,\"walkForwardPerTick\":40," +
             "\"walkBackPerTick\":30,\"sidestepTicks\":18,\"sidestepPerTick\":50,\"dashForwardTicks\":10,\"dashForwardPerTick\":100,\"dashBackTicks\":12,\"dashBackPerTick\":80,\"moves\":[" +
             "{\"id\":\"jab\",\"button\":\"BUTTON\",\"direction\":\"Any\",\"chainsTo\":[CHAIN],\"startup\":9," +
             "\"active\":2,\"recovery\":14,\"damage\":5,\"power\":4,\"hitStop\":2,\"reach\":900,\"advance\":150," +
@@ -27,7 +27,7 @@ namespace Threnos.Tests
 
         [Test]
         public void Parse_RejectsAFileWithoutMoves() =>
-            Assert.Throws<FormatException>(() => FighterFile.Parse("{\"name\":\"Test\"}"));
+            Assert.Throws<FormatException>(() => FighterFile.Parse("{\"id\":\"test\"}"));
 
         [TestCase("Any", "\"Forward\",\"Light\"")]
         [TestCase("Command", "")]

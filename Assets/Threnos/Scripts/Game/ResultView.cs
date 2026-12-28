@@ -11,6 +11,7 @@ namespace Threnos.Game
         private const string ChoosingClass = "result--choosing";
         private const string OnTheRightClass = "numbers--right";
 
+        private readonly Texts _texts;
         private readonly VisualElement _root;
         private readonly Label _title;
         private readonly Label _note;
@@ -25,8 +26,9 @@ namespace Threnos.Game
         private readonly Label _toMenuWord;
         private bool _isChoosing;
 
-        public ResultView(VisualElement root, IReadOnlyList<PlayableFighter> fighters)
+        public ResultView(VisualElement root, IReadOnlyList<PlayableFighter> fighters, Texts texts)
         {
+            _texts = texts;
             _root = root.Q("result");
             _title = root.Q<Label>("result-title");
             _note = root.Q<Label>("result-note");
@@ -53,7 +55,7 @@ namespace Threnos.Game
             {
                 _isChoosing = value;
                 _root.EnableInClassList(ChoosingClass, value);
-                _changeWord.text = value ? "BACK" : "CHANGE FIGHTER";
+                _changeWord.text = _texts[value ? "button.back" : "result.change-fighter"];
             }
         }
 
@@ -62,7 +64,7 @@ namespace Threnos.Game
         {
             set
             {
-                _toMenuWord.text = value ? "ROOM" : "MENU";
+                _toMenuWord.text = _texts[value ? "result.room" : "result.menu"];
                 _change.style.display = value ? DisplayStyle.None : DisplayStyle.Flex;
             }
         }
@@ -81,7 +83,7 @@ namespace Threnos.Game
 
             // The loser lies on the floor, so there is room above them. The winner stays in sight.
             _numbers.EnableInClassList(OnTheRightClass, match.Outcome == MatchOutcome.FighterWins);
-            _otherName.text = match.Mind?.Name.ToUpperInvariant() ?? "FRIEND";
+            _otherName.text = match.Mind == null ? _texts["result.friend"] : _texts[match.Mind.Id + ".name"].ToUpperInvariant();
             Write(_own, match.FighterTally);
             Write(_other, match.OpponentTally);
         }
@@ -97,7 +99,7 @@ namespace Threnos.Game
         /// <param name="note">Under the result.</param>
         public void ShowRematch(bool isWanted, string note)
         {
-            _rematchWord.text = isWanted ? "WAITING" : "REMATCH";
+            _rematchWord.text = _texts[isWanted ? "result.waiting" : "result.rematch"];
             _note.text = note;
         }
 

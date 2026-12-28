@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Threnos.Game;
 using Threnos.Online;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -439,8 +440,10 @@ namespace Threnos.Tests
         private void Open()
         {
             _settings = new SavedSettings();
-            _play = new AccountPlay(_online, _settings, new PhoneMark(_markPath));
+            _play = new AccountPlay(_online, _settings, new PhoneMark(_markPath), English());
         }
+
+        private static Texts English() => Texts.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Threnos/Texts/en.json").text);
 
         /// <param name="restore">From <see cref="KeptSettings.BackUp"/>.</param>
         private void OpenFrom(Action restore)

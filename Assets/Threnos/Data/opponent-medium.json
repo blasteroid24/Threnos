@@ -1,5 +1,5 @@
 {
-  "name": "Echo",
+  "id": "echo",
   "reaction": 15,
   "reactionSpread": 9,
   "pause": 10,

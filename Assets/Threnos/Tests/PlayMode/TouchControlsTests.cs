@@ -75,7 +75,7 @@ namespace Threnos.Tests
             Send(Finger, TouchPhase.Ended, On("touch-heavy"));
             yield return new WaitForSecondsRealtime(1f);
 
-            Assert.That(Text("hit-move"), Is.EqualTo("Spinning back kick"));
+            Assert.That(Text("hit-move"), Is.EqualTo("spinning-back-kick"));
             Assert.That(Text("hit-frame"), Is.EqualTo("14"));
         }
 
@@ -88,7 +88,7 @@ namespace Threnos.Tests
             Send(Finger, TouchPhase.Began, On("touch-heavy"));
             yield return new WaitForSecondsRealtime(1f);
 
-            Assert.That(Text("hit-move"), Is.EqualTo("Low kick"));
+            Assert.That(Text("hit-move"), Is.EqualTo("low-kick"));
         }
 
         [UnityTest]
@@ -99,7 +99,7 @@ namespace Threnos.Tests
             Send(Finger, TouchPhase.Ended, On("touch-light"));
             yield return new WaitForSecondsRealtime(0.5f);
 
-            Assert.That(Text("hit-move"), Is.EqualTo("Jab"));
+            Assert.That(Text("hit-move"), Is.EqualTo("jab"));
         }
 
         [UnityTest]
@@ -122,9 +122,9 @@ namespace Threnos.Tests
 
         [UnityTest]
         public IEnumerator FlickingTheStickAndTappingLight_Twice_IsASpecial(
-            [Values("Needle Step", "Resonance")] string special)
+            [Values("needle-step", "resonance")] string special)
         {
-            var flick = special == "Resonance" ? Vector2.down : Vector2.right;
+            var flick = special == "resonance" ? Vector2.down : Vector2.right;
             yield return WalkIn();
             yield return Tap("touch-fill-power");
             for (var i = 0; i < 2; i++)

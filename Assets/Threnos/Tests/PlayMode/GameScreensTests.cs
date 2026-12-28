@@ -616,6 +616,54 @@ namespace Threnos.Tests
             }
         }
 
+        /// <summary>The longest page of all. It has to hold for whoever has the most to say, with fingers and with keys.</summary>
+        [UnityTest]
+        public IEnumerator TheMovesOfEveryFighter_FitOnThePage([Values(2400, 1920, 1440)] int width, [Values] bool hasTouch)
+        {
+            yield return OpenMenu();
+            _screens.enabled = false;
+            var settings = Object.FindAnyObjectByType<UIDocument>().panelSettings;
+            var picture = new RenderTexture(width, 1080, 24);
+            settings.targetTexture = picture;
+            try
+            {
+                var screen = _panel.Q("controls");
+                screen.style.display = DisplayStyle.Flex;
+                screen.style.translate = new Translate(0f, 0f);
+                foreach (var root in _panel.Query(className: "touch").ToList()) root.RemoveFromClassList("touch");
+                _panel.EnableInClassList("touch", hasTouch);
+                _panel.AddToClassList("learning");
+                foreach (var fighter in _room.Fighters)
+                {
+                    var list = new MoveList(FighterFile.Parse(fighter.File.text), Object.FindAnyObjectByType<TrainingHud>().Texts);
+                    new MoveListView(screen).Show(list, fighter.NotePicture);
+                    for (var i = 0; i < 3; i++) yield return null;
+                    Assert.That(ButtonsIn(screen), Has.Count.EqualTo(2), "The way back and the way on");
+                    Assert.That(screen.Q(className: "move__icon").resolvedStyle.display == DisplayStyle.Flex, Is.EqualTo(hasTouch));
+                    CheckButtons(screen, _panel.Q("screens-safe-area").worldBound);
+                    var end = screen.Q("moves").worldBound.yMax;
+                    Assert.That(screen.Q(className: "page__title").worldBound.yMin, Is.GreaterThanOrEqualTo(_panel.Q("screens-safe-area").worldBound.yMin));
+                    foreach (var button in ButtonsIn(screen)) Assert.That(button.worldBound.yMin, Is.GreaterThanOrEqualTo(end), fighter.Scene);
+                    foreach (var column in new[] { "strikes", "specials" })
+                    {
+                        var lines = screen.Q(column).Children().Select(line => line.worldBound).ToArray();
+                        for (var i = 1; i < lines.Length; i++)
+                            Assert.That(lines[i].yMin, Is.GreaterThanOrEqualTo(lines[i - 1].yMax - 0.5f), $"{fighter.Scene}, {column} {i}");
+                        Assert.That(lines[lines.Length - 1].yMax, Is.LessThanOrEqualTo(end + 0.5f), fighter.Scene);
+                        foreach (var word in screen.Q(column).Query<Label>().ToList().Where(word => word.resolvedStyle.display == DisplayStyle.Flex))
+                            Assert.That(word.worldBound.yMax, Is.LessThanOrEqualTo(word.parent.worldBound.yMax + 0.5f), $"{fighter.Scene}: {word.text}");
+                    }
+                }
+            }
+            finally
+            {
+                _panel.RemoveFromClassList("touch");
+                _panel.RemoveFromClassList("learning");
+                settings.targetTexture = null;
+                Object.Destroy(picture);
+            }
+        }
+
         /// <summary>The light runs down the bell and into the O. In the logo, its crack is at 77% of the width.</summary>
         private void CheckTheCrackMeetsTheName()
         {

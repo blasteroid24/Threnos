@@ -11,8 +11,8 @@
             <ui:VisualElement class="intro__glow" />
             <ui:VisualElement name="intro-ring" class="intro__ring" />
             <ui:VisualElement name="intro-outer-ring" class="intro__ring intro__ring--outer" />
-            <ui:Label text="A GAME BY" class="intro__by" />
-            <ui:Label text="REQUIEM STUDIO" class="intro__maker" />
+            <ui:Label text="#intro.by" class="intro__by" />
+            <ui:Label text="#intro.studio" class="intro__maker" />
         </ui:VisualElement>
         <ui:VisualElement name="intro-line" class="loading__line intro__line">
             <ui:VisualElement name="intro-fill" class="loading__fill" />

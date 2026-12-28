@@ -12,6 +12,7 @@ namespace Threnos.Game
         private const string DevOnlyClass = "dev-only";
 
         [SerializeField] private UIDocument _document;
+        [SerializeField, Tooltip("Every word a player can read.")] private TextAsset _textFile;
         [SerializeField, Tooltip("Light text and dark panels, for a scene that is not white.")]
         private bool _overDark;
 
@@ -29,10 +30,14 @@ namespace Threnos.Game
         private VisualElement _signElement;
         private IFighterSign _sign;
         private bool _hidden;
+        private Texts _texts;
 
         public IPanel Panel => _document.rootVisualElement.panel;
 
         public VisualElement Root => _document.rootVisualElement;
+
+        /// <summary>Every word a player can read. The screens around the fight take theirs from here too.</summary>
+        public Texts Texts => _texts ??= Texts.Parse(_textFile.text);
 
         /// <summary>Who won the match, in words.</summary>
         public string ResultText => _match.ResultText;
@@ -43,11 +48,12 @@ namespace Threnos.Game
         public void Build(Fight fight, TouchPad touchPad, bool devTools, Match match)
         {
             var root = _document.rootVisualElement;
+            Texts.WriteInto(root);
             root.EnableInClassList(OverDarkClass, _overDark);
             _content = root.Q("safe-area");
             _safeArea = new SafeArea(_content);
-            _bars = new StatusBars(root, fight);
-            if (match != null) _match = new MatchView(root, match);
+            _bars = new StatusBars(root, fight, Texts);
+            if (match != null) _match = new MatchView(root, match, Texts);
             else MatchView.RemoveFrom(root);
             if (devTools && match == null) _readout = new Readout(root);
             if (!devTools) root.Query(className: DevOnlyClass).ForEach(element => element.RemoveFromHierarchy());
@@ -57,11 +63,11 @@ namespace Threnos.Game
             root.Query(className: DevOnlyClass).ForEach(
                 element => element.style.display = isOnline ? DisplayStyle.None : StyleKeyword.Null);
             _rounds = match;
-            _fighterCombo = new ComboCounter(root.Q("fighter-combo"));
-            _opponentCombo = new ComboCounter(root.Q("opponent-combo"));
+            _fighterCombo = new ComboCounter(root.Q("fighter-combo"), Texts);
+            _opponentCombo = new ComboCounter(root.Q("opponent-combo"), Texts);
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
             _opponentPips = new MarkPips(root.Q("opponent-pips"));
-            _touchPad = new TouchPadView(root, fight.Fighter.Data, touchPad, devTools);
+            _touchPad = new TouchPadView(root, fight.Fighter.Data, touchPad, devTools, Texts);
         }
 
         /// <summary>Puts what only this fighter has beside the power bar, in place of the last one.</summary>

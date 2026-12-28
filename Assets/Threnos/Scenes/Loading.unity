@@ -151,6 +151,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LoadingScreen
   _document: {fileID: 334331181}
+  _textFile: {fileID: 4900000, guid: c1364fe8c89d740e6ac8332065c23366, type: 3}
   _fightScene: Fight
   _toll: {fileID: 334331183}
   _sound: {fileID: 1442572297}

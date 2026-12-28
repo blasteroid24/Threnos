@@ -15,6 +15,7 @@ namespace Threnos.Game
         private const float LongestStep = 0.05f;
 
         [SerializeField] private UIDocument _document;
+        [SerializeField, Tooltip("Every word a player can read.")] private TextAsset _textFile;
         [SerializeField] private string _fightScene = "Fight";
         [SerializeField, Tooltip("Struck once, as the bell cracks.")] private AudioSource _toll;
         [SerializeField] private LoadingSound _sound;
@@ -44,7 +45,7 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _view = new IntroView(_document.rootVisualElement);
+            _view = new IntroView(_document.rootVisualElement, Texts.Parse(_textFile.text));
             _view.Show(_timeline, 0f);
             _loading = SceneManager.LoadSceneAsync(_fightScene);
 

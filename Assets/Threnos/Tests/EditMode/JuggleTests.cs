@@ -311,7 +311,7 @@ namespace Threnos.Tests
             var box = new HitBox(900, 0, 1000, 100);
             var hit = new MoveHit(box, 5, 0, 5, 0, 20, 10, 100, 1, knockdown: 64, launch: 80);
             Assert.Throws<ArgumentException>(() => new MoveData(
-                "both", "Both", Heavy, MoveDirection.Any, null, new MoveFrames(5, 3, 10), hit, 0));
+                "both", Heavy, MoveDirection.Any, null, new MoveFrames(5, 3, 10), hit, 0));
         }
 
         private Fight Beaten()

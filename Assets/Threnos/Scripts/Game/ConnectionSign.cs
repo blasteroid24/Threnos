@@ -25,13 +25,15 @@ namespace Threnos.Game
         private readonly Label _number;
         private readonly Label _word;
         private readonly Label _time;
+        private readonly Texts _texts;
         private int _shownBars = -1;
         private int _shownPeriod = -1;
         private int _shownSeconds = -1;
         private bool _isShown = true;
 
-        public ConnectionSign(VisualElement root)
+        public ConnectionSign(VisualElement root, Texts texts)
         {
+            _texts = texts;
             _root = root.Q("connection");
             _waiting = root.Q("connection-waiting");
             _bars = root.Query(className: "connection__bar").ToList().ToArray();
@@ -76,7 +78,8 @@ namespace Threnos.Game
         }
 
         /// <param name="hasInternet">Whether this device itself is connected to anything.</param>
-        internal static string WordsFor(bool hasInternet) => hasInternet ? "WAITING FOR YOUR FRIEND" : "YOU HAVE NO CONNECTION";
+        /// <returns>The key of the words.</returns>
+        internal static string KeyFor(bool hasInternet) => hasInternet ? "connection.waiting" : "connection.no-internet";
 
         /// <summary>Once a second: asking the phone and building words is too much for every frame.</summary>
         private void SayWhatIsWrong(int seconds)
@@ -84,8 +87,8 @@ namespace Threnos.Game
             if (seconds == _shownSeconds) return;
 
             _shownSeconds = seconds;
-            _word.text = WordsFor(Application.internetReachability != NetworkReachability.NotReachable);
-            _time.text = seconds == 1 ? "1 SECOND LEFT" : $"{seconds} SECONDS LEFT";
+            _word.text = _texts[KeyFor(Application.internetReachability != NetworkReachability.NotReachable)];
+            _time.text = seconds == 1 ? _texts["connection.second-left"] : _texts.With("connection.seconds-left", "seconds", seconds);
         }
 
         internal static int BarsFor(int milliseconds)

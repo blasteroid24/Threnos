@@ -69,9 +69,9 @@ namespace Threnos.Tests
             yield return Arena.Until(GameScreen.Menu);
             yield return null;
             ExpectHer();
-            var page = _panel.Q("moves-tamsin-rook");
+            var page = _panel.Q("moves");
             Assert.That(page.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-            Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Query<Label>().ToList().Select(label => label.text), Has.No.Member("NEEDLE STEP"), "Marrow's page is gone.");
             Assert.That(_panel.Q<StoreMoon>(), Is.Null);
             Assert.That(_panel.Q("power-lantern").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(page.Q<Label>("special-1-name").text, Is.EqualTo("FLARE"));

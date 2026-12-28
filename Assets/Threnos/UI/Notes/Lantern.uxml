@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Threnos.Game.PowerLantern share="1" class="marks__lantern" />
+</ui:UXML>

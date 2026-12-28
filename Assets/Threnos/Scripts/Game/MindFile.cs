@@ -17,7 +17,7 @@ namespace Threnos.Game
                 throw new FormatException("The opponent file needs 'ranges' and 'attacks'.");
 
             return new MindData(
-                file.name, file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
+                file.id, file.reaction, file.reactionSpread, file.pause, file.pauseSpread, file.blockChance,
                 file.dodgeChance, file.punishChance, file.comboChance, file.specialChance, file.finisherChance,
                 file.dashChance, file.warinessPerHit, file.mostWariness, file.recognizeAfter,
                 file.recognizeChance, file.rowKnownAfter, file.rowChance, file.ranges.Select(ToRange).ToArray(),
@@ -53,7 +53,7 @@ namespace Threnos.Game
         [Serializable]
         private sealed class MindEntry
         {
-            public string name;
+            public string id;
             public int reaction;
             public int reactionSpread;
             public int pause;

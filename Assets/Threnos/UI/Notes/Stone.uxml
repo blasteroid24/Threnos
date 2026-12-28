@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="marks__pips">
+        <ui:VisualElement class="stone stone--lost" />
+        <ui:VisualElement class="stone stone--lost" />
+        <ui:VisualElement class="stone" />
+        <ui:VisualElement class="stone" />
+        <ui:VisualElement class="stone" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -8,8 +8,8 @@ namespace Threnos.Game
     internal sealed class AccountView
     {
         private const string BusyClass = "account--busy";
-        private const string NoNumber = "YOU GET ONE WITH THE INTERNET";
 
+        private readonly Texts _texts;
         private readonly Label _name;
         private readonly Label _number;
         private readonly Label _state;
@@ -23,8 +23,9 @@ namespace Threnos.Game
         private readonly VisualElement _deletion;
         private readonly List<(string Fighter, Label Echo, Label Friends)> _cells = new List<(string, Label, Label)>();
 
-        public AccountView(VisualElement root, IReadOnlyList<PlayableFighter> fighters)
+        public AccountView(VisualElement root, IReadOnlyList<PlayableFighter> fighters, Texts texts)
         {
+            _texts = texts;
             _name = root.Q<Label>("player-name");
             _number = root.Q<Label>("player-number");
             _state = root.Q<Label>("account-state");
@@ -53,18 +54,18 @@ namespace Threnos.Game
         public void Show(AccountPlay account, string note)
         {
             _name.text = PlayerNames.WordsFor(account.Progress.Name);
-            _number.text = account.Number ?? NoNumber;
+            _number.text = account.Number ?? _texts["account.no-number"];
             Show(_copy, account.Number != null);
             Show(_google, account.OffersGoogle && !account.IsWithGoogle);
             Show(_signOut, account.IsWithGoogle);
             _state.text = note.Length > 0 ? note
                 : account.Message.Length > 0 ? account.Message
-                : account.IsBusy ? "ONE MOMENT"
-                : WhereItIsKept(account.IsWithGoogle, account.OffersGoogle, account.IsSaved);
+                : account.IsBusy ? _texts["account.busy"]
+                : _texts[WhereItIsKept(account.IsWithGoogle, account.OffersGoogle, account.IsSaved)];
             var total = account.Progress.Total();
             var sum = total.Sum();
-            _echo.text = $"{sum.echoWins} WON   {sum.echoLosses} LOST";
-            _friends.text = $"{sum.friendWins} WON   {sum.friendLosses} LOST";
+            _echo.text = _texts.With("account.record", "won", sum.echoWins, "lost", sum.echoLosses);
+            _friends.text = _texts.With("account.record", "won", sum.friendWins, "lost", sum.friendLosses);
             foreach (var (fighter, echo, friends) in _cells)
             {
                 var record = total.Of(fighter);
@@ -74,14 +75,15 @@ namespace Threnos.Game
 
             _page.EnableInClassList(BusyClass, account.IsBusy);
             _deletion.EnableInClassList(BusyClass, account.IsBusy);
-            _message.text = account.IsBusy ? "DELETING" : account.Message;
+            _message.text = account.IsBusy ? _texts["deletion.busy"] : account.Message;
         }
 
         /// <summary>A guest's matches are lost with the phone, even if they are online too: nobody else can prove whose they are.</summary>
+        /// <returns>The key of the words.</returns>
         internal static string WhereItIsKept(bool isWithGoogle, bool canSignIn, bool isSaved)
         {
-            if (isWithGoogle) return isSaved ? "SAVED WITH YOUR GOOGLE ACCOUNT" : "SAVED ON THIS PHONE";
-            return canSignIn ? "ONLY ON THIS PHONE. SIGN IN TO KEEP IT" : "ONLY ON THIS PHONE";
+            if (isWithGoogle) return isSaved ? "account.kept-with-google" : "account.kept-here";
+            return canSignIn ? "account.only-here-sign-in" : "account.only-here";
         }
 
         private static void Show(VisualElement element, bool isShown) =>

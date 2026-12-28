@@ -35,8 +35,9 @@ namespace Threnos.Game
         private readonly LoadingLine _loading;
         private float _height;
 
-        public IntroView(VisualElement root)
+        public IntroView(VisualElement root, Texts texts)
         {
+            texts.WriteInto(root);
             _root = root.Q("intro");
             _bell = root.Q("intro-bell");
             _crack = root.Q("intro-crack");

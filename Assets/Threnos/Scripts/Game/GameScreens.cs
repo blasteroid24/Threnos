@@ -74,8 +74,8 @@ namespace Threnos.Game
             _controls = new ScreenControls(_actions);
             Flow = new ScreenFlow(_settings.KnowsControls);
             var guest = new UnityGuest(note: DevTools.AreOn && !Application.isEditor ? MatchReport.Write : (Action<string>)null);
-            Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count, new OnlineRooms(guest));
-            Account = new AccountPlay(new PlayerAccount(guest), _settings, PhoneMark.OfThisPhone());
+            Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count, new OnlineRooms(guest), _hud.Texts);
+            Account = new AccountPlay(new PlayerAccount(guest), _settings, PhoneMark.OfThisPhone(), _hud.Texts);
             if (DevTools.AreOn) _report = new MatchReport();
             _room.Cost = _cost;
         }
@@ -84,7 +84,7 @@ namespace Threnos.Game
 
         private void Start()
         {
-            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fighters, _stage.Arenas, Flow);
+            _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fighters, _stage.Arenas, Flow, _hud.Texts);
             _view.LoadingLineIsShown = !WaitsForIntro;
             // An older version of the game may have fewer fighters than the one that saved the choice.
             _room.Choose(_settings.Fighter < _room.Fighters.Count ? _settings.Fighter : 0);
@@ -167,7 +167,7 @@ namespace Threnos.Game
         private void ShowResult()
         {
             var isBroken = _room.IsOnline && Friend.Room.Side.Agreement.IsBroken;
-            _view.Result.Show(isBroken ? "NO RESULT" : _hud.ResultText, isBroken ? null : _room.Match, _room.Chosen);
+            _view.Result.Show(isBroken ? _hud.Texts["result.none"] : _hud.ResultText, isBroken ? null : _room.Match, _room.Chosen);
             _reportIsDue = _room.IsOnline && _report != null;
         }
 
@@ -314,7 +314,7 @@ namespace Threnos.Game
                 case "copy-number":
                     if (Account.Number == null) return;
                     GUIUtility.systemCopyBuffer = Account.Number;
-                    ShowAccount("NUMBER COPIED");
+                    ShowAccount(_hud.Texts["account.number-copied"]);
                     _buttonSounds.Confirm();
                     return;
                 case "open-deletion":
@@ -413,12 +413,12 @@ namespace Threnos.Game
 
         private void Share()
         {
-            var words = $"Fight me in Threnos! The code of my room is {Friend.Code}.";
+            var words = _hud.Texts.With("room.invitation", "code", Friend.Code);
 #if UNITY_ANDROID && !UNITY_EDITOR
-            AndroidShare.Send(words);
+            AndroidShare.Send(words, _hud.Texts["room.send-code"]);
 #else
             GUIUtility.systemCopyBuffer = words;
-            _roomNote = "COPIED";
+            _roomNote = _hud.Texts["room.copied"];
 #endif
         }
 
@@ -440,15 +440,13 @@ namespace Threnos.Game
 
         private void ShowArena(int index)
         {
-            var arena = _stage.Arenas[index];
-            _view.ShowArena(arena.Name, arena.Style);
+            _view.ShowArena(_stage.Arenas[index]);
             _view.Arenas.Choose(index);
         }
 
         private void ShowFighter()
         {
-            var chosen = _room.Fighters[_room.Chosen];
-            _view.ShowFighter(_room.Fight.Fighter.Data, chosen.File.name, chosen.Style);
+            _view.ShowFighter(_room.Fight.Fighter.Data, _room.Fighters[_room.Chosen]);
             _view.Fighters.Choose(_room.Chosen);
         }
 
@@ -557,11 +555,11 @@ namespace Threnos.Game
             ShowScreen();
         }
 
-        private static string NoteForResult(Room room)
+        private string NoteForResult(Room room)
         {
-            if (room.End != RoomEnd.None) return FriendPlay.WordsFor(room.End);
-            if (room.Side != null && room.Side.Agreement.IsBroken) return "THE TWO DEVICES SAW DIFFERENT FIGHTS";
-            return room.OtherStage == RoomStage.Ready ? "YOUR FRIEND WANTS A REMATCH" : string.Empty;
+            if (room.End != RoomEnd.None) return Friend.WordsFor(room.End);
+            if (room.Side != null && room.Side.Agreement.IsBroken) return _hud.Texts["result.different"];
+            return room.OtherStage == RoomStage.Ready ? _hud.Texts["result.friend-wants-rematch"] : string.Empty;
         }
 
         private void BeginOnline(Room room)
@@ -613,7 +611,7 @@ namespace Threnos.Game
         private void LoseRoom()
         {
             var fought = Flow.Current != GameScreen.Room;
-            Friend.Leave(FriendPlay.WordsFor(Friend.Room.End));
+            Friend.Leave(Friend.WordsFor(Friend.Room.End));
             _view.Room.Pad.Clear();
             if (!Flow.LoseRoom()) return;
 

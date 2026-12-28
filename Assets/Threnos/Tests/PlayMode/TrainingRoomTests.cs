@@ -60,7 +60,7 @@ namespace Threnos.Tests
             Hold();
             yield return new WaitForSecondsRealtime(1f);
 
-            Assert.That(Text("hit-move"), Is.EqualTo("Spinning back kick"));
+            Assert.That(Text("hit-move"), Is.EqualTo("spinning-back-kick"));
             Assert.That(Text("hit-frame"), Is.EqualTo("14"));
             Assert.That(Text("total-damage"), Is.EqualTo("20"));
             Assert.That(int.Parse(Text("power-value")), Is.InRange(13, 17), "The kick gives 12, waiting a little more.");

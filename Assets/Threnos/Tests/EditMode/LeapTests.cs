@@ -48,7 +48,7 @@ namespace Threnos.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new Leap(500, 8, 9));
             var hit = new MoveHit(new HitBox(900, 0, 1000, 100), 5, 0, 5, 0, 20, 10, 100, 1);
             MoveData Move(int advanceAfter, Leap leap) => new MoveData(
-                "leap", "Leap", FighterButtons.Heavy, MoveDirection.Any, null, new MoveFrames(10, 3, 10), hit, 500,
+                "leap", FighterButtons.Heavy, MoveDirection.Any, null, new MoveFrames(10, 3, 10), hit, 500,
                 advanceAfter: advanceAfter, leap: leap);
             Assert.DoesNotThrow(() => Move(9, new Leap(500, 5, 23)));
             Assert.Throws<ArgumentException>(() => Move(0, new Leap(500, 5, 24)));

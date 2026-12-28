@@ -21,6 +21,7 @@ namespace Threnos.Game
         public const string RecordPrefix = "record-";
 
         private readonly SavedSettings _settings;
+        private readonly Texts _texts;
         private Task<IReadOnlyDictionary<string, string>> _loading;
         private Task _saving;
         private Task _running;
@@ -28,11 +29,12 @@ namespace Threnos.Game
         private bool _hasLoaded;
         private bool _isAway;
 
-        public AccountPlay(IPlayerAccount account, SavedSettings settings, PhoneMark mark)
+        public AccountPlay(IPlayerAccount account, SavedSettings settings, PhoneMark mark, Texts texts)
         {
             Progress = new SavedProgress(mark);
             Account = account;
             _settings = settings;
+            _texts = texts;
         }
 
         /// <summary>Unity's services. Tests put their own in.</summary>
@@ -185,13 +187,13 @@ namespace Threnos.Game
             Errand = AccountErrand.None;
             if (errand == AccountErrand.UseGoogle)
             {
-                Message = "SIGNED IN WITH GOOGLE";
+                Message = _texts["account.signed-in"];
                 Save();
                 return true;
             }
 
             if (errand == AccountErrand.SignOut) Account.SignOut();
-            Message = errand == AccountErrand.SignOut ? "SIGNED OUT" : "YOUR ACCOUNT IS DELETED";
+            Message = _texts[errand == AccountErrand.SignOut ? "account.signed-out" : "deletion.done"];
             Progress.Begin();
             _isAway = true;
             return true;
@@ -202,10 +204,10 @@ namespace Threnos.Game
             Errand = AccountErrand.None;
             Message = problem switch
             {
-                AccountProblem.NoInternet => "NO CONNECTION TO THE INTERNET",
-                AccountProblem.NoGoogle => "THIS PHONE HAS NO GOOGLE ACCOUNT",
+                AccountProblem.NoInternet => _texts["problem.no-internet"],
+                AccountProblem.NoGoogle => _texts["problem.no-google"],
                 AccountProblem.Cancelled => string.Empty,
-                _ => "THAT DID NOT WORK, TRY AGAIN",
+                _ => _texts["problem.other"],
             };
             return true;
         }

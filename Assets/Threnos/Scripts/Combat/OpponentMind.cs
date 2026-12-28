@@ -110,7 +110,7 @@ namespace Threnos.Combat
             Retreat,
         }
 
-        public string Name => _data.Name;
+        public string Id => _data.Id;
 
         /// <summary>For a new match, before <see cref="Forget"/>. It does not know this player's habits yet.</summary>
         public void Meet(FighterState self) => _rows.Forget(self.Opponent.Data);

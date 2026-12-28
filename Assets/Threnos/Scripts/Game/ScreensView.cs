@@ -15,8 +15,6 @@ namespace Threnos.Game
         private const float NarrowBelow = 1.6f;
         private const string CalmClass = "dim--calm";
         private const string LearningClass = "learning";
-        private const string MovesClass = "columns";
-        private const string MovesPrefix = "moves-";
         private const float FadeSeconds = 0.35f;
         private const float CoverSeconds = 0.22f;
 
@@ -44,36 +42,39 @@ namespace Threnos.Game
         private readonly VisualElement _travel;
         private readonly Label _travelName;
         private readonly Label _travelStyle;
-        private readonly List<VisualElement> _moveLists;
+        private readonly MoveListView _moves;
+        private readonly Texts _texts;
         private GameScreen _screen = GameScreen.Loading;
 
         /// <param name="hud">The fight's own bars and buttons, which fade like a screen.</param>
         public ScreensView(
             VisualElement root, VisualElement hud, IReadOnlyList<PlayableFighter> fighters, IReadOnlyList<PlayableArena> arenas,
-            ScreenFlow flow)
+            ScreenFlow flow, Texts texts)
         {
             _root = root;
+            _texts = texts;
+            texts.WriteInto(root);
             _safeArea = new SafeArea(root.Q("screens-safe-area"));
             // Tablets. They are so much larger that the longest page may use smaller letters there.
             root.RegisterCallback<GeometryChangedEvent>(
                 change => root.EnableInClassList(NarrowClass, change.newRect.width < NarrowBelow * change.newRect.height));
             Line = new LoadingLine(root);
-            Music = new StepRow(root, "music");
-            Sound = new StepRow(root, "sound");
-            Shake = new StepRow(root, "shake");
-            Flashes = new StepRow(root, "flashes");
-            Vibration = new StepRow(root, "vibration");
+            Music = new StepRow(root, "music", texts);
+            Sound = new StepRow(root, "sound", texts);
+            Shake = new StepRow(root, "shake", texts);
+            Flashes = new StepRow(root, "flashes", texts);
+            Vibration = new StepRow(root, "vibration", texts);
             _announcement = hud.Q("announcement");
             _pauseTitle = root.Q<Label>("pause-title");
             _restart = root.Q("restart");
             _openAccount = root.Q("open-account");
-            Connection = new ConnectionSign(root);
+            Connection = new ConnectionSign(root, texts);
             _controlsDone = root.Q<Label>("controls-done-word");
 
             // Before the screens are looked through for their buttons.
-            Room = new RoomView(root, fighters, arenas);
-            Account = new AccountView(root, fighters);
-            Result = new ResultView(root, fighters);
+            Room = new RoomView(root, fighters, arenas, texts);
+            Account = new AccountView(root, fighters, texts);
+            Result = new ResultView(root, fighters, texts);
             Fighters = new PictureRow(root.Q("menu-fighters"), "fighter-", fighters.Select(fighter => fighter.Portrait));
             Arenas = new PictureRow(root.Q("menu-arenas"), "arena-", arenas.Select(arena => arena.Picture));
 
@@ -108,7 +109,7 @@ namespace Threnos.Game
             _travelStyle = root.Q<Label>("travel-style");
             TravelLine = new LoadingLine(root, "travel-fill");
             Travels = false;
-            _moveLists = root.Query(className: MovesClass).ToList();
+            _moves = new MoveListView(root);
             Show(flow);
             _screens[GameScreen.Loading].SkipToEnd();
         }
@@ -181,11 +182,11 @@ namespace Threnos.Game
             if (screen == GameScreen.Controls)
             {
                 _root.EnableInClassList(LearningClass, flow.IsLearning);
-                _controlsDone.text = !flow.IsLearning ? "BACK" : flow.LearnsForFriend ? "GO ON" : "FIGHT";
+                _controlsDone.text = _texts[!flow.IsLearning ? "button.back" : flow.LearnsForFriend ? "controls.go-on" : "controls.fight"];
             }
 
             _screen = screen;
-            _pauseTitle.text = flow.IsOnline ? "THE FIGHT GOES ON" : "PAUSED";
+            _pauseTitle.text = _texts[flow.IsOnline ? "pause.title-online" : "pause.title"];
             _restart.style.display = flow.IsOnline ? DisplayStyle.None : DisplayStyle.Flex;
             Result.IsOnline = flow.IsOnline;
             if (screen == GameScreen.Settings) _openAccount.style.display = flow.MayOpenAccount ? DisplayStyle.Flex : DisplayStyle.None;
@@ -212,47 +213,19 @@ namespace Threnos.Game
             foreach (var panel in _all) panel.Advance(seconds);
         }
 
-        /// <param name="file">The name of the fighter's file. The controls page has a part for each.</param>
-        /// <param name="style">One line about how the fighter fights.</param>
-        public void ShowFighter(FighterData fighter, string file, string style)
+        /// <param name="fighter">The numbers of <paramref name="chosen"/>. The controls page is made from them.</param>
+        public void ShowFighter(FighterData fighter, PlayableFighter chosen)
         {
-            _fighterName.text = fighter.Name.ToUpperInvariant();
-            _fighterStyle.text = style;
-            foreach (var moves in _moveLists)
-                moves.style.display = moves.name == MovesPrefix + file ? DisplayStyle.Flex : DisplayStyle.None;
-
-            var shown = _moveLists.Find(moves => moves.name == MovesPrefix + file) ??
-                throw new InvalidOperationException($"The controls page has no \"{MovesPrefix + file}\".");
-            NameSpecials(shown, fighter);
+            _fighterName.text = _texts.NameOf(fighter).ToUpperInvariant();
+            _fighterStyle.text = _texts[chosen.StyleKey];
+            _moves.Show(new MoveList(fighter, _texts), chosen.NotePicture);
         }
 
-        /// <param name="style">One line about the place.</param>
-        public void ShowArena(string name, string style)
+        public void ShowArena(PlayableArena arena)
         {
-            _arenaName.text = name;
-            _travelName.text = name;
-            _travelStyle.text = style;
+            _arenaName.text = _texts[arena.NameKey];
+            _travelName.text = _arenaName.text;
+            _travelStyle.text = _texts[arena.StyleKey];
         }
-
-        private static void NameSpecials(VisualElement root, FighterData fighter)
-        {
-            var row = 0;
-            foreach (var move in fighter.Moves)
-            {
-                if (!move.IsSpecial) continue;
-
-                row++;
-                root.Q<Label>($"special-{row}-name").text = move.Name.ToUpperInvariant();
-                root.Q<Label>($"special-{row}-cost").text = $"{move.Cost} POWER";
-                root.Q<Label>($"special-{row}-presses").text = PressesOf(move);
-            }
-        }
-
-        private static string PressesOf(MoveData move) => move.Direction switch
-        {
-            MoveDirection.Command => string.Join(", ", move.Command),
-            MoveDirection.Any => $"{move.Button} button",
-            _ => $"{move.Direction} + {move.Button}",
-        };
     }
 }

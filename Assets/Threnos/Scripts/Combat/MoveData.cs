@@ -10,7 +10,7 @@ namespace Threnos.Combat
         public const int MostRocks = 2;
 
         public MoveData(
-            string id, string name, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
+            string id, FighterButtons button, MoveDirection direction, IReadOnlyList<string> chainsTo,
             MoveFrames frames, MoveHit hit, int advance,
             int cost = 0, MoveEffect effect = MoveEffect.None, int damagePerMark = 0,
             IReadOnlyList<FighterButtons> command = null, int hits = 1, int hitGap = 0, int storeBonus = 0,
@@ -58,7 +58,6 @@ namespace Threnos.Combat
                     nameof(command));
 
             Id = id;
-            Name = name;
             Button = button;
             Direction = direction;
             ChainsTo = chainsTo ?? Array.Empty<string>();
@@ -79,7 +78,6 @@ namespace Threnos.Combat
         }
 
         public string Id { get; }
-        public string Name { get; }
         public FighterButtons Button { get; }
         public MoveDirection Direction { get; }
 

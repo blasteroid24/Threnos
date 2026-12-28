@@ -19,8 +19,8 @@ namespace Threnos.Tests
         [Test]
         public void ItSaysWhoseLineIsDown()
         {
-            Assert.That(ConnectionSign.WordsFor(hasInternet: false), Is.EqualTo("YOU HAVE NO CONNECTION"));
-            Assert.That(ConnectionSign.WordsFor(hasInternet: true), Is.EqualTo("WAITING FOR YOUR FRIEND"));
+            Assert.That(EnglishTexts.Load()[ConnectionSign.KeyFor(hasInternet: false)], Is.EqualTo("YOU HAVE NO CONNECTION"));
+            Assert.That(EnglishTexts.Load()[ConnectionSign.KeyFor(hasInternet: true)], Is.EqualTo("WAITING FOR YOUR FRIEND"));
         }
 
         [TestCase(false, true, true, "ONLY ON THIS PHONE. SIGN IN TO KEEP IT")]
@@ -28,6 +28,6 @@ namespace Threnos.Tests
         [TestCase(true, true, true, "SAVED WITH YOUR GOOGLE ACCOUNT")]
         [TestCase(true, true, false, "SAVED ON THIS PHONE")]
         public void ItSaysWhereTheMatchesAreKept(bool isWithGoogle, bool canSignIn, bool isSaved, string words) =>
-            Assert.That(AccountView.WhereItIsKept(isWithGoogle, canSignIn, isSaved), Is.EqualTo(words));
+            Assert.That(EnglishTexts.Load()[AccountView.WhereItIsKept(isWithGoogle, canSignIn, isSaved)], Is.EqualTo(words));
     }
 }

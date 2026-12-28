@@ -29,7 +29,7 @@ namespace Threnos.Game
         private readonly string _returnWord;
         private bool _returns;
 
-        public TouchPadView(VisualElement root, FighterData data, TouchPad pad, bool devTools)
+        public TouchPadView(VisualElement root, FighterData data, TouchPad pad, bool devTools, Texts texts)
         {
             _pad = pad;
             _root = root.Q("safe-area");
@@ -54,8 +54,8 @@ namespace Threnos.Game
             _palm = root.Q("touch-palm");
             _palmName = _palm.Q<Label>();
             var palm = data.FindStarter(FighterButtons.Palm, FighterButtons.None);
-            _palmWord = palm.Effect is MoveEffect.Cast or MoveEffect.Toss ? palm.Name : "Palm";
-            _returnWord = press.Name;
+            _palmWord = palm.Effect is MoveEffect.Cast or MoveEffect.Toss ? texts.NameOf(data, palm) : texts["button.palm"];
+            _returnWord = texts.NameOf(data, press);
             _palmName.text = _palmWord;
             _palm.EnableInClassList(ReadyClass, false);
 

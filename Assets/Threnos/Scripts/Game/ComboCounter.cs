@@ -32,6 +32,10 @@ namespace Threnos.Game
         private readonly VisualElement _line;
         private readonly Label _best;
         private readonly Label _bestWord;
+        private readonly string _oneHit;
+        private readonly string _manyHits;
+        private readonly string _bestSoFar;
+        private readonly string _newBest;
         private int _shownHits;
         private int _shownDamage;
         private int _fullDamage;
@@ -40,8 +44,12 @@ namespace Threnos.Game
         private int _ticksLeft;
         private int _slamTicksLeft;
 
-        public ComboCounter(VisualElement root)
+        public ComboCounter(VisualElement root, Texts texts)
         {
+            _oneHit = texts["fight.hit"];
+            _manyHits = texts["fight.hits"];
+            _bestSoFar = texts["fight.best"];
+            _newBest = texts["fight.new-best"];
             _root = root;
             _hits = root.Q<Label>(className: "combo__hits");
             _word = root.Q<Label>(className: "combo__word");
@@ -61,7 +69,7 @@ namespace Threnos.Game
         /// <summary>Shows every letter once, for the loading screen. <see cref="Reset"/> takes it away.</summary>
         public void Rehearse()
         {
-            _hits.text = "0123456789 NEW BEST";
+            _hits.text = "0123456789 " + _newBest;
             _damage.text = "0123456789";
             _root.EnableInClassList(ShownClass, true);
         }
@@ -112,7 +120,7 @@ namespace Threnos.Game
             _fullDamage = damage;
             _slamTicksLeft = SlamTicks;
             _hits.text = NumberText.For(hits);
-            _word.text = hits == 1 ? "HIT" : "HITS";
+            _word.text = hits == 1 ? _oneHit : _manyHits;
             _root.EnableInClassList(WarmClass, hits >= WarmHits && hits < HotHits);
             _root.EnableInClassList(HotClass, hits >= HotHits);
             _root.EnableInClassList(ShownClass, true);
@@ -120,7 +128,7 @@ namespace Threnos.Game
 
             _bestDamage = Mathf.Max(_bestDamage, damage);
             _best.text = NumberText.For(_bestDamage);
-            _bestWord.text = _bestBefore > 0 && _bestDamage > _bestBefore ? "NEW BEST" : "BEST";
+            _bestWord.text = _bestBefore > 0 && _bestDamage > _bestBefore ? _newBest : _bestSoFar;
         }
 
         private void RunUp()

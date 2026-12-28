@@ -19,7 +19,7 @@ namespace Threnos.Game
                 file.sidestepTicks, file.sidestepPerTick, file.dashForwardTicks, file.dashForwardPerTick,
                 file.dashBackTicks, file.dashBackPerTick);
             return new FighterData(
-                file.name, file.health, file.maxPower, file.powerPerSecond, movement,
+                file.id, file.health, file.maxPower, file.powerPerSecond, movement,
                 file.moves.Select(ToMove), ToFinisher(file.finisher), ToStore(file.store),
                 ToArmor(file.armor), ToBomb(file.bomb));
         }
@@ -46,7 +46,7 @@ namespace Threnos.Game
             : new BombData(entry.fuse, entry.floorFuse, entry.rest, entry.glide, entry.warning);
 
         private static MoveData ToMove(MoveEntry move) => new MoveData(
-            move.id, move.name,
+            move.id,
             ToEnum<FighterButtons>(move.button, move.id), ToEnum<MoveDirection>(move.direction, move.id),
             move.chainsTo,
             new MoveFrames(move.startup, move.active, move.recovery),
@@ -70,7 +70,7 @@ namespace Threnos.Game
         [Serializable]
         private sealed class FighterEntry
         {
-            public string name;
+            public string id;
             public int health;
             public int maxPower;
             public int powerPerSecond;
@@ -136,7 +136,6 @@ namespace Threnos.Game
         private sealed class MoveEntry
         {
             public string id;
-            public string name;
             public string button;
             public string direction;
             public string[] chainsTo;

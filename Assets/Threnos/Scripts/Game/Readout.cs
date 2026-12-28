@@ -61,7 +61,7 @@ namespace Threnos.Game
                 var combatEvent = fight.Events[i];
                 if (combatEvent.Kind != CombatEventKind.HitLanded || combatEvent.By != fight.Fighter) continue;
 
-                _hitMove.text = combatEvent.Move.Name;
+                _hitMove.text = combatEvent.Move.Id;
                 _hitFrame.text = NumberText.For(combatEvent.Frame);
                 _firstFrame.text = NumberText.For(combatEvent.Move.Frames.FirstActiveFrame);
             }
@@ -80,7 +80,7 @@ namespace Threnos.Game
             var move = fighter.Action == FighterAction.Attack ? fighter.Move : null;
             _health.text = NumberText.For(fighter.Health);
             _power.text = NumberText.For(fighter.Power);
-            _move.text = move != null ? move.Name : NameOf(fighter.Action);
+            _move.text = move != null ? move.Id : NameOf(fighter.Action);
             _phase.text = move != null ? NameOf(move.Frames.PhaseAt(fighter.Frame)) : None;
             _frame.text = move != null ? NumberText.For(fighter.Frame) : None;
             _frameTotal.text = move != null ? NumberText.For(move.Frames.Total) : None;
@@ -102,7 +102,7 @@ namespace Threnos.Game
             FighterAction.WalkBack => "Walk back",
             FighterAction.Sidestep => "Sidestep",
             FighterAction.Guard => "Guard",
-            FighterAction.Finisher => "Last Chord",
+            FighterAction.Finisher => "Finisher",
             FighterAction.HitStun => "Hit",
             FighterAction.Airborne => "Airborne",
             FighterAction.BlockStun => "Blocking",

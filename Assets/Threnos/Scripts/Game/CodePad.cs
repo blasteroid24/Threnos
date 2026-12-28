@@ -17,7 +17,7 @@ namespace Threnos.Game
 
         private readonly List<Label> _slots = new List<Label>();
 
-        public CodePad(VisualElement slots, VisualElement keys)
+        public CodePad(VisualElement slots, VisualElement keys, Texts texts)
         {
             for (var i = 0; i < RoomCode.Length; i++)
             {
@@ -28,7 +28,7 @@ namespace Threnos.Game
             }
 
             foreach (var letter in RoomCode.Letters) keys.Add(Key(KeyPrefix + letter, letter.ToString()));
-            var delete = Key(DeleteKey, "DEL");
+            var delete = Key(DeleteKey, texts["friend.delete-letter"]);
             delete.AddToClassList("code-key--delete");
             keys.Add(delete);
         }

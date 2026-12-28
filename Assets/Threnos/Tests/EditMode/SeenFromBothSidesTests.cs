@@ -32,7 +32,7 @@ namespace Threnos.Tests
                     second.Save(there);
                     if (here.ComputeChecksum() == there.ComputeChecksum()) continue;
 
-                    Assert.Fail($"{one.Name} against {two.Name}, tick {tick}: {here.FirstDifference(there)}");
+                    Assert.Fail($"{one.Id} against {two.Id}, tick {tick}: {here.FirstDifference(there)}");
                 }
 
                 Assert.That(first.Phase, Is.EqualTo(MatchPhase.MatchOver), "It never ended.");

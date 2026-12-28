@@ -32,32 +32,32 @@
             <ui:VisualElement name="match" class="button menu__match">
                 <Threnos.Game.SideShade class="menu__light" picking-mode="Ignore" />
                 <ui:VisualElement class="menu__bar" picking-mode="Ignore" />
-                <ui:Label text="MATCH" class="button__word" />
-                <ui:Label text="BEST OF 3" class="menu__detail" />
+                <ui:Label text="#menu.match" class="button__word" />
+                <ui:Label text="#menu.match-detail" class="menu__detail" />
             </ui:VisualElement>
             <ui:VisualElement name="friend-entry" class="button menu__friend">
-                <ui:Label text="PLAY A FRIEND" class="button__word" />
+                <ui:Label text="#menu.friend" class="button__word" />
             </ui:VisualElement>
             <ui:VisualElement name="practice" class="button menu__practice">
-                <ui:Label text="PRACTICE" class="button__word" />
+                <ui:Label text="#menu.practice" class="button__word" />
             </ui:VisualElement>
             <ui:VisualElement name="open-settings" class="button menu__settings">
-                <ui:Label text="SETTINGS" class="button__word" />
+                <ui:Label text="#button.settings" class="button__word" />
             </ui:VisualElement>
             <ui:VisualElement class="menu__choices" picking-mode="Ignore">
                 <ui:VisualElement picking-mode="Ignore">
-                    <ui:Label text="FIGHTER" class="menu__choice-word" />
+                    <ui:Label text="#word.fighter" class="menu__choice-word" />
                     <ui:VisualElement name="menu-fighters" class="menu__tiles" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
                     <ui:VisualElement class="menu__words" picking-mode="Ignore">
-                        <ui:Label text="MAP" class="menu__choice-word" />
+                        <ui:Label text="#word.map" class="menu__choice-word" />
                         <ui:Label name="menu-arena-name" class="menu__choice-word menu__arena-name" />
                     </ui:VisualElement>
                     <ui:VisualElement name="menu-arenas" class="menu__tiles" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label text="A GAME BY REQUIEM STUDIO" class="menu__studio" />
+            <ui:Label text="#menu.studio" class="menu__studio" />
             <ui:VisualElement class="menu__fighter" picking-mode="Ignore">
                 <ui:Label name="menu-fighter-name" class="menu__fighter-name" />
                 <ui:Label name="menu-fighter-style" class="menu__fighter-style" />
@@ -73,21 +73,21 @@
             <ui:VisualElement name="result-numbers" class="numbers" picking-mode="Ignore">
                 <ui:VisualElement class="numbers__row">
                     <ui:Label class="numbers__what" />
-                    <ui:Label text="YOU" class="numbers__side numbers__side--own" />
+                    <ui:Label text="#word.you" class="numbers__side numbers__side--own" />
                     <ui:Label name="result-other" class="numbers__side" />
                 </ui:VisualElement>
                 <ui:VisualElement class="numbers__row">
-                    <ui:Label text="LONGEST COMBO" class="numbers__what" />
+                    <ui:Label text="#result.combo" class="numbers__what" />
                     <ui:Label name="own-combo" class="numbers__side numbers__side--own" />
                     <ui:Label name="other-combo" class="numbers__side" />
                 </ui:VisualElement>
                 <ui:VisualElement class="numbers__row">
-                    <ui:Label text="DAMAGE" class="numbers__what" />
+                    <ui:Label text="#result.damage" class="numbers__what" />
                     <ui:Label name="own-damage" class="numbers__side numbers__side--own" />
                     <ui:Label name="other-damage" class="numbers__side" />
                 </ui:VisualElement>
                 <ui:VisualElement class="numbers__row">
-                    <ui:Label text="HITS GUARDED" class="numbers__what" />
+                    <ui:Label text="#result.guarded" class="numbers__what" />
                     <ui:Label name="own-guarded" class="numbers__side numbers__side--own" />
                     <ui:Label name="other-guarded" class="numbers__side" />
                 </ui:VisualElement>
@@ -96,15 +96,15 @@
             <ui:VisualElement class="row">
                 <ui:VisualElement name="rematch" class="button button--main button--wide">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label name="rematch-word" text="REMATCH" class="button__word" />
+                    <ui:Label name="rematch-word" text="#result.rematch" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="change-fighter" class="button button--wide">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label name="change-fighter-word" text="CHANGE FIGHTER" class="button__word" />
+                    <ui:Label name="change-fighter-word" text="#result.change-fighter" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="to-menu" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label name="to-menu-word" text="MENU" class="button__word" />
+                    <ui:Label name="to-menu-word" text="#result.menu" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -113,22 +113,22 @@
             <ui:VisualElement class="friend__head">
                 <ui:VisualElement name="friend-back" class="button friend__back">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="BACK" class="button__word" />
+                    <ui:Label text="#button.back" class="button__word" />
                 </ui:VisualElement>
-                <ui:Label text="PLAY A FRIEND" class="page__title friend__title" />
+                <ui:Label text="#menu.friend" class="page__title friend__title" />
                 <ui:Label name="friend-message" class="friend__message" />
             </ui:VisualElement>
             <ui:VisualElement class="friend__ways">
                 <ui:VisualElement class="card friend__open">
-                    <ui:Label text="OPEN A ROOM" class="card__title" />
-                    <ui:Label text="You get a code. Send it to your friend." class="card__text" />
+                    <ui:Label text="#friend.open-room" class="card__title" />
+                    <ui:Label text="#friend.open-room-text" class="card__text" />
                     <ui:VisualElement name="create-room" class="button button--main">
                         <Threnos.Game.SlantedPlate class="button__plate" />
-                        <ui:Label text="CREATE" class="button__word" />
+                        <ui:Label text="#friend.create" class="button__word" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="card friend__enter">
-                    <ui:Label text="TYPE YOUR FRIEND'S CODE" class="card__title" />
+                    <ui:Label text="#friend.type-code" class="card__title" />
                     <ui:VisualElement name="code-slots" class="code-slots" />
                     <ui:VisualElement name="code-keys" class="code-keys" />
                 </ui:VisualElement>
@@ -138,12 +138,12 @@
         <ui:VisualElement name="room" class="layer room">
             <ui:VisualElement class="room__head">
                 <ui:VisualElement>
-                    <ui:Label text="CODE OF THE ROOM" class="card__title" />
+                    <ui:Label text="#room.code" class="card__title" />
                     <ui:Label name="room-code" class="room__code" />
                 </ui:VisualElement>
                 <ui:VisualElement name="share-code" class="button room__share">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="SHARE" class="button__word" />
+                    <ui:Label text="#room.share" class="button__word" />
                 </ui:VisualElement>
                 <ui:Label name="room-note" class="room__note" />
             </ui:VisualElement>
@@ -151,7 +151,7 @@
                 <ui:VisualElement name="own-seat" class="card seat">
                     <ui:VisualElement class="seat__face" />
                     <ui:VisualElement class="seat__words">
-                        <ui:Label text="YOU" class="menu__choice-word" />
+                        <ui:Label text="#word.you" class="menu__choice-word" />
                         <ui:Label class="seat__player" />
                         <ui:Label class="seat__name" />
                         <ui:Label class="seat__state" />
@@ -160,7 +160,7 @@
                 <ui:VisualElement name="other-seat" class="card seat">
                     <ui:VisualElement class="seat__face" />
                     <ui:VisualElement class="seat__words">
-                        <ui:Label text="YOUR FRIEND" class="menu__choice-word" />
+                        <ui:Label text="#room.friend" class="menu__choice-word" />
                         <ui:Label class="seat__player" />
                         <ui:Label class="seat__name" />
                         <ui:Label class="seat__state" />
@@ -169,12 +169,12 @@
             </ui:VisualElement>
             <ui:VisualElement class="card room__choices" picking-mode="Ignore">
                 <ui:VisualElement picking-mode="Ignore">
-                    <ui:Label text="FIGHTER" class="menu__choice-word" />
+                    <ui:Label text="#word.fighter" class="menu__choice-word" />
                     <ui:VisualElement name="room-fighters" class="menu__tiles" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
                     <ui:VisualElement class="menu__words" picking-mode="Ignore">
-                        <ui:Label text="MAP" class="menu__choice-word" />
+                        <ui:Label text="#word.map" class="menu__choice-word" />
                         <ui:Label name="room-arena-name" class="menu__choice-word menu__arena-name" />
                     </ui:VisualElement>
                     <ui:VisualElement name="room-arenas" class="menu__tiles" picking-mode="Ignore" />
@@ -183,47 +183,47 @@
             <ui:VisualElement class="row room__buttons">
                 <ui:VisualElement name="ready" class="button button--main button--wide">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label name="ready-word" text="READY" class="button__word" />
+                    <ui:Label name="ready-word" text="#room.ready" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="room-leave" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="LEAVE" class="button__word" />
+                    <ui:Label text="#room.leave" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="pause" class="layer page">
-            <ui:Label name="pause-title" text="PAUSED" class="page__title page__title--large" />
+            <ui:Label name="pause-title" text="#pause.title" class="page__title page__title--large" />
             <ui:VisualElement name="resume" class="button button--main pause__resume">
                 <Threnos.Game.SlantedPlate class="button__plate" />
-                <ui:Label text="RESUME" class="button__word" />
+                <ui:Label text="#pause.resume" class="button__word" />
             </ui:VisualElement>
             <ui:VisualElement class="row pause__row">
                 <ui:VisualElement name="restart" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="RESTART" class="button__word" />
+                    <ui:Label text="#pause.restart" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="show-controls" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="CONTROLS" class="button__word" />
+                    <ui:Label text="#button.controls" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="row pause__row pause__row--low">
                 <ui:VisualElement name="pause-settings" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="SETTINGS" class="button__word" />
+                    <ui:Label text="#button.settings" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="quit" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="QUIT TO MENU" class="button__word" />
+                    <ui:Label text="#pause.quit" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="settings" class="layer page">
-            <ui:Label text="SETTINGS" class="page__title page__title--small" />
+            <ui:Label text="#button.settings" class="page__title page__title--small" />
             <ui:VisualElement name="music" class="setting">
-                <ui:Label text="MUSIC" class="setting__name" />
+                <ui:Label text="#settings.music" class="setting__name" />
                 <ui:VisualElement name="music-less" class="button setting__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="−" class="button__word" />
@@ -236,7 +236,7 @@
                 <ui:Label class="setting__word" />
             </ui:VisualElement>
             <ui:VisualElement name="sound" class="setting">
-                <ui:Label text="SOUND" class="setting__name" />
+                <ui:Label text="#settings.sound" class="setting__name" />
                 <ui:VisualElement name="sound-less" class="button setting__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="−" class="button__word" />
@@ -249,7 +249,7 @@
                 <ui:Label class="setting__word" />
             </ui:VisualElement>
             <ui:VisualElement name="shake" class="setting">
-                <ui:Label text="SCREEN SHAKE" class="setting__name" />
+                <ui:Label text="#settings.shake" class="setting__name" />
                 <ui:VisualElement name="shake-less" class="button setting__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="−" class="button__word" />
@@ -262,7 +262,7 @@
                 <ui:Label class="setting__word" />
             </ui:VisualElement>
             <ui:VisualElement name="flashes" class="setting">
-                <ui:Label text="HIT FLASHES" class="setting__name" />
+                <ui:Label text="#settings.flashes" class="setting__name" />
                 <ui:VisualElement name="flashes-less" class="button setting__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="−" class="button__word" />
@@ -275,7 +275,7 @@
                 <ui:Label class="setting__word" />
             </ui:VisualElement>
             <ui:VisualElement name="vibration" class="setting">
-                <ui:Label text="VIBRATION" class="setting__name" />
+                <ui:Label text="#settings.vibration" class="setting__name" />
                 <ui:VisualElement name="vibration-less" class="button setting__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="−" class="button__word" />
@@ -290,15 +290,15 @@
             <ui:VisualElement class="row page__buttons settings__buttons">
                 <ui:VisualElement name="open-account" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="ACCOUNT" class="button__word" />
+                    <ui:Label text="#button.account" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="open-credits" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="CREDITS" class="button__word" />
+                    <ui:Label text="#button.credits" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="settings-back" class="button button--main">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="BACK" class="button__word" />
+                    <ui:Label text="#button.back" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -306,747 +306,128 @@
         <ui:VisualElement name="account" class="layer page">
             <ui:VisualElement class="card account__row">
                 <ui:VisualElement class="account__words">
-                    <ui:Label text="YOUR NAME" class="card__title" />
+                    <ui:Label text="#account.name" class="card__title" />
                     <ui:Label name="player-name" class="account__name" />
                 </ui:VisualElement>
                 <ui:VisualElement name="new-name" class="button account__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="NEW NAME" class="button__word" />
+                    <ui:Label text="#account.new-name" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="card account__record">
                 <ui:VisualElement class="row account__sums">
-                    <ui:Label text="AGAINST ECHO" class="card__title" />
+                    <ui:Label text="#account.against-echo" class="card__title" />
                     <ui:Label name="record-echo" class="account__sum" />
-                    <ui:Label text="AGAINST FRIENDS" class="card__title" />
+                    <ui:Label text="#account.against-friends" class="card__title" />
                     <ui:Label name="record-friends" class="account__sum" />
                 </ui:VisualElement>
                 <ui:VisualElement class="account__table">
                     <ui:VisualElement class="account__table-words">
-                        <ui:Label text="ECHO" class="record__line" />
-                        <ui:Label text="FRIENDS" class="record__line" />
+                        <ui:Label text="#account.echo" class="record__line" />
+                        <ui:Label text="#account.friends" class="record__line" />
                     </ui:VisualElement>
                     <ui:VisualElement name="record-fighters" class="account__fighters" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="card account__row">
                 <ui:VisualElement class="account__words">
-                    <ui:Label text="PLAYER NUMBER" class="card__title" />
+                    <ui:Label text="#account.number" class="card__title" />
                     <ui:Label name="player-number" class="account__number" />
                     <ui:Label name="account-state" class="seat__state" />
                 </ui:VisualElement>
                 <ui:VisualElement name="copy-number" class="button account__button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="COPY" class="button__word" />
+                    <ui:Label text="#account.copy" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="row account__end">
                 <ui:VisualElement name="open-deletion" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="DELETE ACCOUNT" class="button__word" />
+                    <ui:Label text="#account.delete" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="use-google" class="button account__google" />
                 <ui:VisualElement name="sign-out" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="SIGN OUT" class="button__word" />
+                    <ui:Label text="#account.sign-out" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="account-back" class="button button--main">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="BACK" class="button__word" />
+                    <ui:Label text="#button.back" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="deletion" class="layer page">
-            <ui:Label text="DELETE YOUR ACCOUNT?" class="page__title page__title--small" />
-            <ui:Label text="Your name, your won and lost matches and your online settings are deleted, here and online. Nobody can bring them back." class="deletion__text" />
-            <ui:Label text="You can go on playing afterwards. You begin with a new name and no matches." class="deletion__text" />
+            <ui:Label text="#deletion.title" class="page__title page__title--small" />
+            <ui:Label text="#deletion.text" class="deletion__text" />
+            <ui:Label text="#deletion.text-after" class="deletion__text" />
             <ui:Label name="deletion-message" class="deletion__message" />
             <ui:VisualElement class="row page__buttons deletion__buttons">
                 <ui:VisualElement name="delete-account" class="button">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="DELETE" class="button__word" />
+                    <ui:Label text="#deletion.delete" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="deletion-back" class="button button--main">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="KEEP IT" class="button__word" />
+                    <ui:Label text="#deletion.keep" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="credits" class="layer page">
-            <ui:Label text="CREDITS" class="page__title" />
+            <ui:Label text="#button.credits" class="page__title" />
             <ui:VisualElement class="credits">
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Threnos" class="credit__what" />
-                    <ui:Label text="A game by Requiem Studio" class="credit__who" />
+                    <ui:Label text="#credits.game" class="credit__what" />
+                    <ui:Label text="#credits.game-by" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Kicks, uppercuts, steps, falls" class="credit__what" />
-                    <ui:Label text="Animations from Mixamo by Adobe" class="credit__who" />
+                    <ui:Label text="#credits.moves" class="credit__what" />
+                    <ui:Label text="#credits.moves-by" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Menu music" class="credit__what" />
-                    <ui:Label text="“Earth Is All We Have” written and produced by Ove Melaa (Omsofware@hotmail.com). CC BY 3.0, creativecommons.org/licenses/by/3.0" class="credit__who" />
+                    <ui:Label text="#credits.music" class="credit__what" />
+                    <ui:Label text="#credits.music-by" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Loading sound" class="credit__what" />
-                    <ui:Label text="“Loading screen loop” by Brandon Morris, opengameart.org, CC0" class="credit__who" />
+                    <ui:Label text="#credits.loading" class="credit__what" />
+                    <ui:Label text="#credits.loading-by" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Punch sounds" class="credit__what" />
-                    <ui:Label text="“Light Punch” by katzuyitsu, freesound.org, CC0" class="credit__who" />
+                    <ui:Label text="#credits.punches" class="credit__what" />
+                    <ui:Label text="#credits.punches-by" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Kicks and heavy hits" class="credit__what" />
-                    <ui:Label text="Impact Sounds by Kenney, kenney.nl, CC0" class="credit__who" />
+                    <ui:Label text="#credits.kicks" class="credit__what" />
+                    <ui:Label text="#credits.kicks-by" class="credit__who" />
                 </ui:VisualElement>
                 <ui:VisualElement class="credit">
-                    <ui:Label text="Fonts" class="credit__what" />
-                    <ui:Label text="Liberation Sans, © 2012 Red Hat, Inc., with Reserved Font Name Liberation. Chakra Petch, © 2018 The Chakra Petch Project Authors. Both: SIL Open Font License 1.1, openfontlicense.org" class="credit__who" />
+                    <ui:Label text="#credits.fonts" class="credit__what" />
+                    <ui:Label text="#credits.fonts-by" class="credit__who" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="row page__buttons">
                 <ui:VisualElement name="credits-back" class="button button--main">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="BACK" class="button__word" />
+                    <ui:Label text="#button.back" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="controls" class="layer page">
-            <ui:Label text="CONTROLS" class="page__title page__title--small" />
-            <ui:VisualElement name="moves-marrow-quill" class="columns">
-                <ui:VisualElement class="column">
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--stick" />
-                        <ui:Label text="A D W" class="move__key" />
-                        <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--light" />
-                        <ui:Label text="J" class="move__key" />
-                        <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Tap three times: jab, cross, elbow" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="K" class="move__key" />
-                        <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="Spinning kick. Again: hurricane kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="S K" class="move__key" />
-                        <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick. Again: tail kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="D K" class="move__key" />
-                        <ui:Label text="Forward + Heavy" class="move__name" />
-                        <ui:Label text="Knee" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Palm" class="move__name" />
-                        <ui:Label text="Uppercut. Three times: sky uppercut" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="S L" class="move__key" />
-                        <ui:Label text="Down + Palm" class="move__name" />
-                        <ui:Label text="Leg sweep. Knocks down" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="D L" class="move__key" />
-                        <ui:Label text="Forward + Palm" class="move__name" />
-                        <ui:Label text="Twin palm. Leaves 2 marks" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--dash" />
-                        <ui:Label text="D D" class="move__key" />
-                        <ui:Label text="Dash, then..." class="move__name" />
-                        <ui:Label text="Heavy: flying kick. Palm: falling bell" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="A" class="move__key" />
-                        <ui:Label text="Hold back" class="move__name" />
-                        <ui:Label text="Blocks any hit" class="move__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="column column--specials">
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--needle-step" />
-                        <ui:Label text="D J&#10;D J" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-1-name" class="move__name" />
-                                <ui:Label name="special-1-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Dash through. Leaves 2 marks" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="S J&#10;S J" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-2-name" class="move__name" />
-                                <ui:Label name="special-2-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="Bursts every mark, from anywhere" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-3-name" class="move__name" />
-                                <ui:Label name="special-3-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-3-presses" class="move__presses" />
-                            <ui:Label text="The finisher. Needs full power" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="marks">
-                        <ui:VisualElement class="marks__pips">
-                            <ui:VisualElement class="mark mark--full" />
-                            <ui:VisualElement class="mark mark--full" />
-                            <ui:VisualElement class="mark mark--full" />
-                            <ui:VisualElement class="mark" />
-                            <ui:VisualElement class="mark" />
-                        </ui:VisualElement>
-                        <ui:Label text="MARKS: each clean hit leaves one, up to 5. More marks make Resonance hit harder. They fade after 6 seconds without a hit." class="marks__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="moves-vesper-lune" class="columns">
-                <ui:VisualElement class="column">
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--stick" />
-                        <ui:Label text="A D W" class="move__key" />
-                        <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="A" class="move__key" />
-                        <ui:Label text="Hold back" class="move__name" />
-                        <ui:Label text="Blocks any hit, and stores it" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Palm" class="move__name" />
-                        <ui:Label text="Open palm. With a stored hit: Answer" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--light" />
-                        <ui:Label text="J" class="move__key" />
-                        <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Tap three times: jab, hook, elbow" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="K" class="move__key" />
-                        <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="Side kick. Again: crescent kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="S K" class="move__key" />
-                        <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--dash" />
-                        <ui:Label text="D D" class="move__key" />
-                        <ui:Label text="Dash, then..." class="move__name" />
-                        <ui:Label text="Heavy: lunging kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="S L" class="move__key" />
-                        <ui:Label text="Down + Palm" class="move__name" />
-                        <ui:Label text="Leg sweep. Knocks down" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="D L" class="move__key" />
-                        <ui:Label text="Forward + Palm" class="move__name" />
-                        <ui:Label text="Uppercut. Knocks down" class="move__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="column column--specials">
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="S I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-1-name" class="move__name" />
-                                <ui:Label name="special-1-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Catches a hit and stores it. Low kicks go under" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="D I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-2-name" class="move__name" />
-                                <ui:Label name="special-2-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="Hits all around, and knocks down" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-3-name" class="move__name" />
-                                <ui:Label name="special-3-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-3-presses" class="move__presses" />
-                            <ui:Label text="The finisher. Needs full power" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="marks">
-                        <ui:VisualElement class="marks__moon" />
-                        <ui:Label text="THE MOON: a blocked hit fills it. Palm sends it back as Answer, from far away. The harder the hit, the harder the Answer. It fades after 5 seconds, and a clean hit knocks it out." class="marks__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="moves-tamsin-rook" class="columns">
-                <ui:VisualElement class="column">
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--stick" />
-                        <ui:Label text="A D W" class="move__key" />
-                        <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="A" class="move__key" />
-                        <ui:Label text="Hold back" class="move__name" />
-                        <ui:Label text="Blocks any hit" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Chain" class="move__name" />
-                        <ui:Label text="Cast. Pulls them in, comes back" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--light" />
-                        <ui:Label text="J" class="move__key" />
-                        <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Tap three times: jab, iron cross, hook" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="K" class="move__key" />
-                        <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="High kick. Again: heel wheel" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="S K" class="move__key" />
-                        <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--dash" />
-                        <ui:Label text="D D" class="move__key" />
-                        <ui:Label text="Dash, then..." class="move__name" />
-                        <ui:Label text="Heavy: spin kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="S L" class="move__key" />
-                        <ui:Label text="Down + Chain" class="move__name" />
-                        <ui:Label text="Low lash. Trips from afar" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="D L" class="move__key" />
-                        <ui:Label text="Forward + Chain" class="move__name" />
-                        <ui:Label text="Iron uppercut. Knocks down" class="move__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="column column--specials">
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="S I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-1-name" class="move__name" />
-                                <ui:Label name="special-1-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Blows fire ahead, pushes them away" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="D I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-2-name" class="move__name" />
-                                <ui:Label name="special-2-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="Slams them down behind you" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-3-name" class="move__name" />
-                                <ui:Label name="special-3-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-3-presses" class="move__presses" />
-                            <ui:Label text="The finisher. Needs full power" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="marks">
-                        <Threnos.Game.PowerLantern share="1" class="marks__lantern" />
-                        <ui:Label text="THE LANTERN: a Cast flies half the arena and comes back by itself. It catches them on the way out and on the way back. Until it is home, you cannot move. Beside your power bar its flame grows with your power." class="marks__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="moves-isolde-kray" class="columns">
-                <ui:VisualElement class="column">
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--stick" />
-                        <ui:Label text="A D W" class="move__key" />
-                        <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="A" class="move__key" />
-                        <ui:Label text="Hold back" class="move__name" />
-                        <ui:Label text="Blocks any hit" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Magnet" class="move__name" />
-                        <ui:Label text="Recall. Drags in whoever is in the air" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--light" />
-                        <ui:Label text="J" class="move__key" />
-                        <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Tap three times: jab, elbow, riveter" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="K" class="move__key" />
-                        <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="Rivet kick. Again: heel, slams down" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="S K" class="move__key" />
-                        <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="D K" class="move__key" />
-                        <ui:Label text="Forward + Heavy" class="move__name" />
-                        <ui:Label text="Crane kick. Kicks them into the air" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--dash" />
-                        <ui:Label text="D D" class="move__key" />
-                        <ui:Label text="Dash, then..." class="move__name" />
-                        <ui:Label text="Heavy: drop kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="S L" class="move__key" />
-                        <ui:Label text="Down + Magnet" class="move__name" />
-                        <ui:Label text="Low sweep. Trips them" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="D L" class="move__key" />
-                        <ui:Label text="Forward + Magnet" class="move__name" />
-                        <ui:Label text="Rising knee. Keeps them in the air" class="move__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="column column--specials">
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="S I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-1-name" class="move__name" />
-                                <ui:Label name="special-1-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Both boots, from above. Throws them up" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="D I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-2-name" class="move__name" />
-                                <ui:Label name="special-2-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="Shoots you through them, knee first" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-3-name" class="move__name" />
-                                <ui:Label name="special-3-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-3-presses" class="move__presses" />
-                            <ui:Label text="The finisher. Needs full power" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="marks">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="IN THE AIR: whoever you kick off the floor cannot guard, and every strike that reaches them keeps them up a little. The same strike twice does not. Try crane kick, rising knee, then Heavy twice. If they fly too far away, Recall brings them back." class="marks__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="moves-bako-thorne" class="columns">
-                <ui:VisualElement class="column">
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--stick" />
-                        <ui:Label text="A D W" class="move__key" />
-                        <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="A" class="move__key" />
-                        <ui:Label text="Hold back" class="move__name" />
-                        <ui:Label text="Blocks any hit" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Grab" class="move__name" />
-                        <ui:Label text="Slam. Cannot be guarded" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--light" />
-                        <ui:Label text="J" class="move__key" />
-                        <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Tap three times: jab, stone cross, headbutt" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="K" class="move__key" />
-                        <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="Boot. Again: stomp, knocks down" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="S K" class="move__key" />
-                        <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--dash" />
-                        <ui:Label text="D D" class="move__key" />
-                        <ui:Label text="Dash, then..." class="move__name" />
-                        <ui:Label text="Heavy: shoulder charge" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="S L" class="move__key" />
-                        <ui:Label text="Down + Grab" class="move__name" />
-                        <ui:Label text="Low sweep. Trips them" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="D L" class="move__key" />
-                        <ui:Label text="Forward + Grab" class="move__name" />
-                        <ui:Label text="Over the shoulder. Throws them behind you" class="move__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="column column--specials">
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="S I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-1-name" class="move__name" />
-                                <ui:Label name="special-1-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Punches two rocks at them, from afar" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="D I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-2-name" class="move__name" />
-                                <ui:Label name="special-2-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="Throws a big rock. Knocks down" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-3-name" class="move__name" />
-                                <ui:Label name="special-3-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-3-presses" class="move__presses" />
-                            <ui:Label text="The finisher. Needs full power" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="marks">
-                        <ui:VisualElement class="marks__pips">
-                            <ui:VisualElement class="stone stone--lost" />
-                            <ui:VisualElement class="stone stone--lost" />
-                            <ui:VisualElement class="stone" />
-                            <ui:VisualElement class="stone" />
-                            <ui:VisualElement class="stone" />
-                        </ui:VisualElement>
-                        <ui:Label text="THE STONE: it softens every hit you take, and breaks off part by part, five in all. Each lost part makes you faster. The next round brings it back." class="marks__text" />
-                        <ui:Label text="THE GRAB: no guard stops it. It does not work right after another hit." class="marks__text marks__text--next" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="moves-oriel-dace" class="columns">
-                <ui:VisualElement class="column">
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--stick" />
-                        <ui:Label text="A D W" class="move__key" />
-                        <ui:Label text="Stick" class="move__name" />
-                        <ui:Label text="Walk. Flick twice to dash, up to sidestep" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--guard" />
-                        <ui:Label text="A" class="move__key" />
-                        <ui:Label text="Hold back" class="move__name" />
-                        <ui:Label text="Blocks any hit" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--light" />
-                        <ui:Label text="J" class="move__key" />
-                        <ui:Label text="Light" class="move__name" />
-                        <ui:Label text="Quick hand, back hand, turning elbow" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="K" class="move__key" />
-                        <ui:Label text="Heavy" class="move__name" />
-                        <ui:Label text="High kick. Again: wheel kick, knocks down" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="D K" class="move__key" />
-                        <ui:Label text="Forward + Heavy" class="move__name" />
-                        <ui:Label text="Push kick. Shoves them away" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--heavy" />
-                        <ui:Label text="S K" class="move__key" />
-                        <ui:Label text="Down + Heavy" class="move__name" />
-                        <ui:Label text="Low kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--dash" />
-                        <ui:Label text="D D" class="move__key" />
-                        <ui:Label text="Dash, then..." class="move__name" />
-                        <ui:Label text="Heavy: leaping kick" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="L" class="move__key" />
-                        <ui:Label text="Paper bomb" class="move__name" />
-                        <ui:Label text="Thrown. Again: burst it at once" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="D L" class="move__key" />
-                        <ui:Label text="Forward + Palm" class="move__name" />
-                        <ui:Label text="Rising palm" class="move__text" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move">
-                        <ui:VisualElement class="move__icon move__icon--palm" />
-                        <ui:Label text="S L" class="move__key" />
-                        <ui:Label text="Down + Palm" class="move__name" />
-                        <ui:Label text="Low sweep. Trips them" class="move__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:VisualElement class="column column--specials">
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--resonance" />
-                        <ui:Label text="S I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-1-name" class="move__name" />
-                                <ui:Label name="special-1-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-1-presses" class="move__presses" />
-                            <ui:Label text="Three folded blades, from a few steps away" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="move move--special">
-                        <ui:VisualElement class="move__icon move__icon--last-chord" />
-                        <ui:Label text="I" class="move__key" />
-                        <ui:VisualElement class="move__words">
-                            <ui:VisualElement class="move__line">
-                                <ui:Label name="special-2-name" class="move__name" />
-                                <ui:Label name="special-2-cost" class="move__cost" />
-                            </ui:VisualElement>
-                            <ui:Label name="special-2-presses" class="move__presses" />
-                            <ui:Label text="The finisher. Needs full power" class="move__text" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="marks">
-                        <ui:VisualElement class="marks__pips">
-                            <Threnos.Game.FoldedSheet share="1" class="marks__sheet" />
-                            <Threnos.Game.FoldedSheet is-out="true" class="marks__sheet" />
-                            <Threnos.Game.FoldedSheet share="0.5" class="marks__sheet" />
-                        </ui:VisualElement>
-                        <ui:Label text="THE PAPER BOMB: it sticks to whoever it meets, swells three times and bursts. If it misses, it bursts on the floor. Step aside or guard the burst to beat it. Beside your power bar you see whether it is ready, out, or being folded again." class="marks__text" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
+            <ui:Label text="#button.controls" class="page__title page__title--small" />
+            <ui:VisualElement name="moves" class="columns">
+                <ui:VisualElement name="strikes" class="column" />
+                <ui:VisualElement name="specials" class="column column--specials" />
             </ui:VisualElement>
             <ui:VisualElement class="row page__buttons page__buttons--close">
                 <ui:VisualElement name="controls-back" class="button only-learning">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label text="BACK" class="button__word" />
+                    <ui:Label text="#button.back" class="button__word" />
                 </ui:VisualElement>
                 <ui:VisualElement name="controls-done" class="button button--main">
                     <Threnos.Game.SlantedPlate class="button__plate" />
-                    <ui:Label name="controls-done-word" text="BACK" class="button__word" />
+                    <ui:Label name="controls-done-word" text="#button.back" class="button__word" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

@@ -10,6 +10,7 @@ namespace Threnos.Game
     {
         private const string EnteringClass = "friend--entering";
 
+        private readonly Texts _texts;
         private readonly VisualElement _friendPage;
         private readonly Label _message;
         private readonly Label _code;
@@ -22,8 +23,9 @@ namespace Threnos.Game
         private readonly RoomSeat _other;
         private readonly string[] _arenaNames;
 
-        public RoomView(VisualElement root, IReadOnlyList<PlayableFighter> fighters, IReadOnlyList<PlayableArena> arenas)
+        public RoomView(VisualElement root, IReadOnlyList<PlayableFighter> fighters, IReadOnlyList<PlayableArena> arenas, Texts texts)
         {
+            _texts = texts;
             _friendPage = root.Q("friend");
             _message = root.Q<Label>("friend-message");
             _code = root.Q<Label>("room-code");
@@ -32,14 +34,14 @@ namespace Threnos.Game
             _readyWord = root.Q<Label>("ready-word");
             _share = root.Q("share-code");
             _maps = root.Q("room-arenas");
-            Pad = new CodePad(root.Q("code-slots"), root.Q("code-keys"));
+            Pad = new CodePad(root.Q("code-slots"), root.Q("code-keys"), texts);
             Fighters = new PictureRow(root.Q("room-fighters"), "room-fighter-", fighters.Select(fighter => fighter.Portrait));
             Arenas = new PictureRow(_maps, "room-arena-", arenas.Select(arena => arena.Picture));
             var faces = fighters.Select(fighter =>
-                (fighter.Portrait, FighterFile.Parse(fighter.File.text).Name.ToUpperInvariant())).ToArray();
+                (fighter.Portrait, texts[fighter.File.name + ".name"].ToUpperInvariant())).ToArray();
             _own = new RoomSeat(root.Q("own-seat"), faces);
             _other = new RoomSeat(root.Q("other-seat"), faces);
-            _arenaNames = arenas.Select(arena => arena.Name).ToArray();
+            _arenaNames = arenas.Select(arena => texts[arena.NameKey]).ToArray();
         }
 
         public CodePad Pad { get; }
@@ -63,14 +65,14 @@ namespace Threnos.Game
         {
             _code.text = code;
             _share.style.display = room.HasOther || !room.IsCreator ? DisplayStyle.None : DisplayStyle.Flex;
-            _note.text = !room.IsCreator ? "YOUR FRIEND CHOOSES THE MAP"
+            _note.text = !room.IsCreator ? _texts["room.friend-chooses-map"]
                 : room.HasOther ? string.Empty
-                : note.Length > 0 ? note : "YOUR FRIEND TYPES THIS CODE";
+                : note.Length > 0 ? note : _texts["room.friend-types-code"];
             var isReady = room.Stage != RoomStage.Choosing;
-            _own.Show(room.Name, room.Fighter, isReady ? "READY" : "CHOOSING", isReady);
-            if (room.HasOther) _other.Show(room.OtherName, room.OtherFighter, StateOfOther(room), IsOtherReady(room));
-            else _other.ShowNobody(room.IsCreator ? "NOT HERE YET" : "CONNECTING");
-            _readyWord.text = isReady ? "NOT READY" : "READY";
+            _own.Show(room.Name, room.Fighter, _texts[isReady ? "room.ready" : "room.choosing"], isReady);
+            if (room.HasOther) _other.Show(room.OtherName, room.OtherFighter, _texts[StateOfOther(room)], IsOtherReady(room));
+            else _other.ShowNobody(_texts[room.IsCreator ? "room.not-here" : "room.connecting"]);
+            _readyWord.text = _texts[isReady ? "room.not-ready" : "room.ready"];
             _mapName.text = _arenaNames[room.Arena];
             _maps.EnableInClassList("menu__tiles--fixed", !room.IsCreator);
             Fighters.Choose(room.Fighter);
@@ -79,11 +81,12 @@ namespace Threnos.Game
 
         private static bool IsOtherReady(Room room) => room.OtherStage is RoomStage.Ready or RoomStage.Preparing or RoomStage.Prepared;
 
+        /// <returns>The key of the words.</returns>
         private static string StateOfOther(Room room)
         {
-            if (room.SilentTicks > Room.TicksUntilWorry) return "AWAY OR NO CONNECTION";
-            if (room.OtherStage == RoomStage.Playing) return "LOOKING AT THE RESULT";
-            return IsOtherReady(room) ? "READY" : "CHOOSING";
+            if (room.SilentTicks > Room.TicksUntilWorry) return "room.away";
+            if (room.OtherStage == RoomStage.Playing) return "room.at-result";
+            return IsOtherReady(room) ? "room.ready" : "room.choosing";
         }
     }
 }

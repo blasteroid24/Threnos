@@ -236,7 +236,7 @@ namespace Threnos.Tests
         {
             var cast = _tamsinData.FindMove("cast");
             Assert.Throws<System.ArgumentOutOfRangeException>(() => new MoveData(
-                "late", "Late", Palm, MoveDirection.Any, null, cast.Frames, cast.Hit, 0, returnTicks: cast.Frames.Recovery + 1));
+                "late", Palm, MoveDirection.Any, null, cast.Frames, cast.Hit, 0, returnTicks: cast.Frames.Recovery + 1));
         }
 
         [Test]
