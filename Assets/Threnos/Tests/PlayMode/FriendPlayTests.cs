@@ -85,6 +85,10 @@ namespace Threnos.Tests
             Assert.That(IsShown("share-code"), Is.False);
             Assert.That(_stage.Chosen, Is.Zero, "The arena comes when the fight does.");
             yield return Tap("ready");
+            while (!IsShown("versus")) yield return null;
+            Assert.That(WordsOf("versus-own"), Is.EqualTo(new[] { PlayerNames.WordsFor(_screens.Account.Progress.Name), "TAMSIN ROOK" }));
+            Assert.That(WordsOf("versus-other"), Is.EqualTo(new[] { PlayerNames.WordsFor(_friend.Room.Name), "VESPER LUNE" }));
+            Assert.That(Text("versus-arena"), Is.EqualTo("AMPHITHEATER"));
             yield return Arena.Until(GameScreen.Fight);
 
             Assert.That(_stage.Chosen, Is.EqualTo(Theater));
@@ -301,6 +305,10 @@ namespace Threnos.Tests
         {
             for (var i = 0; i < count; i++) yield return null;
         }
+
+        /// <summary>The player and the fighter on one side of the versus screen.</summary>
+        private string[] WordsOf(string side) =>
+            new[] { _panel.Q(side).Q<Label>(className: "versus__player").text, _panel.Q(side).Q<Label>(className: "versus__name").text };
 
         private IEnumerator Tap(string button)
         {

@@ -41,6 +41,9 @@ namespace Threnos.Game
         private VisualElement[] _usedButtons;
         private Action _inTheDark;
         private Action _onceTheyAreHere;
+        private Action _behindTheFrames;
+        private bool _meets;
+        private int _opponent;
         private bool _walksIn;
         private int _loadedFrames;
         private string _roomNote = string.Empty;
@@ -69,7 +72,7 @@ namespace Threnos.Game
 
         /// <summary>Whether the change to the current screen is still going on behind it.</summary>
         internal bool IsChanging =>
-            _inTheDark != null || _onceTheyAreHere != null || _walksIn || _room.IsWaiting || _stage.IsChanging || Friend.IsGettingReady;
+            _inTheDark != null || _behindTheFrames != null || _onceTheyAreHere != null || _walksIn || _room.IsWaiting || _stage.IsChanging || Friend.IsGettingReady;
 
         private void Awake()
         {
@@ -148,6 +151,10 @@ namespace Threnos.Game
             FollowTheAccount();
             MoveOn(seconds);
             BeginWhenDark();
+            _meets &= _inTheDark != null || _behindTheFrames != null || _onceTheyAreHere != null || _stage.IsChanging || Friend.IsGettingReady;
+
+            // A pause on the way in opens the frames, because its page lies behind them.
+            _view.Versus.IsShown = _meets && Flow.Current == GameScreen.Fight;
             if (!_room.IsOnline) Friend.Advance(seconds);
             // A page to read covers the fight. Pause leaves its bars in view.
             _view.HudIsShown = Flow.Current == GameScreen.Loading || (!_room.StandsBy &&
@@ -218,7 +225,13 @@ namespace Threnos.Game
                 return;
             }
 
+            var strip = _view.Strip;
+            if (strip != null && _controls.Steps != 0) strip.Step(_controls.Steps);
             var pressed = _controls.Confirms ? _view.MainButton : _controls.Pressed;
+
+            // Whoever presses MATCH while the film still rolls means the one it rolls to.
+            var pushed = strip?.TakePushed(atOnce: pressed != null);
+            if (pushed != null) Press(pushed.name);
             if (pressed != null) Press(pressed.name);
         }
 
@@ -568,10 +581,12 @@ namespace Threnos.Game
 
         private void BeginOnline(Room room)
         {
-            // The dark says where the fight will be, because it lasts until both devices are ready.
+            // The two frames stay until both devices are ready.
             ShowArena(room.MatchArena);
-            _view.TravelLine.Show(room.MatchArena == _stage.Chosen ? 1f : 0f);
-            ChangeInTheDark(travels: true, () =>
+            Meet(
+                room.MatchFighter, room.MatchOtherFighter, room.MatchArena,
+                PlayerNames.WordsFor(room.Name), PlayerNames.WordsFor(room.OtherName));
+            ChangeInTheDark(travels: false, () =>
             {
                 _camera.Release();
                 _room.StandBy();
@@ -586,7 +601,7 @@ namespace Threnos.Game
         private void BeginWhenDark()
         {
             var room = Friend.Room;
-            if (room == null || room.Stage != RoomStage.Preparing || !_view.IsDark || IsStillLeaving) return;
+            if (room == null || room.Stage != RoomStage.Preparing || !_view.IsDark || !_view.Versus.IsRead || IsStillLeaving) return;
 
             _room.SetUpOnline(room, _report);
             ShowFighter();
@@ -632,23 +647,44 @@ namespace Threnos.Game
             Screen.sleepTimeout = isWanted ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
         }
 
-        /// <summary>From the menu into the fight: as soon as the opponent is there the camera moves to its place, then the first round
-        /// begins.</summary>
+        /// <summary>From the menu into the fight: the frames close, the opponent arrives behind them, and while they open the camera
+        /// moves to its place. Then the first round begins.</summary>
         private void WalkIn()
         {
             _walksIn = true;
-            _room.CallOpponent(NextOpponent());
-            _onceTheyAreHere = () =>
+            _opponent = NextOpponent();
+            MeetComputer(_room.Chosen);
+            _behindTheFrames = () =>
             {
-                _room.LetOpponentIn();
-                _camera.MoveToFight(_sideCamera, _room.Fight, ToFightSeconds);
+                _room.CallOpponent(_opponent);
+                _onceTheyAreHere = () =>
+                {
+                    _room.LetOpponentIn();
+                    _camera.MoveToFight(_sideCamera, _room.Fight, ToFightSeconds);
+                };
             };
+        }
+
+        private void MeetComputer(int own) =>
+            Meet(own, _opponent, _stage.Chosen, _hud.Texts["word.you"], _hud.Texts["account.computer"]);
+
+        /// <summary>Shows who fights whom until both are there and the names could be read.</summary>
+        private void Meet(int own, int other, int arena, string ownPlayer, string otherPlayer)
+        {
+            _view.Versus.Fill(own, other, arena, ownPlayer, otherPlayer);
+            _meets = true;
         }
 
         private void StartInTheDark() => StartInTheDark(_room.Chosen);
 
         /// <param name="fighter">Whom the player goes on with.</param>
-        private void StartInTheDark(int fighter) => ChangeInTheDark(travels: false, () =>
+        private void StartInTheDark(int fighter)
+        {
+            if (fighter != _room.Chosen) MeetComputer(fighter);
+            ChangeInTheDark(travels: false, () => StartAgain(fighter));
+        }
+
+        private void StartAgain(int fighter)
         {
             if (fighter != _room.Chosen)
             {
@@ -659,19 +695,23 @@ namespace Threnos.Game
             _camera.Release();
 
             // A rematch is one against the same opponent.
-            _room.CallOpponent(_room.Opponent);
+            _room.CallOpponent(_opponent);
             _onceTheyAreHere = () =>
             {
                 _room.LetOpponentIn();
                 _room.Begin(Flow.IsPractice);
             };
-        });
+        }
 
-        private void LeaveInTheDark() => ChangeInTheDark(travels: false, () =>
+        private void LeaveInTheDark()
         {
-            _room.StandBy();
-            _camera.CutToMenu();
-        });
+            _meets = false;
+            ChangeInTheDark(travels: false, () =>
+            {
+                _room.StandBy();
+                _camera.CutToMenu();
+            });
+        }
 
         /// <param name="travels">Whether the dark stays until another arena is there, and says which.</param>
         private void ChangeInTheDark(bool travels, Action change)
@@ -693,6 +733,7 @@ namespace Threnos.Game
                 if (_view.IsDark && !travels)
                 {
                     _walksIn = false;
+                    _behindTheFrames = null;
                     _onceTheyAreHere = null;
                     _inTheDark();
                     _inTheDark = null;
@@ -705,7 +746,15 @@ namespace Threnos.Game
             // Pausing on the way in stops the camera too.
             if (_walksIn && Flow.Current != GameScreen.Fight) return;
 
-            if (_onceTheyAreHere != null && !_room.IsWaiting)
+            if (_behindTheFrames != null)
+            {
+                if (!_view.Versus.IsClosed) return;
+
+                _behindTheFrames();
+                _behindTheFrames = null;
+            }
+
+            if (_onceTheyAreHere != null && !_room.IsWaiting && (!_meets || _view.Versus.IsRead))
             {
                 _onceTheyAreHere();
                 _onceTheyAreHere = null;

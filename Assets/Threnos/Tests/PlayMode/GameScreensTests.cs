@@ -228,7 +228,8 @@ namespace Threnos.Tests
         {
             yield return OpenMenu();
             yield return Tap("match");
-            yield return new WaitForSecondsRealtime(0.5f);
+            while (!Versus.IsClosed || !Versus.IsRead) yield return null;
+            while (Versus.IsShown) yield return null;
             Assert.That(_room.StandsBy, Is.True, "The camera is still on its way");
             Assert.That(Opponent(), Is.Not.Empty);
             yield return Arena.Until(GameScreen.Fight);
@@ -601,7 +602,8 @@ namespace Threnos.Tests
                         yield return null;
                         yield return null;
                         CheckButtons(screen, _panel.Q("screens-safe-area").worldBound);
-                        Assert.That(ButtonsIn(screen).Count(button => button.name.StartsWith("again-")), Is.EqualTo(6));
+                        Assert.That(ButtonsIn(screen).Select(button => button.name), Has.Member("result-fighters"));
+                        Assert.That(screen.Query(className: "tile").ToList().Count(tile => tile.name.StartsWith("again-")), Is.EqualTo(6));
                         screen.RemoveFromClassList("result--choosing");
                     }
 
@@ -784,6 +786,9 @@ namespace Threnos.Tests
 
         private static AudioSource Voice() =>
             Object.FindAnyObjectByType<FightSounds>().GetComponentInChildren<AudioSource>();
+
+        private VersusView Versus => ((ScreensView)typeof(GameScreens)
+            .GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_screens)).Versus;
 
         private static VisualElement Hud() => Object.FindAnyObjectByType<TrainingHud>().Root;
 

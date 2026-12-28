@@ -75,7 +75,9 @@ namespace Threnos.Game
             Room = new RoomView(root, fighters, arenas, texts);
             Account = new AccountView(root, fighters, texts);
             Result = new ResultView(root, fighters, texts);
-            Fighters = new PictureRow(root.Q("menu-fighters"), "fighter-", fighters.Select(fighter => fighter.Portrait));
+            Fighters = new FilmStrip(
+                root.Q<FilmFrame>("menu-fighters"), "fighter-", fighters.Select(fighter => fighter.Portrait).ToArray(),
+                root.Q<Label>("menu-fighters-count"));
             Arenas = new PictureRow(root.Q("menu-arenas"), "arena-", arenas.Select(arena => arena.Picture));
 
             _screens = new Dictionary<GameScreen, ScreenPanel>
@@ -107,6 +109,7 @@ namespace Threnos.Game
             _travel = root.Q("travel");
             _travelName = root.Q<Label>("travel-name");
             _travelStyle = root.Q<Label>("travel-style");
+            Versus = new VersusView(root, fighters, arenas, texts);
             TravelLine = new LoadingLine(root, "travel-fill");
             Travels = false;
             _moves = new MoveListView(root);
@@ -121,12 +124,13 @@ namespace Threnos.Game
         public LoadingLine TravelLine { get; }
 
         /// <summary>The faces to choose a fighter by.</summary>
-        public PictureRow Fighters { get; }
+        public FilmStrip Fighters { get; }
 
         public PictureRow Arenas { get; }
         public RoomView Room { get; }
         public AccountView Account { get; }
         public ResultView Result { get; }
+        public VersusView Versus { get; }
         public ConnectionSign Connection { get; }
         public StepRow Music { get; }
         public StepRow Sound { get; }
@@ -139,6 +143,12 @@ namespace Threnos.Game
 
         /// <summary>What Enter presses now, or null.</summary>
         public VisualElement MainButton => IsReady ? _screens[_screen].MainButton : null;
+
+        /// <summary>The strip on which a fighter is chosen by pushing it, or null. On the result page a tap starts a fight, so there it
+        /// only shows who is there.</summary>
+        public FilmStrip Strip => !IsReady ? null
+            : _screen == GameScreen.Menu ? Fighters
+            : _screen == GameScreen.Room ? Room.Fighters : null;
 
         /// <summary>The dark between two places that cannot be shown moving into each other.</summary>
         public bool Covers
@@ -153,7 +163,7 @@ namespace Threnos.Game
         }
 
         /// <summary>Whether nothing can be seen, so everything behind may change at once.</summary>
-        public bool IsDark => _cover.IsFull;
+        public bool IsDark => _cover.IsFull && (!Versus.IsShown || Versus.IsClosed);
 
         /// <summary>Whether the loading screen says how far it is. The opening of the app has its own line.</summary>
         public bool LoadingLineIsShown
@@ -166,7 +176,7 @@ namespace Threnos.Game
             set => _hud.IsShown = value;
         }
 
-        private bool IsReady => _screens[_screen].IsReady && !_cover.IsShown;
+        private bool IsReady => _screens[_screen].IsReady && !_cover.IsShown && !Versus.IsShown;
 
         /// <summary>Goes over to the current screen of <paramref name="flow"/>.</summary>
         public void Show(ScreenFlow flow)
@@ -211,6 +221,11 @@ namespace Threnos.Game
             // The bars change along with the fight, unseen.
             if (IsDark) _hud.SkipToEnd();
             foreach (var panel in _all) panel.Advance(seconds);
+            Versus.Advance(seconds);
+            Fighters.Advance(seconds);
+            Room.Fighters.Advance(seconds);
+            Result.Fighters.Advance(seconds);
+            Account.Records.Advance(seconds);
         }
 
         /// <param name="fighter">The numbers of <paramref name="chosen"/>. The controls page is made from them.</param>

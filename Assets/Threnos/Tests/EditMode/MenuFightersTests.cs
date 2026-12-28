@@ -43,6 +43,9 @@ namespace Threnos.Tests
             Assert.That(room.Fighters.Select(fighter => fighter.Portrait), Is.Unique.And.All.Not.Null);
             Assert.That(
                 room.Fighters.Select(fighter => (fighter.Portrait.width, fighter.Portrait.height)), Is.All.EqualTo((290, 256)));
+            var large = room.Fighters.SelectMany(fighter => new[] { fighter.VersusPicture, fighter.OtherVersusPicture }).ToArray();
+            Assert.That(large, Is.Unique.And.All.Not.Null);
+            Assert.That(large.Select(picture => (picture.width, picture.height)), Is.All.EqualTo((896, 896)));
         }
 
         [Test]

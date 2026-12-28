@@ -3,6 +3,7 @@
   "texts": [
     { "key": "word.fighter", "text": "FIGHTER" },
     { "key": "word.map", "text": "MAP" },
+    { "key": "versus.word", "text": "VS" },
     { "key": "word.you", "text": "YOU" },
     { "key": "word.power", "text": "{cost} POWER" },
 

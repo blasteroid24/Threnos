@@ -46,8 +46,11 @@
             </ui:VisualElement>
             <ui:VisualElement class="menu__choices" picking-mode="Ignore">
                 <ui:VisualElement picking-mode="Ignore">
-                    <ui:Label text="#word.fighter" class="menu__choice-word" />
-                    <ui:VisualElement name="menu-fighters" class="menu__tiles" picking-mode="Ignore" />
+                    <ui:VisualElement class="menu__words" picking-mode="Ignore">
+                        <ui:Label text="#word.fighter" class="menu__choice-word" />
+                        <ui:Label name="menu-fighters-count" class="menu__choice-word menu__count" />
+                    </ui:VisualElement>
+                    <Threnos.Game.FilmFrame name="menu-fighters" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
                     <ui:VisualElement class="menu__words" picking-mode="Ignore">
@@ -92,7 +95,9 @@
                     <ui:Label name="other-guarded" class="numbers__side" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="result-fighters" class="result__fighters" picking-mode="Ignore" />
+            <ui:VisualElement name="result-choice" class="result__fighters" picking-mode="Ignore">
+                <Threnos.Game.FilmFrame name="result-fighters" />
+            </ui:VisualElement>
             <ui:VisualElement class="row">
                 <ui:VisualElement name="rematch" class="button button--main button--wide">
                     <Threnos.Game.SlantedPlate class="button__plate" />
@@ -169,8 +174,11 @@
             </ui:VisualElement>
             <ui:VisualElement class="card room__choices" picking-mode="Ignore">
                 <ui:VisualElement picking-mode="Ignore">
-                    <ui:Label text="#word.fighter" class="menu__choice-word" />
-                    <ui:VisualElement name="room-fighters" class="menu__tiles" picking-mode="Ignore" />
+                    <ui:VisualElement class="menu__words" picking-mode="Ignore">
+                        <ui:Label text="#word.fighter" class="menu__choice-word" />
+                        <ui:Label name="room-fighters-count" class="menu__choice-word menu__count" />
+                    </ui:VisualElement>
+                    <Threnos.Game.FilmFrame name="room-fighters" />
                 </ui:VisualElement>
                 <ui:VisualElement class="menu__arenas" picking-mode="Ignore">
                     <ui:VisualElement class="menu__words" picking-mode="Ignore">
@@ -326,7 +334,7 @@
                         <ui:Label text="#account.computer" class="record__line" />
                         <ui:Label text="#account.friends" class="record__line" />
                     </ui:VisualElement>
-                    <ui:VisualElement name="record-fighters" class="account__fighters" />
+                    <Threnos.Game.FilmFrame name="record-fighters" class="account__fighters" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="card account__row">
@@ -444,6 +452,29 @@
             <ui:VisualElement class="loading__line">
                 <ui:VisualElement name="travel-fill" class="loading__fill" />
             </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="versus" class="layer versus" picking-mode="Ignore">
+        <ui:VisualElement name="versus-own" class="layer">
+            <Threnos.Game.VersusHalf class="layer versus__half" />
+            <ui:VisualElement class="versus__words">
+                <ui:Label class="versus__player" />
+                <ui:Label class="versus__name" />
+                <ui:Label class="versus__style" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="versus-other" class="layer">
+            <Threnos.Game.VersusHalf on-the-right="true" class="layer versus__half" />
+            <ui:VisualElement class="versus__words versus__words--right">
+                <ui:Label class="versus__player" />
+                <ui:Label class="versus__name" />
+                <ui:Label class="versus__style" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="versus-middle" class="layer versus__middle">
+            <Threnos.Game.FilmHoles class="versus__holes" />
+            <ui:Label text="#versus.word" class="versus__word" />
+            <ui:Label name="versus-arena" class="versus__arena" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

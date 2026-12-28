@@ -5,7 +5,7 @@ namespace Threnos.Game
 {
     /// <summary>
     /// Finds the button a finger or the mouse is on. A press counts when it is let go on the same button, so a slip can
-    /// still be taken back, and the finger that opens a screen never presses something on it.
+    /// still be taken back, and the finger that opens a screen never presses something on it. A strip is held until it is let go.
     /// </summary>
     internal sealed class ScreenButtons : ITouchTarget
     {
@@ -44,6 +44,7 @@ namespace Threnos.Game
                 _finger = finger;
                 _at = at;
                 button.AddToClassList(PressedClass);
+                StripOf(button)?.Grab(at);
                 return;
             }
         }
@@ -53,6 +54,12 @@ namespace Threnos.Game
             if (finger != _finger) return;
 
             _at = at;
+            if (StripOf(_held) is { } strip)
+            {
+                strip.Drag(at);
+                return;
+            }
+
             _held.EnableInClassList(PressedClass, _held.worldBound.Contains(at));
         }
 
@@ -60,7 +67,8 @@ namespace Threnos.Game
         {
             if (finger != _finger) return;
 
-            if (_held.worldBound.Contains(_at)) Pressed = _held;
+            if (StripOf(_held) is { } strip) Pressed = strip.LetGo();
+            else if (_held.worldBound.Contains(_at)) Pressed = _held;
             LetGo();
         }
 
@@ -68,9 +76,16 @@ namespace Threnos.Game
 
         private void LetGo()
         {
-            _held?.RemoveFromClassList(PressedClass);
+            if (_held != null)
+            {
+                _held.RemoveFromClassList(PressedClass);
+                StripOf(_held)?.LetGo();
+            }
+
             _held = null;
             _finger = Nobody;
         }
+
+        private static ISwipeable StripOf(VisualElement button) => (button as FilmFrame)?.Strip;
     }
 }

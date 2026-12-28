@@ -89,6 +89,98 @@
     color: rgb(207, 196, 192);
 }
 
+/* Who meets whom: two frames of film, one from each side, that meet along a slanted line. */
+
+.versus {
+    overflow: hidden;
+}
+
+.versus__half {
+    --half-dark: rgb(20, 14, 25);
+    --half-edge: rgb(214, 164, 104);
+    --half-line: 5;
+    --half-light: 0.42;
+    --half-shade: rgba(10, 7, 12, 0.97);
+}
+
+.versus__words {
+    position: absolute;
+    left: 96px;
+    bottom: 96px;
+}
+
+.versus__words--right {
+    left: auto;
+    right: 96px;
+    align-items: flex-end;
+}
+
+.layer .versus__player,
+.layer .versus__name,
+.layer .versus__word,
+.layer .versus__arena {
+    -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");
+}
+
+.layer .versus__player {
+    font-size: 36px;
+    letter-spacing: 3px;
+    color: rgb(255, 222, 176);
+}
+
+.layer .versus__name {
+    margin-top: -4px;
+    font-size: 76px;
+    letter-spacing: 4px;
+}
+
+.layer .versus__style {
+    font-size: 36px;
+    color: rgb(224, 213, 206);
+}
+
+.versus__middle {
+    align-items: center;
+}
+
+.versus__holes {
+    --hole: rgba(214, 164, 104, 0.5);
+    --hole-height: 20;
+    --hole-inset: 14;
+}
+
+.layer .versus__word {
+    position: absolute;
+    top: 40%;
+    font-size: 150px;
+    letter-spacing: 4px;
+    -unity-text-outline-width: 3px;
+    -unity-text-outline-color: rgb(20, 14, 25);
+}
+
+.layer .versus__arena {
+    position: absolute;
+    top: 52px;
+    padding: 6px 26px 6px 26px;
+    background-color: rgb(20, 14, 25);
+    font-size: 36px;
+    letter-spacing: 6px;
+    color: rgb(207, 196, 192);
+}
+
+.narrow .versus__words {
+    left: 56px;
+}
+
+.narrow .versus__words--right {
+    left: auto;
+    right: 56px;
+}
+
+.narrow .versus__words .versus__name {
+    font-size: 60px;
+}
+
 /* The opening: the bell and its name, then who made it. IntroView places the bell and the name. */
 
 .intro {
@@ -392,16 +484,54 @@
     color: rgb(43, 224, 207);
 }
 
-/* Six fighters and three maps, each as wide as a thumb needs, still fit beside each other on a 4:3 screen. */
+/* The film and three maps, each as wide as a thumb needs, still fit beside each other on a 4:3 screen. */
 .menu__choices {
     position: absolute;
     left: 96px;
-    bottom: 116px;
+    bottom: 96px;
     flex-direction: row;
+    align-items: flex-end;
 }
 
 .menu__arenas {
     margin-left: 20px;
+    margin-bottom: 32px;
+}
+
+/* A strip can be pushed with a finger. What does not fit is cut off at its ends. */
+.strip {
+    width: auto;
+    height: auto;
+    overflow: hidden;
+}
+
+.strip.pressed {
+    scale: 1 1;
+}
+
+.film {
+    width: 864px;
+    height: 208px;
+    background-color: rgba(8, 5, 10, 0.86);
+}
+
+.film__holes {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    --hole: rgba(214, 164, 104, 0.34);
+    --hole-height: 9;
+    --hole-inset: 5;
+}
+
+/* All lie in the middle. FilmStrip moves them to their places. */
+.film .tile {
+    position: absolute;
+    left: 359px;
+    top: 32px;
+    width: 146px;
 }
 
 .menu__tiles,
@@ -417,6 +547,7 @@
     color: rgb(214, 164, 104);
 }
 
+.layer .menu__count,
 .layer .menu__arena-name {
     margin-left: 22px;
     letter-spacing: 3px;
@@ -757,6 +888,7 @@
 }
 
 .room__choices {
+    align-items: flex-end;
     justify-content: space-between;
 }
 
@@ -1053,13 +1185,17 @@
 }
 
 .account__fighters {
-    flex-direction: row;
     flex-grow: 1;
-    justify-content: space-between;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.account__columns {
+    flex-direction: row;
 }
 
 .record {
-    width: 180px;
+    flex-shrink: 0;
     align-items: center;
 }
 
@@ -1403,7 +1539,7 @@
 }
 
 .narrow .menu__choices {
-    bottom: 134px;
+    bottom: 104px;
 }
 
 /* Before the first fight the page leads into it, and can still be left. */

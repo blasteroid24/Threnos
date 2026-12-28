@@ -35,7 +35,9 @@ namespace Threnos.Game
             _share = root.Q("share-code");
             _maps = root.Q("room-arenas");
             Pad = new CodePad(root.Q("code-slots"), root.Q("code-keys"), texts);
-            Fighters = new PictureRow(root.Q("room-fighters"), "room-fighter-", fighters.Select(fighter => fighter.Portrait));
+            Fighters = new FilmStrip(
+                root.Q<FilmFrame>("room-fighters"), "room-fighter-", fighters.Select(fighter => fighter.Portrait).ToArray(),
+                root.Q<Label>("room-fighters-count"));
             Arenas = new PictureRow(_maps, "room-arena-", arenas.Select(arena => arena.Picture));
             var faces = fighters.Select(fighter =>
                 (fighter.Portrait, texts[fighter.File.name + ".name"].ToUpperInvariant())).ToArray();
@@ -45,7 +47,7 @@ namespace Threnos.Game
         }
 
         public CodePad Pad { get; }
-        public PictureRow Fighters { get; }
+        public FilmStrip Fighters { get; }
         public PictureRow Arenas { get; }
 
         /// <summary>What is going on, or what went wrong, in the head of the page.</summary>

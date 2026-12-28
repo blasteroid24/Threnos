@@ -15,6 +15,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The same body in its second colors, for the other side when both play this fighter.")]
         private string _otherScene;
         [SerializeField, Tooltip("The face in the menu.")] private Texture2D _portrait;
+        [SerializeField, Tooltip("On the versus screen, looking to the right, on nothing.")] private Texture2D _versusPicture;
+        [SerializeField, Tooltip("The same in the second colors.")] private Texture2D _otherVersusPicture;
         [SerializeField, Tooltip("Above the notes of the move list. Empty: only words.")] private VisualTreeAsset _notePicture;
         [SerializeField, Tooltip("The light of the specials.")] private Color _light = Color.white;
         [SerializeField, Tooltip("The same in the second colors.")] private Color _otherLight = Color.white;
@@ -28,6 +30,8 @@ namespace Threnos.Game
         public string StyleKey => _file.name + ".style";
 
         public Texture2D Portrait => _portrait;
+        public Texture2D VersusPicture => _versusPicture;
+        public Texture2D OtherVersusPicture => _otherVersusPicture;
         public VisualTreeAsset NotePicture => _notePicture;
         public Color Light => _light;
         public Color OtherLight => _otherLight;

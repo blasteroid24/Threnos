@@ -41,11 +41,12 @@ namespace Threnos.Game
             _changeWord = root.Q<Label>("change-fighter-word");
             _rematchWord = root.Q<Label>("rematch-word");
             _toMenuWord = root.Q<Label>("to-menu-word");
-            Fighters = new PictureRow(root.Q("result-fighters"), "again-", fighters.Select(fighter => fighter.Portrait));
+            Fighters = new FilmStrip(
+                root.Q<FilmFrame>("result-fighters"), "again-", fighters.Select(fighter => fighter.Portrait).ToArray());
         }
 
         /// <summary>The faces to go on with, shown while <see cref="IsChoosing"/>.</summary>
-        public PictureRow Fighters { get; }
+        public FilmStrip Fighters { get; }
 
         /// <summary>Whether the player is choosing the fighter for the next match.</summary>
         public bool IsChoosing

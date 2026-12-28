@@ -3773,6 +3773,8 @@ MonoBehaviour:
     _scene: Marrow
     _otherScene: Echo
     _portrait: {fileID: 2800000, guid: 1689bc65eb18c4094af14a68882fb25e, type: 3}
+    _versusPicture: {fileID: 2800000, guid: 8a567d654e9cf47b49a2706bed3ec2bb, type: 3}
+    _otherVersusPicture: {fileID: 2800000, guid: 1a1f3e517e7b44e9d929c14ad40b17fd, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: 62a7d48b5415a45ae99e78a7667e5f8d, type: 3}
     _light: {r: 0.05, g: 0.72, b: 0.68, a: 1}
     _otherLight: {r: 0.95, g: 0.24, b: 0.08, a: 1}
@@ -3781,6 +3783,8 @@ MonoBehaviour:
     _scene: Vesper
     _otherScene: VesperSecond
     _portrait: {fileID: 2800000, guid: d904689653f894736b061b47076e6aa3, type: 3}
+    _versusPicture: {fileID: 2800000, guid: e9b1a7e56cb7443068bb89624018ede3, type: 3}
+    _otherVersusPicture: {fileID: 2800000, guid: b72a84cf0a5ab4b7ab9e848b6285d427, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: 33a192987eec0434c8559f74493f54c5, type: 3}
     _light: {r: 0.62, g: 0.72, b: 1, a: 1}
     _otherLight: {r: 0.62, g: 0.72, b: 1, a: 1}
@@ -3789,6 +3793,8 @@ MonoBehaviour:
     _scene: Tamsin
     _otherScene: TamsinSecond
     _portrait: {fileID: 2800000, guid: 5f6b4a0ee469b40f9908509c874147c3, type: 3}
+    _versusPicture: {fileID: 2800000, guid: a85747ce9b9b84c139adfd5a049c2f96, type: 3}
+    _otherVersusPicture: {fileID: 2800000, guid: 5fb71b19b09494f4382e442c4f845c59, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: 86ab8aadc395845ab8cd37be72a0a071, type: 3}
     _light: {r: 1, g: 0.45, b: 0.08, a: 1}
     _otherLight: {r: 1, g: 0.45, b: 0.08, a: 1}
@@ -3797,6 +3803,8 @@ MonoBehaviour:
     _scene: Isolde
     _otherScene: IsoldeSecond
     _portrait: {fileID: 2800000, guid: e8d53eb1e8894fc7abd9e7b65831f0dc, type: 3}
+    _versusPicture: {fileID: 2800000, guid: f0504583b906848ff801c500122154e6, type: 3}
+    _otherVersusPicture: {fileID: 2800000, guid: af95d3d9899d54eabb16e3ab0cb4fbfb, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: d2806902f617e4575a3be1ad451a038e, type: 3}
     _light: {r: 0.12, g: 0.38, b: 1, a: 1}
     _otherLight: {r: 0.12, g: 0.38, b: 1, a: 1}
@@ -3805,6 +3813,8 @@ MonoBehaviour:
     _scene: Bako
     _otherScene: BakoSecond
     _portrait: {fileID: 2800000, guid: 8afb8938fb57d4e9e9daba81717715c5, type: 3}
+    _versusPicture: {fileID: 2800000, guid: f360959982eb546a5a9dbef3889a348b, type: 3}
+    _otherVersusPicture: {fileID: 2800000, guid: 49fce326dc34b4513bd3ec7a3b198bcd, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: a92905318db8847ad8410790e5edc5b3, type: 3}
     _light: {r: 0.36, g: 0.85, b: 0.22, a: 1}
     _otherLight: {r: 0.36, g: 0.85, b: 0.22, a: 1}
@@ -3813,6 +3823,8 @@ MonoBehaviour:
     _scene: Oriel
     _otherScene: OrielSecond
     _portrait: {fileID: 2800000, guid: 14aa756bf027e497ca7f312d07454769, type: 3}
+    _versusPicture: {fileID: 2800000, guid: e7cac8776ef6b48cb9b056fbeefc4665, type: 3}
+    _otherVersusPicture: {fileID: 2800000, guid: 5a73ad5ee75de4809b981b53e9c0ce3d, type: 3}
     _notePicture: {fileID: 9197481963319205126, guid: e8d7df14e5e504acbaa587ebf097533b, type: 3}
     _light: {r: 0.8, g: 0.88, b: 1, a: 1}
     _otherLight: {r: 0.8, g: 0.88, b: 1, a: 1}

@@ -37,7 +37,7 @@ namespace Threnos.Game
             _signOut = root.Q("sign-out");
             _page = root.Q("account");
             _deletion = root.Q("deletion");
-            var row = root.Q("record-fighters");
+            var columns = new List<VisualElement>();
             foreach (var fighter in fighters)
             {
                 var cell = new VisualElement();
@@ -46,9 +46,14 @@ namespace Threnos.Game
                 face.AddToClassList("record__face");
                 cell.Add(face);
                 _cells.Add((fighter.File.name, Line(cell), Line(cell)));
-                row.Add(cell);
+                columns.Add(cell);
             }
+
+            Records = new RecordRow(root.Q<FilmFrame>("record-fighters"), columns);
         }
+
+        /// <summary>One column for each fighter.</summary>
+        public RecordRow Records { get; }
 
         /// <param name="note">What has just happened, or an empty text for what belongs there.</param>
         public void Show(AccountPlay account, string note)
