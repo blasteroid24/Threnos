@@ -5,8 +5,9 @@ Current goal: **V1: 15 finished fighters and online one-on-one fights, at random
 the drowned amphitheater and the night market train.** Playing against the opponent, Echo, and Practice stay. Six fighters are built:
 Marrow Quill, Vesper Lune, Tamsin Rook, Bako Thorne, Isolde Kray and Oriel Dace.
 Order (D157, D159): the core of online play with these six first, then the nine approved fighters in `docs/V1_PLAN.md`. Do not build a
-seventh fighter before that core works, and in V1 no sixteenth fighter, fourth arena or other difficulties. The screens around the fight
-(intro, menu, pause, result, settings, credits, controls) are part of it.
+seventh fighter before that core works, and in V1 no sixteenth fighter and no fourth arena. The screens around the fight
+(intro, menu, pause, result, settings, credits, controls) are part of it. V1 also has three strengths of the opponent, random opponents,
+a first lesson, emotes and a ladder (D184 to D189); story, outfits and a shop come after the release. The steps are in `docs/GAME_PLAN.md`.
 
 The design lives in `docs/`, which is private and not in Git. If it is there, read `docs/README.md` first and keep it
 up to date when a decision changes. If it is missing, ask; do not guess the design.
