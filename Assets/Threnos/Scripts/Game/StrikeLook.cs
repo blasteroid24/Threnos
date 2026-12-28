@@ -6,36 +6,21 @@ namespace Threnos.Game
     internal readonly struct StrikeLook
     {
         /// <param name="color">Of the specials.</param>
-        public StrikeLook(Color color, FighterView body)
+        public StrikeLook(Color color, StrikeStyle style)
         {
             Color = color;
-            Burns = body.Burns;
-            IsElectric = body.IsElectric;
-            IsOfStone = body.IsOfStone;
-            IsOfPaper = body.IsOfPaper;
-        }
-
-        private StrikeLook(Color color)
-        {
-            Color = color;
-            Burns = IsElectric = IsOfStone = IsOfPaper = false;
+            Style = style;
+            IsElectric = style.Electricity != null;
         }
 
         public Color Color { get; }
 
-        /// <summary>The finisher ends in fire, which the fighter brings along. Then it needs no other burst.</summary>
-        public bool Burns { get; }
+        public StrikeStyle Style { get; }
 
         /// <summary>Hits give off electricity, in <see cref="Color"/>.</summary>
         public bool IsElectric { get; }
 
-        /// <summary>The specials are rock. The fighter brings the splinters along, so no sparks fly.</summary>
-        public bool IsOfStone { get; }
-
-        /// <summary>The specials are paper. The fighter brings the scraps along, so no sparks fly.</summary>
-        public bool IsOfPaper { get; }
-
         /// <summary>Sparks, and nothing else.</summary>
-        public static StrikeLook Plain(Color color) => new StrikeLook(color);
+        public static StrikeLook Plain(Color color) => new StrikeLook(color, new StrikeStyle());
     }
 }

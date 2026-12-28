@@ -4,7 +4,6 @@ using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Threnos.Tests
@@ -69,32 +68,23 @@ namespace Threnos.Tests
         public void TheRush_LastsAsLongAsTheFlamesFly() =>
             Assert.That(Clip("rush").length * CombatClock.TicksPerSecond, Is.EqualTo(LanternFire.RushTicks).Within(1f));
 
-        [TestCase("Fight")]
-        [TestCase("TrainingRoom")]
-        public void EverySound_IsInTheScene(string scene)
+        [Test]
+        public void EverySound_IsOnTheFighter()
         {
-            var opened = EditorSceneManager.OpenScene($"Assets/Threnos/Scenes/{scene}.unity", OpenSceneMode.Additive);
-            try
+            var sounds = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Threnos/Prefabs/Tamsin.prefab").GetComponent<LanternSounds>();
+            var used = new List<string>();
+            var field = new SerializedObject(sounds).GetIterator();
+            while (field.Next(true))
             {
-                var sounds = opened.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<LanternSounds>(true)).Single();
-                var used = new List<string>();
-                var field = new SerializedObject(sounds).GetIterator();
-                while (field.Next(true))
-                {
-                    if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
+                if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
 
-                    Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
-                    if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);
-                }
+                Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
+                if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);
+            }
 
-                var made = AssetDatabase.FindAssets("tamsin- t:AudioClip", new[] { "Assets/Threnos/Audio" })
-                    .Select(guid => System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
-                Assert.That(used, Is.EquivalentTo(made));
-            }
-            finally
-            {
-                EditorSceneManager.CloseScene(opened, true);
-            }
+            var made = AssetDatabase.FindAssets("tamsin- t:AudioClip", new[] { "Assets/Threnos/Audio" })
+                .Select(guid => System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
+            Assert.That(used, Is.EquivalentTo(made));
         }
 
         private static FighterData Load(string id) => FighterFile.Parse(

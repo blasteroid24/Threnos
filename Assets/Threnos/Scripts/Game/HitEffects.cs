@@ -86,7 +86,6 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Specials only.")] private Material _pulse;
         [SerializeField] private Material _dust;
         [SerializeField] private Material _spark;
-        [SerializeField, Tooltip("Only for a fighter whose hits give off electricity.")] private Material _arc;
         [SerializeField] private LineRenderer _trail;
         [SerializeField] private LineRenderer _needleLine;
         [SerializeField] private Color _amber = new Color(1f, 0.6f, 0.12f);
@@ -112,13 +111,13 @@ namespace Threnos.Game
         /// <summary>What the player's strikes look like.</summary>
         public StrikeLook FighterLook
         {
-            set => _fighterTraces.Look = value;
+            set => TakeLook(_fighterTraces, value);
         }
 
         /// <summary>The same for the other side. Null for Echo, who strikes with nothing but embers.</summary>
         public StrikeLook? OpponentLook
         {
-            set => _opponentTraces.Look = value ?? StrikeLook.Plain(_ember);
+            set => TakeLook(_opponentTraces, value ?? StrikeLook.Plain(_ember));
         }
 
         /// <summary>Where the player's paper bomb is, or was when it burst.</summary>
@@ -137,7 +136,7 @@ namespace Threnos.Game
             _seedId = Shader.PropertyToID("_Seed");
             for (var i = 0; i < PoolSize; i++) _effects[i].Renderer = MakeQuad(_flash);
             _sparks = new Sparks(transform, _spark);
-            _arcs = new Arcs(transform, _arc);
+            _arcs = new Arcs(transform, null);
 
             // The opponent draws with copies of the player's lines.
             _opponentTraces = new Traces(Instantiate(_trail, transform), Instantiate(_needleLine, transform), StrikeLook.Plain(_ember));
@@ -205,7 +204,7 @@ namespace Threnos.Game
         public void ShowFrame(Camera camera) => DrawEffects(camera);
 
         /// <summary>
-        /// Draws every look once in front of the camera, for the loading screen. The graphics driver prepares each one the
+        /// Draws every common look once in front of the camera, for the loading screen. What a fighter brings is drawn when they arrive. The graphics driver prepares each one the
         /// first time it is drawn, which would otherwise hold up the first hit of a fight. <see cref="ResetTo"/> takes them away.
         /// </summary>
         public void Rehearse(Camera camera)
@@ -216,8 +215,6 @@ namespace Threnos.Game
             AddPulse(at, _teal, 1f, 1f, HeavyHitStop);
             Add(_dust, at, Vector3.right, _dustColor, 1f, 1f, HeavyHitStop);
             _sparks.Throw(at, Vector3.up, SparkSpread, SpecialSparks, SparkSpeed, _amber);
-            _arcs.Strike(at, at + view.up, HitArcWidth, HitArcTicks, _teal);
-            _arcs.Upload(1f);
             _fighterTraces.Rehearse(at, view.up);
             _opponentTraces.Rehearse(at, view.up);
             DrawEffects(camera);
@@ -305,7 +302,7 @@ namespace Threnos.Game
                     }
 
                     var way = through.normalized + by.StrikeWay.normalized * FollowsLimb;
-                    if (combatEvent.Move.IsSpecial && !by.Look.IsOfStone && !by.Look.IsOfPaper) StrikeSpecial(point, way, special, strength);
+                    if (combatEvent.Move.IsSpecial && by.Look.Style.SpecialsSpark) StrikeSpecial(point, way, special, strength);
                     else Glint(point, way, _glint, strength);
                     Discharge(by, point, way, strength, combatEvent.Move.IsSpecial);
                     if (target.Health == 0 && !target.IsDummy) ShowKnockout(point, way, ground);
@@ -323,42 +320,42 @@ namespace Threnos.Game
                         MarkPoints.World(target, target.Marks, towardCamera), 0.9f + 0.15f * combatEvent.Index, special);
                     break;
                 case CombatEventKind.FinisherStarted:
-                    if (by.Look.IsOfPaper) Glint(point, through, _glint, 1f);
-                    else StrikeSpecial(point, through, special, 1.5f);
+                    if (by.Look.Style.FinisherStartSparks) StrikeSpecial(point, through, special, 1.5f);
+                    else Glint(point, through, _glint, 1f);
                     Discharge(by, point, through, 1f, true);
                     RaiseDust(ground, through, 4, 1.2f);
                     break;
-                case CombatEventKind.FinisherStrike when by.Look.IsOfStone || by.Look.IsOfPaper:
-                    Glint(point, through, _glint, 1f);
-                    break;
                 case CombatEventKind.FinisherStrike:
-                    StrikeSpecial(point, through, special, 1f);
+                    if (by.Look.Style.FinisherSparks) StrikeSpecial(point, through, special, 1f);
+                    else Glint(point, through, _glint, 1f);
                     Discharge(by, point, through, 1f, true);
                     break;
-                case CombatEventKind.FinisherBurst when by.Look.Burns:
-                    RaiseDust(ground, Vector3.zero, 5, 1.5f);
+                case CombatEventKind.FinisherBurst:
+                    ShowLastBlow(side, by, point, through, towardCamera);
+                    RaiseDust(ground, Vector3.zero, by.Look.Style.LastDust, by.Look.Style.LastDustSize);
                     break;
-                case CombatEventKind.FinisherBurst when by.Look.IsOfPaper:
+            }
+        }
+
+        private void ShowLastBlow(FighterState side, Traces by, Vector3 point, Vector3 through, Vector3 towardCamera)
+        {
+            switch (by.Look.Style.LastBlow)
+            {
+                case LastBlowLook.Glint:
                     Glint(point, through, _glint, 1f);
-                    RaiseDust(ground, Vector3.zero, 6, 1.6f);
                     break;
-                case CombatEventKind.FinisherBurst when by.Look.IsOfStone:
-                    // No light: the weight of the stone is the blow.
-                    RaiseDust(ground, Vector3.zero, 6, 1.8f);
-                    break;
-                case CombatEventKind.FinisherBurst when by.Look.IsElectric:
+                case LastBlowLook.StrikeDown:
                     // The lightning comes with the floor, a moment later.
-                    StrikeSpecial(point, Vector3.down, special, 1.5f);
+                    StrikeSpecial(point, Vector3.down, by.Color, 1.5f);
                     Discharge(by, point, Vector3.down, 1f, true);
                     break;
-                case CombatEventKind.FinisherBurst:
+                case LastBlowLook.Burst:
                     // A fighter who stores hits leaves no marks that could burst.
                     for (var i = 0; side.Data.Store == null && i < FighterState.MostMarks; i++)
-                        BurstMark(MarkPoints.World(target, i, towardCamera), 1.1f, special);
-                    var chest = MarkPoints.World(target, 0, towardCamera);
-                    Add(_flash, chest, Vector3.right, special, BurstFlash, BurstFlash, 10);
-                    AddPulse(chest, special, 0.4f, 4.6f, 36);
-                    RaiseDust(ground, Vector3.zero, 5, 1.5f);
+                        BurstMark(MarkPoints.World(side.Opponent, i, towardCamera), 1.1f, by.Color);
+                    var chest = MarkPoints.World(side.Opponent, 0, towardCamera);
+                    Add(_flash, chest, Vector3.right, by.Color, BurstFlash, BurstFlash, 10);
+                    AddPulse(chest, by.Color, 0.4f, 4.6f, 36);
                     break;
             }
         }
@@ -375,6 +372,12 @@ namespace Threnos.Game
         {
             Glint(point, way, color, strength);
             _sparks.Throw(point, way, SparkSpread, Mathf.RoundToInt(SpecialSparks * strength), SparkSpeed, color);
+        }
+
+        private void TakeLook(Traces side, StrikeLook look)
+        {
+            side.Look = look;
+            if (look.IsElectric) _arcs.Material = look.Style.Electricity;
         }
 
         /// <summary>The electricity that jumps off a hit, for a fighter who has it.</summary>
@@ -483,9 +486,7 @@ namespace Threnos.Game
                         MoveEffect.Grab or MoveEffect.Toss or MoveEffect.Burst or MoveEffect.Blades) &&
                     side.Frame > side.Move.Frames.Startup - StreakTicks &&
                     side.Frame <= side.Move.Frames.FirstActiveFrame,
-                // There the plates strike, from all sides, or the floor does, or paper.
-                FighterAction.Finisher => !traces.Look.IsElectric && !traces.Look.IsOfStone && !traces.Look.IsOfPaper &&
-                    StrikesSoon(side.Data.Finisher, side.Frame),
+                FighterAction.Finisher => traces.Look.Style.FinisherLeavesStreaks && StrikesSoon(side.Data.Finisher, side.Frame),
                 _ => false,
             };
 

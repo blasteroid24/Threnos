@@ -7,7 +7,7 @@ namespace Threnos.Game
     /// <summary>A moon beside the power bar. It waxes with the stored strike: a crescent for a light one, full for the
     /// most that can be kept.</summary>
     [UxmlElement]
-    internal sealed partial class StoreMoon : VisualElement
+    internal sealed partial class StoreMoon : VisualElement, IFighterSign
     {
         private const int Corners = 16;
         private const float EdgeWidth = 3f;
@@ -31,9 +31,9 @@ namespace Threnos.Game
         /// <summary>How full it is, from 0 to 1.</summary>
         public float Share => _share;
 
-        public void Reset() => Set(0f);
+        /// <summary>It waxes again from nothing.</summary>
+        public void Reset(FighterState side) => Set(0f);
 
-        /// <summary>Call once per combat tick.</summary>
         public void Tick(FighterState side) =>
             Set(Mathf.MoveTowards(_share, side.Stored / (float)side.Data.Store.Most, GlidePerTick));
 

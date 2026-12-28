@@ -4,11 +4,10 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>
-    /// What only a fighter with a moon sounds of: the stored strike that goes back, and the finisher that brings the moon down. It sits
-    /// on the fighter and not in the scene. <see cref="FightSounds"/> plays what every fighter has, and leaves to this what it
-    /// <see cref="Covers"/>.
+    /// What only a fighter with a moon sounds of: strikes that are stored, caught and sent back, the palm on the floor, and the finisher
+    /// that brings the moon down.
     /// </summary>
-    internal sealed class MoonSounds : MonoBehaviour
+    internal sealed class MoonSounds : FighterSounds
     {
         // The sounds were made for these times, in ticks.
         /// <summary>From where the hand is at the collar until the palm goes.</summary>
@@ -26,9 +25,16 @@ namespace Threnos.Game
         internal const float OwnVolume = 0.9f;
         private const float SwingVolume = 0.6f;
         private const float QuietestDraw = 0.5f;
+        private const float StoreVolume = 0.8f;
+        private const float HumVolume = 0.32f;
+        private const float QuietestHum = 0.45f;
+        private const float HumPerTick = 0.05f;
 
-        [SerializeField] private AudioSource _source;
-        [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
+        [SerializeField, Tooltip("Plays the hum as long as a strike is stored.")] private AudioSource _humSource;
+        [SerializeField, Tooltip("A guarded strike is stored.")] private AudioClip _store;
+        [SerializeField, Tooltip("The stored strike is knocked out.")] private AudioClip _lost;
+        [SerializeField, Tooltip("A strike is caught out of the air.")] private AudioClip _catch;
+        [SerializeField, Tooltip("The palm on the floor.")] private AudioClip _groundToll;
         [SerializeField, Tooltip("The hand pulls the stored strike out of the collar.")] private AudioClip _drawn;
         [SerializeField, Tooltip("A light strike goes back.")] private AudioClip _answerFaint;
         [SerializeField, Tooltip("A heavy strike goes back.")] private AudioClip _answerFull;
@@ -42,8 +48,6 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _moonBursts;
         [SerializeField, Tooltip("The pieces come down.")] private AudioClip _piecesRain;
         [SerializeField, Tooltip("It goes out in the open hand.")] private AudioClip _lastPiece;
-
-        private readonly SoundVersions _versions = new();
 
         internal static bool HasMoon(FighterData fighter) => fighter.Store != null;
 
@@ -84,16 +88,60 @@ namespace Threnos.Game
             return MoonCue.None;
         }
 
-        /// <summary>Call once per tick.</summary>
-        public void ShowTick(Fight fight, FighterState side)
+        /// <summary>A blow that hits all around. Resonance also reaches everybody, but by setting off marks.</summary>
+        internal static bool StrikesTheFloor(MoveData move) =>
+            move.Effect == MoveEffect.None && move.Hit.Box.Width >= move.Hit.Box.Reach;
+
+        /// <summary>The moon has no weight of its own under it, so that the thud and the toll of a knockout are clear.</summary>
+        public override float WeightUnderLastBlow => 1f;
+
+        public override bool CoversHit(FighterState side, MoveData move) => Covers(move) || StrikesTheFloor(move);
+
+        public override FallVolumes UnderFall(FighterState fallen) => CoversFall(fallen) ? FallVolumes.None : FallVolumes.Whole;
+
+        public override void ShowTick(Fight fight, FighterState side)
         {
-            if (fight.HasNewFrames) Show(CueOf(side), side);
+            if (fight.HasNewFrames) ShowMotion(side);
             for (var i = 0; i < fight.Events.Count; i++)
-                if (fight.Events[i].By == side) React(fight.Events[i]);
+                if (fight.Events[i].By == side) React(fight, fight.Events[i]);
+
+            // The player hears that something is stored without looking for the light. The other side's is only seen.
+            if (side == fight.Fighter) Hum(side);
         }
 
-        /// <summary>Ends what is still ringing.</summary>
-        public void Hush() => _source.Stop();
+        /// <summary>The hum goes on. It fades by itself when nothing is stored any more.</summary>
+        public override void BeginRound() => base.Hush();
+
+        public override void Hush()
+        {
+            base.Hush();
+            _humSource.Stop();
+        }
+
+        private void Hum(FighterState side)
+        {
+            var wanted = side.Stored == 0 || side.Health == 0
+                ? 0f
+                : HumVolume * Volume * Mathf.Lerp(QuietestHum, 1f, side.Stored / (float)side.Data.Store.Most);
+            if (wanted > 0f && !_humSource.isPlaying)
+            {
+                _humSource.volume = 0f;
+                _humSource.Play();
+            }
+
+            if (!_humSource.isPlaying) return;
+
+            _humSource.volume = Mathf.MoveTowards(_humSource.volume, wanted, HumPerTick);
+            if (_humSource.volume == 0f) _humSource.Stop();
+        }
+
+        private void ShowMotion(FighterState side)
+        {
+            // Heard when it goes off, whether it meets somebody or not.
+            if (side.Action == FighterAction.Attack && StrikesTheFloor(side.Move) && side.JustReached(side.Move.Frames.FirstActiveFrame))
+                Play(_groundToll, 1f);
+            Show(CueOf(side), side);
+        }
 
         private void Show(MoonCue cue, FighterState side)
         {
@@ -109,7 +157,7 @@ namespace Threnos.Game
                     Play(_moonRises, OwnVolume);
                     break;
                 case MoonCue.Swing:
-                    Play(_versions.Next(_swings), SwingVolume);
+                    PlayNext(_swings, SwingVolume);
                     break;
                 case MoonCue.MoonCracks:
                     Play(_moonCracks, OwnVolume);
@@ -129,10 +177,20 @@ namespace Threnos.Game
             }
         }
 
-        private void React(in CombatEvent combatEvent)
+        private void React(Fight fight, in CombatEvent combatEvent)
         {
             switch (combatEvent.Kind)
             {
+                // A caught strike is stored too, and the sound of the catch ends with that.
+                case CombatEventKind.HitStored when !WasCaught(fight, combatEvent.By):
+                    Play(_store, StoreVolume);
+                    break;
+                case CombatEventKind.HitCaught:
+                    Play(_catch, 1f);
+                    break;
+                case CombatEventKind.StoredHitLost when combatEvent.Move != null:
+                    Play(_lost, StoreVolume);
+                    break;
                 case CombatEventKind.FinisherStrike:
                     Play(combatEvent.Index < _blows.Length ? _blows[combatEvent.Index] : _moonSplits, OwnVolume);
                     break;
@@ -145,11 +203,16 @@ namespace Threnos.Game
         /// <summary>How much of what can be stored goes back.</summary>
         private static float ShareOf(FighterState side) => side.Returned / (float)side.Data.Store.Most;
 
-        private void Play(AudioClip clip, float volume) => _source.PlayOneShot(clip, volume * _volume);
+        private static bool WasCaught(Fight fight, FighterState by)
+        {
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].Kind == CombatEventKind.HitCaught && fight.Events[i].By == by) return true;
+            return false;
+        }
 
         private void Awake()
         {
-            if (_source == null || _blows.Length == 0 || _swings.Length == 0)
+            if (_humSource == null || _blows.Length == 0 || _swings.Length == 0)
                 throw new MissingReferenceException($"'{name}' misses sounds of the moon.");
         }
     }

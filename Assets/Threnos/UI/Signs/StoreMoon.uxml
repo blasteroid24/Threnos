@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Threnos.Game.StoreMoon class="moon" picking-mode="Ignore">
+        <Style src="StoreMoon.uss" />
+    </Threnos.Game.StoreMoon>
+</ui:UXML>

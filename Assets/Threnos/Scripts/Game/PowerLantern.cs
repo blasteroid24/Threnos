@@ -7,7 +7,7 @@ namespace Threnos.Game
     /// <summary>A small lantern beside the power bar. Its flame grows with the power, as in the lantern on the body, and with
     /// all of it the light breaks out at the sides: the finisher is ready. It is read by its shape, not only by its color.</summary>
     [UxmlElement]
-    internal sealed partial class PowerLantern : VisualElement
+    internal sealed partial class PowerLantern : VisualElement, IFighterSign
     {
         private const float GlidePerTick = 0.05f;
         private const float IronWidth = 3f;
@@ -71,7 +71,6 @@ namespace Threnos.Game
 
         public void Reset(FighterState side) => Share = ShareOf(side);
 
-        /// <summary>Call once per combat tick.</summary>
         public void Tick(FighterState side) => Share = Mathf.MoveTowards(_share, ShareOf(side), GlidePerTick);
 
         private static float ShareOf(FighterState side) => side.Power / (float)side.Data.MaxPower;

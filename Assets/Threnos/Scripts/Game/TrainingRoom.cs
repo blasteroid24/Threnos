@@ -85,6 +85,9 @@ namespace Threnos.Game
         /// <summary>Whether somebody who was called is still on the way.</summary>
         internal bool IsWaiting => _isMatch && !_stage.HasEverybody;
 
+        /// <summary>Behind the menu the player's fighter may not have arrived yet.</summary>
+        private bool HasFighter => !_isMatch || _stage.HasOwn;
+
         /// <summary>While true the buttons mean something else, but the fight goes on. Nobody can stop it for both.</summary>
         internal bool HearsNothing { private get; set; }
 
@@ -122,8 +125,8 @@ namespace Threnos.Game
             if (!StandsBy) throw new InvalidOperationException("Nobody can be swapped during a fight.");
 
             SetUp(index);
-            BuildHud();
             _stage.Call(_fighters[index].Scene, null);
+            BuildHud();
             ResetFight();
         }
 
@@ -153,6 +156,7 @@ namespace Threnos.Game
             if (_stage.Other == null)
             {
                 _opponentView = null;
+                _sounds.OpponentSounds = null;
 
                 // Whoever still knows a body keeps its clips in the memory.
                 if (_fighterView != null) _fighterView.Target = null;
@@ -161,12 +165,14 @@ namespace Threnos.Game
             if (_stage.Own == _fighterView) return;
 
             _fighterView = _stage.Own;
+            _sounds.FighterSounds = _fighterView == null ? null : _fighterView.Sounds;
             if (_fighterView == null) return;
 
             _fighterView.StandAside(MenuTurnDegrees);
             _fighterView.ResetTo(Fight, Fight.Fighter);
             _shownInMenu = Fight;
-            _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView);
+            _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView.StrikeStyle);
+            _hud.ShowSign(_fighterView.Sign, Fight.Fighter);
         }
 
         /// <summary>Puts the two of an online match in place, while nothing can be seen and after both have arrived. It begins by
@@ -189,7 +195,7 @@ namespace Threnos.Game
             BuildHud();
             LetOpponentIn();
             var opponent = _fighters[online.MatchOtherFighter];
-            if (opponent.OtherScene != _echoScene) _effects.OpponentLook = new StrikeLook(opponent.Light, _opponentView);
+            if (opponent.OtherScene != _echoScene) _effects.OpponentLook = new StrikeLook(opponent.Light, _opponentView.StrikeStyle);
             _sounds.Hush();
             _roundSounds.Hush();
             SetPaused(false);
@@ -199,7 +205,13 @@ namespace Threnos.Game
             StandsBy = false;
         }
 
-        private void BuildHud() => _hud.Build(Fight, _touchPad, _devTools, Match);
+        private void BuildHud()
+        {
+            _hud.Build(Fight, _touchPad, _devTools, Match);
+
+            // Whoever is still on the way brings the sign along.
+            _hud.ShowSign(HasFighter ? _fighterView.Sign : null, Fight.Fighter);
+        }
 
         private void OnEnable()
         {
@@ -211,7 +223,11 @@ namespace Threnos.Game
         private void Start()
         {
             BuildHud();
-            if (!_isMatch) _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView);
+            if (!_isMatch)
+            {
+                _effects.FighterLook = new StrikeLook(_fighters[Chosen].Light, _fighterView.StrikeStyle);
+                _sounds.FighterSounds = _fighterView.Sounds;
+            }
 
             // The arena waits for the player to choose something. The white room is only for us, and starts at once.
             if (_isMatch) StandBy();
@@ -249,6 +265,7 @@ namespace Threnos.Game
             _fighterView.Target = _opponentView;
             _opponentView.ResetTo(Fight, Fight.Opponent);
             _effects.OpponentLook = null;
+            _sounds.OpponentSounds = _opponentView.Sounds;
             _fighterView.TurnBack();
             _roomLight.IsBehindMenu = false;
         }
@@ -430,8 +447,8 @@ namespace Threnos.Game
 
         private void ResetViews()
         {
-            // Behind the menu they may not have arrived yet. Then this is done when they come.
-            if (!_isMatch || _stage.HasOwn)
+            // Otherwise this is done when they arrive.
+            if (HasFighter)
             {
                 _fighterView.ResetTo(Fight, Fight.Fighter);
                 _shownInMenu = Fight;

@@ -1,0 +1,11 @@
+/* What a counter fighter has stored. It is a shape that grows, so it can be read without its color. */
+.moon {
+    width: 48px;
+    height: 48px;
+    margin-top: -4px;
+    margin-left: 14px;
+    margin-right: auto;
+    --moon-dark: rgba(18, 18, 30, 0.8);
+    --moon-lit: rgb(222, 230, 255);
+    --moon-edge: rgba(190, 200, 230, 0.6);
+}

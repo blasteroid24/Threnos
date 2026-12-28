@@ -5,7 +5,7 @@ namespace Threnos.Game
 {
     /// <summary>The iron plates and the electricity of a fighter who strikes with magnets. <see cref="FightSounds"/> plays
     /// what every fighter has, and leaves the moves to this that <see cref="Covers"/>.</summary>
-    internal sealed class MagnetSounds : MonoBehaviour
+    internal sealed class MagnetSounds : FighterSounds
     {
         /// <summary>The sounds were made for these: the plates arrive this long after they left.</summary>
         internal const int PlatesOutTicks = 11;
@@ -37,10 +37,9 @@ namespace Threnos.Game
         // The common fall and blow sound at the same moment, and all of it together must not clip.
         internal const float LightningVolume = 0.85f;
         internal const float SlammedVolume = 0.4f;
+        internal const float FallVolumeUnderLightning = 0.45f;
         private const float FellVolume = 0.25f;
 
-        [SerializeField] private AudioSource _source;
-        [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
         [SerializeField, Tooltip("On top of every hit.")] private AudioClip[] _spark;
         [SerializeField, Tooltip("The plates fly out.")] private AudioClip _leave;
         [SerializeField, Tooltip("They fly back and clamp to her.")] private AudioClip _home;
@@ -55,8 +54,6 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Before each strike of the finisher.")] private AudioClip[] _circle;
         [SerializeField, Tooltip("Light to heavy: the strikes of the finisher.")] private AudioClip[] _strikes;
         [SerializeField, Tooltip("The end of the finisher, when it reaches the floor.")] private AudioClip _lightning;
-
-        private readonly SoundVersions _versions = new();
 
         /// <summary>Whether a move of this side sounds of iron and current and not of a limb.</summary>
         internal static bool Covers(MoveData move) =>
@@ -113,21 +110,21 @@ namespace Threnos.Game
             return isSlammed ? SlammedVolume : side.FellFromAir ? FellVolume : 0f;
         }
 
-        /// <summary>Call once per tick.</summary>
-        public void ShowTick(Fight fight)
-        {
-            if (fight.HasNewFrames)
-            {
-                ShowMotion(fight.Fighter);
-                ShowMotion(fight.Opponent);
-            }
+        public override bool CoversHit(FighterState side, MoveData move) => Covers(move);
 
-            for (var i = 0; i < fight.Events.Count; i++) React(fight.Events[i]);
+        public override FallVolumes UnderFall(FighterState fallen) =>
+            IsStruckByLightningNow(fallen) ? new FallVolumes(FallVolumeUnderLightning, 0f) : FallVolumes.Whole;
+
+        public override void ShowTick(Fight fight, FighterState side)
+        {
+            if (fight.HasNewFrames) ShowMotion(side);
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].By == side) React(fight.Events[i]);
         }
 
         private void ShowMotion(FighterState side)
         {
-            var landing = LandingOf(side);
+            var landing = LandingOf(side.Opponent);
             if (landing > 0f) Play(_land, landing);
 
             switch (CueOf(side))
@@ -161,8 +158,6 @@ namespace Threnos.Game
 
         private void React(in CombatEvent combatEvent)
         {
-            if (combatEvent.Move == null || !HasMagnets(combatEvent.By.Data)) return;
-
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
@@ -208,11 +203,5 @@ namespace Threnos.Game
         /// <summary>Which hit of a move with several lands on this frame, counted from 0.</summary>
         internal static int HitOf(MoveData move, int frame) =>
             move.Hits == 1 ? 0 : Mathf.Clamp((frame - move.Frames.FirstActiveFrame) / move.HitGap, 0, move.Hits - 1);
-
-        private static AudioClip StepAt(AudioClip[] steps, int index) => steps[Mathf.Min(index, steps.Length - 1)];
-
-        private void PlayNext(AudioClip[] versions, float volume) => Play(_versions.Next(versions), volume);
-
-        private void Play(AudioClip clip, float volume) => _source.PlayOneShot(clip, volume * _volume);
     }
 }

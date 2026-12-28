@@ -389,6 +389,8 @@ GameObject:
   - component: {fileID: 6497697506260211917}
   - component: {fileID: 1952581206751899606}
   - component: {fileID: 943805039084840553}
+  - component: {fileID: 9113181992032825780}
+  - component: {fileID: 2924100737587204597}
   m_Layer: 0
   m_Name: Tamsin
   m_TagString: Untagged
@@ -555,7 +557,17 @@ MonoBehaviour:
   _paper: {fileID: 0}
   _armSound: {fileID: 0}
   _moonfall: {fileID: 0}
-  _moonSounds: {fileID: 0}
+  _sounds: {fileID: 9113181992032825780}
+  _sign: {fileID: 9197481963319205126, guid: edfcc7df8c6f547198841a36d3d21de1, type: 3}
+  _strikeStyle:
+    _specialsSpark: 1
+    _finisherStartSparks: 1
+    _finisherSparks: 1
+    _finisherLeavesStreaks: 1
+    _lastBlow: 1
+    _lastDust: 5
+    _lastDustSize: 1.5
+    _electricity: {fileID: 0}
   _floorRing: {fileID: 0}
   _face: {fileID: 0}
   _shadow: {fileID: 3694763542818598427}
@@ -679,6 +691,150 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LanternFire
   _fire: {fileID: 2100000, guid: 224289e0c96c549f494f70818ac92996, type: 2}
+--- !u!114 &9113181992032825780
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7477891392252490641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bbdbcc90394e410ea645c53c9ffc2e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LanternSounds
+  _source: {fileID: 2924100737587204597}
+  _volume: 0.8
+  _cast:
+  - {fileID: 8300000, guid: b6311c200c3354a5594601a994e6a760, type: 3}
+  - {fileID: 8300000, guid: 9fd19e91854854100b2e16c38e931687, type: 3}
+  _pull:
+  - {fileID: 8300000, guid: 4180626f123014e43ad37ab4348a9478, type: 3}
+  - {fileID: 8300000, guid: 7e1f29032c577433b9fa1f306760031e, type: 3}
+  _hit:
+  - {fileID: 8300000, guid: 34f7a0606bb324db19f6b950b97586d1, type: 3}
+  - {fileID: 8300000, guid: 1ad1b22d30bb540f2842c70657fa50dc, type: 3}
+  _comesHome:
+  - {fileID: 8300000, guid: 344a14b7928484b8e90ca3b4d3600f7d, type: 3}
+  - {fileID: 8300000, guid: 331e94b7c892b44ee8167b7cbfd1ab0e, type: 3}
+  _lash: {fileID: 8300000, guid: bf0b86253ff7d445485f8efc12340716, type: 3}
+  _breath: {fileID: 8300000, guid: 38d715dc05ab3456c917b0a7fbcab38a, type: 3}
+  _burn:
+  - {fileID: 8300000, guid: 811e90a12f6ec45b395ae3038c2409e7, type: 3}
+  - {fileID: 8300000, guid: d1524b27e48034646abb09035c24220d, type: 3}
+  - {fileID: 8300000, guid: 89a5a30c2d7334871a8450a50953801b, type: 3}
+  _haul: {fileID: 8300000, guid: 88e057bd504c540d09500b848ae4887c, type: 3}
+  _slam: {fileID: 8300000, guid: 910e10a4b27b546b984425a77a62a93b, type: 3}
+  _swings:
+  - {fileID: 8300000, guid: 7238cab66a7eb495eb8d0341df8c67cd, type: 3}
+  - {fileID: 8300000, guid: 3fa64cfc5294c41d3996eebee6ead2f8, type: 3}
+  - {fileID: 8300000, guid: 4d3bfa35684764470a5b2d77d2df6d80, type: 3}
+  - {fileID: 8300000, guid: 20bc65be59fbe4de192a5671b35d30b5, type: 3}
+  _strikes:
+  - {fileID: 8300000, guid: 9319c190f0a7d4c57b5e152cb097e70b, type: 3}
+  - {fileID: 8300000, guid: ffd31690a1a4a4f9d946d1df2c2f6ac7, type: 3}
+  - {fileID: 8300000, guid: 842c05a679f234917ad371a1c70738ed, type: 3}
+  - {fileID: 8300000, guid: a8aba00961f0248c08d20398465b1134, type: 3}
+  _wind: {fileID: 8300000, guid: cf29224d3290f4b31a4d5f8bd893cd4b, type: 3}
+  _rush: {fileID: 8300000, guid: 418a265fd24eb42a1a07540246d5e2ff, type: 3}
+  _burst: {fileID: 8300000, guid: 8f40ef3837e4a4a97b7a3e5325b30370, type: 3}
+--- !u!82 &2924100737587204597
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7477891392252490641}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &8727608413878092849
 GameObject:
   m_ObjectHideFlags: 0

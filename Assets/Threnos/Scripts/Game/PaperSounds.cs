@@ -5,7 +5,7 @@ namespace Threnos.Game
 {
     /// <summary>The paper of a fighter who throws paper bombs: the bomb, the blades and the finisher.
     /// <see cref="FightSounds"/> plays what every fighter has, and leaves to this what it <see cref="Covers"/>.</summary>
-    internal sealed class PaperSounds : MonoBehaviour
+    internal sealed class PaperSounds : FighterSounds
     {
         // The sounds were made for these times, in ticks.
         /// <summary>A blade is heard this long before it arrives.</summary>
@@ -24,8 +24,6 @@ namespace Threnos.Game
         private const float StrikeVolume = 0.85f;
         internal const float GreatBurstVolume = 0.8f;
 
-        [SerializeField] private AudioSource _source;
-        [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
         [SerializeField, Tooltip("Sheets fold to a bomb in her hand.")] private AudioClip _bombFold;
         [SerializeField, Tooltip("The bomb leaves her hand.")] private AudioClip _bombThrow;
         [SerializeField, Tooltip("It holds on to somebody, or comes to lie.")] private AudioClip[] _bombStick;
@@ -45,9 +43,7 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _packetBursts;
         [SerializeField, Tooltip("The target comes down, and the paper after it.")] private AudioClip _crash;
 
-        private readonly SoundVersions _versions = new();
-        private int _swellsOfFighter;
-        private int _swellsOfOpponent;
+        private int _swells;
 
         internal static bool HasPaper(FighterData fighter) => fighter.Bomb != null;
 
@@ -55,7 +51,7 @@ namespace Threnos.Game
         internal static bool Covers(MoveData move) => move.Effect is MoveEffect.Blades or MoveEffect.Burst;
 
         /// <summary>Whether the move sounds of paper instead of the whoosh of a limb.</summary>
-        internal static bool CoversSwing(MoveData move) => move.Effect is MoveEffect.Toss or MoveEffect.Burst or MoveEffect.Blades;
+        internal static bool HasOwnSwing(MoveData move) => move.Effect is MoveEffect.Toss or MoveEffect.Burst or MoveEffect.Blades;
 
         /// <summary>What can be heard on this frame of a side, whether it meets somebody or not.</summary>
         internal static PaperCue CueOf(FighterState side)
@@ -102,25 +98,22 @@ namespace Threnos.Game
             return -1;
         }
 
-        /// <summary>Call once per tick.</summary>
-        public void ShowTick(Fight fight)
-        {
-            if (fight.HasNewFrames)
-            {
-                ShowMotion(fight.Fighter, ref _swellsOfFighter);
-                ShowMotion(fight.Opponent, ref _swellsOfOpponent);
-            }
+        public override bool CoversHit(FighterState side, MoveData move) => Covers(move);
 
-            for (var i = 0; i < fight.Events.Count; i++) React(fight.Events[i]);
+        public override bool CoversSwing(FighterState side, MoveData move) => HasOwnSwing(move);
+
+        public override void ShowTick(Fight fight, FighterState side)
+        {
+            if (fight.HasNewFrames) ShowMotion(side);
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].By == side) React(fight.Events[i]);
         }
 
-        private void ShowMotion(FighterState side, ref int swells)
+        private void ShowMotion(FighterState side)
         {
-            if (!HasPaper(side.Data)) return;
-
             var now = PaperPath.SwellsOf(side.Bomb, side.Data.Bomb);
-            if (now > swells) Play(_bombSwell[Mathf.Min(now, _bombSwell.Length) - 1], SwellVolume);
-            swells = now;
+            if (now > _swells) Play(_bombSwell[Mathf.Min(now, _bombSwell.Length) - 1], SwellVolume);
+            _swells = now;
 
             switch (CueOf(side))
             {
@@ -146,7 +139,7 @@ namespace Threnos.Game
                     Play(_packetCloses, 1f);
                     break;
                 case PaperCue.PacketCracks:
-                    Play(_packetCracks[Mathf.Min(CrackAt(side.Data.Finisher, side.Frame), _packetCracks.Length - 1)], 1f);
+                    Play(StepAt(_packetCracks, CrackAt(side.Data.Finisher, side.Frame)), 1f);
                     break;
                 case PaperCue.TargetCrashes:
                     Play(_crash, CrashVolume);
@@ -156,8 +149,6 @@ namespace Threnos.Game
 
         private void React(in CombatEvent combatEvent)
         {
-            if (!HasPaper(combatEvent.By.Data)) return;
-
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.BombThrown:
@@ -182,16 +173,12 @@ namespace Threnos.Game
                     Play(_gone, 1f);
                     break;
                 case CombatEventKind.FinisherStrike:
-                    Play(_strikes[Mathf.Min(combatEvent.Index, _strikes.Length - 1)], StrikeVolume);
+                    Play(StepAt(_strikes, combatEvent.Index), StrikeVolume);
                     break;
                 case CombatEventKind.FinisherBurst:
                     Play(_packetBursts, GreatBurstVolume);
                     break;
             }
         }
-
-        private void PlayNext(AudioClip[] versions, float volume) => Play(_versions.Next(versions), volume);
-
-        private void Play(AudioClip clip, float volume) => _source.PlayOneShot(clip, volume * _volume);
     }
 }

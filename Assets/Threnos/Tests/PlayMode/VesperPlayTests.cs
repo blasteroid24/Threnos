@@ -105,14 +105,16 @@ namespace Threnos.Tests
         public IEnumerator OnlyVesper_HasTheMoon_AndHisOwnPageOfMoves()
         {
             yield return null;
-            Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Q<StoreMoon>(), Is.Null);
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(_panel.Q("moves-vesper-lune").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
 
             Press("fighter-1");
             yield return null;
+            while (_room.IsWaiting) yield return null;
+            yield return null;
             Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-            Assert.That(_panel.Q("power-lantern").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Q("power-lantern"), Is.Null);
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             var page = _panel.Q("moves-vesper-lune");
             Assert.That(page.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
@@ -144,7 +146,7 @@ namespace Threnos.Tests
         {
             yield return Fight();
             var moon = _panel.Q<StoreMoon>();
-            var hum = Object.FindAnyObjectByType<FightSounds>().GetComponentsInChildren<AudioSource>()
+            var hum = _room.FighterView.GetComponentsInChildren<AudioSource>()
                 .Single(source => source.clip != null && source.clip.name == "vesper-hum");
             Assert.That((MoonLight(), moon.Share, hum.isPlaying), Is.EqualTo((0f, 0f, false)));
 

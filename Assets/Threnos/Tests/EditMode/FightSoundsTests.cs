@@ -21,7 +21,7 @@ namespace Threnos.Tests
         [Test]
         public void OnlyGroundToll_StrikesTheFloor()
         {
-            var floor = Fighters.SelectMany(Moves).Where(FightSounds.StrikesTheFloor).Select(move => move.Id);
+            var floor = Fighters.SelectMany(Moves).Where(MoonSounds.StrikesTheFloor).Select(move => move.Id);
             Assert.That(floor, Is.EqualTo(new[] { "ground-toll" }));
         }
 
@@ -71,7 +71,7 @@ namespace Threnos.Tests
             Assert.That(versions.Next(steps), Is.SameAs(steps[0]));
         }
 
-        private static bool HasItsOwnSound(MoveData move) => FightSounds.StrikesTheFloor(move) ||
+        private static bool HasItsOwnSound(MoveData move) => MoonSounds.StrikesTheFloor(move) ||
             move.Effect is MoveEffect.Catch or MoveEffect.Detonate or MoveEffect.Return;
 
         private static AudioClip[] Clips() =>

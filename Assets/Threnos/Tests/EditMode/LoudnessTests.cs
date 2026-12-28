@@ -31,11 +31,11 @@ namespace Threnos.Tests
 
         private static object[] FinisherEnds() => new object[]
         {
-            new object[] { "Marrow", new[] { ("special-final", FightSounds.LastBlowVolume), ("kick-heavy-1", FightSounds.UnderLastBlowVolume), ("thud-1", 1f) } },
+            new object[] { "Marrow", new[] { ("special-final", MarkSounds.LastBlowVolume), ("kick-heavy-1", MarkSounds.HitUnderLastBlowVolume), ("thud-1", 1f) } },
             new object[] { "Vesper", new[] { ("vesper-moonburst", MoonSounds.OwnVolume), ("thud-1", 1f) } },
             new object[] { "Tamsin", new[] { ("tamsin-every-lamp", LanternSounds.BurstVolume), ("thud-1", FightSounds.UnderOwnSound) } },
             new object[] { "Bako", new[] { ("bako-keystone", StoneSounds.KeystoneVolume), ("thud-1", FightSounds.UnderOwnSound) } },
-            new object[] { "Isolde", new[] { ("isolde-lightning", MagnetSounds.LightningVolume), ("isolde-land", MagnetSounds.SlammedVolume), ("fall-stone-1", FightSounds.FallVolumeUnderLightning) } },
+            new object[] { "Isolde", new[] { ("isolde-lightning", MagnetSounds.LightningVolume), ("isolde-land", MagnetSounds.SlammedVolume), ("fall-stone-1", MagnetSounds.FallVolumeUnderLightning) } },
             new object[] { "Oriel", new[] { ("oriel-packet-burst", PaperSounds.GreatBurstVolume), ("thud-1", FightSounds.UnderOwnSound) } },
         };
 

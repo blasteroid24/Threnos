@@ -41,6 +41,7 @@ namespace Threnos.Game
         private uint _dice = 2463534242;
         private int _next;
 
+        /// <param name="material">Null when it comes later, see <see cref="Material"/>.</param>
         /// <param name="poolSize">How many lines there can be at once. The oldest one gives way.</param>
         public Arcs(Transform parent, Material material, int poolSize = UsualPoolSize)
         {
@@ -81,6 +82,12 @@ namespace Threnos.Game
             _renderer.shadowCastingMode = ShadowCastingMode.Off;
             _renderer.receiveShadows = false;
             _renderer.enabled = false;
+        }
+
+        /// <summary>Everybody who has electricity brings what it is drawn with.</summary>
+        public Material Material
+        {
+            set => _renderer.sharedMaterial = value;
         }
 
         /// <summary>How many lines can be seen now.</summary>

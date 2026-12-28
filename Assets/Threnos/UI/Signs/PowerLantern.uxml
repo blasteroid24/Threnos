@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Threnos.Game.PowerLantern name="power-lantern" class="lantern" picking-mode="Ignore">
+        <Style src="PowerLantern.uss" />
+    </Threnos.Game.PowerLantern>
+</ui:UXML>

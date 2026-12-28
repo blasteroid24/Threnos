@@ -22,6 +22,7 @@ namespace Threnos.Tests
 
         private static readonly (string Field, string Sound)[] Single =
         {
+            ("_store", "vesper-store"), ("_lost", "vesper-lost"), ("_catch", "vesper-catch"), ("_groundToll", "vesper-ground-toll"),
             ("_drawn", "vesper-draw"), ("_answerFaint", "vesper-answer-faint"), ("_answerFull", "vesper-answer-full"),
             ("_moonRises", "vesper-moon-rises"), ("_moonCracks", "vesper-moon-cracks"), ("_moonSplits", "vesper-moon-splits"),
             ("_lightReturns", "vesper-light-returns"), ("_moonFalls", "vesper-moon-falls"), ("_moonBursts", "vesper-moonburst"),
@@ -132,9 +133,8 @@ namespace Threnos.Tests
                     Assert.That(list.GetArrayElementAtIndex(i).objectReferenceValue, Is.SameAs(Clip($"{sound}-{i + 1}")), field);
             }
 
-            Assert.That(
-                new SerializedObject(figure.GetComponent<FighterView>()).FindProperty("_moonSounds").objectReferenceValue,
-                Is.SameAs(figure.GetComponent<MoonSounds>()));
+            var hum = (AudioSource)wired.FindProperty("_humSource").objectReferenceValue;
+            Assert.That((hum.clip.name, hum.playOnAwake, hum.loop, hum.spatialBlend, hum.volume), Is.EqualTo(("vesper-hum", false, true, 0f, 0f)));
             var source = (AudioSource)wired.FindProperty("_source").objectReferenceValue;
             Assert.That((source.playOnAwake, source.loop, source.spatialBlend, source.volume), Is.EqualTo((false, false, 0f, 1f)));
         }

@@ -5,7 +5,6 @@ using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools.Constraints;
 using Is = NUnit.Framework.Is;
@@ -77,7 +76,7 @@ namespace Threnos.Tests
         [Test]
         public void OnlyWhatHasASoundOnItsWay_LosesTheWhoosh() =>
             Assert.That(
-                _fight.Fighter.Data.Moves.Where(move => StoneSounds.CoversSwing(_fight.Fighter, move)).Select(move => move.Id),
+                _fight.Fighter.Data.Moves.Where(move => StoneSounds.HasOwnSwing(_fight.Fighter, move)).Select(move => move.Id),
                 Is.EquivalentTo(new[] { "low-sweep", "two-stones", "boulder" }));
 
         [Test]
@@ -210,12 +209,12 @@ namespace Threnos.Tests
                     foreach (var distance in new[] { Near, Far })
                     {
                         WalkTo(distance);
-                        Press(press, () => sounds.ShowTick(_fight));
+                        Press(press, () => sounds.ShowTick(_fight, _fight.Fighter));
                     }
                 }
 
                 _fight = Fight.Duel(Load("marrow-quill"), Load("bako-thorne"));
-                for (var i = 0; i < 40 && !_fight.Opponent.IsBare; i++) BreakAPart(() => sounds.ShowTick(_fight));
+                for (var i = 0; i < 40 && !_fight.Opponent.IsBare; i++) BreakAPart(() => sounds.ShowTick(_fight, _fight.Opponent));
                 Assert.That(_fight.Opponent.IsBare, Is.True);
 
                 _fight = Fight.Duel(Load("bako-thorne"), Load("marrow-quill"));
@@ -223,10 +222,10 @@ namespace Threnos.Tests
                 for (var i = 0; i < 30; i++)
                 {
                     _fight.Tick(i == 0 ? Input(FighterButtons.Special | FighterButtons.Down) : default);
-                    sounds.ShowTick(_fight);
+                    sounds.ShowTick(_fight, _fight.Fighter);
                 }
 
-                Assert.That(() => sounds.ShowTick(_fight), Is.Not.AllocatingGCMemory());
+                Assert.That(() => sounds.ShowTick(_fight, _fight.Fighter), Is.Not.AllocatingGCMemory());
             }
             finally
             {
@@ -234,45 +233,27 @@ namespace Threnos.Tests
             }
         }
 
-        [TestCase("Fight")]
-        [TestCase("TrainingRoom")]
-        public void EverySound_IsInTheScene_AndStopsWithTheOthers(string scene)
+        [Test]
+        public void EverySound_IsOnTheFighter()
         {
-            var opened = EditorSceneManager.OpenScene($"Assets/Threnos/Scenes/{scene}.unity", OpenSceneMode.Additive);
-            try
+            var sounds = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Threnos/Prefabs/Bako.prefab").GetComponent<StoneSounds>();
+            var used = new List<string>();
+            var field = new SerializedObject(sounds).GetIterator();
+            while (field.Next(true))
             {
-                var found = opened.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<StoneSounds>(true)).ToArray();
-                Assert.That(found, Has.Length.EqualTo(1), "StoneSounds is not in the scene yet.");
-                var used = new List<string>();
-                var field = new SerializedObject(found[0]).GetIterator();
-                while (field.Next(true))
-                {
-                    if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
+                if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
 
-                    Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
-                    if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);
-                }
-
-                var wired = new SerializedObject(found[0]);
-                var pull = (AudioSource)wired.FindProperty("_pullSource").objectReferenceValue;
-                Assert.That(pull.playOnAwake, Is.False);
-                Assert.That(pull.loop, Is.False);
-                Assert.That(pull.spatialBlend, Is.EqualTo(0f));
-                used.Add(pull.clip.name);
-                Assert.That(used, Is.EquivalentTo(MadeSounds()));
-
-                var common = new SerializedObject(
-                    opened.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FightSounds>(true)).Single());
-                Assert.That(common.FindProperty("_stone").objectReferenceValue, Is.SameAs(found[0]));
-                Assert.That(
-                    wired.FindProperty("_source").objectReferenceValue,
-                    Is.SameAs(common.FindProperty("_source").objectReferenceValue), "FightSounds.Hush stops only its own source.");
-                Assert.That(pull, Is.Not.SameAs(common.FindProperty("_source").objectReferenceValue));
+                Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
+                if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);
             }
-            finally
-            {
-                EditorSceneManager.CloseScene(opened, true);
-            }
+
+            var pull = (AudioSource)new SerializedObject(sounds).FindProperty("_pullSource").objectReferenceValue;
+            Assert.That(pull.playOnAwake, Is.False);
+            Assert.That(pull.loop, Is.False);
+            Assert.That(pull.spatialBlend, Is.EqualTo(0f));
+            used.Add(pull.clip.name);
+            Assert.That(used, Is.EquivalentTo(MadeSounds()));
+            Assert.That(pull, Is.Not.SameAs(new SerializedObject(sounds).FindProperty("_source").objectReferenceValue));
         }
 
         private static StoneSounds Wired(GameObject made)

@@ -5,7 +5,7 @@ namespace Threnos.Game
 {
     /// <summary>The stone hand and the armor of a fighter of stone, the throws, and the rock out of the floor.
     /// <see cref="FightSounds"/> plays what every fighter has, and leaves to this what it <see cref="Covers"/>.</summary>
-    internal sealed class StoneSounds : MonoBehaviour
+    internal sealed class StoneSounds : FighterSounds
     {
         // The sounds were made for these times, in ticks.
         /// <summary>The scrape is loudest this long after it starts, when the hand goes through somebody.</summary>
@@ -52,10 +52,8 @@ namespace Threnos.Game
         private const float ThrownVolume = 0.6f;
         internal const float KeystoneVolume = 0.72f;
 
-        [SerializeField] private AudioSource _source;
         [SerializeField, Tooltip("Its clip is the boulder that is pulled out. On its own, because it stops when he is hit.")]
         private AudioSource _pullSource;
-        [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
         [SerializeField, Tooltip("The stone hand meets a body.")] private AudioClip[] _hand;
         [SerializeField, Tooltip("Stone meets a guard.")] private AudioClip[] _guarded;
         [SerializeField] private AudioClip[] _boot;
@@ -81,11 +79,8 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _keystone;
         [SerializeField, Tooltip("After the end of the finisher.")] private AudioClip _archFalls;
 
-        private readonly SoundVersions _versions = new();
-        private readonly RockEnds _fighterRocks = new();
-        private readonly RockEnds _opponentRocks = new();
-        private bool _hadFighterRock;
-        private bool _hadOpponentRock;
+        private readonly RockEnds _rocks = new();
+        private bool _hadRock;
 
         /// <summary>Ticks until a part is heard breaking off, or 0.</summary>
         private int _crackIn;
@@ -98,7 +93,7 @@ namespace Threnos.Game
         internal static bool Covers(FighterState side, MoveData move) => BlowOf(side, move) != StoneBlow.None;
 
         /// <summary>Whether it has a sound of its own on the way to its hit, instead of the whoosh of a limb.</summary>
-        internal static bool CoversSwing(FighterState side, MoveData move) =>
+        internal static bool HasOwnSwing(FighterState side, MoveData move) =>
             BlowOf(side, move) is StoneBlow.Block or StoneBlow.Boulder || Scrapes(side, move);
 
         /// <summary>Stone that has broken off is not heard any more.</summary>
@@ -176,27 +171,28 @@ namespace Threnos.Game
         private static bool WasGrabbed(FighterState side) =>
             side.Action == FighterAction.Down && side.HitBy?.Effect == MoveEffect.Grab && HasStone(side.Opponent.Data);
 
-        /// <summary>Call once per tick.</summary>
-        public void ShowTick(Fight fight)
-        {
-            if (fight.HasNewFrames)
-            {
-                ShowMotion(fight.Fighter, ref _hadFighterRock);
-                ShowMotion(fight.Opponent, ref _hadOpponentRock);
-            }
+        public override bool CoversHit(FighterState side, MoveData move) => Covers(side, move);
 
-            if (_fighterRocks.BreaksNow(fight, fight.Fighter)) PlayNext(_burst, BurstVolume);
-            if (_opponentRocks.BreaksNow(fight, fight.Opponent)) PlayNext(_burst, BurstVolume);
-            if (_pullSource.isPlaying && !PullsBoulder(fight.Fighter) && !PullsBoulder(fight.Opponent)) _pullSource.Stop();
+        public override bool CoversSwing(FighterState side, MoveData move) => HasOwnSwing(side, move);
+
+        public override FallVolumes UnderFall(FighterState fallen) =>
+            IsThrownDownNow(fallen) ? FallVolumes.Whole.WithoutWeight : FallVolumes.Whole;
+
+        public override void ShowTick(Fight fight, FighterState side)
+        {
+            if (fight.HasNewFrames) ShowMotion(side);
+            if (_rocks.BreaksNow(fight, side)) PlayNext(_burst, BurstVolume);
+            if (_pullSource.isPlaying && !PullsBoulder(side)) _pullSource.Stop();
 
             // Before the events, so that a new crack waits its whole time.
             Crack();
-            for (var i = 0; i < fight.Events.Count; i++) React(fight.Events[i]);
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].By == side) React(fight.Events[i]);
         }
 
-        /// <summary>Ends what is still ringing on its own source.</summary>
-        public void Hush()
+        public override void Hush()
         {
+            base.Hush();
             _pullSource.Stop();
             _crackIn = 0;
         }
@@ -204,17 +200,18 @@ namespace Threnos.Game
         private static bool PullsBoulder(FighterState side) =>
             side.Action == FighterAction.Attack && BlowOf(side, side.Move) == StoneBlow.Boulder;
 
-        private void ShowMotion(FighterState side, ref bool hadRock)
+        private void ShowMotion(FighterState side)
         {
             var isHit = side.Action is FighterAction.HitStun or FighterAction.Airborne or FighterAction.Caught or FighterAction.Down;
-            if (hadRock && isHit) PlayNext(_burst, BurstVolume);
-            hadRock = HoldsRock(side);
+            if (_hadRock && isHit) PlayNext(_burst, BurstVolume);
+            _hadRock = HoldsRock(side);
 
             if (HasPassingBlock(side)) Play(_blockPasses, BlockPassesVolume);
-            if (IsHeavedNow(side)) Play(_heave, 1f);
-            if (IsThrownDownNow(side))
+            var thrown = side.Opponent;
+            if (IsHeavedNow(thrown)) Play(_heave, 1f);
+            if (IsThrownDownNow(thrown))
             {
-                if (side.HitBy.PullTo < 0) Play(_thrown, ThrownVolume);
+                if (thrown.HitBy.PullTo < 0) Play(_thrown, ThrownVolume);
                 else Play(_slam, SlamVolume);
             }
 
@@ -230,7 +227,7 @@ namespace Threnos.Game
                     Play(_blocksRise, BlocksRiseVolume);
                     break;
                 case StoneCue.BoulderPull:
-                    _pullSource.volume = _volume;
+                    _pullSource.volume = Volume;
                     _pullSource.Play();
                     break;
                 case StoneCue.Dust:
@@ -256,8 +253,6 @@ namespace Threnos.Game
         private void React(in CombatEvent combatEvent)
         {
             var by = combatEvent.By;
-            if (combatEvent.Move == null || !HasStone(by.Data)) return;
-
             switch (combatEvent.Kind)
             {
                 case CombatEventKind.HitLanded:
@@ -330,11 +325,5 @@ namespace Threnos.Game
                     break;
             }
         }
-
-        private static AudioClip StepAt(AudioClip[] steps, int index) => steps[Mathf.Min(index, steps.Length - 1)];
-
-        private void PlayNext(AudioClip[] versions, float volume) => Play(_versions.Next(versions), volume);
-
-        private void Play(AudioClip clip, float volume) => _source.PlayOneShot(clip, volume * _volume);
     }
 }

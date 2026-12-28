@@ -6,7 +6,6 @@ using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools.Constraints;
 using Is = NUnit.Framework.Is;
@@ -90,7 +89,7 @@ namespace Threnos.Tests
         {
             Assert.That(Oriel.Data.Moves.Where(PaperSounds.Covers).Select(move => move.Id), Is.EquivalentTo(new[] { "burst", "paper-blades" }));
             Assert.That(
-                Oriel.Data.Moves.Where(PaperSounds.CoversSwing).Select(move => move.Id),
+                Oriel.Data.Moves.Where(PaperSounds.HasOwnSwing).Select(move => move.Id),
                 Is.EquivalentTo(new[] { "paper-bomb", "burst", "paper-blades" }));
         }
 
@@ -104,7 +103,7 @@ namespace Threnos.Tests
             _fight = Fight.Duel(Load(fighter), Load(fighter));
             WalkUp();
             Assert.That(PaperSounds.HasPaper(_fight.Fighter.Data), Is.False);
-            Assert.That(_fight.Fighter.Data.Moves.Where(move => PaperSounds.CoversSwing(move)), Is.Empty);
+            Assert.That(_fight.Fighter.Data.Moves.Where(move => PaperSounds.HasOwnSwing(move)), Is.Empty);
             foreach (var press in new[] { FighterButtons.Special, FighterButtons.Palm, FighterButtons.Special | FighterButtons.Down })
                 Assert.That(CuesAfter(press), Is.Empty);
         }
@@ -124,12 +123,12 @@ namespace Threnos.Tests
                     Press(press);
                     for (var i = 0; i < 260; i++)
                     {
-                        sounds.ShowTick(_fight);
+                        sounds.ShowTick(_fight, _fight.Fighter);
                         _fight.Tick(default);
                     }
                 }
 
-                Assert.That(() => sounds.ShowTick(_fight), Is.Not.AllocatingGCMemory());
+                Assert.That(() => sounds.ShowTick(_fight, _fight.Fighter), Is.Not.AllocatingGCMemory());
             }
             finally
             {
@@ -137,41 +136,24 @@ namespace Threnos.Tests
             }
         }
 
-        [TestCase("Fight")]
-        [TestCase("TrainingRoom")]
-        public void EverySound_IsInTheScene_AndStopsWithTheOthers(string scene)
+        [Test]
+        public void EverySound_IsOnTheFighter()
         {
-            var opened = EditorSceneManager.OpenScene($"Assets/Threnos/Scenes/{scene}.unity", OpenSceneMode.Additive);
-            try
+            var figure = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Threnos/Prefabs/Oriel.prefab");
+            var wired = new SerializedObject(figure.GetComponent<PaperSounds>());
+            foreach (var (field, sound) in Single)
+                Assert.That(wired.FindProperty(field).objectReferenceValue, Is.SameAs(Clip(sound)), field);
+            foreach (var (field, sound, count) in Several)
             {
-                var found = opened.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PaperSounds>(true)).ToArray();
-                Assert.That(found, Has.Length.EqualTo(1));
-                var wired = new SerializedObject(found[0]);
-                foreach (var (field, sound) in Single)
-                    Assert.That(wired.FindProperty(field).objectReferenceValue, Is.SameAs(Clip(sound)), field);
-                foreach (var (field, sound, count) in Several)
-                {
-                    var list = wired.FindProperty(field);
-                    Assert.That(list.arraySize, Is.EqualTo(count), field);
-                    for (var i = 0; i < count; i++)
-                        Assert.That(list.GetArrayElementAtIndex(i).objectReferenceValue, Is.SameAs(Clip($"{sound}-{i + 1}")), field);
-                }
-
-                var made = AssetDatabase.FindAssets("oriel- t:AudioClip", new[] { Audio })
-                    .Select(guid => Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
-                Assert.That(made.Count(), Is.EqualTo(Single.Length + Several.Sum(several => several.Count)), "No sound is left over.");
-
-                var common = new SerializedObject(
-                    opened.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<FightSounds>(true)).Single());
-                Assert.That(common.FindProperty("_paper").objectReferenceValue, Is.SameAs(found[0]));
-                Assert.That(
-                    wired.FindProperty("_source").objectReferenceValue,
-                    Is.SameAs(common.FindProperty("_source").objectReferenceValue), "FightSounds.Hush stops only its own source.");
+                var list = wired.FindProperty(field);
+                Assert.That(list.arraySize, Is.EqualTo(count), field);
+                for (var i = 0; i < count; i++)
+                    Assert.That(list.GetArrayElementAtIndex(i).objectReferenceValue, Is.SameAs(Clip($"{sound}-{i + 1}")), field);
             }
-            finally
-            {
-                EditorSceneManager.CloseScene(opened, true);
-            }
+
+            var made = AssetDatabase.FindAssets("oriel- t:AudioClip", new[] { Audio })
+                .Select(guid => Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
+            Assert.That(made.Count(), Is.EqualTo(Single.Length + Several.Sum(several => several.Count)), "No sound is left over.");
         }
 
         private static PaperSounds Wired(GameObject made)

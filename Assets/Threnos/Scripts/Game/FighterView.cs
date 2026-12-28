@@ -1,6 +1,7 @@
 using System.Linq;
 using Threnos.Combat;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Threnos.Game
 {
@@ -103,7 +104,9 @@ namespace Threnos.Game
         [SerializeField, Tooltip("Optional. Bombs, blades and copies of folded paper.")] private PaperSpecials _paper;
         [SerializeField, Tooltip("Optional. A stored hit that runs along the arms.")] private ArmSound _armSound;
         [SerializeField, Tooltip("Optional. A finisher that brings the moon down.")] private Moonfall _moonfall;
-        [SerializeField, Tooltip("Optional. What only this fighter sounds of.")] private MoonSounds _moonSounds;
+        [SerializeField, Tooltip("What only this fighter sounds of.")] private FighterSounds _sounds;
+        [SerializeField, Tooltip("Optional. A small picture beside the power bar, made of one element.")] private VisualTreeAsset _sign;
+        [SerializeField, Tooltip("What the common effects of a hit look like.")] private StrikeStyle _strikeStyle;
         [SerializeField, Tooltip("Optional. Rings on the floor around a move that strikes it.")] private FloorRing _floorRing;
         [SerializeField, Tooltip("Optional. Expressions.")] private FaceShapes _face;
         [SerializeField, Tooltip("Optional. Stays flat on the floor when the body falls.")] private Transform _shadow;
@@ -205,17 +208,14 @@ namespace Threnos.Game
         /// <summary>The dark patch at the feet, which every arena colors in its own way. Null when there is none.</summary>
         public Renderer SoftShadow => _shadow == null ? null : _shadow.GetComponentInChildren<Renderer>(true);
 
-        /// <summary>Whether the specials are fire.</summary>
-        public bool Burns => _fire != null;
+        /// <summary>What only this fighter sounds of. <see cref="FightSounds"/> plays it together with the rest.</summary>
+        public FighterSounds Sounds => _sounds;
 
-        /// <summary>Whether every hit gives off electricity.</summary>
-        public bool IsElectric => _arcs != null;
+        /// <summary>What only this fighter shows beside the power bar. Null for a fighter who needs nothing there.</summary>
+        public VisualTreeAsset Sign => _sign;
 
-        /// <summary>Whether the specials are rock, which brings its own splinters and dust.</summary>
-        public bool IsOfStone => _stone != null;
-
-        /// <summary>Whether the specials are paper, which brings its own scraps.</summary>
-        public bool IsOfPaper => _paper != null;
+        /// <summary>What <see cref="HitEffects"/> adds to the hits.</summary>
+        public StrikeStyle StrikeStyle => _strikeStyle;
 
         /// <summary>Meters above the heads that the camera has to show, for something that is up there.</summary>
         public float Headroom => _stone == null ? 0f : _stone.Headroom;
@@ -307,7 +307,7 @@ namespace Threnos.Game
             if (_stone != null) _stone.ResetTo(side);
             if (_armSound != null) _armSound.Forget();
             if (_moonfall != null) _moonfall.Forget();
-            if (_moonSounds != null) _moonSounds.Hush();
+            if (_sounds != null) _sounds.BeginRound();
             if (_floorRing != null) _floorRing.Forget();
             if (_face != null) _face.Forget();
             PlaceShadow();
@@ -369,7 +369,6 @@ namespace Threnos.Game
                 _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
             if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body);
             if (_moonfall != null) _moonfall.Tick(fight, side, _shownFrame, _pace, _finisher.StandOff, _body);
-            if (_moonSounds != null) _moonSounds.ShowTick(fight, side);
             if (_floorRing != null) _floorRing.Tick(fight, side, StrikePoint);
             if (_paper == null) return;
 

@@ -135,44 +135,6 @@
     --bar-shine: rgba(255, 255, 255, 0.12);
 }
 
-/* What a counter fighter has stored. It is a shape that grows, so it can be read without its color. */
-.moon {
-    width: 48px;
-    height: 48px;
-    margin-top: -4px;
-    margin-left: 14px;
-    margin-right: auto;
-    --moon-dark: rgba(18, 18, 30, 0.8);
-    --moon-lit: rgb(222, 230, 255);
-    --moon-edge: rgba(190, 200, 230, 0.6);
-}
-
-/* The power of a fighter with a lantern: its flame grows, and at full power it shines out at the sides. */
-.lantern {
-    width: 50px;
-    height: 68px;
-    margin-top: 6px;
-    margin-left: 20px;
-    margin-right: auto;
-    --lantern-glass: rgba(18, 18, 30, 0.8);
-    --lantern-iron: rgb(196, 160, 112);
-    --lantern-flame: rgb(255, 132, 40);
-    --lantern-core: rgb(255, 232, 160);
-}
-
-/* The paper bomb of a fighter who folds one: ready, out, or being folded again. */
-.sheet {
-    width: 50px;
-    height: 50px;
-    margin-top: -4px;
-    margin-left: 14px;
-    margin-right: auto;
-    --sheet-paper: rgb(240, 234, 220);
-    --sheet-inside: rgb(226, 112, 92);
-    --sheet-dark: rgba(18, 18, 30, 0.8);
-    --sheet-edge: rgba(240, 234, 220, 0.6);
-}
-
 /* The color of the opponent's specials and of the light in its guards. */
 .bar--opponent {
     --bar-fill: var(--ember);

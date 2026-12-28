@@ -5,7 +5,6 @@ using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools.Constraints;
 using Is = NUnit.Framework.Is;
@@ -131,42 +130,24 @@ namespace Threnos.Tests
             }, Is.Not.AllocatingGCMemory());
         }
 
-        [TestCase("Fight")]
-        [TestCase("TrainingRoom")]
-        public void EverySound_IsInTheScene_AndStopsWithTheOthers(string scene)
+        [Test]
+        public void EverySound_IsOnTheFighter()
         {
-            var opened = EditorSceneManager.OpenScene($"Assets/Threnos/Scenes/{scene}.unity", OpenSceneMode.Additive);
-            try
+            var sounds = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Threnos/Prefabs/Isolde.prefab").GetComponent<MagnetSounds>();
+            var used = new List<string>();
+            var field = new SerializedObject(sounds).GetIterator();
+            while (field.Next(true))
             {
-                var sounds = InScene<MagnetSounds>(opened);
-                var used = new List<string>();
-                var field = new SerializedObject(sounds).GetIterator();
-                while (field.Next(true))
-                {
-                    if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
+                if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
 
-                    Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
-                    if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);
-                }
-
-                var made = AssetDatabase.FindAssets("isolde- t:AudioClip", new[] { Audio })
-                    .Select(guid => System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
-                Assert.That(used, Is.EquivalentTo(made));
-
-                var common = new SerializedObject(InScene<FightSounds>(opened));
-                Assert.That(common.FindProperty("_magnets").objectReferenceValue, Is.SameAs(sounds));
-                Assert.That(
-                    new SerializedObject(sounds).FindProperty("_source").objectReferenceValue,
-                    Is.SameAs(common.FindProperty("_source").objectReferenceValue), "FightSounds.Hush stops only its own source.");
+                Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
+                if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);
             }
-            finally
-            {
-                EditorSceneManager.CloseScene(opened, true);
-            }
+
+            var made = AssetDatabase.FindAssets("isolde- t:AudioClip", new[] { Audio })
+                .Select(guid => System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
+            Assert.That(used, Is.EquivalentTo(made));
         }
-
-        private static T InScene<T>(UnityEngine.SceneManagement.Scene scene) =>
-            scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true)).Single();
 
         private static FighterData Load(string id) => FighterFile.Parse(
             AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/Threnos/Data/{id}.json").text);

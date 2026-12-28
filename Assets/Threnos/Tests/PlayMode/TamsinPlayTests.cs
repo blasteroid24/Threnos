@@ -72,7 +72,7 @@ namespace Threnos.Tests
             var page = _panel.Q("moves-tamsin-rook");
             Assert.That(page.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(_panel.Q("moves-marrow-quill").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-            Assert.That(_panel.Q<StoreMoon>().resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(_panel.Q<StoreMoon>(), Is.Null);
             Assert.That(_panel.Q("power-lantern").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(page.Q<Label>("special-1-name").text, Is.EqualTo("FLARE"));
             Assert.That(page.Q<Label>("special-1-presses").text, Is.EqualTo("Down + Special"));

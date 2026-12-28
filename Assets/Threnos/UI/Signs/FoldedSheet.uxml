@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Threnos.Game.FoldedSheet name="folded-sheet" class="sheet" picking-mode="Ignore">
+        <Style src="FoldedSheet.uss" />
+    </Threnos.Game.FoldedSheet>
+</ui:UXML>

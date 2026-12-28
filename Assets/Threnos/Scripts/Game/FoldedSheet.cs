@@ -7,7 +7,7 @@ namespace Threnos.Game
     /// <summary>A sheet of paper beside the power bar, for a fighter with a bomb. Three shapes: a folded packet when a bomb can be
     /// thrown, a packet with open folds while one is out, and an open sheet that folds up slowly until the next one.</summary>
     [UxmlElement]
-    internal sealed partial class FoldedSheet : VisualElement
+    internal sealed partial class FoldedSheet : VisualElement, IFighterSign
     {
         private const float EdgeWidth = 3f;
 
@@ -69,7 +69,8 @@ namespace Threnos.Game
             }
         }
 
-        /// <summary>Call once per combat tick.</summary>
+        public void Reset(FighterState side) => Tick(side);
+
         public void Tick(FighterState side)
         {
             IsOut = side.Bomb.IsOut;

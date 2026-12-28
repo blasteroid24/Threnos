@@ -1,3 +1,4 @@
+using System;
 using Threnos.Combat;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -25,9 +26,8 @@ namespace Threnos.Game
         private MarkPips _fighterPips;
         private MarkPips _opponentPips;
         private TouchPadView _touchPad;
-        private StoreMoon _moon;
-        private PowerLantern _lantern;
-        private FoldedSheet _sheet;
+        private VisualElement _signElement;
+        private IFighterSign _sign;
         private bool _hidden;
 
         public IPanel Panel => _document.rootVisualElement.panel;
@@ -62,24 +62,22 @@ namespace Threnos.Game
             _fighterPips = new MarkPips(root.Q("fighter-pips"));
             _opponentPips = new MarkPips(root.Q("opponent-pips"));
             _touchPad = new TouchPadView(root, fight.Fighter.Data, touchPad, devTools);
+        }
 
-            // Only a fighter who can store a strike has the moon.
-            var moon = root.Q<StoreMoon>();
-            var stores = fight.Fighter.Data.Store != null;
-            moon.style.display = stores ? DisplayStyle.Flex : DisplayStyle.None;
-            _moon = stores ? moon : null;
+        /// <summary>Puts what only this fighter has beside the power bar, in place of the last one.</summary>
+        /// <param name="sign">A layout with one element at its top. Null for a fighter who needs nothing there.</param>
+        public void ShowSign(VisualTreeAsset sign, FighterState side)
+        {
+            _signElement?.RemoveFromHierarchy();
+            (_signElement, _sign) = (null, null);
+            if (sign == null) return;
 
-            // It stands in the same place, for a fighter who has one on the body.
-            var lantern = root.Q<PowerLantern>();
-            var hasLantern = LanternSounds.HasLantern(fight.Fighter.Data);
-            lantern.style.display = hasLantern ? DisplayStyle.Flex : DisplayStyle.None;
-            _lantern = hasLantern ? lantern : null;
-
-            // The same place again, for a fighter with paper bombs.
-            var sheet = root.Q<FoldedSheet>();
-            var folds = fight.Fighter.Data.Bomb != null;
-            sheet.style.display = folds ? DisplayStyle.Flex : DisplayStyle.None;
-            _sheet = folds ? sheet : null;
+            _signElement = sign.Instantiate()[0];
+            _sign = _signElement as IFighterSign ??
+                throw new InvalidOperationException($"The first element of \"{sign.name}\" is no sign of a fighter.");
+            var power = Root.Q("fighter-power");
+            power.parent.Insert(power.parent.IndexOf(power) + 1, _signElement);
+            _sign.Reset(side);
         }
 
         public void ResetTo(Fight fight)
@@ -90,9 +88,7 @@ namespace Threnos.Game
             _fighterCombo.Reset();
             _opponentCombo.Reset();
             _match?.Reset();
-            _moon?.Reset();
-            _lantern?.Reset(fight.Fighter);
-            _sheet?.Tick(fight.Fighter);
+            _sign?.Reset(fight.Fighter);
         }
 
         /// <summary>Shows every letter of a fight once, for the loading screen.</summary>
@@ -106,9 +102,7 @@ namespace Threnos.Game
         public void ShowTick(Fight fight)
         {
             _bars.Tick(fight);
-            _moon?.Tick(fight.Fighter);
-            _lantern?.Tick(fight.Fighter);
-            _sheet?.Tick(fight.Fighter);
+            _sign?.Tick(fight.Fighter);
             _readout?.ShowEvents(fight);
             _fighterCombo.Tick(fight.Opponent, countsSingleHits: _rounds == null || _rounds.IsPractice);
             _opponentCombo.Tick(fight.Fighter, countsSingleHits: false);

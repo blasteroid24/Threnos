@@ -5,7 +5,7 @@ namespace Threnos.Game
 {
     /// <summary>The chain, the glass and the fire of a fighter who strikes with a lantern. <see cref="FightSounds"/> plays
     /// what every fighter has, and leaves the moves to this that <see cref="Covers"/>.</summary>
-    internal sealed class LanternSounds : MonoBehaviour
+    internal sealed class LanternSounds : FighterSounds
     {
         /// <summary>A swing of the finisher is loudest this long after it starts, when it goes through the target.</summary>
         private const int SwingLeadTicks = 9;
@@ -20,8 +20,6 @@ namespace Threnos.Game
         private const float SlamVolume = 0.65f;
         internal const float BurstVolume = 0.85f;
 
-        [SerializeField] private AudioSource _source;
-        [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
         [SerializeField] private AudioClip[] _cast;
         [SerializeField, Tooltip("It hits, and the chain pulls them in.")] private AudioClip[] _pull;
         [SerializeField, Tooltip("It hits, and no more.")] private AudioClip[] _hit;
@@ -36,8 +34,6 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The chain goes around them.")] private AudioClip _wind;
         [SerializeField, Tooltip("The flames fly in.")] private AudioClip _rush;
         [SerializeField, Tooltip("The end of the finisher.")] private AudioClip _burst;
-
-        private readonly SoundVersions _versions = new();
 
         /// <summary>Whether a move of this side sounds of the lantern and not of a limb.</summary>
         internal static bool Covers(FighterState side, MoveData move) => HasLantern(side.Data) && LanternChain.UsesLantern(move);
@@ -69,16 +65,16 @@ namespace Threnos.Game
             return side.JustReached(move.Frames.FirstActiveFrame - lead) ? cue : LanternCue.None;
         }
 
-        /// <summary>Call once per tick.</summary>
-        public void ShowTick(Fight fight)
-        {
-            if (fight.HasNewFrames)
-            {
-                ShowMotion(fight.Fighter);
-                ShowMotion(fight.Opponent);
-            }
+        public override bool CoversHit(FighterState side, MoveData move) => Covers(side, move);
 
-            for (var i = 0; i < fight.Events.Count; i++) React(fight.Events[i]);
+        public override FallVolumes UnderFall(FighterState fallen) =>
+            ThrowArc.LandsNow(fallen) ? FallVolumes.Whole.WithoutWeight : FallVolumes.Whole;
+
+        public override void ShowTick(Fight fight, FighterState side)
+        {
+            if (fight.HasNewFrames) ShowMotion(side);
+            for (var i = 0; i < fight.Events.Count; i++)
+                if (fight.Events[i].By == side) React(fight.Events[i]);
         }
 
         private static LanternCue CueOf(FinisherData finisher, int frame)
@@ -140,16 +136,12 @@ namespace Threnos.Game
                     PlayNext(_hit, OpeningVolume);
                     break;
                 case CombatEventKind.FinisherStrike:
-                    Play(_strikes[Mathf.Min(combatEvent.Index, _strikes.Length - 1)], 0.9f);
+                    Play(StepAt(_strikes, combatEvent.Index), 0.9f);
                     break;
                 case CombatEventKind.FinisherBurst:
                     Play(_burst, BurstVolume);
                     break;
             }
         }
-
-        private void PlayNext(AudioClip[] versions, float volume) => Play(_versions.Next(versions), volume);
-
-        private void Play(AudioClip clip, float volume) => _source.PlayOneShot(clip, volume * _volume);
     }
 }
