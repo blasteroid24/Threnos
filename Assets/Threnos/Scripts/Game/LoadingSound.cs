@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Sounds while the game loads. It outlives the loading scene, to fade into the menu's music.</summary>
+    /// <summary>Sounds while the game loads, as loud as the player wants music. It outlives the loading scene, to fade into the menu's music.</summary>
     internal sealed class LoadingSound : MonoBehaviour
     {
         private const float FadeInSeconds = 0.4f;
@@ -15,6 +15,7 @@ namespace Threnos.Game
         [SerializeField, Range(0f, 1f)] private float _volume = 0.7f;
 
         private float _level;
+        private float _share;
         private bool _ends;
 
         /// <summary>Makes room for the menu's music, then takes itself away.</summary>
@@ -22,8 +23,11 @@ namespace Threnos.Game
 
         private void Awake()
         {
+            _source.ignoreListenerVolume = true;
             _source.volume = 0f;
-            AudioListener.volume = SavedSettings.ShareOf(new SavedSettings().Sound);
+            var settings = new SavedSettings();
+            _share = SavedSettings.ShareOf(settings.Music);
+            AudioListener.volume = SavedSettings.ShareOf(settings.Sound);
             DontDestroyOnLoad(gameObject);
         }
 
@@ -33,7 +37,7 @@ namespace Threnos.Game
         {
             var seconds = Mathf.Min(Time.unscaledDeltaTime, LongestStep);
             _level = Mathf.MoveTowards(_level, _ends ? 0f : 1f, seconds / (_ends ? FadeOutSeconds : FadeInSeconds));
-            _source.volume = _volume * _level;
+            _source.volume = _volume * _level * _share;
             if (_ends && _level == 0f) Destroy(gameObject);
         }
     }

@@ -9,7 +9,7 @@ namespace Threnos.Tests
     {
         private static readonly string[] Keys =
         {
-            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
+            SavedSettings.SoundKey, SavedSettings.MusicKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
             SavedSettings.FighterKey, SavedSettings.ArenaKey, SavedSettings.KnowsControlsKey,
             SavedSettings.AreNewKey, SavedProgress.NameKey, SavedProgress.NameIsNewKey, SavedProgress.OwnIsNewKey,
         };

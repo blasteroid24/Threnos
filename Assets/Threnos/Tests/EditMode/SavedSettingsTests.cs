@@ -9,7 +9,7 @@ namespace Threnos.Tests
     {
         private static readonly string[] Keys =
         {
-            SavedSettings.SoundKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
+            SavedSettings.SoundKey, SavedSettings.MusicKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
             SavedSettings.FighterKey, SavedSettings.ArenaKey, SavedSettings.KnowsControlsKey,
             SavedSettings.AreNewKey,
         };
@@ -104,6 +104,27 @@ namespace Threnos.Tests
 
             settings.Take("{\"sound\":3}");
             Assert.That((settings.Sound, settings.Flashes), Is.EqualTo((3, 4)), "What is not in there is on, as for a new player.");
+        }
+
+        /// <summary>Until version 0.1 there was one setting for both.</summary>
+        [Test]
+        public void WhoeverHadTheGameQuiet_HasTheMusicQuietToo()
+        {
+            PlayerPrefs.SetInt(SavedSettings.SoundKey, 1);
+            var settings = new SavedSettings();
+            Assert.That(settings.Music, Is.EqualTo(1));
+            settings.Sound = 4;
+            Assert.That((new SavedSettings().Sound, new SavedSettings().Music), Is.EqualTo((4, 1)));
+
+            settings.Take("{\"sound\":2}");
+            Assert.That((settings.Sound, settings.Music), Is.EqualTo((2, 2)), "Saved online by the older version.");
+
+            settings.Music = 0;
+            var text = settings.ToText();
+            StartOver();
+            settings = new SavedSettings();
+            settings.Take(text);
+            Assert.That((settings.Sound, settings.Music), Is.EqualTo((2, 0)));
         }
 
         [TestCase(-3, 0)]

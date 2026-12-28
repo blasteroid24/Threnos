@@ -9,6 +9,7 @@ namespace Threnos.Game
         public const int MostSteps = 4;
 
         public const string SoundKey = "settings.sound";
+        public const string MusicKey = "settings.music";
         public const string ShakeKey = "settings.shake";
         public const string FlashesKey = "settings.flashes";
         public const string VibrationKey = "settings.vibration";
@@ -17,7 +18,11 @@ namespace Threnos.Game
         public const string KnowsControlsKey = "knows-controls";
         public const string AreNewKey = "settings.are-new";
 
+        /// <summary>In <see cref="Entry"/>: the version that saved it had one setting for sound and music.</summary>
+        private const int NotSaved = -1;
+
         private int _sound = Read(SoundKey);
+        private int _music = Read(PlayerPrefs.HasKey(MusicKey) ? MusicKey : SoundKey);
         private int _shake = Read(ShakeKey);
         private int _flashes = Read(FlashesKey);
         private int _vibration = Read(VibrationKey);
@@ -25,10 +30,22 @@ namespace Threnos.Game
         private int _arena = ReadPlace(ArenaKey);
         private bool _knowsControls = PlayerPrefs.GetInt(KnowsControlsKey, 0) == 1;
 
+        /// <summary>Everything that can be heard except the music.</summary>
         public int Sound
         {
             get => _sound;
-            set => Write(SoundKey, ref _sound, value);
+            set
+            {
+                // Before there were two settings, this one was for both. The music keeps what it had.
+                if (!PlayerPrefs.HasKey(MusicKey)) PlayerPrefs.SetInt(MusicKey, _music);
+                Write(SoundKey, ref _sound, value);
+            }
+        }
+
+        public int Music
+        {
+            get => _music;
+            set => Write(MusicKey, ref _music, value);
         }
 
         public int Shake
@@ -81,7 +98,7 @@ namespace Threnos.Game
         /// <summary>Everything that the player finds again on another phone.</summary>
         public string ToText() => JsonUtility.ToJson(new Entry
         {
-            sound = _sound, shake = _shake, flashes = _flashes, vibration = _vibration, fighter = _fighter, arena = _arena,
+            sound = _sound, music = _music, shake = _shake, flashes = _flashes, vibration = _vibration, fighter = _fighter, arena = _arena,
         });
 
         /// <param name="text">From <see cref="ToText"/>, perhaps by another version of the game.</param>
@@ -91,6 +108,7 @@ namespace Threnos.Game
             if (saved == null) return;
 
             (Sound, Shake, Flashes, Vibration) = (saved.sound, saved.shake, saved.flashes, saved.vibration);
+            Music = saved.music == NotSaved ? saved.sound : saved.music;
             (Fighter, Arena) = (saved.fighter, saved.arena);
             MarkNew(false);
         }
@@ -137,6 +155,7 @@ namespace Threnos.Game
         private sealed class Entry
         {
             public int sound = MostSteps;
+            public int music = NotSaved;
             public int shake = MostSteps;
             public int flashes = MostSteps;
             public int vibration = MostSteps;

@@ -441,18 +441,23 @@ namespace Threnos.Tests
             yield return Tap("open-settings");
             yield return new WaitForSecondsRealtime(Settled);
             yield return Tap("sound-less");
+            yield return Tap("music-less");
+            yield return Tap("music-less");
             yield return Tap("shake-less");
             yield return Tap("shake-less");
             yield return Tap("vibration-less");
             for (var i = 0; i < SavedSettings.MostSteps + 1; i++) yield return Tap("flashes-less");
 
             Assert.That(AudioListener.volume, Is.EqualTo(0.75f));
+            var music = Object.FindAnyObjectByType<ScreenMusic>();
+            Assert.That(music.Share, Is.EqualTo(0.5f));
+            Assert.That(music.GetComponent<AudioSource>().ignoreListenerVolume, Is.True, "One setting does not change the other.");
             Assert.That(Object.FindAnyObjectByType<SideCamera>().ShakeShare, Is.EqualTo(0.5f));
             Assert.That(Object.FindAnyObjectByType<HitEffects>().FlashShare, Is.Zero);
             Assert.That(_panel.Q("flashes").Q<Label>(className: "setting__word").text, Is.EqualTo("OFF"));
 
             var saved = new SavedSettings();
-            Assert.That((saved.Sound, saved.Shake, saved.Flashes, saved.Vibration), Is.EqualTo((3, 2, 0, 3)));
+            Assert.That((saved.Sound, saved.Music, saved.Shake, saved.Flashes, saved.Vibration), Is.EqualTo((3, 2, 2, 0, 3)));
             Assert.That(Object.FindAnyObjectByType<TrainingRoom>().Vibration.Share, Is.EqualTo(0.75f));
 
             // As after closing and opening the app.

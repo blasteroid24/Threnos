@@ -58,6 +58,7 @@ namespace Threnos.Game
             _root = root;
             _safeArea = new SafeArea(root.Q("screens-safe-area"));
             Line = new LoadingLine(root);
+            Music = new StepRow(root, "music");
             Sound = new StepRow(root, "sound");
             Shake = new StepRow(root, "shake");
             Flashes = new StepRow(root, "flashes");
@@ -129,6 +130,7 @@ namespace Threnos.Game
         public RoomView Room { get; }
         public AccountView Account { get; }
         public ConnectionSign Connection { get; }
+        public StepRow Music { get; }
         public StepRow Sound { get; }
         public StepRow Shake { get; }
         public StepRow Flashes { get; }

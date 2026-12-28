@@ -718,6 +718,8 @@ namespace Threnos.Game
         {
             switch (button)
             {
+                case "music-less": _settings.Music--; break;
+                case "music-more": _settings.Music++; break;
                 case "sound-less": _settings.Sound--; break;
                 case "sound-more": _settings.Sound++; break;
                 case "shake-less": _settings.Shake--; break;
@@ -735,11 +737,13 @@ namespace Threnos.Game
         private void ApplySettings()
         {
             AudioListener.volume = SavedSettings.ShareOf(_settings.Sound);
+            _music.Share = SavedSettings.ShareOf(_settings.Music);
             _sideCamera.ShakeShare = SavedSettings.ShareOf(_settings.Shake);
             _effects.FlashShare = SavedSettings.ShareOf(_settings.Flashes);
             foreach (var fighter in _room.Fighters) fighter.View.FlashShare = _effects.FlashShare;
             if (_room.IsOnline) _room.OpponentView.FlashShare = _effects.FlashShare;
             _room.Vibration.Share = SavedSettings.ShareOf(_settings.Vibration);
+            _view.Music.Show(_settings.Music);
             _view.Sound.Show(_settings.Sound);
             _view.Shake.Show(_settings.Shake);
             _view.Flashes.Show(_settings.Flashes);

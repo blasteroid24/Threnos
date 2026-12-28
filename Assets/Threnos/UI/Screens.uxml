@@ -193,7 +193,20 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="settings" class="layer page">
-            <ui:Label text="SETTINGS" class="page__title" />
+            <ui:Label text="SETTINGS" class="page__title page__title--small" />
+            <ui:VisualElement name="music" class="setting">
+                <ui:Label text="MUSIC" class="setting__name" />
+                <ui:VisualElement name="music-less" class="button setting__button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="−" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement class="steps" />
+                <ui:VisualElement name="music-more" class="button setting__button">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="+" class="button__word" />
+                </ui:VisualElement>
+                <ui:Label class="setting__word" />
+            </ui:VisualElement>
             <ui:VisualElement name="sound" class="setting">
                 <ui:Label text="SOUND" class="setting__name" />
                 <ui:VisualElement name="sound-less" class="button setting__button">
