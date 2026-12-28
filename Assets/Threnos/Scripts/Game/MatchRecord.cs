@@ -46,6 +46,12 @@ namespace Threnos.Game
             foreach (var fighter in other._fighters) Of(fighter.fighter).Add(fighter);
         }
 
+        /// <summary>To the higher of both numbers, for two states of the same matches.</summary>
+        public void Raise(MatchRecord other)
+        {
+            foreach (var fighter in other._fighters) Of(fighter.fighter).Raise(fighter);
+        }
+
         /// <summary>All fighters together.</summary>
         public FighterRecord Sum()
         {

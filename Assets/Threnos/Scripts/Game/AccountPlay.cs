@@ -28,8 +28,9 @@ namespace Threnos.Game
         private bool _hasLoaded;
         private bool _isAway;
 
-        public AccountPlay(IPlayerAccount account, SavedSettings settings)
+        public AccountPlay(IPlayerAccount account, SavedSettings settings, PhoneMark mark)
         {
+            Progress = new SavedProgress(mark);
             Account = account;
             _settings = settings;
         }
@@ -37,7 +38,7 @@ namespace Threnos.Game
         /// <summary>Unity's services. Tests put their own in.</summary>
         public IPlayerAccount Account { private get; set; }
 
-        public SavedProgress Progress { get; } = new SavedProgress();
+        public SavedProgress Progress { get; }
 
         /// <summary>Null while the player is not signed in.</summary>
         public string Number => Account.Number;
@@ -129,6 +130,7 @@ namespace Threnos.Game
             var isOther = Number != Progress.Account;
             var name = NameIn(online);
             var takesName = name.HasValue && (isOther || !Progress.NameIsNew);
+            RaiseRestored(online);
             Progress.Take(Number, takesName ? name : null, OthersIn(online));
             var hasSettings = online.TryGetValue(SettingsText, out var settings);
             var takesSettings = hasSettings && (isOther || !_settings.AreNew);
@@ -139,9 +141,8 @@ namespace Threnos.Game
             _sent = (Progress.Name, Progress.OwnText, _settings.ToText());
             if (!takesName) texts.Add(NameText, _sent.Name.ToString(CultureInfo.InvariantCulture));
             if (!takesSettings) texts.Add(SettingsText, _sent.Settings);
-            var own = RecordPrefix + Progress.Device;
-            online.TryGetValue(own, out var ownOnline);
-            if (Progress.HasOwn && ownOnline != _sent.Own) texts.Add(own, _sent.Own);
+            if (Progress.HasOwn) AddRecord(texts, online, Progress.Device, _sent.Own);
+            foreach (var record in Progress.Restored) AddRecord(texts, online, record.Key, record.Value.ToText());
             if (texts.Count > 0) _saving = Account.SaveAsync(texts);
             else WereSaved();
         }
@@ -224,12 +225,29 @@ namespace Threnos.Game
         private static int? NameIn(IReadOnlyDictionary<string, string> online) =>
             online.TryGetValue(NameText, out var text) && int.TryParse(text, out var name) && PlayerNames.Has(name) ? name : null;
 
+        private static void AddRecord(Dictionary<string, string> texts, IReadOnlyDictionary<string, string> online, string device, string text)
+        {
+            online.TryGetValue(RecordPrefix + device, out var before);
+            if (text != before) texts.Add(RecordPrefix + device, text);
+        }
+
+        private void RaiseRestored(IReadOnlyDictionary<string, string> online)
+        {
+            foreach (var device in new List<string>(Progress.Restored.Keys))
+                if (online.TryGetValue(RecordPrefix + device, out var text)) Progress.RaiseRestored(device, MatchRecord.From(text));
+        }
+
         private MatchRecord OthersIn(IReadOnlyDictionary<string, string> online)
         {
             var others = new MatchRecord();
             foreach (var text in online)
-                if (text.Key.StartsWith(RecordPrefix, StringComparison.Ordinal) && text.Key != RecordPrefix + Progress.Device)
-                    others.Add(MatchRecord.From(text.Value));
+            {
+                if (!text.Key.StartsWith(RecordPrefix, StringComparison.Ordinal)) continue;
+
+                var device = text.Key.Substring(RecordPrefix.Length);
+                if (device != Progress.Device && !Progress.Restored.ContainsKey(device)) others.Add(MatchRecord.From(text.Value));
+            }
+
             return others;
         }
     }

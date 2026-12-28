@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Threnos.Online;
 using UnityEngine;
 
@@ -7,7 +8,8 @@ namespace Threnos.Game
     /// <summary>
     /// The player's name and their matches, kept on the phone, so that everything works without the internet. Each phone counts only its
     /// own matches and saves them online under its own name. Two phones of one player can so never overwrite each other, and a match that
-    /// is sent twice still counts once.
+    /// is sent twice still counts once. A phone that was set up from a backup takes a new name, because the backup may be older than what
+    /// is online, and the phone it came from may still be in use.
     /// </summary>
     internal sealed class SavedProgress
     {
@@ -16,20 +18,26 @@ namespace Threnos.Game
         public const string OwnKey = "progress.own";
         public const string OwnIsNewKey = "progress.own-is-new";
         public const string OthersKey = "progress.others";
+        public const string RestoredKey = "progress.restored";
         public const string DeviceKey = "progress.device";
         public const string AccountKey = "progress.account";
 
+        private readonly PhoneMark _mark;
         private MatchRecord _own = MatchRecord.From(PlayerPrefs.GetString(OwnKey));
         private MatchRecord _others = MatchRecord.From(PlayerPrefs.GetString(OthersKey));
 
-        public SavedProgress()
+        private PhoneRecords _restored = PhoneRecords.From(PlayerPrefs.GetString(RestoredKey));
+
+        public SavedProgress(PhoneMark mark)
         {
+            _mark = mark;
             Name = PlayerPrefs.GetInt(NameKey, -1);
             Device = PlayerPrefs.GetString(DeviceKey);
             Account = PlayerPrefs.GetString(AccountKey);
             NameIsNew = PlayerPrefs.GetInt(NameIsNewKey) == 1;
             OwnIsNew = PlayerPrefs.GetInt(OwnIsNewKey) == 1;
             if (!PlayerNames.Has(Name) || Device.Length == 0) Begin();
+            else if (!_mark.IsOf(Device)) ComeFromBackup();
         }
 
         /// <summary>A place in <see cref="PlayerNames"/>.</summary>
@@ -52,12 +60,16 @@ namespace Threnos.Game
 
         public bool HasOwn => !_own.IsEmpty;
 
+        /// <summary>The matches of earlier phones that came here in a backup, by the names of these phones.</summary>
+        public IReadOnlyDictionary<string, MatchRecord> Restored => _restored.All;
+
         /// <summary>The matches of all phones of this player.</summary>
         public MatchRecord Total()
         {
             var total = new MatchRecord();
             total.Add(_own);
             total.Add(_others);
+            foreach (var record in _restored.All.Values) total.Add(record);
             return total;
         }
 
@@ -76,9 +88,12 @@ namespace Threnos.Game
             Save();
         }
 
+        /// <summary>What was found online under the name of a phone in <see cref="Restored"/>.</summary>
+        public void RaiseRestored(string device, MatchRecord online) => _restored.Raise(device, online);
+
         /// <summary>What was found online.</summary>
         /// <param name="name">Null to keep the one of this phone.</param>
-        /// <param name="others">The matches of the player's other phones.</param>
+        /// <param name="others">The matches of the player's other phones, without those in <see cref="Restored"/>.</param>
         public void Take(string account, int? name, MatchRecord others)
         {
             Account = account;
@@ -98,10 +113,31 @@ namespace Threnos.Game
         /// <summary>As if the game had just been installed.</summary>
         public void Begin()
         {
-            (_own, _others) = (new MatchRecord(), new MatchRecord());
-            (Name, Device, Account) = (AnyName(), Guid.NewGuid().ToString("N"), string.Empty);
+            (_own, _others, _restored) = (new MatchRecord(), new MatchRecord(), new PhoneRecords());
+            (Name, Account) = (AnyName(), string.Empty);
             (NameIsNew, OwnIsNew) = (false, false);
+            NameThePhone();
+        }
+
+        private void ComeFromBackup()
+        {
+            if (HasOwn)
+            {
+                _restored.Raise(Device, _own);
+                _own = new MatchRecord();
+                OwnIsNew = true;
+            }
+
+            NameThePhone();
+        }
+
+        private void NameThePhone()
+        {
+            Device = Guid.NewGuid().ToString("N");
             Save();
+
+            // Last: if the app ends before this, the next start only does the same again.
+            _mark.Write(Device);
         }
 
         private static int AnyName() => UnityEngine.Random.Range(0, PlayerNames.Count);
@@ -113,6 +149,7 @@ namespace Threnos.Game
             PlayerPrefs.SetString(OwnKey, OwnText);
             PlayerPrefs.SetInt(OwnIsNewKey, OwnIsNew ? 1 : 0);
             PlayerPrefs.SetString(OthersKey, _others.ToText());
+            PlayerPrefs.SetString(RestoredKey, _restored.ToText());
             PlayerPrefs.SetString(DeviceKey, Device);
             PlayerPrefs.SetString(AccountKey, Account);
 

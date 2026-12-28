@@ -20,5 +20,14 @@ namespace Threnos.Game
             friendWins += other.friendWins;
             friendLosses += other.friendLosses;
         }
+
+        /// <summary>To the higher of both numbers, for two states of the same matches.</summary>
+        public void Raise(FighterRecord other)
+        {
+            echoWins = Math.Max(echoWins, other.echoWins);
+            echoLosses = Math.Max(echoLosses, other.echoLosses);
+            friendWins = Math.Max(friendWins, other.friendWins);
+            friendLosses = Math.Max(friendLosses, other.friendLosses);
+        }
     }
 }

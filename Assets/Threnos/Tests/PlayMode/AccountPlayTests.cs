@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Threnos.Game;
@@ -18,17 +19,24 @@ namespace Threnos.Tests
         private MadeUpAccount _online;
         private SavedSettings _settings;
         private AccountPlay _play;
+        private string _markPath;
 
         [SetUp]
         public void Install()
         {
             _kept = new KeptSettings(knowsControls: true);
             _online = new MadeUpAccount();
+            _markPath = Path.Combine(Application.temporaryCachePath, "mark-of-a-made-up-phone.txt");
+            File.Delete(_markPath);
             Open();
         }
 
         [TearDown]
-        public void PutBack() => _kept.PutBack();
+        public void PutBack()
+        {
+            _kept.PutBack();
+            File.Delete(_markPath);
+        }
 
         [Test]
         public void ANewPlayer_HasAName_AndItGoesOnlineOnce()
@@ -103,6 +111,122 @@ namespace Threnos.Tests
 
             Assert.That(_play.Progress.Total().Of(Fighter).echoWins, Is.EqualTo(2));
             Assert.That(_play.IsSaved, Is.True);
+        }
+
+        /// <summary>Android keeps a backup of the game about once a day, so it is older than what is online.</summary>
+        [Test]
+        public void OnAPhoneFromAnOlderBackup_NoMatchIsLost_AndNoneCountsTwice()
+        {
+            Win(10);
+            Save();
+            var restore = KeptSettings.BackUp();
+            Win(4);
+            Save();
+
+            OpenFrom(restore);
+            Win(1);
+            Save();
+            Assert.That(Wins, Is.EqualTo(15));
+            for (var i = 0; i < 3; i++)
+            {
+                Open();
+                Save();
+            }
+
+            Assert.That(Wins, Is.EqualTo(15));
+        }
+
+        /// <summary>The player keeps the old phone and goes on playing on both.</summary>
+        [Test]
+        public void TheOldPhoneAndTheOneFromItsBackup_CountApart()
+        {
+            Win(10);
+            Save();
+            var backup = KeptSettings.BackUp();
+            var oldMark = File.ReadAllText(_markPath);
+            OpenFrom(backup);
+            Win(2);
+            Save();
+            var newPhone = KeptSettings.BackUp();
+            var newMark = File.ReadAllText(_markPath);
+
+            backup();
+            File.WriteAllText(_markPath, oldMark);
+            Open();
+            Win(3);
+            Save();
+            newPhone();
+            File.WriteAllText(_markPath, newMark);
+            Open();
+            Win(1);
+            Save();
+            Assert.That(Wins, Is.EqualTo(16));
+        }
+
+        [Test]
+        public void MatchesThatWereOnlyInTheBackup_GoOnline()
+        {
+            Win(10);
+            OpenFrom(KeptSettings.BackUp());
+            Assert.That(Wins, Is.EqualTo(10));
+            _online.IsAway = true;
+            Win(1);
+            Save();
+            Open();
+            Assert.That((Wins, _play.IsSaved), Is.EqualTo((11, false)));
+
+            _online.IsAway = false;
+            Save();
+            Assert.That(_play.IsSaved, Is.True);
+            OpenOnANewPhone();
+            Save();
+            Assert.That(Wins, Is.EqualTo(11));
+        }
+
+        [Test]
+        public void ABackupOfAPhoneFromABackup_LosesNothingEither()
+        {
+            Win(10);
+            OpenFrom(KeptSettings.BackUp());
+            Win(2);
+            OpenFrom(KeptSettings.BackUp());
+            Win(3);
+            Save();
+            Assert.That(Wins, Is.EqualTo(15));
+            OpenOnANewPhone();
+            Save();
+            Assert.That(Wins, Is.EqualTo(15));
+        }
+
+        [Test]
+        public void ANormalStart_KeepsTheNameOfThePhone_AndDeletingAlsoForgetsTheBackup()
+        {
+            var device = _play.Progress.Device;
+            Open();
+            Assert.That(_play.Progress.Device, Is.EqualTo(device));
+            Win(1);
+            OpenFrom(KeptSettings.BackUp());
+            Assert.That(_play.Progress.Device, Is.Not.EqualTo(device));
+            Save();
+            Delete();
+            Assert.That((Wins, _play.Progress.Restored.Count), Is.EqualTo((0, 0)));
+        }
+
+        [Test]
+        public void WhenTheMarkCannotBeWritten_TheGameStarts_AndNothingIsLost()
+        {
+            Win(2);
+            _markPath = Path.Combine(Application.temporaryCachePath, "no-such-folder", "mark.txt");
+            for (var i = 0; i < 3; i++)
+            {
+                LogAssert.Expect(LogType.Warning, new Regex("cannot be written"));
+                Open();
+                Win(1);
+                Save();
+            }
+
+            Assert.That(Wins, Is.EqualTo(5));
+            _markPath = Path.Combine(Application.temporaryCachePath, "mark-of-a-made-up-phone.txt");
         }
 
         [Test]
@@ -290,6 +414,13 @@ namespace Threnos.Tests
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
         }
 
+        private int Wins => _play.Progress.Total().Of(Fighter).echoWins;
+
+        private void Win(int matches)
+        {
+            for (var i = 0; i < matches; i++) _play.Progress.CountMatch(Fighter, againstFriend: false, isWon: true);
+        }
+
         private void Save()
         {
             _play.Save();
@@ -308,12 +439,21 @@ namespace Threnos.Tests
         private void Open()
         {
             _settings = new SavedSettings();
-            _play = new AccountPlay(_online, _settings);
+            _play = new AccountPlay(_online, _settings, new PhoneMark(_markPath));
+        }
+
+        /// <param name="restore">From <see cref="KeptSettings.BackUp"/>.</param>
+        private void OpenFrom(Action restore)
+        {
+            OpenOnANewPhone();
+            restore();
+            Open();
         }
 
         private void OpenOnANewPhone()
         {
             _kept.StartOver();
+            File.Delete(_markPath);
             Open();
         }
     }

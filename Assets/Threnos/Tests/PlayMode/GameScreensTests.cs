@@ -464,7 +464,7 @@ namespace Threnos.Tests
         public IEnumerator TheAccountPage_ShowsTheMatches_ANewName_AndDeletesEverything()
         {
             _settings = new KeptSettings(knowsControls: true);
-            var before = new SavedProgress();
+            var before = new SavedProgress(PhoneMark.OfThisPhone());
             before.CountMatch("vesper-lune", againstFriend: false, isWon: true);
             before.CountMatch("vesper-lune", againstFriend: true, isWon: false);
             yield return Arena.OpenMenu(_keyboard);

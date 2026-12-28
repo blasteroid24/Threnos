@@ -73,7 +73,7 @@ namespace Threnos.Game
             Flow = new ScreenFlow(_settings.KnowsControls);
             var guest = new UnityGuest(note: DevTools.AreOn && !Application.isEditor ? MatchReport.Write : (Action<string>)null);
             Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count, new OnlineRooms(guest));
-            Account = new AccountPlay(new PlayerAccount(guest), _settings);
+            Account = new AccountPlay(new PlayerAccount(guest), _settings, PhoneMark.OfThisPhone());
             if (DevTools.AreOn) _report = new MatchReport();
             _room.Cost = _cost;
         }

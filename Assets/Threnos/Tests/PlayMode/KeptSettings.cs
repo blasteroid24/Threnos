@@ -1,3 +1,4 @@
+using System;
 using Threnos.Game;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace Threnos.Tests
         private static readonly string[] TextKeys =
         {
             SavedProgress.OwnKey, SavedProgress.OthersKey, SavedProgress.DeviceKey, SavedProgress.AccountKey,
+            SavedProgress.RestoredKey,
         };
 
         private readonly int?[] _values = new int?[Keys.Length];
@@ -39,6 +41,15 @@ namespace Threnos.Tests
             PlayerPrefs.SetInt(SavedSettings.KnowsControlsKey, knowsControls ? 1 : 0);
         }
 
+        /// <summary>What Android or Apple would keep in a backup now.</summary>
+        /// <returns>Puts it back, as on a phone that is set up from the backup.</returns>
+        public static Action BackUp()
+        {
+            var values = Array.ConvertAll(Keys, key => PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null);
+            var texts = Array.ConvertAll(TextKeys, key => PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null);
+            return () => Write(values, texts);
+        }
+
         /// <summary>As on another phone.</summary>
         public void StartOver()
         {
@@ -48,19 +59,23 @@ namespace Threnos.Tests
 
         public void PutBack()
         {
+            Write(_values, _texts);
+            PlayerPrefs.Save();
+        }
+
+        private static void Write(int?[] values, string[] texts)
+        {
             for (var i = 0; i < Keys.Length; i++)
             {
-                if (_values[i].HasValue) PlayerPrefs.SetInt(Keys[i], _values[i].Value);
+                if (values[i].HasValue) PlayerPrefs.SetInt(Keys[i], values[i].Value);
                 else PlayerPrefs.DeleteKey(Keys[i]);
             }
 
             for (var i = 0; i < TextKeys.Length; i++)
             {
-                if (_texts[i] != null) PlayerPrefs.SetString(TextKeys[i], _texts[i]);
+                if (texts[i] != null) PlayerPrefs.SetString(TextKeys[i], texts[i]);
                 else PlayerPrefs.DeleteKey(TextKeys[i]);
             }
-
-            PlayerPrefs.Save();
         }
     }
 }
