@@ -44,7 +44,7 @@ namespace Threnos.Tests
         [Test]
         public void File_HoldsWhatThePlanSays()
         {
-            Assert.That(_orielData.Health, Is.EqualTo(260));
+            Assert.That(_orielData.Health, Is.EqualTo(270));
             Assert.That(_orielData.Moves.Count, Is.EqualTo(14));
             Assert.That(_orielData.Finisher.Total, Is.EqualTo(218));
             Assert.That(_orielData.Finisher.Strikes, Is.EqualTo(5));
@@ -58,6 +58,17 @@ namespace Threnos.Tests
             Assert.That(_orielData.FindMove("burst").Hit.Damage, Is.EqualTo(12));
             Assert.That(_orielData.Moves.Where(move => move.IsSpecial).Select(move => move.Cost), Is.EqualTo(new[] { 25, 100 }));
         }
+
+        /// <summary>D195: with weaker strikes and the least health she lost to everybody.</summary>
+        [TestCase("quick-hand", 5)]
+        [TestCase("back-hand", 8)]
+        [TestCase("turning-elbow", 10)]
+        [TestCase("high-kick", 18)]
+        [TestCase("wheel-kick", 13)]
+        [TestCase("push-kick", 13)]
+        [TestCase("low-kick", 8)]
+        public void HerStrikes_AreAsStrongAsTheOthers(string move, int damage) =>
+            Assert.That(_orielData.FindMove(move).Hit.Damage, Is.EqualTo(damage));
 
         [Test]
         public void SheHasTheLeastHealthOfAll()

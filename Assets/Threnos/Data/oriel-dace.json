@@ -1,6 +1,6 @@
 {
   "name": "Oriel Dace",
-  "health": 260,
+  "health": 270,
   "maxPower": 100,
   "powerPerSecond": 2,
   "bodyRadius": 400,
@@ -20,44 +20,44 @@
   "moves": [
     {
       "id": "quick-hand", "name": "Quick hand", "button": "Light", "direction": "Any", "chainsTo": ["back-hand", "high-kick", "low-kick", "push-kick", "rising-palm", "low-sweep"],
-      "startup": 5, "active": 2, "recovery": 10, "damage": 4, "power": 4, "hitStop": 3, "marks": 0,
+      "startup": 5, "active": 2, "recovery": 10, "damage": 5, "power": 4, "hitStop": 3, "marks": 0,
       "reach": 920, "advance": 150, "hitBottom": 1300, "hitTop": 1600,
       "hitWidth": 120, "hitStun": 16, "blockStun": 9, "pushBack": 140, "blockDamage": 0
     },
     {
       "id": "back-hand", "name": "Back hand", "button": "Light", "direction": "ChainOnly", "chainsTo": ["turning-elbow", "high-kick", "low-kick", "push-kick", "rising-palm", "low-sweep"],
-      "startup": 8, "active": 3, "recovery": 12, "damage": 6, "power": 6, "hitStop": 5, "marks": 0,
+      "startup": 8, "active": 3, "recovery": 12, "damage": 8, "power": 6, "hitStop": 5, "marks": 0,
       "reach": 900, "advance": 250, "hitBottom": 1200, "hitTop": 1600,
       "hitWidth": 150, "hitStun": 19, "blockStun": 10, "pushBack": 160, "blockDamage": 1
     },
     {
       "id": "turning-elbow", "name": "Turning elbow", "button": "Light", "direction": "ChainOnly", "chainsTo": [],
-      "startup": 9, "active": 3, "recovery": 16, "damage": 8, "power": 8, "hitStop": 7, "marks": 0,
+      "startup": 9, "active": 3, "recovery": 16, "damage": 10, "power": 8, "hitStop": 7, "marks": 0,
       "reach": 750, "advance": 350, "hitBottom": 1200, "hitTop": 1600,
       "hitWidth": 150, "hitStun": 20, "blockStun": 11, "pushBack": 420, "blockDamage": 1
     },
     {
       "id": "high-kick", "name": "High kick", "button": "Heavy", "direction": "Any", "chainsTo": ["wheel-kick"],
-      "startup": 12, "active": 3, "recovery": 20, "damage": 14, "power": 10, "hitStop": 9, "marks": 0,
+      "startup": 12, "active": 3, "recovery": 20, "damage": 18, "power": 10, "hitStop": 9, "marks": 0,
       "reach": 1100, "advance": 200, "hitBottom": 1100, "hitTop": 1750,
       "hitWidth": 200, "hitStun": 26, "blockStun": 12, "pushBack": 450, "blockDamage": 2
     },
     {
       "id": "wheel-kick", "name": "Wheel kick", "button": "Heavy", "direction": "ChainOnly", "chainsTo": [],
-      "startup": 14, "active": 3, "recovery": 27, "damage": 10, "power": 9, "hitStop": 10, "marks": 0,
+      "startup": 14, "active": 3, "recovery": 27, "damage": 13, "power": 9, "hitStop": 10, "marks": 0,
       "reach": 1050, "advance": 500, "hitBottom": 600, "hitTop": 1700,
       "hitWidth": 250, "hitStun": 30, "blockStun": 12, "pushBack": 450, "blockDamage": 2,
       "knockdown": 64
     },
     {
       "id": "push-kick", "name": "Push kick", "button": "Heavy", "direction": "Forward", "chainsTo": [],
-      "startup": 14, "active": 3, "recovery": 21, "damage": 11, "power": 8, "hitStop": 9, "marks": 0,
+      "startup": 14, "active": 3, "recovery": 21, "damage": 13, "power": 8, "hitStop": 9, "marks": 0,
       "reach": 1200, "advance": 250, "hitBottom": 700, "hitTop": 1300,
       "hitWidth": 150, "hitStun": 24, "blockStun": 12, "pushBack": 700, "blockDamage": 2
     },
     {
       "id": "low-kick", "name": "Low kick", "button": "Heavy", "direction": "Down", "chainsTo": ["low-sweep"],
-      "startup": 9, "active": 3, "recovery": 13, "damage": 7, "power": 6, "hitStop": 5, "marks": 0,
+      "startup": 9, "active": 3, "recovery": 13, "damage": 8, "power": 6, "hitStop": 5, "marks": 0,
       "reach": 900, "advance": 150, "hitBottom": 100, "hitTop": 600,
       "hitWidth": 250, "hitStun": 19, "blockStun": 10, "pushBack": 180, "blockDamage": 1
     },
