@@ -20,6 +20,13 @@ namespace Threnos.Game
         /// <summary>In meters. Plates that are farther apart are not on the leg now, and a line between them would cross the picture.</summary>
         private const float LongestJump = 0.6f;
 
+        /// <summary>What goes off when she tears her arms apart before the first round.</summary>
+        private const int DischargeLife = 22;
+        private const int DischargeArcs = 3;
+        private const float DischargeWidth = 0.034f;
+        private const float DischargeRing = 1.25f;
+        private const float FarthestArc = 1.1f;
+
         /// <summary>The lightning of the finisher with everything around it.</summary>
         private const int Lines = 64;
 
@@ -72,6 +79,28 @@ namespace Threnos.Game
             _rings.Spread(transform.position, Width, 1f, Width, Life);
             _cracks.Open(transform.position, 1f, Life);
             Upload(1f);
+        }
+
+        /// <summary>From both fists into the plates, and away over the floor.</summary>
+        public void Discharge(Vector3 leftHand, Vector3 rightHand)
+        {
+            if (!_isVisible) return;
+
+            for (var i = 0; i < DischargeArcs; i++)
+            {
+                StrikeInto(leftHand, true, i);
+                StrikeInto(rightHand, false, i);
+            }
+
+            var floor = transform.position;
+            _rings.Spread(floor, 0.2f, DischargeRing, DischargeWidth, DischargeLife);
+            _wait = 1;
+        }
+
+        private void StrikeInto(Vector3 hand, bool left, int index)
+        {
+            var plate = _plates.EdgeOf(left, index % _plates.PerLeg, _arcs.Roll());
+            if (Vector3.Distance(hand, plate) < FarthestArc) _arcs.Strike(hand, plate, DischargeWidth, DischargeLife, _color);
         }
 
         /// <summary>Call once per combat tick, after the plates have their places.</summary>

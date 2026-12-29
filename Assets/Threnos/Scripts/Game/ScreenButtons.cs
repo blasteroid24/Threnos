@@ -21,9 +21,6 @@ namespace Threnos.Game
         /// <summary>The button that was pressed since the last frame, or null.</summary>
         public VisualElement Pressed { get; private set; }
 
-        /// <summary>Whether anything was touched since the last frame, a button or not.</summary>
-        public bool WasTouched { get; private set; }
-
         public bool IsShown { get; set; }
 
         /// <summary>Only these can be pressed from now on.</summary>
@@ -33,15 +30,10 @@ namespace Threnos.Game
             _buttons = buttons;
         }
 
-        public void StartFrame()
-        {
-            Pressed = null;
-            WasTouched = false;
-        }
+        public void StartFrame() => Pressed = null;
 
         public void Press(int finger, Vector2 at)
         {
-            WasTouched = true;
             if (_held != null) return;
 
             foreach (var button in _buttons)

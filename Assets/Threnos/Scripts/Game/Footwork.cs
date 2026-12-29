@@ -26,6 +26,9 @@ namespace Threnos.Game
         private AnimationClip _entrance;
         [SerializeField, Tooltip("Meters one loop of the clip covers.")] private float _entranceStride;
         [SerializeField, Tooltip("Meters a second.")] private float _entranceSpeed;
+        [SerializeField, Tooltip("What they do once they are there. It ends in the first moment of the stance.")] private AnimationClip _gesture;
+        [SerializeField, Tooltip("The tick of it on which something is hit, lit or thrown.")] private int _gestureStrike;
+        [SerializeField, Tooltip("On: it lifts a foot by itself.")] private bool _gestureSteps;
 
         [SerializeField, Range(0f, 1f), Tooltip("0 makes fists between moves, 1 holds the hands wide open.")]
         private float _openHands;
@@ -65,6 +68,9 @@ namespace Threnos.Game
         public AnimationClip Entrance => _entrance;
         public float EntranceStride => _entranceStride;
         public float EntranceSpeed => _entranceSpeed;
+        public AnimationClip Gesture => _gesture;
+        public int GestureStrike => _gestureStrike;
+        public bool GestureSteps => _gestureSteps;
         public float ForwardStep => _forwardStep;
         public float BackStep => _backStep;
         public float SidestepLeftStep => _sidestepLeftStep;
@@ -76,7 +82,7 @@ namespace Threnos.Game
             new[]
             {
                 _stance, _guard, _walkForward, _walkBack, _sidestepLeft, _sidestepRight, _dashForward, _dashBack,
-                _entrance,
+                _entrance, _gesture,
             };
     }
 }

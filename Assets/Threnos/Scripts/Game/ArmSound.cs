@@ -28,6 +28,11 @@ namespace Threnos.Game
         /// <summary>The hand is at the collar on this frame of the move, and the line grows with the hand from there on.</summary>
         private const int DrawFrom = 4;
         private const int FadeInTicks = 3;
+
+        /// <summary>Before the first round the hand draws one out as well, and it fades.</summary>
+        private const int GestureTicks = 34;
+        private const int GestureFades = 16;
+        private const float GestureWidth = 0.06f;
         private const float DrawnRadius = 0.035f;
         private const float CatchWidth = 0.055f;
         private const float FaintWidth = 0.028f;
@@ -56,12 +61,18 @@ namespace Threnos.Game
         public void Forget() => _line.enabled = false;
 
         /// <param name="frame">Of the fighter's move, also between two frames.</param>
-        public void Tick(Fight fight, FighterState side, float frame, CatchPlayer caught, FighterBody body)
+        /// <param name="gestureTick">Since the hand of the opening scene left the collar.</param>
+        public void Tick(Fight fight, FighterState side, float frame, CatchPlayer caught, FighterBody body, int gestureTick)
         {
             _turn += TurnPerTick;
             if (caught.IsOn && caught.Ticks < CatchTicks) ShowCatch(caught.Ticks / CatchTicks, body);
             else if (side.Action == FighterAction.Attack && side.Move.Effect == MoveEffect.Return && side.Returned > 0 &&
                 frame >= DrawFrom && frame < side.Move.Frames.FirstActiveFrame) ShowDrawn(side, frame, body);
+            else if (gestureTick >= 0 && gestureTick < GestureTicks)
+            {
+                LayFromCollar(body);
+                Light(GestureWidth, Mathf.Min((gestureTick + 1f) / FadeInTicks, (GestureTicks - gestureTick) / (float)GestureFades, 1f));
+            }
             else _line.enabled = false;
         }
 
@@ -79,6 +90,12 @@ namespace Threnos.Game
         private void ShowDrawn(FighterState side, float frame, FighterBody body)
         {
             var share = side.Returned / (float)side.Data.Store.Most;
+            LayFromCollar(body);
+            Light(Mathf.Lerp(FaintWidth, HeavyWidth, share), Mathf.Min(1f, (frame - DrawFrom + 1f) / FadeInTicks));
+        }
+
+        private void LayFromCollar(FighterBody body)
+        {
             var collar = body.JointOf(BodyJoint.Neck).position;
             var hand = body.JointOf(BodyJoint.RightHand).position;
             // It hangs through a little, like a string that is pulled slowly.
@@ -88,7 +105,6 @@ namespace Threnos.Game
             _way[2] = Vector3.Lerp(hand, middle, 0.75f);
             _way[3] = hand;
             Wind(0f, 1f, DrawnRadius, DrawnTurns);
-            Light(Mathf.Lerp(FaintWidth, HeavyWidth, share), Mathf.Min(1f, (frame - DrawFrom + 1f) / FadeInTicks));
         }
 
         /// <summary>Lays the line around the way, from one part of it to another.</summary>

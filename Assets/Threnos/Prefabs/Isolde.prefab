@@ -628,6 +628,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.MagnetSounds
   _source: {fileID: 1589712303337402949}
   _volume: 0.8
+  _gesture:
+  - {fileID: 8300000, guid: b6307f6f7febd4efd8b47fabe8defef6, type: 3}
+  _gestureVolume: 0.55
   _spark:
   - {fileID: 8300000, guid: 1a357c298808d41aaa3ec235b3e6ecc1, type: 3}
   - {fileID: 8300000, guid: 35a99b352a9b241a7b364017f23ba71f, type: 3}

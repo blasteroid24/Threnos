@@ -67,6 +67,15 @@ namespace Threnos.Game
         /// <summary>From this part of the most he can keep on, a stored hit goes back as a heavy one.</summary>
         private const float HeavyStoreShare = 0.5f;
 
+        /// <summary>The gesture of the opening scene lights the body up for this long. What it has of its own stays.</summary>
+        private const float GestureLightTicks = 5f;
+        private const float GestureLightHolds = 18f;
+        private const float GestureLightFades = 30f;
+
+        /// <summary>From the joint of the head up to the eyes, in meters.</summary>
+        private const float EyesAboveJoint = 0.1f;
+        private const float UsualFaceHeight = 1.6f;
+
         /// <summary>Meters a body gives way at least when its strike is caught, so the arm does not fold up.</summary>
         private const float LeastCaughtStepBack = 0.2f;
 
@@ -87,6 +96,8 @@ namespace Threnos.Game
 
         /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
         private const int TrembleSideBit = 2;
+
+        private const int NoGesture = int.MaxValue / 2;
 
         [SerializeField] private FighterBody _body;
         [SerializeField, Tooltip("Optional.")] private PowerSeams _seams;
@@ -153,7 +164,8 @@ namespace Threnos.Game
         private int _firstFrame;
         private Vector3 _shift;
         private float _shiftTicks;
-        private int _entranceTicksLeft;
+        private int _openingTicksLeft;
+        private int _gestureTick = NoGesture;
 
         /// <summary>The fist, foot, elbow or knee of the current strike, or the lantern, or where the magnets are.</summary>
         public Vector3 StrikePoint =>
@@ -255,17 +267,26 @@ namespace Threnos.Game
             }
         }
 
-        /// <summary>How long the walk to the starting place still takes, see <see cref="EntrancePath"/>. 0 when there is none. Set it before
-        /// <see cref="ShowTick"/>.</summary>
-        public int EntranceTicksLeft
+        /// <summary>How much of the <see cref="OpeningScene"/> is left. 0 when there is none. Set it before <see cref="ShowTick"/>.</summary>
+        public int OpeningTicksLeft
         {
             set
             {
-                // They are somewhere else at once, so nothing may ease or step there.
-                if (value > 0 && _entranceTicksLeft == 0) _body.Forget();
-                _entranceTicksLeft = value;
+                // With each shot they are somewhere else at once, so nothing may ease or step there.
+                var part = OpeningScene.PartAt(value);
+                if (_feet != null && part != OpeningScene.Part.None && part != OpeningScene.PartAt(_openingTicksLeft)) _body.Forget();
+                _openingTicksLeft = value;
             }
         }
+
+        /// <summary>Meters to the starting place in the opening scene.</summary>
+        public float MetersToWalk => _footwork == null ? 0f : OpeningScene.MetersLeft(_openingTicksLeft, _footwork.EntranceSpeed);
+
+        /// <summary>Meters from the floor to the eyes, for somebody who stands upright.</summary>
+        public float FaceHeight { get; private set; } = UsualFaceHeight;
+
+        /// <summary>True on the tick on which the gesture of the opening scene hits, lights or throws something.</summary>
+        public bool GestureStrikes { get; private set; }
 
         /// <summary>Stands turned away from the opponent, as in the menu. Counts from the next <see cref="ResetTo"/> on.</summary>
         /// <param name="degrees">Clockwise, seen from above.</param>
@@ -301,7 +322,8 @@ namespace Threnos.Game
             _throws = false;
             _shift = Vector3.zero;
             _hop = Vector3.zero;
-            _entranceTicksLeft = 0;
+            _openingTicksLeft = 0;
+            FollowGesture();
             _lift = 0f;
             LeapLift = 0f;
             Climb = 0f;
@@ -346,6 +368,7 @@ namespace Threnos.Game
             // In slow motion combat waits on every other tick. The view goes on by half a frame on those, or a fall would be
             // seen at half the frame rate. It runs ahead and not behind, or it would skip a piece when the slow motion ends.
             _pace = fight.IsSlow ? 0.5f : 1f;
+            FollowGesture();
             _shownFrame = fight.IsSlow && !fight.HasAdvanced ? side.Frame + 0.5f : side.Frame;
             if (side.Action == FighterAction.Finisher)
             {
@@ -368,6 +391,7 @@ namespace Threnos.Game
             Climb = LeapLift > 0f || NeedsRoom ? Mathf.Max(0f, _body.Middle.y - UsualHips) : 0f;
             Vector3? other = Target == null ? null : Target._body.Middle;
             if (_lantern != null) _lantern.Tick(fight, side, _shownFrame, other);
+            if (_gestureTick < NoGesture) ShowGesture();
             if (_fire != null) _fire.Tick(fight, side, _lantern.Place, _lantern.IsOut, other);
             if (_arcs != null) _arcs.Tick(fight, side, _shownFrame, other);
             if (_stone != null) _stone.Tick(fight, side, _shownFrame, _body.PointOf(_limb));
@@ -381,11 +405,12 @@ namespace Threnos.Game
         {
             if (_catch.IsOn && _target != null && _target._struckWith != null)
                 _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
-            if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body);
+            if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body, _gestureTick);
             if (_moonfall != null) _moonfall.Tick(fight, side, _shownFrame, _pace, _finisher.StandOff, _body);
             if (_floorRing != null) _floorRing.Tick(fight, side, StrikePoint);
             if (_paper == null) return;
 
+            if (_gestureTick < NoGesture) _paper.Unfurl(_gestureTick, GestureStrikes, _body.transform.forward);
             _paper.Tick(fight, side, _shownFrame, _target == null ? null : _target._body);
             HideTarget(_paper.HoldsTarget);
         }
@@ -419,6 +444,8 @@ namespace Threnos.Game
             if (_footwork != null) clips = clips.Concat(_footwork.Clips);
             if (_finisher != null) clips = clips.Concat(_finisher.Clips);
             if (_reactions != null) clips = clips.Concat(_reactions.Clips);
+            var head = _body.JointOf(BodyJoint.Head);
+            if (head != null) FaceHeight = head.position.y - transform.position.y + EyesAboveJoint;
             _body.Prepare(clips);
             _isPrepared = true;
             LearnToHang();
@@ -448,7 +475,31 @@ namespace Threnos.Game
 
         private AnimationClip VictimClip => _target == null || _target._finisher == null ? null : _target._finisher.Victim;
 
-        private bool IsWalkingIn => _feet != null && _entranceTicksLeft > EntrancePath.StanceTicks;
+        /// <summary>Counts from the strike of the gesture. A tick can be left out online, but the strike never is.</summary>
+        private void FollowGesture()
+        {
+            var last = _gestureTick;
+            _gestureTick = _footwork == null || _openingTicksLeft == 0
+                ? NoGesture : OpeningScene.GestureTick(_openingTicksLeft, _footwork.EntranceSpeed) - _footwork.GestureStrike;
+            GestureStrikes = last < 0 && _gestureTick >= 0 && _gestureTick < NoGesture;
+        }
+
+        /// <summary>What a fighter's own power does with it. Call it before those effects take their tick.</summary>
+        private void ShowGesture()
+        {
+            if (_fire != null) _fire.Kindle(_gestureTick, _body.PointOf(StrikeLimb.LeftHand), transform.position);
+            if (_arcs != null && GestureStrikes) _arcs.Discharge(_body.PointOf(StrikeLimb.LeftHand), _body.PointOf(StrikeLimb.RightHand));
+            if (_stone != null && GestureStrikes) _stone.Stamp();
+        }
+
+        /// <summary>The body is dark until the gesture lights it.</summary>
+        private float LitByGesture(float light)
+        {
+            if (_gestureTick >= NoGesture) return light;
+
+            var rises = Mathf.Clamp01((_gestureTick + 1f) / GestureLightTicks);
+            return rises * Mathf.Max(light, 1f - OpeningScene.Smooth((_gestureTick - GestureLightHolds) / GestureLightFades));
+        }
 
         private void ShowBody(Fight fight, FighterState side, float moved)
         {
@@ -489,9 +540,9 @@ namespace Threnos.Game
                 return;
             }
 
-            if (IsWalkingIn)
+            if (_openingTicksLeft > 0 && _feet != null && _feet.TryOpen(_openingTicksLeft, out var opening))
             {
-                _body.Apply(_pose, _feet.Enter(_entranceTicksLeft), NothingNear);
+                _body.Apply(_pose, opening, NothingNear);
                 return;
             }
 
@@ -685,12 +736,12 @@ namespace Threnos.Game
             if (_seams == null) return;
             if (side.Data.Store == null)
             {
-                _seams.Show(side.Power / (float)side.Data.MaxPower);
+                _seams.Show(LitByGesture(side.Power / (float)side.Data.MaxPower));
                 return;
             }
 
             _storeLight = Mathf.MoveTowards(_storeLight, StoreLightOf(side), StoreGlidePerTick);
-            _seams.Show(_storeLight);
+            _seams.Show(LitByGesture(_storeLight));
         }
 
         /// <summary>A fighter who stores hits wears the stored one as light. In the finisher it leaves to become the moon.</summary>
@@ -798,7 +849,7 @@ namespace Threnos.Game
             _place = GroundSpace.ToWorld(side.Position);
             var position = fight.IsSlow && fight.HasAdvanced ? Vector3.Lerp(last, _place, 0.5f) : _place;
             position += ShiftOf(fight, side, last);
-            if (IsWalkingIn) position -= _facing * Vector3.forward * EntrancePath.MetersLeft(_entranceTicksLeft, _footwork.EntranceSpeed);
+            if (_openingTicksLeft > 0) position -= _facing * Vector3.forward * MetersToWalk;
             FollowThrow(side, last);
             FollowBlow(side, last);
             if (_isThrown) position = ThrowArc.At(_thrownFrom, _place, _shownFrame);

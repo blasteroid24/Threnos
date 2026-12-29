@@ -11,7 +11,7 @@ namespace Threnos.Online
     public sealed class Room
     {
         /// <summary>Raise it when the packets or the rules in the code change. Otherwise two versions could meet and disagree.</summary>
-        public const int Protocol = 6;
+        public const int Protocol = 7;
 
         /// <summary>Half a minute without a word during a match. The line may be mended in that time, and then it goes on.</summary>
         public const int TicksUntilLost = 30 * CombatClock.TicksPerSecond;

@@ -70,20 +70,39 @@ namespace Threnos.Game
             }
         }
 
-        /// <summary>The walk to the starting place. It is counted from its end, so it always ends with the front foot of the stance coming down.</summary>
-        /// <param name="ticksLeft">See <see cref="EntrancePath"/>.</param>
-        public ClipMoment Enter(int ticksLeft)
+        /// <summary>The walk to the starting place and the gesture there. The walk is counted from its end, so it always ends with the front foot
+        /// of the stance coming down.</summary>
+        /// <param name="ticksLeft">See <see cref="OpeningScene"/>.</param>
+        /// <returns>False when both are over, and the fighter just stands.</returns>
+        public bool TryOpen(int ticksLeft, out ClipMoment moment)
         {
-            var clip = _footwork.Entrance;
-            var loopsLeft = EntrancePath.MetersLeft(ticksLeft, _footwork.EntranceSpeed) / _footwork.EntranceStride;
-            var before = EntrancePath.MetersLeft(ticksLeft + 1, _footwork.EntranceSpeed) / _footwork.EntranceStride;
+            moment = default;
+            var gestureTick = OpeningScene.GestureTick(ticksLeft, _footwork.EntranceSpeed);
+            if (gestureTick * TickSeconds >= _footwork.Gesture.length) return false;
 
-            // The other foot comes down half a loop later.
-            Footfall = Mathf.CeilToInt(before / OtherFoot) != Mathf.CeilToInt(loopsLeft / OtherFoot) ? Footfall.Step : Footfall.None;
+            Footfall = Footfall.None;
             _clip = null;
             _frame = 0;
-            return new ClipMoment(
-                clip, clip.length * Mathf.Repeat(-loopsLeft, 1f), clip.length * (before - loopsLeft), StepEaseTicks, false, Planted(FootRule.Steps));
+            var left = OpeningScene.MetersLeft(ticksLeft, _footwork.EntranceSpeed);
+            // Each shot starts somewhere else, and that is no step.
+            var isCut = OpeningScene.PartAt(ticksLeft) != OpeningScene.PartAt(ticksLeft + 1);
+            var before = isCut ? left : OpeningScene.MetersLeft(ticksLeft + 1, _footwork.EntranceSpeed);
+            var loops = (before - left) / _footwork.EntranceStride;
+            if (loops > 0f && Mathf.CeilToInt(before / _footwork.EntranceStride / OtherFoot) != Mathf.CeilToInt(left / _footwork.EntranceStride / OtherFoot))
+                Footfall = Footfall.Step;
+            if (gestureTick >= 0)
+            {
+                moment = new ClipMoment(
+                    _footwork.Gesture, gestureTick * TickSeconds, TickSeconds, StepEaseTicks, gestureTick == 0,
+                    Planted(_footwork.GestureSteps ? FootRule.Steps : FootRule.Stands));
+                return true;
+            }
+
+            var clip = _footwork.Entrance;
+            moment = new ClipMoment(
+                clip, clip.length * Mathf.Repeat(-left / _footwork.EntranceStride, 1f), clip.length * loops, StepEaseTicks, false,
+                Planted(FootRule.Steps));
+            return true;
         }
 
         /// <summary>In slow motion the same frame is shown on two ticks, but the foot comes down only once.</summary>

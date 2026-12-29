@@ -159,6 +159,7 @@ namespace Threnos.Game
             // A page to read covers the fight. Pause leaves its bars in view.
             _view.HudIsShown = Flow.Current == GameScreen.Loading || (!_room.StandsBy && !_room.IsEntering &&
                 Flow.Current is not (GameScreen.Controls or GameScreen.Settings or GameScreen.Credits));
+            _view.SkipIsShown = _room.IsEntering && !_room.IsOnline;
             _view.Advance(seconds, _controls.HasTouch);
             HoldTheFight();
             _music.IsWanted = _room.StandsBy && !_walksIn && Flow.Current != GameScreen.Loading;
@@ -225,9 +226,9 @@ namespace Threnos.Game
                 return;
             }
 
-            if (IsFighting && _room.IsEntering && (_controls.Confirms || _controls.IsTouched))
+            if (IsFighting && _room.IsEntering && _controls.Confirms)
             {
-                _room.SkipEntrance();
+                Press("skip");
                 return;
             }
 
@@ -291,6 +292,10 @@ namespace Threnos.Game
                 case "pause-button":
                     if (!Flow.Pause()) return;
                     break;
+                case "skip":
+                    _room.SkipEntrance();
+                    _buttonSounds.Move();
+                    return;
                 case "resume":
                     if (!Flow.Resume()) return;
                     break;

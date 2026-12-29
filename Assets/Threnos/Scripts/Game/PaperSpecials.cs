@@ -16,6 +16,11 @@ namespace Threnos.Game
         private const float SlowPace = 0.5f;
         private const float RehearsalDistance = 0.6f;
 
+        /// <summary>Before the first round sheets fly into her hands, and out of them again.</summary>
+        private const int UnfurlGathers = 11;
+        private const int UnfurlSheetsIn = 16;
+        private const int UnfurlSheetsOut = 26;
+
         /// <summary>From the wrist to the middle of what the hand holds, in meters.</summary>
         private const float PalmReach = 0.13f;
 
@@ -113,6 +118,21 @@ namespace Threnos.Game
             FoldBody(side, frame);
             _sheets.Upload();
             _wind.Upload();
+        }
+
+        /// <summary>Call it before <see cref="Tick"/>.</summary>
+        /// <param name="tick">Before 0 the sheets are on their way in.</param>
+        /// <param name="bursts">Whether they fly out on this tick.</param>
+        public void Unfurl(int tick, bool bursts, Vector3 ahead)
+        {
+            if (!_isVisible) return;
+
+            var hands = (Palm(_leftHand) + Palm(_rightHand)) * 0.5f;
+            if (tick == -UnfurlGathers) _sheets.Gather(hands, UnfurlSheetsIn, 0.55f, 0.13f, UnfurlGathers);
+            if (!bursts) return;
+
+            _sheets.Scatter(hands, ahead + Vector3.up * 1.2f, 0.9f, UnfurlSheetsOut, 0.15f, 5.2f);
+            _wind.Out(hands, 5, 0.6f, 0.03f, 14, 0.6f);
         }
 
         private void Awake()

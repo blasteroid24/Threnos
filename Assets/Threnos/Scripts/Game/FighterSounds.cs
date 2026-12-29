@@ -12,6 +12,9 @@ namespace Threnos.Game
         [SerializeField] private AudioSource _source;
         [SerializeField, Range(0f, 1f)] private float _volume = 0.8f;
 
+        [SerializeField, Tooltip("Under the gesture before the first round, all of them at once.")] private AudioClip[] _gesture;
+        [SerializeField, Range(0f, 1f)] private float _gestureVolume = 0.7f;
+
         private readonly SoundVersions _versions = new();
 
         /// <summary>How loud the common hit is under a strike of the finisher.</summary>
@@ -36,6 +39,12 @@ namespace Threnos.Game
 
         /// <summary>Call once per tick.</summary>
         public abstract void ShowTick(Fight fight, FighterState side);
+
+        /// <summary>Call on the tick on which <see cref="FighterView.GestureStrikes"/>.</summary>
+        public void PlayGesture()
+        {
+            foreach (var clip in _gesture) Play(clip, _gestureVolume);
+        }
 
         /// <summary>Ends what must not ring into the next round.</summary>
         public virtual void BeginRound()

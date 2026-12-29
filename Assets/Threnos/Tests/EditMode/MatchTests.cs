@@ -39,22 +39,22 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void TheEntrance_LastsOneHundredNinetyTicks_BeforeTheFirstRoundOnly_AndNobodyCanActDuringIt()
+        public void TheEntrance_LastsTwoHundredFortyFourTicks_BeforeTheFirstRoundOnly_AndNobodyCanActDuringIt()
         {
             _match.Restart(asPractice: false, withEntrance: true);
             var start = _match.Fight.Distance;
-            Assert.That((_match.Phase, _match.EntranceTicksLeft), Is.EqualTo((MatchPhase.Entrance, 190)));
-            for (var i = 0; i < 189; i++) Hold(FighterButtons.Forward);
-            Assert.That((_match.Phase, _match.EntranceTicksLeft), Is.EqualTo((MatchPhase.Entrance, 1)));
+            Assert.That((_match.Phase, _match.OpeningTicksLeft), Is.EqualTo((MatchPhase.Entrance, 334)));
+            for (var i = 0; i < 243; i++) Hold(FighterButtons.Forward);
+            Assert.That((_match.Phase, _match.OpeningTicksLeft), Is.EqualTo((MatchPhase.Entrance, 91)));
 
             Hold(FighterButtons.Forward);
-            Assert.That((_match.Phase, _match.PhaseTick, _match.EntranceTicksLeft), Is.EqualTo((MatchPhase.Intro, 0, 0)));
+            Assert.That((_match.Phase, _match.PhaseTick, _match.OpeningTicksLeft), Is.EqualTo((MatchPhase.Intro, 0, 90)));
             Assert.That((_match.Fight.Distance, _match.TicksLeft, _match.Round), Is.EqualTo((start, 3600, 1)));
             LoseRound();
-            Assert.That((_match.Round, _match.Phase), Is.EqualTo((2, MatchPhase.Intro)));
+            Assert.That((_match.Round, _match.Phase, _match.OpeningTicksLeft), Is.EqualTo((2, MatchPhase.Intro, 0)));
 
             _match.Restart();
-            Assert.That(_match.Phase, Is.EqualTo(MatchPhase.Intro), "A rematch goes on at once.");
+            Assert.That((_match.Phase, _match.OpeningTicksLeft), Is.EqualTo((MatchPhase.Intro, 0)), "A rematch goes on at once.");
             _match.Restart(asPractice: true, withEntrance: true);
             Assert.That(_match.Phase, Is.EqualTo(MatchPhase.Fighting), "Practice starts at once.");
         }
@@ -65,7 +65,7 @@ namespace Threnos.Tests
             _match.Restart(asPractice: false, withEntrance: true);
             Wait(40);
             _match.SkipEntrance();
-            Assert.That((_match.Phase, _match.PhaseTick), Is.EqualTo((MatchPhase.Intro, 0)));
+            Assert.That((_match.Phase, _match.PhaseTick, _match.OpeningTicksLeft), Is.EqualTo((MatchPhase.Intro, 0, 0)));
 
             Wait(30);
             _match.SkipEntrance();

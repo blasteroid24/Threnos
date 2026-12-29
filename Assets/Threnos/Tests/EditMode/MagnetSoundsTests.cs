@@ -139,6 +139,8 @@ namespace Threnos.Tests
             while (field.Next(true))
             {
                 if (field.propertyType != SerializedPropertyType.ObjectReference || !field.propertyPath.StartsWith("_")) continue;
+                // Borrowed from the others on purpose. OpeningSceneTests looks at them.
+                if (field.propertyPath.StartsWith("_gesture")) continue;
 
                 Assert.That(field.objectReferenceValue, Is.Not.Null, field.propertyPath);
                 if (field.objectReferenceValue is AudioClip clip) used.Add(clip.name);

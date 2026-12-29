@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Threnos.Combat;
 using Threnos.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -91,6 +92,30 @@ namespace Threnos.Tests
             {
                 Assert.That(part.sharedMaterials, Has.Length.EqualTo(1), part.name);
                 Assert.That(part.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off), part.name);
+            }
+        }
+
+        /// <summary>The camera of the opening scene is low and looks up, higher than the fight ever does.</summary>
+        [TestCase("Amphitheater")]
+        [TestCase("NightMarket")]
+        public void TheSky_ReachesAboveEveryPictureOfTheOpening(string arena)
+        {
+            const float tallestFace = 1.85f;
+            const float walkSpeed = 1.5f;
+            Open(arena);
+            var sky = Parts<Renderer>().Single(part => part.name.EndsWith("Sky")).bounds;
+            var place = Vector3.right * Fight.DuelStartDistance * 0.5f * GroundSpace.MetersPerUnit;
+            for (var left = OpeningScene.Ticks; left > 0; left--)
+            {
+                var meters = OpeningScene.MetersLeft(left, walkSpeed);
+                var shot = OpeningScene.ShotAt(left, -place, place, meters, meters, tallestFace, tallestFace);
+                var view = shot.Target - shot.Position;
+                var level = new Vector2(view.x, view.z);
+                var from = new Vector2(shot.Position.x, shot.Position.z);
+                var rise = Mathf.Atan2(view.y, level.magnitude) + shot.FieldOfView * 0.5f * Mathf.Deg2Rad;
+                var ahead = Vector2.Dot(from, level.normalized);
+                var wayToSky = Mathf.Sqrt(ahead * ahead + sky.extents.x * sky.extents.x - from.sqrMagnitude) - ahead;
+                Assert.That(sky.max.y, Is.GreaterThan(shot.Position.y + Mathf.Tan(rise) * wayToSky), $"{left} ticks before the end");
             }
         }
 

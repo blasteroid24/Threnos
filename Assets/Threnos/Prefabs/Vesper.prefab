@@ -732,6 +732,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.MoonSounds
   _source: {fileID: 4001249083849642045}
   _volume: 0.8
+  _gesture:
+  - {fileID: 8300000, guid: 4f272826ff0134753b574c16d176350f, type: 3}
+  _gestureVolume: 1
   _humSource: {fileID: 4446191067406444534}
   _store: {fileID: 8300000, guid: 143c4d4c4274942629ec88f23d54389c, type: 3}
   _lost: {fileID: 8300000, guid: 551e994647960403987a57d91919478d, type: 3}

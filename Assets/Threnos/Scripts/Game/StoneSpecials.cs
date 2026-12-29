@@ -15,6 +15,7 @@ namespace Threnos.Game
 
         private const int CrackLife = 120;
         private const float SlamCrack = 2.2f;
+        private const float StampCrack = 1.1f;
         private const float RehearsalDistance = 0.6f;
 
         [SerializeField] private StoneParts _parts;
@@ -174,6 +175,12 @@ namespace Threnos.Game
                 return;
 
             BreakTheFloor(GroundSpace.ToWorld(other.Position), SlamCrack);
+        }
+
+        /// <summary>The floor under the front foot, before the first round.</summary>
+        public void Stamp()
+        {
+            if (_isVisible) BreakTheFloor(_leftFoot.position, StampCrack);
         }
 
         private void BreakTheFloor(Vector3 at, float size)

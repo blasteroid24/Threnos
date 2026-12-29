@@ -33,6 +33,7 @@ namespace Threnos.Game
         private readonly VisualElement _announcement;
         private readonly Label _pauseTitle;
         private readonly VisualElement _restart;
+        private readonly VisualElement _skip;
         private readonly VisualElement _openAccount;
         private readonly Label _controlsDone;
         private readonly Label _fighterName;
@@ -67,6 +68,7 @@ namespace Threnos.Game
             _announcement = hud.Q("announcement");
             _pauseTitle = root.Q<Label>("pause-title");
             _restart = root.Q("restart");
+            _skip = root.Q("skip");
             _openAccount = root.Q("open-account");
             Connection = new ConnectionSign(root, texts);
             _controlsDone = root.Q<Label>("controls-done-word");
@@ -174,6 +176,12 @@ namespace Threnos.Game
         public bool HudIsShown
         {
             set => _hud.IsShown = value;
+        }
+
+        /// <summary>Whether the opening scene can be left out.</summary>
+        public bool SkipIsShown
+        {
+            set => _skip.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private bool IsReady => _screens[_screen].IsReady && !_cover.IsShown && !Versus.IsShown;

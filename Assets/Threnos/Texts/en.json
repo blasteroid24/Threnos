@@ -12,6 +12,7 @@
     { "key": "button.controls", "text": "CONTROLS" },
     { "key": "button.account", "text": "ACCOUNT" },
     { "key": "button.credits", "text": "CREDITS" },
+    { "key": "button.skip", "text": "SKIP" },
     { "key": "button.light", "text": "Light" },
     { "key": "button.heavy", "text": "Heavy" },
     { "key": "button.palm", "text": "Palm" },

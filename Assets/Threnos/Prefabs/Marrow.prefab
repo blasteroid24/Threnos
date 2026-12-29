@@ -244,6 +244,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.MarkSounds
   _source: {fileID: 2377729426440962912}
   _volume: 0.8
+  _gesture:
+  - {fileID: 8300000, guid: ef56b33211c7a4b8a8c8fb32bd8d956d, type: 3}
+  - {fileID: 8300000, guid: eb3db56d4deca4a79ad51276b78ec667, type: 3}
+  _gestureVolume: 0.6
   _needle: {fileID: 8300000, guid: ffa5ff7ce3d7d4580a0cc3d3882c099e, type: 3}
   _snap: {fileID: 8300000, guid: ef56b33211c7a4b8a8c8fb32bd8d956d, type: 3}
   _bursts:

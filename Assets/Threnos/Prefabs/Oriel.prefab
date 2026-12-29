@@ -555,6 +555,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.PaperSounds
   _source: {fileID: 7933873147098273770}
   _volume: 0.8
+  _gesture:
+  - {fileID: 8300000, guid: 0a4f53dee09dc4670a139709e216f989, type: 3}
+  _gestureVolume: 0.7
   _bombFold: {fileID: 8300000, guid: 838523de4623b483b93bcc1c5513ac93, type: 3}
   _bombThrow: {fileID: 8300000, guid: e9de785f13bf74e87a3e645c979563be, type: 3}
   _bombStick:

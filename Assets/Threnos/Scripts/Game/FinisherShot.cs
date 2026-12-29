@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Threnos.Game
 {
-    /// <summary>Where a finisher wants the camera on one combat tick. The default leaves the camera alone.</summary>
+    /// <summary>Where a finisher or the opening scene wants the camera on one combat tick. The default leaves the camera alone.</summary>
     internal readonly struct FinisherShot
     {
         public FinisherShot(Vector3 position, Vector3 target, float fieldOfView, float share, bool isInSky)

@@ -384,6 +384,28 @@
     --plate-line: 0;
 }
 
+/* Only while both walk in, on the side where no thumb lies. What can be pressed is larger than what is drawn. */
+
+.skip-button {
+    position: absolute;
+    right: 40px;
+    top: 40px;
+    width: 260px;
+    height: 140px;
+    align-items: center;
+    justify-content: center;
+    display: none;
+}
+
+.skip-button__plate {
+    left: 20px;
+    right: 20px;
+    top: 26px;
+    bottom: 26px;
+    --plate-fill: rgba(22, 17, 27, 0.55);
+    --plate-edge: rgba(255, 255, 255, 0.8);
+}
+
 /* Title */
 
 /* Menu: words, not boxes. What can be pressed is larger than what is drawn. */

@@ -62,11 +62,6 @@ namespace Threnos.Game
         private float _catchUpSeconds = 0.22f;
         [SerializeField, Tooltip("How far from the middle of the arena it can go before it meets a wall. 0 is no limit.")]
         private float _farthestOut;
-        [Header("Before the first round, while both walk in")]
-        [SerializeField, Tooltip("As far away as the walls of every arena allow.")] private float _wideDistance = 7.5f;
-        [SerializeField] private float _wideHeight = 1.7f;
-        [SerializeField] private float _wideLookHeight = 1.5f;
-        [SerializeField] private float _wideFieldOfView = 40f;
         [SerializeField, Range(0f, 1f), Tooltip("How much hits shake the view. 0 turns it off.")]
         private float _shakeAmount = 1f;
 
@@ -83,11 +78,8 @@ namespace Threnos.Game
 
         public Camera Camera => _camera;
 
-        /// <summary>Where a finisher wants the view. Set it on each tick.</summary>
+        /// <summary>Where a finisher or the opening scene wants the view. Set it on each tick.</summary>
         public FinisherShot Shot { private get; set; }
-
-        /// <summary>1 shows the whole place from far away, 0 is the usual view. <see cref="SnapTo"/> ends it.</summary>
-        public float WideShare { private get; set; }
 
         /// <summary>The player's own choice: 0 is a still camera, 1 is all of it.</summary>
         public float ShakeShare { get; set; } = 1f;
@@ -99,7 +91,6 @@ namespace Threnos.Game
         public void SnapTo(Fight fight)
         {
             Shot = default;
-            WideShare = 0f;
             _side = Vector3.Cross(Vector3.up, ToOpponent(fight)).normalized;
             _jolt.Stop();
             _push = 0f;
@@ -205,19 +196,19 @@ namespace Threnos.Game
         {
             var back = 1f + ThrowDistance * _rise + FlightDistance * _flight +
                 ClimbDistance * Mathf.Min(1f, _climb / FullDistanceClimb);
-            var distance = Mathf.Lerp(_distance * (1f - _push * ShakeShare) * back, _wideDistance, WideShare);
+            var distance = _distance * (1f - _push * ShakeShare) * back;
             var position = _middle + _side * distance;
             if (_farthestOut > 0f) position = Vector3.ClampMagnitude(position, _farthestOut);
             var up = ThrowRise * _rise + ClimbShare * _climb;
-            position += Vector3.up * (Mathf.Lerp(_height, _wideHeight, WideShare) + up);
-            var target = _middle + Vector3.up * (Mathf.Lerp(_lookHeight, _wideLookHeight, WideShare) + up);
+            position += Vector3.up * (_height + up);
+            var target = _middle + Vector3.up * (_lookHeight + up);
             if (Shot.Share > 0f)
             {
                 position = Vector3.Lerp(position, WithinWalls(Shot), Shot.Share);
                 target = Vector3.Lerp(target, Shot.Target, Shot.Share);
             }
 
-            _camera.fieldOfView = Mathf.Lerp(Mathf.Lerp(_fieldOfView, _wideFieldOfView, WideShare), Shot.FieldOfView, Shot.Share);
+            _camera.fieldOfView = Mathf.Lerp(_fieldOfView, Shot.FieldOfView, Shot.Share);
             var rotation = Quaternion.LookRotation(target - position, Vector3.up);
 
             position += rotation * new Vector3(JoltAside * _jolt.Height, _jolt.Height, 0f);

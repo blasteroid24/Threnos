@@ -12,7 +12,7 @@ namespace Threnos.Combat
     {
         public const int RoundTicks = 60 * CombatClock.TicksPerSecond;
         public const int RoundsToWin = 2;
-        public const int EntranceTicks = 190;
+        public const int EntranceTicks = 244;
         public const int IntroTicks = 90;
         public const int RoundOverTicks = 150;
 
@@ -32,6 +32,7 @@ namespace Threnos.Combat
         private int _secondCalm;
         private int _firstLost;
         private int _secondLost;
+        private bool _hasWalkedIn;
 
         /// <param name="mind">Plays the opponent.</param>
         public Match(FighterData fighter, FighterData opponent, OpponentMind mind)
@@ -72,8 +73,14 @@ namespace Threnos.Combat
         /// <summary>Ticks spent in the current phase.</summary>
         public int PhaseTick { get; private set; }
 
-        /// <summary>Until the first round is announced. 0 when nobody is walking in.</summary>
-        public int EntranceTicksLeft => Phase == MatchPhase.Entrance ? EntranceTicks - PhaseTick : 0;
+        /// <summary>Until the first round may be fought, for a match that both walk into. The announcement of that round belongs to it: they take
+        /// their stance meanwhile. Otherwise 0.</summary>
+        public int OpeningTicksLeft => Phase switch
+        {
+            MatchPhase.Entrance => EntranceTicks - PhaseTick + IntroTicks,
+            MatchPhase.Intro when _hasWalkedIn => IntroTicks - PhaseTick,
+            _ => 0,
+        };
 
         /// <summary>How many ticks of the phase right before this one were not shown yet, as in <see cref="FighterState.FramesUnseen"/>.</summary>
         internal int PhaseTicksUnseen { get; set; }
@@ -117,13 +124,17 @@ namespace Threnos.Combat
             _secondTally.Clear();
             Mind?.Meet(Fight.Opponent);
             StartRound();
-            if (withEntrance && !asPractice) Enter(MatchPhase.Entrance);
+            _hasWalkedIn = withEntrance && !asPractice;
+            if (_hasWalkedIn) Enter(MatchPhase.Entrance);
         }
 
         /// <summary>Goes on to the announcement of the first round. Not for two people far apart: only one of the two devices would do it.</summary>
         public void SkipEntrance()
         {
-            if (Phase == MatchPhase.Entrance) Enter(MatchPhase.Intro);
+            if (Phase != MatchPhase.Entrance) return;
+
+            _hasWalkedIn = false;
+            Enter(MatchPhase.Intro);
         }
 
         /// <summary>One tick against the computer.</summary>
@@ -145,7 +156,9 @@ namespace Threnos.Combat
                     if (PhaseTick == EntranceTicks) Enter(MatchPhase.Intro);
                     break;
                 case MatchPhase.Intro:
-                    if (PhaseTick == IntroTicks) Enter(MatchPhase.Fighting);
+                    if (PhaseTick < IntroTicks) break;
+                    _hasWalkedIn = false;
+                    Enter(MatchPhase.Fighting);
                     break;
                 case MatchPhase.Fighting when IsPractice:
                     RunPractice(fighter, opponent);
@@ -209,6 +222,7 @@ namespace Threnos.Combat
             _secondCalm = moment.Keep(_secondCalm, nameof(_secondCalm));
             _firstLost = moment.Keep(_firstLost, nameof(_firstLost));
             _secondLost = moment.Keep(_secondLost, nameof(_secondLost));
+            _hasWalkedIn = moment.Keep(_hasWalkedIn, nameof(_hasWalkedIn));
             moment.Enter(nameof(First));
             _firstTally.SaveOrRestore(moment);
             moment.Leave();

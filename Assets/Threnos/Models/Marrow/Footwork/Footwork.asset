@@ -29,6 +29,9 @@ MonoBehaviour:
   _entrance: {fileID: -623603649343465320, guid: 3abb7deb03c84a66a6d0036103828021, type: 3}
   _entranceStride: 1.563
   _entranceSpeed: 1.5
+  _gesture: {fileID: -623603649343465320, guid: d757d96a87584f11af3f9aa0c4dc198a, type: 3}
+  _gestureStrike: 17
+  _gestureSteps: 0
   _forwardStep: 0.56
   _backStep: 0.9
   _sidestepLeftStep: 0.5

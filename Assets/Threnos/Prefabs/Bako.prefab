@@ -761,6 +761,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.StoneSounds
   _source: {fileID: 4984916105944076993}
   _volume: 0.8
+  _gesture:
+  - {fileID: 8300000, guid: 58d2d44fd02174dc3a87dc848832e66c, type: 3}
+  - {fileID: 8300000, guid: 07d506115aa8341219bf0127d3e1a3f7, type: 3}
+  _gestureVolume: 0.7
   _pullSource: {fileID: 1721760346214350959}
   _hand:
   - {fileID: 8300000, guid: c0c8152b79b25496fa51a18cd93ae07e, type: 3}

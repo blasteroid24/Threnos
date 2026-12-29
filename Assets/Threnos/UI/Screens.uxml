@@ -14,6 +14,10 @@
                     <Threnos.Game.SlantedPlate class="pause-button__bar" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="skip" class="button skip-button">
+                <Threnos.Game.SlantedPlate class="button__plate skip-button__plate" />
+                <ui:Label text="#button.skip" class="button__word skip-button__word" />
+            </ui:VisualElement>
             <ui:VisualElement name="connection" class="connection" picking-mode="Ignore">
                 <ui:VisualElement class="connection__bar connection__bar--1" />
                 <ui:VisualElement class="connection__bar connection__bar--2" />

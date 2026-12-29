@@ -54,6 +54,17 @@ namespace Threnos.Game
         private const float EmberRadius = 0.75f;
         private const int LickTongues = 5;
 
+        /// <summary>A fist of fire before the first round.</summary>
+        private const int FistTicks = 30;
+        private const int FistHoldsTicks = 16;
+        private const int FistBurstTongues = 22;
+        private const float FistBurstSpeed = 0.045f;
+        private static readonly Vector2 FistBurstSize = new Vector2(0.10f, 0.05f);
+        private const int TonguesPerFistTick = 4;
+        private const float FistRise = 0.014f;
+        private const float FistScatter = 0.010f;
+        private static readonly Vector2 FistFlameSize = new Vector2(0.10f, 0.035f);
+
         /// <summary>A glow is gone after one tick, so one that lasts is made again on each.</summary>
         private const int OneTick = 1;
 
@@ -102,6 +113,23 @@ namespace Threnos.Game
             Smolder();
             _before = lantern;
             _flames.Upload();
+        }
+
+        /// <summary>Sets a fist on fire for a moment. Call it before <see cref="Tick"/>.</summary>
+        /// <param name="tick">Since it caught fire.</param>
+        public void Kindle(int tick, Vector3 fist, Vector3 floor)
+        {
+            if (tick < 0 || tick >= FistTicks) return;
+
+            var strength = 1f - OpeningScene.Smooth((tick - FistHoldsTicks) / (float)(FistTicks - FistHoldsTicks));
+            if (tick == 0)
+                for (var i = 0; i < FistBurstTongues; i++) _flames.Blow(fist, Vector3.up * FistRise, FistBurstSpeed, FistBurstSize, FlameLife);
+            for (var i = 0; i < TonguesPerFistTick * strength; i++)
+                _flames.Blow(fist, Vector3.up * FistRise, FistScatter, FistFlameSize, FlameLife);
+
+            // The tick that comes right after takes one of the two.
+            Glow(fist, 0.22f + 0.2f * strength, strength, 2 * OneTick);
+            _flames.LightFloor(floor, 1.2f, Dim(0.7f * strength), 2 * OneTick);
         }
 
         private void Awake() => _flames = new Flames(_fire);

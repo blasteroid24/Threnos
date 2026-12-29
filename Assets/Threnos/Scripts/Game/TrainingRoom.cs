@@ -410,9 +410,12 @@ namespace Threnos.Game
             var viewPoint = _sideCamera.Camera.transform.position;
             _fighterView.ViewPoint = viewPoint;
             if (_isMatch) _opponentView.ViewPoint = viewPoint;
-            ShowEntrance();
+            var openingLeft = Match == null ? 0 : Match.OpeningTicksLeft;
+            _fighterView.OpeningTicksLeft = openingLeft;
+            if (_isMatch) _opponentView.OpeningTicksLeft = openingLeft;
             ShowFighters();
-            var shot = _isMatch && Fight.Opponent.Action == FighterAction.Finisher ? _opponentView.Shot : _fighterView.Shot;
+            var shot = openingLeft > 0 ? OpeningShot(openingLeft)
+                : _isMatch && Fight.Opponent.Action == FighterAction.Finisher ? _opponentView.Shot : _fighterView.Shot;
             _sideCamera.Shot = shot;
             _roomLight.IsInSky = shot.IsInSky;
             _effects.FighterBombPoint = _fighterView.BombPoint;
@@ -420,23 +423,19 @@ namespace Threnos.Game
             _effects.ShowTick(
                 Fight, _fighterView.StrikePoint, _isMatch ? _opponentView.StrikePoint : default, _sideCamera.Camera);
             _sounds.ShowTick(Fight);
-            _sounds.ShowFeet(_fighterView.Footfall);
-            if (_isMatch) _sounds.ShowFeet(_opponentView.Footfall);
+            if (OpeningScene.Shows(isOwn: true, openingLeft)) _sounds.ShowFeet(_fighterView.Footfall);
+            if (_isMatch && OpeningScene.Shows(isOwn: false, openingLeft)) _sounds.ShowFeet(_opponentView.Footfall);
+            if (_fighterView.GestureStrikes) _fighterView.Sounds.PlayGesture();
+            if (_isMatch && _opponentView.GestureStrikes) _opponentView.Sounds.PlayGesture();
             _vibration.ShowTick(Fight);
             _roomLight.ShowTick(Fight);
             ShowCamera();
             _hud.ShowTick(Fight);
         }
 
-        private void ShowEntrance()
-        {
-            if (Match == null) return;
-
-            var ticksLeft = Match.EntranceTicksLeft;
-            _fighterView.EntranceTicksLeft = ticksLeft;
-            _opponentView.EntranceTicksLeft = ticksLeft;
-            _sideCamera.WideShare = EntrancePath.WideShare(ticksLeft);
-        }
+        private FinisherShot OpeningShot(int ticksLeft) => OpeningScene.ShotAt(
+            ticksLeft, GroundSpace.ToWorld(Fight.Fighter.Position), GroundSpace.ToWorld(Fight.Opponent.Position),
+            _fighterView.MetersToWalk, _opponentView.MetersToWalk, _fighterView.FaceHeight, _opponentView.FaceHeight);
 
         /// <summary>Whatever goes up or far to the sides has to stay in the picture, whoever does it.</summary>
         private void ShowCamera()

@@ -705,6 +705,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.LanternSounds
   _source: {fileID: 2924100737587204597}
   _volume: 0.8
+  _gesture:
+  - {fileID: 8300000, guid: 811e90a12f6ec45b395ae3038c2409e7, type: 3}
+  _gestureVolume: 0.55
   _cast:
   - {fileID: 8300000, guid: b6311c200c3354a5594601a994e6a760, type: 3}
   - {fileID: 8300000, guid: 9fd19e91854854100b2e16c38e931687, type: 3}
