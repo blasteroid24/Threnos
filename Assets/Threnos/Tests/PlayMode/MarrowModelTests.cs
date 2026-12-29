@@ -62,6 +62,7 @@ namespace Threnos.Tests
 
         private Keyboard _keyboard;
         private SkinnedMeshRenderer _marrow;
+        private Vector3 _speedBefore;
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
@@ -413,53 +414,54 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator Body_MovesNoFasterThanTheWalk_WhenTheWalkStartsStopsOrTurns()
+        public IEnumerator Body_KeepsItsMomentum_WhenTheWalkStartsStopsOrTurns()
         {
             const int StrideTicks = 60;
             const int ChangeTicks = 14;
-            const float Allowed = 1.15f;
+
+            // Meters in one tick. Their place in the fight changes its speed by 0.1 at a turn, all at once.
+            const float Allowed = 0.055f;
 
             yield return Tap(Key.P);
-            // Getting going is one of the things under test, so it must not count as the walk's own speed.
-            for (var i = 0; i < ChangeTicks; i++) yield return StepTick(_ => { }, Key.A);
+            _speedBefore = Vector3.zero;
+            yield return StepTick(_ => { });
+            var start = 0f;
+            for (var i = 0; i < ChangeTicks; i++)
+                yield return StepTick(change => start = Mathf.Max(start, change), Key.A);
+
             var walk = 0f;
             for (var i = 0; i < StrideTicks; i++)
-                yield return StepTick(moved => walk = Mathf.Max(walk, moved), Key.A);
+                yield return StepTick(change => walk = Mathf.Max(walk, change), Key.A);
 
             var turn = 0f;
             for (var i = 0; i < ChangeTicks; i++)
-                yield return StepTick(moved => turn = Mathf.Max(turn, moved), Key.D);
-
-            // The turn ends in the walk forward, which is faster than the one back.
-            var forward = 0f;
-            for (var i = 0; i < ChangeTicks; i++)
-                yield return StepTick(moved => forward = Mathf.Max(forward, moved), Key.D);
+                yield return StepTick(change => turn = Mathf.Max(turn, change), Key.D);
 
             var stop = 0f;
             for (var i = 0; i < ChangeTicks; i++)
-                yield return StepTick(moved => stop = Mathf.Max(stop, moved));
+                yield return StepTick(change => stop = Mathf.Max(stop, change));
 
-            var start = 0f;
-            for (var i = 0; i < ChangeTicks; i++)
-                yield return StepTick(moved => start = Mathf.Max(start, moved), Key.A);
-
-            Assert.That(turn, Is.LessThan(Mathf.Max(walk, forward) * Allowed), "Turning around lurches.");
-            Assert.That(stop, Is.LessThan(walk * Allowed), "Stopping lurches.");
-            Assert.That(start, Is.LessThan(walk * Allowed), "Starting lurches.");
+            Assert.That(start, Is.InRange(0.001f, Allowed), "Starting lurches.");
+            Assert.That(walk, Is.InRange(0.001f, Allowed), "Walking lurches.");
+            Assert.That(turn, Is.InRange(0.001f, Allowed), "Turning around lurches.");
+            Assert.That(stop, Is.InRange(0.001f, Allowed), "Stopping lurches.");
         }
 
-        /// <summary>Runs one combat tick and reports how far the upper body moved, not counting the walk itself.</summary>
+        /// <summary>Runs one combat tick and reports by how much the upper body changed its speed, as it is seen: in the arena, and not from
+        /// the place of the fighter in combat, which starts and stops within one tick.</summary>
         private IEnumerator StepTick(System.Action<float> report, params Key[] held)
         {
             var parts = new[] { Bone("Hips"), Bone("Head"), Bone("Hand.L"), Bone("Hand.R") };
-            var fighter = _marrow.transform.root;
-            var before = parts.Select(part => fighter.InverseTransformPoint(part.position)).ToArray();
+            var before = Middle();
             Hold(held.Append(Key.Digit5).ToArray());
             yield return null;
             Hold(held);
             yield return null;
-            report(parts.Select((part, i) =>
-                Vector3.Distance(fighter.InverseTransformPoint(part.position), before[i])).Average());
+            var speed = Middle() - before;
+            report((speed - _speedBefore).magnitude);
+            _speedBefore = speed;
+
+            Vector3 Middle() => parts.Aggregate(Vector3.zero, (sum, part) => sum + part.position) / parts.Length;
         }
 
         /// <summary>Makes a move and reports how near each joint came to the dummy's surface, from any side.</summary>

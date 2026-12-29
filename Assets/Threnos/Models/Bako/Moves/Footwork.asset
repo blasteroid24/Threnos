@@ -15,26 +15,24 @@ MonoBehaviour:
   _stance: {fileID: -623603649343465320, guid: f41cfa0193e54c9e8a9e10a401680b83, type: 3}
   _guard: {fileID: -623603649343465320, guid: 5685fad18c824cc5b802e2588b2988f9, type: 3}
   _walkForward: {fileID: -623603649343465320, guid: 073a1b241a28b4cf890e8dd7fc12f003, type: 3}
-  _forwardStride: 0.86
+  _forwardStride: 1.218
   _walkBack: {fileID: -623603649343465320, guid: 26c11ee8f2f1c41e0904b82b088046fa, type: 3}
-  _backStride: 0.84
+  _backStride: 1.088
   _sidestepLeft: {fileID: -623603649343465320, guid: bcf614e371e7d4eeaaee57d21e1d7cc8, type: 3}
   _sidestepRight: {fileID: -623603649343465320, guid: 853a5c76db9a040818d1b73ed2338a56, type: 3}
   _dashForward: {fileID: -623603649343465320, guid: c3ff33479d7074f6e8117b2a46b07b41, type: 3}
   _dashBack: {fileID: -623603649343465320, guid: 2af37ae2cefab4c699208d81640e5c6a, type: 3}
   _openHands: 0.6
   _plantsFeet: 1
-  _walksUnplanted: 1
   _opensFinisherUnplanted: 0
-  _hearsBothFeet: 0
   _entrance: {fileID: -623603649343465320, guid: 43c958f151594509a8b18d4b221a7924, type: 3}
   _entranceStride: 1.532
   _entranceSpeed: 1.35
   _gesture: {fileID: -623603649343465320, guid: 8cbb5093cfcf43a58a6eb1683f737d41, type: 3}
   _gestureStrike: 21
   _gestureSteps: 1
-  _forwardStep: 0.56
-  _backStep: 0.9
+  _forwardStep: 0.46
+  _backStep: 0.96
   _sidestepLeftStep: 0.5
   _sidestepRightStep: 0.58
   _dashForwardLanding: 0.55

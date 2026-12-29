@@ -21,16 +21,24 @@ namespace Threnos.Game
         private float _pitch;
 
         private readonly Matrix4x4[] _links = new Matrix4x4[Most];
+        private readonly Matrix4x4[] _before = new Matrix4x4[Most];
+        private readonly Matrix4x4[] _between = new Matrix4x4[Most];
+        private int _countBefore;
 
         /// <summary>How many links are out now.</summary>
         public int Count { get; private set; }
 
         public Vector3 PlaceOf(int link) => _links[link].GetPosition();
 
+        /// <summary>Where between the last two ticks it is drawn, like the hand that holds it. 1 is the last one.</summary>
+        public float Share { private get; set; } = 1f;
+
         public void Clear() => Count = 0;
 
         public void Lay(in ChainPath way)
         {
+            _countBefore = Count;
+            Array.Copy(_links, _before, Count);
             Count = Mathf.Min(Most, Mathf.FloorToInt(way.Length / _pitch));
             for (var i = 0; i < Count; i++)
             {
@@ -58,7 +66,22 @@ namespace Threnos.Game
             {
                 layer = layer, worldBounds = bounds, shadowCastingMode = ShadowCastingMode.On, receiveShadows = true,
             };
-            Graphics.RenderMeshInstanced(look, _link, 0, _links, Count);
+            Graphics.RenderMeshInstanced(look, _link, 0, Share < 1f ? Between() : _links, Count);
+        }
+
+        private Matrix4x4[] Between()
+        {
+            for (var i = 0; i < Count; i++)
+            {
+                _between[i] = _links[i];
+                if (i >= _countBefore) continue;
+
+                // So little turns in one tick that the links keep their shape.
+                for (var column = 0; column < 4; column++)
+                    _between[i].SetColumn(column, Vector4.Lerp(_before[i].GetColumn(column), _links[i].GetColumn(column), Share));
+            }
+
+            return _between;
         }
     }
 }

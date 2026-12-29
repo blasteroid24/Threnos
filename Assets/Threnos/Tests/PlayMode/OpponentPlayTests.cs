@@ -52,6 +52,64 @@ namespace Threnos.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = _editorInput;
         }
 
+        /// <summary>These three stand side-on, with the head far behind the place where combat says they can be hit.</summary>
+        [UnityTest]
+        public IEnumerator AJab_ReachesAHeadThatIsHeldBack([Values(1, 3, 5)] int opponent)
+        {
+            yield return Arena.OpenFight(_keyboard, opponent);
+            Find();
+            _room.enabled = false;
+            _room.Match.OpponentRests = true;
+            for (var i = 0; i < 200 && _room.Fight.Distance > 950; i++) Show(FighterButtons.Forward, FighterButtons.None);
+            for (var i = 0; i < 40; i++) Show(FighterButtons.None, FighterButtons.None);
+            Show(FighterButtons.None, FighterButtons.Light);
+            for (var i = 0; i < 20 && _room.Fight.Opponent.Action != FighterAction.HitStun; i++)
+                Show(FighterButtons.None, FighterButtons.None);
+
+            Assert.That(_room.Fight.Opponent.Action, Is.EqualTo(FighterAction.HitStun));
+            var body = _room.OpponentView.GetComponentInChildren<FighterBody>();
+            var toHead = body.JointOf(BodyJoint.Head).position - _room.FighterView.StrikePoint;
+            Assert.That(new Vector2(toHead.x, toHead.z).magnitude, Is.LessThan(0.24f));
+        }
+
+        /// <summary>With 90 pictures for 60 ticks, every third picture would otherwise show the same place again.</summary>
+        [UnityTest]
+        public IEnumerator OnAScreenWithNinety_ADashIsEven_AndWithSixtyNothingIsLate()
+        {
+            yield return Arena.OpenFight(_keyboard, 1);
+            Find();
+            _room.Begin(asPractice: true);
+            _room.Match.OpponentRests = true;
+            var body = _room.FighterView.transform;
+            InputSystem.QueueStateEvent(_keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(Key.D));
+            yield return null;
+            // The same press is read in each of these, which makes it a dash.
+            for (var i = 0; i < 9; i++) _room.PassTime(1f / 90f, fitsTicks: false);
+            float least = float.MaxValue, most = 0f;
+            for (var i = 0; i < 9; i++)
+            {
+                var before = body.position;
+                _room.PassTime(1f / 90f, fitsTicks: false);
+                var moved = Vector3.Distance(before, body.position);
+                least = Mathf.Min(least, moved);
+                most = Mathf.Max(most, moved);
+            }
+
+            Assert.That(_room.Fight.Fighter.Action, Is.EqualTo(FighterAction.DashForward));
+            Assert.That(least, Is.GreaterThan(0.05f));
+            Assert.That(most - least, Is.LessThan(0.002f));
+
+            _room.PassTime(1f / 60f, fitsTicks: true);
+            Assert.That(
+                Vector3.Distance(body.position, GroundSpace.ToWorld(_room.Fight.Fighter.Position)), Is.LessThan(0.001f));
+        }
+
+        private void Show(FighterButtons held, FighterButtons pressed)
+        {
+            _room.Match.Tick(new FighterInput(held, pressed));
+            _room.ShowTick();
+        }
+
         [UnityTest]
         public IEnumerator Everybody_CanStandOnTheOtherSide_UnderTheirOwnName([Values(0, 1, 2, 3, 4, 5)] int opponent)
         {

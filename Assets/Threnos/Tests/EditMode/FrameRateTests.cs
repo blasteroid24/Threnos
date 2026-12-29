@@ -16,5 +16,11 @@ namespace Threnos.Tests
         [TestCase(0, 60)]
         public void TheRate_FitsTheScreen_AndIsNeverBelowTheFight(double screen, int pictures) =>
             Assert.That(FrameRate.For(screen), Is.EqualTo(pictures));
+
+        [TestCase(60, true)]
+        [TestCase(120, true)]
+        [TestCase(90, false)]
+        [TestCase(72, false)]
+        public void OnlySomeRates_ShowEveryTickEquallyLong(int pictures, bool fits) => Assert.That(FrameRate.Fits(pictures), Is.EqualTo(fits));
     }
 }

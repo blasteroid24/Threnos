@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: flying-kick
   _clip: {fileID: -623603649343465320, guid: 4da836dd5d73945b9bd7a0c79bc45ffb, type: 3}
-  _hitTime: 0.43333334
-  _leaveTime: 0.51666665
+  _hitTime: 0.2333333
+  _leaveTime: 0.3000000
   _reach: 1.15
   _mostStepBack: 0.7

@@ -35,7 +35,7 @@ namespace Threnos.Tests
         }
 
         [Test]
-        public void Walking_IsHeardOncePerStride_WhenTheFootComesDown()
+        public void Walking_IsHeard_WheneverAFootComesDown()
         {
             var walked = 0f;
             var steps = 0;
@@ -47,8 +47,10 @@ namespace Threnos.Tests
             }
 
             Assert.That(_fight.Fighter.Action, Is.EqualTo(FighterAction.WalkBack));
-            Assert.That(steps, Is.EqualTo(Mathf.FloorToInt(walked / _footwork.BackStride + 1f - _footwork.BackStep)));
+            Assert.That(steps, Is.EqualTo(Landings(_footwork.BackStep) + Landings(_footwork.BackStep + 0.5f)));
             Assert.That(steps, Is.GreaterThan(0));
+
+            int Landings(float share) => Mathf.FloorToInt(walked / _footwork.BackStride + 1f - Mathf.Repeat(share, 1f));
         }
 
         [Test]

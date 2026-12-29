@@ -24,9 +24,7 @@ MonoBehaviour:
   _dashBack: {fileID: -623603649343465320, guid: 3f3428d626734e4b9316d9728565d1ad, type: 3}
   _openHands: 0.85
   _plantsFeet: 1
-  _walksUnplanted: 0
   _opensFinisherUnplanted: 0
-  _hearsBothFeet: 1
   _entrance: {fileID: -623603649343465320, guid: 368953805e86441fa8ef9f392c2fdfd6, type: 3}
   _entranceStride: 1.516
   _entranceSpeed: 1.5

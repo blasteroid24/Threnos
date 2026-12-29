@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: hurricane-kick
   _clip: {fileID: -623603649343465320, guid: eee32f17abea5479d9a9ef6eacfd7a2f, type: 3}
-  _hitTime: 0.45
-  _leaveTime: 1.45
+  _hitTime: 0.2333333
+  _leaveTime: 0.5666667
   _reach: 0.92
   _mostStepBack: 0.6
   _inPlaceAt: 0

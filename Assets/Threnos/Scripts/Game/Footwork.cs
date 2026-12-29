@@ -35,15 +35,12 @@ namespace Threnos.Game
 
         [SerializeField, Tooltip("On: a standing foot stays where it is on the floor, and the weight of the body runs on.")]
         private bool _plantsFeet;
-        [SerializeField, Tooltip("On: the walks fit their stride by themselves, and only other clips need the feet planted.")]
-        private bool _walksUnplanted;
         [SerializeField, Tooltip("On: the move that opens the finisher keeps the feet where its clip has them.")]
         private bool _opensFinisherUnplanted;
-        [SerializeField, Tooltip("On: the walks are slow enough to hear both feet.")] private bool _hearsBothFeet;
 
         [Header("When a foot comes down that should be heard, as a share of the clip")]
-        // Most fighters walk so fast that both feet would rattle, so only one of them is heard.
-        [SerializeField, Range(0f, 1f)] private float _forwardStep = 0.56f;
+        [SerializeField, Range(0f, 1f), Tooltip("Of one foot. The other one comes down half a loop later.")]
+        private float _forwardStep = 0.56f;
         [SerializeField, Range(0f, 1f)] private float _backStep = 0.9f;
         [SerializeField, Range(0f, 1f)] private float _sidestepLeftStep = 0.5f;
         [SerializeField, Range(0f, 1f)] private float _sidestepRightStep = 0.58f;
@@ -52,9 +49,7 @@ namespace Threnos.Game
 
         public float OpenHands => _openHands;
         public bool PlantsFeet => _plantsFeet;
-        public bool WalksUnplanted => _walksUnplanted;
         public bool OpensFinisherUnplanted => _opensFinisherUnplanted;
-        public bool HearsBothFeet => _hearsBothFeet;
         public AnimationClip Stance => _stance;
         public AnimationClip Guard => _guard;
         public AnimationClip WalkForward => _walkForward;

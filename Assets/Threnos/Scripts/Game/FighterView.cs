@@ -101,6 +101,15 @@ namespace Threnos.Game
         /// <summary>In meters. Whoever hangs lower than this when a finisher ends just falls over.</summary>
         private const float LeastDrop = 0.2f;
 
+        /// <summary>Everybody can be hit from the same distance, but a side-on stance has head and chest farther back than that. A blow
+        /// goes there after them. In meters: how far back they usually are, and the most it follows.</summary>
+        private const float UsualSetback = 0.03f;
+        private const float MostSetback = 0.16f;
+        private const float SetbackPerTick = 0.3f;
+
+        /// <summary>Off the floor, in millimeters. A blow that begins above this is for the trunk or the head, not for a leg.</summary>
+        private const int TrunkHeight = 700;
+
         /// <summary>From the clip of a miss to that of the throw, which are close to each other at the grip.</summary>
         private const int GripEaseTicks = 4;
 
@@ -174,6 +183,9 @@ namespace Threnos.Game
         private int _firstFrame;
         private Vector3 _shift;
         private float _shiftTicks;
+        private float _setback;
+        private float _standsBack;
+        private BetweenTicks _between;
         private int _openingTicksLeft;
         private int _gestureTick = NoGesture;
         private Vector3 _strikeBefore;
@@ -311,8 +323,32 @@ namespace Threnos.Game
         /// <summary>Turns to the opponent, over the next moments.</summary>
         public void TurnBack() => _turnsBack = true;
 
+        /// <summary>Call after each tick when both are shown, but only if <see cref="ShowBetween"/> is used.</summary>
+        public void TakeTick()
+        {
+            _between ??= new BetweenTicks(transform);
+            _between.Take();
+        }
+
+        /// <summary>For the rendered frames between two ticks.</summary>
+        /// <param name="share">0 is the tick before the last, 1 the last one.</param>
+        public void ShowBetween(float share)
+        {
+            _between?.Show(share);
+            if (_lantern != null) _lantern.Chain.Share = share;
+        }
+
+        /// <summary>Back to where the last tick had the body. Call it before the next one, for both.</summary>
+        public void PutBack()
+        {
+            _between?.PutBack();
+            if (_lantern != null) _lantern.Chain.Share = 1f;
+        }
+
         public void ResetTo(Fight fight, FighterState side)
         {
+            PutBack();
+            _between?.Forget();
             if (_paper != null)
             {
                 _paper.ResetTo();
@@ -332,6 +368,8 @@ namespace Threnos.Game
             _catch.Stop();
             _struckWith = null;
             _throws = false;
+            _setback = 0f;
+            _standsBack = 0f;
             _shift = Vector3.zero;
             _hop = Vector3.zero;
             _openingTicksLeft = 0;
@@ -411,6 +449,7 @@ namespace Threnos.Game
             PlaceShadow();
             ShowAfterimages(fight, side, before);
             ShowPower(side);
+            MeasureSetback(side.Action);
         }
 
         /// <summary>What the fighter puts on the other body. Call on each tick after both are shown, or it would trail behind.</summary>
@@ -741,11 +780,12 @@ namespace Threnos.Game
             var step = frame > 1f ? time - captured.TimeAt(frames, frame - _pace) : time;
             var fadeOut = Mathf.SmoothStep(0f, 1f, (frames.Total - frame) / CaptureFadeOutTicks);
 
-            var surface = SurfaceOf(side);
+            FollowSetback(captured, side);
+            var surface = SurfaceOf(side) + _setback;
             // Setting off marks works from anywhere, and sound travels by itself, so nothing has to touch the target.
             var stepIn = side.Move.Effect == MoveEffect.Detonate || captured.WorksFromAfar
                 ? 0f
-                : Mathf.Max(0f, side.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit - captured.Reach);
+                : Mathf.Max(0f, side.Move.Hit.Box.Reach * GroundSpace.MetersPerUnit + _setback - captured.Reach);
             var stepBack = Mathf.Clamp(captured.Reach - surface, -stepIn, captured.MostStepBack);
             // Whoever starts later into a move gives way from there on, and not all at once.
             var skipped = _firstFrame - 1;
@@ -759,6 +799,34 @@ namespace Threnos.Game
                     frames.FirstActiveFrame / CaptureEaseShare, false, StrikeFeet(side.Move)),
                 rest, _moveStarts, fadeOut,
                 stepBack * Mathf.SmoothStep(0f, 1f, gone), surface);
+        }
+
+        /// <summary>Up to the hit. After it the body reels, and the limb must not go along.</summary>
+        private void FollowSetback(CapturedMove captured, FighterState side)
+        {
+            if (_moveStarts) _setback = 0f;
+            if (_shownFrame > side.Move.Frames.FirstActiveFrame) return;
+
+            var follows = _target != null && captured.Grab == null && side.Move.Effect != MoveEffect.Finisher &&
+                side.Move.Hit.Box.Bottom >= TrunkHeight &&
+                side.Opponent.Action is not (FighterAction.Airborne or FighterAction.Down or FighterAction.Caught);
+            var setback = follows ? _target._standsBack : 0f;
+            _setback = _moveStarts ? setback : Mathf.Lerp(_setback, setback, SetbackPerTick);
+        }
+
+        /// <summary>How far head and chest are behind the usual place, seen from the opponent. Only from how they stand: whoever reels does so
+        /// in a clip that is made for the blow, and leans into it.</summary>
+        private void MeasureSetback(FighterAction action)
+        {
+            if (action is not (FighterAction.Idle or FighterAction.Guard or FighterAction.WalkForward or FighterAction.WalkBack)) return;
+
+            var head = _body.JointOf(BodyJoint.Head);
+            var chest = _body.JointOf(BodyJoint.Chest);
+            if (head == null || chest == null) return;
+
+            var ahead = Mathf.Max(
+                transform.InverseTransformPoint(head.position).z, transform.InverseTransformPoint(chest.position).z);
+            _standsBack = Mathf.Clamp(-ahead - UsualSetback, 0f, MostSetback);
         }
 
         private static AnimationClip ClipOf(CapturedMove captured, FighterState side, float frame)

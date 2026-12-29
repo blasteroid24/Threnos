@@ -318,8 +318,8 @@ namespace Threnos.Game
                 isInABlow ? MostHipDropInABlow : MostHipDrop);
             _drop = isInABlow ? Mathf.Lerp(_drop, drop, DropShare) : drop;
             _hips.position += Vector3.down * _drop;
-            Stand(_leftLeg, _leftToes, leftAnkle, leftTurn, clip.Left);
-            Stand(_rightLeg, _rightToes, rightAnkle, rightTurn, clip.Right);
+            Stand(_leftLegRest, _leftToes, leftAnkle, leftTurn, clip.Left);
+            Stand(_rightLegRest, _rightToes, rightAnkle, rightTurn, clip.Right);
         }
 
         /// <summary>Moves the hips by their own weight, and by what is left of a blow.</summary>
@@ -387,8 +387,9 @@ namespace Threnos.Game
         }
 
         /// <summary>Bends the knee and turns the thigh by just as much as the foot needs, so the clip's own look stays.</summary>
-        private static void Stand(in Limb leg, Transform toes, Vector3 ankle, Quaternion turn, in ClipFoot foot)
+        private static void Stand(in RestLimb rest, Transform toes, Vector3 ankle, Quaternion turn, in ClipFoot foot)
         {
+            var leg = rest.Bones;
             var hip = leg.Upper.position;
             var toHip = hip - leg.Lower.position;
             var toFoot = leg.End.position - leg.Lower.position;
@@ -397,9 +398,8 @@ namespace Threnos.Game
                 Vector3.Distance(hip, ankle), Mathf.Abs(upper - lower) + 0.05f, (upper + lower) * 0.9995f);
             var wanted = Mathf.Acos(Mathf.Clamp(
                 (upper * upper + lower * lower - length * length) / (2f * upper * lower), -1f, 1f)) * Mathf.Rad2Deg;
-            var axis = Vector3.Cross(toHip, toFoot);
-            if (axis.sqrMagnitude > 1e-8f)
-                leg.Lower.rotation = Quaternion.AngleAxis(wanted - Vector3.Angle(toHip, toFoot), axis) * leg.Lower.rotation;
+            var hinge = rest.Upper.WorldTurn * Vector3.left;
+            leg.Lower.rotation = KneeBend.Turn(toHip, toFoot, hinge, wanted) * leg.Lower.rotation;
             leg.Upper.rotation = Quaternion.FromToRotation(leg.End.position - hip, ankle - hip) * leg.Upper.rotation;
             leg.End.rotation = turn * foot.AnkleTurn;
             toes.rotation = turn * foot.ToesTurn;

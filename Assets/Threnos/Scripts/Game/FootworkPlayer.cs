@@ -130,8 +130,8 @@ namespace Threnos.Game
             var before = clip == _clip ? _time / clip.length : 0f;
             // Also true when the loop starts again on the way.
             if (Mathf.Repeat(step - before, 1f) < loops ||
-                _footwork.HearsBothFeet && Mathf.Repeat(step + OtherFoot - before, 1f) < loops) Footfall = Footfall.Step;
-            return Loop(clip, clip.length * loops, _footwork.WalksUnplanted ? FootRule.Free : FootRule.Steps);
+                Mathf.Repeat(step + OtherFoot - before, 1f) < loops) Footfall = Footfall.Step;
+            return Loop(clip, clip.length * loops, FootRule.Steps);
         }
 
         private ClipMoment Once(AnimationClip clip, int frame, int ticks, int easeTicks)

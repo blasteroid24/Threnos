@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Threnos.Game::Threnos.Game.CapturedMove
   _moveId: lunging-kick
   _clip: {fileID: -623603649343465320, guid: da672e776589a47e49a2d80ba51f6bd3, type: 3}
-  _hitTime: 0.4
-  _leaveTime: 0.5
+  _hitTime: 0.2500000
+  _leaveTime: 0.3166667
   _reach: 0.965
   _mostStepBack: 0.6
   _worksFromAfar: 0

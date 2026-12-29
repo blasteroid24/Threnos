@@ -50,6 +50,7 @@ namespace Threnos.Game
         private int _speed;
         private bool _paused;
         private bool _isHeld;
+        private bool _showsBetween;
         private bool _devTools;
         private bool _practises;
         private Room _online;
@@ -341,39 +342,78 @@ namespace Threnos.Game
 
         private void OnDestroy() => _vibration?.Dispose();
 
-        private void Update()
+        private void Update() => PassTime(Time.unscaledDeltaTime, FrameRate.FitsTicks);
+
+        /// <param name="seconds">Since the last rendered frame.</param>
+        /// <param name="fitsTicks">Whether every tick is on the screen equally long.</param>
+        internal void PassTime(float seconds, bool fitsTicks)
         {
+            _showsBetween = !fitsTicks;
             if (StandsBy)
             {
-                Stand();
+                Stand(seconds);
+                ShowBetween();
                 return;
             }
 
             if (_isHeld) return;
 
-            if (IsOnline && _online.Stage == RoomStage.Playing && !_online.IsMatchDone) _report?.CountFrame(Time.unscaledDeltaTime, Cost);
+            if (IsOnline && _online.Stage == RoomStage.Playing && !_online.IsMatchDone) _report?.CountFrame(seconds, Cost);
             _touchReader.Read(_hud.Panel);
             _fighterControls.Collect(_sideCamera.SeesFighterFacingLeft(Fight));
 
             // They would change the match on one device only.
             var ticks = _devTools && !IsOnline && ObeyTestControls() ? 1 : 0;
-            if (!_paused) ticks = _timer.Advance(Time.unscaledDeltaTime, Speeds[_speed].Slowdown);
+            if (!_paused) ticks = _timer.Advance(seconds, Speeds[_speed].Slowdown);
             for (var i = 0; i < ticks; i++) Tick();
 
+            ShowBetween();
             _boxView.Show(Fight);
-            _sideCamera.Follow(Fight, Time.unscaledDeltaTime);
+            _sideCamera.Follow(Fight, seconds, BetweenShare);
             _effects.ShowFrame(_sideCamera.Camera);
-            _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name, Time.unscaledDeltaTime);
+            _hud.ShowFrame(Fight, _sideCamera.Camera, _paused ? "Paused" : Speeds[_speed].Name, seconds);
         }
 
-        private void Stand()
+        /// <summary>A paused fight is looked at tick by tick.</summary>
+        private float BetweenShare => _showsBetween && !_paused ? _timer.Share : 1f;
+
+        private void ShowBetween()
         {
-            var ticks = _timer.Advance(Time.unscaledDeltaTime, 1);
+            var share = BetweenShare;
+            if (share >= 1f)
+            {
+                PutBodiesBack();
+                return;
+            }
+
+            if (_fighterView != null) _fighterView.ShowBetween(share);
+            if (_opponentView != null) _opponentView.ShowBetween(share);
+        }
+
+        private void PutBodiesBack()
+        {
+            if (_fighterView != null) _fighterView.PutBack();
+            if (_opponentView != null) _opponentView.PutBack();
+        }
+
+        private void TakeBodies()
+        {
+            if (!_showsBetween) return;
+
+            if (_fighterView != null) _fighterView.TakeTick();
+            if (_opponentView != null) _opponentView.TakeTick();
+        }
+
+        private void Stand(float seconds)
+        {
+            var ticks = _timer.Advance(seconds, 1);
             for (var i = 0; i < ticks; i++)
             {
+                PutBodiesBack();
                 // After another choice, whoever is still here goes on with their own numbers.
                 if (_fighterView != null) _fighterView.ShowTick(_shownInMenu, _shownInMenu.Fighter);
                 if (_opponentView != null) _opponentView.ShowTick(Fight, Fight.Opponent);
+                TakeBodies();
                 _roomLight.Rest();
             }
         }
@@ -406,6 +446,7 @@ namespace Threnos.Game
         /// <summary>Lets everything that is seen, heard and felt take the tick that was just played.</summary>
         internal void ShowTick()
         {
+            PutBodiesBack();
             if (Match != null) ShowMatch();
             var viewPoint = _sideCamera.Camera.transform.position;
             _fighterView.ViewPoint = viewPoint;
@@ -463,6 +504,7 @@ namespace Threnos.Game
             else if (!opponentFirst) _opponentView.ShowTick(Fight, Fight.Opponent);
             _fighterView.ShowOnTarget(Fight, Fight.Fighter);
             if (_isMatch) _opponentView.ShowOnTarget(Fight, Fight.Opponent);
+            TakeBodies();
         }
 
         private void ShowMatch()

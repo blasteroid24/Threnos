@@ -39,6 +39,11 @@ namespace Threnos.Game
         /// <summary>How often the screen shows a new picture, each second.</summary>
         public static double ScreenRate => Screen.currentResolution.refreshRateRatio.value;
 
+        /// <summary>Whether every tick is seen equally long. If not, the bodies have to be shown between two ticks as well.</summary>
+        public static bool FitsTicks => Fits(Application.targetFrameRate);
+
+        internal static bool Fits(int picturesPerSecond) => picturesPerSecond % CombatClock.TicksPerSecond == 0;
+
         /// <summary>The lowest rate that the screen can show evenly and that is not below the ticks of the fight.</summary>
         internal static int For(double screenRate)
         {

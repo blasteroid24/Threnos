@@ -28,6 +28,20 @@ namespace Threnos.Tests
         }
 
         [Test]
+        public void OnAScreenWithNinety_TheShareGoesOnEvenly()
+        {
+            var timer = new TickTimer();
+            var before = 0.0;
+            var ticks = 0;
+            for (var i = 0; i < 90; i++)
+            {
+                ticks += timer.Advance(1.0 / 90, 1);
+                Assert.That(ticks + timer.Share - before, Is.EqualTo(60.0 / 90).Within(1e-4));
+                before = ticks + timer.Share;
+            }
+        }
+
+        [Test]
         public void LongStall_DoesNotRaceToCatchUp()
         {
             var timer = new TickTimer();

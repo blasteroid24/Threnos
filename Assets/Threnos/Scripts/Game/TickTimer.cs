@@ -19,6 +19,9 @@ namespace Threnos.Game
 
         private double _waiting;
 
+        /// <summary>How much of the next tick has passed, from 0 to 1.</summary>
+        public float Share => (float)Math.Min(1.0, _waiting / TickSeconds);
+
         /// <param name="seconds">Real time since the last rendered frame.</param>
         /// <param name="slowdown">1 for full speed, 2 for half, 4 for a quarter.</param>
         public int Advance(double seconds, int slowdown)

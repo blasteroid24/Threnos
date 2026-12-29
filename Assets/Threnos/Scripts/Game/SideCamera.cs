@@ -75,11 +75,20 @@ namespace Threnos.Game
         private float _climb;
         private bool _needsRoom;
         private float _fieldOfView;
+        private FinisherShot _shot;
+        private FinisherShot _shotBefore;
 
         public Camera Camera => _camera;
 
         /// <summary>Where a finisher or the opening scene wants the view. Set it on each tick.</summary>
-        public FinisherShot Shot { private get; set; }
+        public FinisherShot Shot
+        {
+            set
+            {
+                _shotBefore = _shot;
+                _shot = value;
+            }
+        }
 
         /// <summary>The player's own choice: 0 is a still camera, 1 is all of it.</summary>
         public float ShakeShare { get; set; } = 1f;
@@ -99,7 +108,7 @@ namespace Threnos.Game
             _climb = 0f;
             _needsRoom = false;
             (_middle, _side, _distance) = Wanted(fight);
-            Place();
+            Place(default);
         }
 
         /// <param name="height">Meters the higher one of the two is off the floor.</param>
@@ -154,14 +163,16 @@ namespace Threnos.Game
             return Mathf.Clamp((hits - 1) * PushPerHit, 0f, MostPush);
         }
 
-        public void Follow(Fight fight, float seconds)
+        /// <param name="seconds">Since the last rendered frame.</param>
+        /// <param name="share">Where between the last two ticks the bodies are shown. 1 is the last one.</param>
+        public void Follow(Fight fight, float seconds, float share = 1f)
         {
             var (middle, side, distance) = Wanted(fight);
             var amount = 1f - Mathf.Exp(-seconds / _catchUpSeconds);
             _middle = Vector3.Lerp(_middle, middle, amount);
             _side = Vector3.Slerp(_side, side, amount);
             _distance = Mathf.Lerp(_distance, distance, amount);
-            Place();
+            Place(_shot.After(_shotBefore, share));
         }
 
         private static Vector3 ToOpponent(Fight fight) =>
@@ -192,7 +203,7 @@ namespace Threnos.Game
             return new Vector3(level.x, shot.Position.y, level.z);
         }
 
-        private void Place()
+        private void Place(in FinisherShot shot)
         {
             var back = 1f + ThrowDistance * _rise + FlightDistance * _flight +
                 ClimbDistance * Mathf.Min(1f, _climb / FullDistanceClimb);
@@ -202,13 +213,13 @@ namespace Threnos.Game
             var up = ThrowRise * _rise + ClimbShare * _climb;
             position += Vector3.up * (_height + up);
             var target = _middle + Vector3.up * (_lookHeight + up);
-            if (Shot.Share > 0f)
+            if (shot.Share > 0f)
             {
-                position = Vector3.Lerp(position, WithinWalls(Shot), Shot.Share);
-                target = Vector3.Lerp(target, Shot.Target, Shot.Share);
+                position = Vector3.Lerp(position, WithinWalls(shot), shot.Share);
+                target = Vector3.Lerp(target, shot.Target, shot.Share);
             }
 
-            _camera.fieldOfView = Mathf.Lerp(_fieldOfView, Shot.FieldOfView, Shot.Share);
+            _camera.fieldOfView = Mathf.Lerp(_fieldOfView, shot.FieldOfView, shot.Share);
             var rotation = Quaternion.LookRotation(target - position, Vector3.up);
 
             position += rotation * new Vector3(JoltAside * _jolt.Height, _jolt.Height, 0f);
