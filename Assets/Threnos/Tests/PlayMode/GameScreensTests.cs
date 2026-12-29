@@ -224,20 +224,60 @@ namespace Threnos.Tests
         }
 
         [UnityTest]
-        public IEnumerator Match_MovesTheCameraIn_ThenRoundOneBegins()
+        public IEnumerator Match_BothWalkInWhileTheCameraComesCloser_ThenRoundOneBegins()
         {
             yield return OpenMenu();
             yield return Tap("match");
             while (!Versus.IsClosed || !Versus.IsRead) yield return null;
             while (Versus.IsShown) yield return null;
-            Assert.That(_room.StandsBy, Is.True, "The camera is still on its way");
+            Assert.That(_room.IsEntering, Is.True);
             Assert.That(Opponent(), Is.Not.Empty);
-            yield return Arena.Until(GameScreen.Fight);
+            var camera = Camera.main.transform;
+            var (own, other) = (_room.FighterView.transform, _room.OpponentView.transform);
+            var (direction, distance) = (camera.position.x, -camera.position.z);
+            var gap = other.position.x - own.position.x;
+            Assert.That(gap, Is.GreaterThan(6f), "They come from the edges.");
+            Assert.That(distance, Is.GreaterThan(7f));
+            while (_room.IsEntering)
+            {
+                Assert.That(Hud().resolvedStyle.opacity, Is.Zero, "Nothing lies over it.");
+                yield return null;
+                Assert.That(camera.position.x, Is.EqualTo(direction).Within(0.001f), "It never swings around.");
+                Assert.That(-camera.position.z, Is.LessThanOrEqualTo(distance + 0.0001f));
+                Assert.That(other.position.x - own.position.x, Is.LessThanOrEqualTo(gap + 0.0001f));
+                (distance, gap) = (-camera.position.z, other.position.x - own.position.x);
+            }
+
+            Assert.That(gap, Is.EqualTo(Fight.DuelStartDistance * GroundSpace.MetersPerUnit).Within(0.001f));
             Assert.That(_room.Match.PhaseTick, Is.LessThan(5));
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(_panel.Q<Label>("announcement-word").text, Is.EqualTo("ROUND 1"));
             Assert.That(Hud().resolvedStyle.opacity, Is.EqualTo(1f));
             Assert.That(Shown("menu"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator TheWayIn_StandsStillInAPause_AndATouchAnywhereSkipsIt()
+        {
+            yield return OpenMenu();
+            yield return Tap("match");
+            while (!_room.IsEntering) yield return null;
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Back(GameScreen.Pause);
+            var (place, ticksLeft) = (_room.FighterView.transform.position, _room.Match.EntranceTicksLeft);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That((_room.FighterView.transform.position, _room.Match.EntranceTicksLeft), Is.EqualTo((place, ticksLeft)));
+            yield return Tap("resume");
+            yield return new WaitForSecondsRealtime(0.1f);
+            Assert.That(_room.IsEntering, Is.True, "The finger that goes on does not skip it.");
+
+            Send(Finger, TouchPhase.Began, new Vector2(Screen.width * 0.4f, Screen.height * 0.5f));
+            yield return null;
+            yield return null;
+            Assert.That((_room.IsEntering, _room.Match.Phase), Is.EqualTo((false, MatchPhase.Intro)));
+            Assert.That(_room.FighterView.transform.position.x, Is.EqualTo(-1.1f).Within(0.001f));
+            Send(Finger, TouchPhase.Ended, new Vector2(Screen.width * 0.4f, Screen.height * 0.5f));
+            yield return null;
         }
 
         [UnityTest]

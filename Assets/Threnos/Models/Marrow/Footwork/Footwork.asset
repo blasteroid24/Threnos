@@ -26,6 +26,9 @@ MonoBehaviour:
   _plantsFeet: 1
   _walksUnplanted: 1
   _hearsBothFeet: 0
+  _entrance: {fileID: -623603649343465320, guid: 3abb7deb03c84a66a6d0036103828021, type: 3}
+  _entranceStride: 1.563
+  _entranceSpeed: 1.5
   _forwardStep: 0.56
   _backStep: 0.9
   _sidestepLeftStep: 0.5

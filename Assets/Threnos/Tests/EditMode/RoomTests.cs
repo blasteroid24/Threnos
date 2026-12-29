@@ -86,6 +86,7 @@ namespace Threnos.Tests
             Prepare(_guest);
             Pass(AWhile);
             Assert.That((_creator.Stage, _guest.Stage), Is.EqualTo((RoomStage.Playing, RoomStage.Playing)));
+            Assert.That(_guest.Side.Match.Phase, Is.EqualTo(MatchPhase.Entrance));
             Assert.That(_guest.Side.Match.Fight.Fighter.Data, Is.SameAs(_data[3]));
             Assert.That(_creator.Side.Match.Fight.Fighter.Data, Is.SameAs(_data[1]));
         }
@@ -117,6 +118,27 @@ namespace Threnos.Tests
             TestContext.WriteLine(
                 $"{seconds:F0} seconds. One side sends {bytes / seconds:F0} bytes and {packets / seconds:F0} packets a second, " +
                 $"{bytes / (double)packets:F0} bytes each. The longest had {_creatorLine.LongestPacket}.");
+        }
+
+        [Test]
+        public void BothWalkIn_BeforeANewMatch_AndARematchGoesOnAtOnce()
+        {
+            PlayAMatch(1);
+            Expect(true, "The first one.");
+            PlayAMatch(2);
+            Expect(false, "The same two in the same place.");
+            _guest.ChooseFighter(2);
+            PlayAMatch(3);
+            Expect(true, "Somebody new.");
+            _creator.ChooseArena(1);
+            PlayAMatch(4);
+            Expect(true, "Another place.");
+
+            void Expect(bool isExpected, string why)
+            {
+                Assert.That((_creator.MatchHasEntrance, _guest.MatchHasEntrance), Is.EqualTo((isExpected, isExpected)), why);
+                Assert.That(_creator.Side.Agreement.IsBroken || _guest.Side.Agreement.IsBroken, Is.False, why);
+            }
         }
 
         /// <summary>The other one still needs the last presses to see how it ended.</summary>

@@ -51,13 +51,15 @@ namespace Threnos.Online
         /// <param name="own">Whom this player plays. In <see cref="Match"/> they are always the fighter.</param>
         /// <param name="isFirst">Who comes first in the order of play. True on exactly one of the two devices.</param>
         /// <param name="inputDelay">A press counts this many ticks later, on both sides. That much less has to be guessed.</param>
-        public RollbackSide(FighterData own, FighterData other, bool isFirst, int inputDelay)
+        /// <param name="withEntrance">Whether both walk in before the first round. The same on both sides.</param>
+        public RollbackSide(FighterData own, FighterData other, bool isFirst, int inputDelay, bool withEntrance = false)
         {
             if (inputDelay < 0 || inputDelay > MostInputDelay)
                 throw new ArgumentOutOfRangeException(nameof(inputDelay), inputDelay, $"From 0 to {MostInputDelay} ticks.");
 
             // Always a new match: one that was played before keeps remains that the other side may not have.
             Match = new Match(own, other, isSecond: !isFirst);
+            if (withEntrance) Match.Restart(asPractice: false, withEntrance: true);
             _inputDelay = inputDelay;
             _ownTicks = inputDelay;
             for (var i = 0; i < _saved.Length; i++) _saved[i] = new SavedMoment();

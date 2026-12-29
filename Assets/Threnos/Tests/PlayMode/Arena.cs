@@ -32,13 +32,15 @@ namespace Threnos.Tests
             yield return new WaitForSecondsRealtime(1f);
         }
 
-        /// <summary>Waits for a screen, and for the change to it to be over.</summary>
+        /// <summary>Waits for a screen, and for the change to it to be over. Nobody watches how the two walk in.</summary>
         public static IEnumerator Until(GameScreen screen)
         {
+            var room = Object.FindAnyObjectByType<TrainingRoom>();
             var screens = Object.FindAnyObjectByType<GameScreens>();
             var end = Time.realtimeSinceStartup + LongestWait;
-            while (screens.Flow.Current != screen || screens.IsChanging)
+            while (screens.Flow.Current != screen || screens.IsChanging || room.IsEntering)
             {
+                if (screens.Flow.Current == screen) room.SkipEntrance();
                 Assert.That(Time.realtimeSinceStartup, Is.LessThan(end), $"{screen} never came, it is {screens.Flow.Current}.");
                 yield return null;
             }

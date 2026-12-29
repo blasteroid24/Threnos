@@ -70,6 +70,22 @@ namespace Threnos.Game
             }
         }
 
+        /// <summary>The walk to the starting place. It is counted from its end, so it always ends with the front foot of the stance coming down.</summary>
+        /// <param name="ticksLeft">See <see cref="EntrancePath"/>.</param>
+        public ClipMoment Enter(int ticksLeft)
+        {
+            var clip = _footwork.Entrance;
+            var loopsLeft = EntrancePath.MetersLeft(ticksLeft, _footwork.EntranceSpeed) / _footwork.EntranceStride;
+            var before = EntrancePath.MetersLeft(ticksLeft + 1, _footwork.EntranceSpeed) / _footwork.EntranceStride;
+
+            // The other foot comes down half a loop later.
+            Footfall = Mathf.CeilToInt(before / OtherFoot) != Mathf.CeilToInt(loopsLeft / OtherFoot) ? Footfall.Step : Footfall.None;
+            _clip = null;
+            _frame = 0;
+            return new ClipMoment(
+                clip, clip.length * Mathf.Repeat(-loopsLeft, 1f), clip.length * (before - loopsLeft), StepEaseTicks, false, Planted(FootRule.Steps));
+        }
+
         /// <summary>In slow motion the same frame is shown on two ticks, but the foot comes down only once.</summary>
         private void Land(FighterState fighter, int ticks, float share, Footfall footfall)
         {

@@ -21,6 +21,12 @@ namespace Threnos.Game
         [SerializeField] private AnimationClip _dashForward;
         [SerializeField] private AnimationClip _dashBack;
 
+        [Header("The way in before the first round")]
+        [SerializeField, Tooltip("One loop. It starts when the front foot of the stance comes down in front.")]
+        private AnimationClip _entrance;
+        [SerializeField, Tooltip("Meters one loop of the clip covers.")] private float _entranceStride;
+        [SerializeField, Tooltip("Meters a second.")] private float _entranceSpeed;
+
         [SerializeField, Range(0f, 1f), Tooltip("0 makes fists between moves, 1 holds the hands wide open.")]
         private float _openHands;
 
@@ -56,6 +62,9 @@ namespace Threnos.Game
         public AnimationClip SidestepRight => _sidestepRight;
         public AnimationClip DashForward => _dashForward;
         public AnimationClip DashBack => _dashBack;
+        public AnimationClip Entrance => _entrance;
+        public float EntranceStride => _entranceStride;
+        public float EntranceSpeed => _entranceSpeed;
         public float ForwardStep => _forwardStep;
         public float BackStep => _backStep;
         public float SidestepLeftStep => _sidestepLeftStep;
@@ -67,6 +76,7 @@ namespace Threnos.Game
             new[]
             {
                 _stance, _guard, _walkForward, _walkBack, _sidestepLeft, _sidestepRight, _dashForward, _dashBack,
+                _entrance,
             };
     }
 }

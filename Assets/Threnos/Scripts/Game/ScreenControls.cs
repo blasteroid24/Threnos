@@ -38,6 +38,9 @@ namespace Threnos.Game
         /// <summary>Whether the screen's main button was pressed from the keyboard.</summary>
         public bool Confirms => _submit.WasPressedThisFrame();
 
+        /// <summary>Whether the screen was touched since the last frame, wherever that was.</summary>
+        public bool IsTouched => _buttons.WasTouched;
+
         /// <summary>1 when the way to the right was pressed in this frame, -1 to the left, otherwise 0.</summary>
         public int Steps { get; private set; }
 

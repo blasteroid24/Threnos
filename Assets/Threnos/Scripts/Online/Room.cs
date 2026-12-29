@@ -11,7 +11,7 @@ namespace Threnos.Online
     public sealed class Room
     {
         /// <summary>Raise it when the packets or the rules in the code change. Otherwise two versions could meet and disagree.</summary>
-        public const int Protocol = 5;
+        public const int Protocol = 6;
 
         /// <summary>Half a minute without a word during a match. The line may be mended in that time, and then it goes on.</summary>
         public const int TicksUntilLost = 30 * CombatClock.TicksPerSecond;
@@ -101,6 +101,9 @@ namespace Threnos.Online
         public int MatchOtherFighter { get; private set; }
         public int MatchArena { get; private set; }
 
+        /// <summary>Whether both walk in first. A rematch of the same two in the same place goes on at once.</summary>
+        public bool MatchHasEntrance { get; private set; }
+
         /// <summary>How many ticks a press waits before it counts, on both devices. The worse the connection was before the match, the more:
         /// what waits need not be guessed, so less has to be put right.</summary>
         public int MatchInputDelay { get; private set; }
@@ -174,7 +177,7 @@ namespace Threnos.Online
         {
             if (Stage != RoomStage.Preparing) throw new InvalidOperationException("There is no match to prepare.");
 
-            Side = new RollbackSide(own, other, IsCreator, MatchInputDelay);
+            Side = new RollbackSide(own, other, IsCreator, MatchInputDelay, MatchHasEntrance);
             _unused = FighterButtons.None;
             Stage = RoomStage.Prepared;
         }
@@ -340,6 +343,8 @@ namespace Threnos.Online
 
         private void Prepare(int fighter, int otherFighter, int arena, int inputDelay)
         {
+            // Both devices know what the last match was, so they decide the same.
+            MatchHasEntrance = MatchNumber == 0 || (fighter, otherFighter, arena) != (MatchFighter, MatchOtherFighter, MatchArena);
             MatchNumber++;
             MatchInputDelay = inputDelay;
             (MatchFighter, MatchOtherFighter, MatchArena) = (fighter, otherFighter, arena);

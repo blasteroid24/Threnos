@@ -18,7 +18,6 @@ namespace Threnos.Game
     internal sealed class GameScreens : MonoBehaviour
     {
         private const float ToMenuSeconds = 2.4f;
-        private const float ToFightSeconds = 1.3f;
 
         /// <summary>The effects are on screen for a few frames, because a driver may prepare them one frame late.</summary>
         private const int RehearsalFrames = 3;
@@ -158,7 +157,7 @@ namespace Threnos.Game
             _view.Versus.IsShown = _meets && Flow.Current == GameScreen.Fight;
             if (!_room.IsOnline) Friend.Advance(seconds);
             // A page to read covers the fight. Pause leaves its bars in view.
-            _view.HudIsShown = Flow.Current == GameScreen.Loading || (!_room.StandsBy &&
+            _view.HudIsShown = Flow.Current == GameScreen.Loading || (!_room.StandsBy && !_room.IsEntering &&
                 Flow.Current is not (GameScreen.Controls or GameScreen.Settings or GameScreen.Credits));
             _view.Advance(seconds, _controls.HasTouch);
             HoldTheFight();
@@ -223,6 +222,12 @@ namespace Threnos.Game
             if (_controls.GoesBack)
             {
                 GoBack();
+                return;
+            }
+
+            if (IsFighting && _room.IsEntering && (_controls.Confirms || _controls.IsTouched))
+            {
+                _room.SkipEntrance();
                 return;
             }
 
@@ -662,8 +667,8 @@ namespace Threnos.Game
             Screen.sleepTimeout = isWanted ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
         }
 
-        /// <summary>From the menu into the fight: the frames close, the opponent arrives behind them, and while they open the camera
-        /// moves to its place. Then the first round begins.</summary>
+        /// <summary>From the menu into the fight: the frames close, the opponent arrives behind them, and when they open both walk in.
+        /// Practice begins at once.</summary>
         private void WalkIn()
         {
             _walksIn = true;
@@ -674,8 +679,10 @@ namespace Threnos.Game
                 _room.CallOpponent(_opponent);
                 _onceTheyAreHere = () =>
                 {
+                    _walksIn = false;
+                    _camera.Release();
                     _room.LetOpponentIn();
-                    _camera.MoveToFight(_sideCamera, _room.Fight, ToFightSeconds);
+                    _room.Begin(Flow.IsPractice, withEntrance: true);
                 };
             };
         }
@@ -701,7 +708,9 @@ namespace Threnos.Game
 
         private void StartAgain(int fighter)
         {
-            if (fighter != _room.Chosen)
+            // A rematch goes on at once. Somebody new comes in like the first time.
+            var isNew = fighter != _room.Chosen;
+            if (isNew)
             {
                 _room.StandBy();
                 Choose(fighter);
@@ -714,7 +723,7 @@ namespace Threnos.Game
             _onceTheyAreHere = () =>
             {
                 _room.LetOpponentIn();
-                _room.Begin(Flow.IsPractice);
+                _room.Begin(Flow.IsPractice, isNew);
             };
         }
 
@@ -758,7 +767,7 @@ namespace Threnos.Game
                 if (_walksIn) return;
             }
 
-            // Pausing on the way in stops the camera too.
+            // A pause behind the frames opens them, and nobody arrives until it is over.
             if (_walksIn && Flow.Current != GameScreen.Fight) return;
 
             if (_behindTheFrames != null)
@@ -777,11 +786,6 @@ namespace Threnos.Game
             }
 
             _camera.Advance(seconds);
-            if (!_walksIn || _onceTheyAreHere != null || _camera.IsMoving) return;
-
-            _walksIn = false;
-            _camera.Release();
-            _room.Begin(Flow.IsPractice);
         }
 
         private void HoldTheFight()

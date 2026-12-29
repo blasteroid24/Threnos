@@ -186,8 +186,9 @@ namespace Threnos.Tests
             Assert.That(Time.realtimeSinceStartup - closed, Is.InRange(1.1f, 5f), "Long enough to read, and not longer than it has to be.");
             Assert.That(_room.OpponentView.name, Is.EqualTo("Bako"));
             yield return Arena.Until(GameScreen.Fight);
-            Assert.That(_panel.Q("versus").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
             Assert.That(_room.Match.PhaseTick, Is.LessThan(5));
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(_panel.Q("versus").resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "The frames have opened.");
         }
 
         [UnityTest]
@@ -281,6 +282,8 @@ namespace Threnos.Tests
             yield return null;
             Assert.That(Versus.IsShown, Is.EqualTo(changes));
             if (changes) Assert.That(Words("versus-own")[1], Is.EqualTo("ORIEL DACE"));
+            while (_screens.IsChanging) yield return null;
+            Assert.That(_room.IsEntering, Is.EqualTo(changes), "Only somebody new walks in.");
             yield return Arena.Until(GameScreen.Fight);
             Assert.That((_room.Chosen, _room.OpponentView.name), Is.EqualTo((changes ? 5 : 0, "Isolde")));
         }

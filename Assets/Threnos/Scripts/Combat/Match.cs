@@ -12,6 +12,7 @@ namespace Threnos.Combat
     {
         public const int RoundTicks = 60 * CombatClock.TicksPerSecond;
         public const int RoundsToWin = 2;
+        public const int EntranceTicks = 190;
         public const int IntroTicks = 90;
         public const int RoundOverTicks = 150;
 
@@ -71,6 +72,9 @@ namespace Threnos.Combat
         /// <summary>Ticks spent in the current phase.</summary>
         public int PhaseTick { get; private set; }
 
+        /// <summary>Until the first round is announced. 0 when nobody is walking in.</summary>
+        public int EntranceTicksLeft => Phase == MatchPhase.Entrance ? EntranceTicks - PhaseTick : 0;
+
         /// <summary>How many ticks of the phase right before this one were not shown yet, as in <see cref="FighterState.FramesUnseen"/>.</summary>
         internal int PhaseTicksUnseen { get; set; }
 
@@ -100,7 +104,8 @@ namespace Threnos.Combat
 
         public void Restart() => Restart(IsPractice);
 
-        public void Restart(bool asPractice)
+        /// <param name="withEntrance">Whether both walk in before the first round. Practice starts at once either way.</param>
+        public void Restart(bool asPractice, bool withEntrance = false)
         {
             IsPractice = asPractice;
             Fight.SetEndless(asPractice);
@@ -112,6 +117,13 @@ namespace Threnos.Combat
             _secondTally.Clear();
             Mind?.Meet(Fight.Opponent);
             StartRound();
+            if (withEntrance && !asPractice) Enter(MatchPhase.Entrance);
+        }
+
+        /// <summary>Goes on to the announcement of the first round. Not for two people far apart: only one of the two devices would do it.</summary>
+        public void SkipEntrance()
+        {
+            if (Phase == MatchPhase.Entrance) Enter(MatchPhase.Intro);
         }
 
         /// <summary>One tick against the computer.</summary>
@@ -129,6 +141,9 @@ namespace Threnos.Combat
             PhaseTick++;
             switch (Phase)
             {
+                case MatchPhase.Entrance:
+                    if (PhaseTick == EntranceTicks) Enter(MatchPhase.Intro);
+                    break;
                 case MatchPhase.Intro:
                     if (PhaseTick == IntroTicks) Enter(MatchPhase.Fighting);
                     break;

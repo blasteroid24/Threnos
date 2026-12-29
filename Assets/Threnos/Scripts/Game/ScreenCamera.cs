@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Threnos.Game
 {
     /// <summary>
-    /// Films the arena behind the menu, drifting slowly, and moves from there into the fight.
+    /// Films the arena behind the menu, drifting slowly.
     /// During the fight it leaves the camera to <see cref="SideCamera"/>.
     /// </summary>
     internal sealed class ScreenCamera : MonoBehaviour
@@ -27,24 +27,10 @@ namespace Threnos.Game
         private bool _isFree = true;
 
         public Camera Camera => _camera;
-        public bool IsMoving => _moved < _moveSeconds;
 
         public void CutToOpening() => Head(_opening, 0f);
         public void CutToMenu() => Head(_menu, 0f);
         public void MoveToMenu(float seconds) => Head(_menu, seconds);
-
-        /// <summary>Ends exactly where the fight's own camera starts.</summary>
-        public void MoveToFight(SideCamera sideCamera, Threnos.Combat.Fight fight, float seconds)
-        {
-            var from = _camera.transform.position;
-            var rotation = _camera.transform.rotation;
-            sideCamera.SnapTo(fight);
-            Head(_camera.transform.position, _camera.transform.rotation, seconds);
-            _camera.transform.SetPositionAndRotation(from, rotation);
-            _fromPosition = from;
-            _fromRotation = rotation;
-            _drifts = false;
-        }
 
         /// <summary>Gives the camera to the fight.</summary>
         public void Release()

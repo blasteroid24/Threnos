@@ -73,6 +73,9 @@ namespace Threnos.Game
         /// <summary>True behind the menu: the player's fighter only stands there, and there is no fight.</summary>
         internal bool StandsBy { get; private set; }
 
+        /// <summary>True while both walk to their places before the first round.</summary>
+        internal bool IsEntering => !StandsBy && Match != null && Match.Phase == MatchPhase.Entrance;
+
         /// <summary>Whether the match is one against somebody on another device.</summary>
         internal bool IsOnline => _online != null;
 
@@ -298,16 +301,26 @@ namespace Threnos.Game
         }
 
         /// <summary>Starts a new match, or practice against the same opponent.</summary>
-        internal void Begin(bool asPractice)
+        /// <param name="withEntrance">Whether both walk in first. Practice starts at once either way.</param>
+        internal void Begin(bool asPractice, bool withEntrance = false)
         {
             _practises = asPractice;
             _sounds.Hush();
             _roundSounds.Hush();
-
-            // Coming from the menu everybody is in place, and placing them again would interrupt how they stand.
-            if (StandsBy) StartOver();
-            else ResetFight();
+            ResetFight();
+            if (withEntrance) Match.Restart(asPractice, withEntrance: true);
             StandsBy = false;
+        }
+
+        /// <summary>For somebody who does not want to watch it again. Online it is for both, so nobody can.</summary>
+        internal void SkipEntrance()
+        {
+            if (!IsEntering || IsOnline) return;
+
+            Match.SkipEntrance();
+            _timer.Clear();
+            _sounds.Hush();
+            ResetViews();
         }
 
         /// <summary>Draws the effects and the words of a fight once, for the loading screen. <see cref="StandBy"/> clears it. The bodies
@@ -397,6 +410,7 @@ namespace Threnos.Game
             var viewPoint = _sideCamera.Camera.transform.position;
             _fighterView.ViewPoint = viewPoint;
             if (_isMatch) _opponentView.ViewPoint = viewPoint;
+            ShowEntrance();
             ShowFighters();
             var shot = _isMatch && Fight.Opponent.Action == FighterAction.Finisher ? _opponentView.Shot : _fighterView.Shot;
             _sideCamera.Shot = shot;
@@ -412,6 +426,16 @@ namespace Threnos.Game
             _roomLight.ShowTick(Fight);
             ShowCamera();
             _hud.ShowTick(Fight);
+        }
+
+        private void ShowEntrance()
+        {
+            if (Match == null) return;
+
+            var ticksLeft = Match.EntranceTicksLeft;
+            _fighterView.EntranceTicksLeft = ticksLeft;
+            _opponentView.EntranceTicksLeft = ticksLeft;
+            _sideCamera.WideShare = EntrancePath.WideShare(ticksLeft);
         }
 
         /// <summary>Whatever goes up or far to the sides has to stay in the picture, whoever does it.</summary>

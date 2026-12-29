@@ -153,6 +153,7 @@ namespace Threnos.Game
         private int _firstFrame;
         private Vector3 _shift;
         private float _shiftTicks;
+        private int _entranceTicksLeft;
 
         /// <summary>The fist, foot, elbow or knee of the current strike, or the lantern, or where the magnets are.</summary>
         public Vector3 StrikePoint =>
@@ -254,6 +255,18 @@ namespace Threnos.Game
             }
         }
 
+        /// <summary>How long the walk to the starting place still takes, see <see cref="EntrancePath"/>. 0 when there is none. Set it before
+        /// <see cref="ShowTick"/>.</summary>
+        public int EntranceTicksLeft
+        {
+            set
+            {
+                // They are somewhere else at once, so nothing may ease or step there.
+                if (value > 0 && _entranceTicksLeft == 0) _body.Forget();
+                _entranceTicksLeft = value;
+            }
+        }
+
         /// <summary>Stands turned away from the opponent, as in the menu. Counts from the next <see cref="ResetTo"/> on.</summary>
         /// <param name="degrees">Clockwise, seen from above.</param>
         public void StandAside(float degrees)
@@ -288,6 +301,7 @@ namespace Threnos.Game
             _throws = false;
             _shift = Vector3.zero;
             _hop = Vector3.zero;
+            _entranceTicksLeft = 0;
             _lift = 0f;
             LeapLift = 0f;
             Climb = 0f;
@@ -434,6 +448,8 @@ namespace Threnos.Game
 
         private AnimationClip VictimClip => _target == null || _target._finisher == null ? null : _target._finisher.Victim;
 
+        private bool IsWalkingIn => _feet != null && _entranceTicksLeft > EntrancePath.StanceTicks;
+
         private void ShowBody(Fight fight, FighterState side, float moved)
         {
             var action = side.Action;
@@ -470,6 +486,12 @@ namespace Threnos.Game
             {
                 _feet?.Settle();
                 _body.Apply(_pose, catching, SurfaceOf(side));
+                return;
+            }
+
+            if (IsWalkingIn)
+            {
+                _body.Apply(_pose, _feet.Enter(_entranceTicksLeft), NothingNear);
                 return;
             }
 
@@ -776,6 +798,7 @@ namespace Threnos.Game
             _place = GroundSpace.ToWorld(side.Position);
             var position = fight.IsSlow && fight.HasAdvanced ? Vector3.Lerp(last, _place, 0.5f) : _place;
             position += ShiftOf(fight, side, last);
+            if (IsWalkingIn) position -= _facing * Vector3.forward * EntrancePath.MetersLeft(_entranceTicksLeft, _footwork.EntranceSpeed);
             FollowThrow(side, last);
             FollowBlow(side, last);
             if (_isThrown) position = ThrowArc.At(_thrownFrom, _place, _shownFrame);
