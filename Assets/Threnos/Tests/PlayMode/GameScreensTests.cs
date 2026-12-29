@@ -149,7 +149,7 @@ namespace Threnos.Tests
             Assert.That(_panel.Q<Label>("menu-fighter-name").text, Is.EqualTo("VESPER LUNE"));
             Assert.That(_panel.Q("fighter-0").ClassListContains("tile--chosen"), Is.False);
             Assert.That(_panel.Q("fighter-1").ClassListContains("tile--chosen"), Is.True);
-            Assert.That(new SavedSettings().Fighter, Is.EqualTo(1));
+            Assert.That(new SavedSettings().Fighter, Is.EqualTo("vesper-lune"));
         }
 
         [UnityTest]

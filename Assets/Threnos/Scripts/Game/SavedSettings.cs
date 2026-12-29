@@ -13,21 +13,31 @@ namespace Threnos.Game
         public const string ShakeKey = "settings.shake";
         public const string FlashesKey = "settings.flashes";
         public const string VibrationKey = "settings.vibration";
-        public const string FighterKey = "settings.fighter";
-        public const string ArenaKey = "settings.arena";
+        public const string FighterKey = "settings.fighter-name";
+        public const string ArenaKey = "settings.arena-name";
+
+        /// <summary>Until version 0.1: the place in the list, as a number.</summary>
+        public const string OldFighterKey = "settings.fighter";
+        public const string OldArenaKey = "settings.arena";
         public const string KnowsControlsKey = "knows-controls";
         public const string AreNewKey = "settings.are-new";
 
         /// <summary>In <see cref="Entry"/>: the version that saved it had one setting for sound and music.</summary>
         private const int NotSaved = -1;
 
+        /// <summary>Who stood where while a choice was saved as a place. Only for reading those, so newcomers do not belong here.</summary>
+        private static readonly string[] OldFighters =
+            { "marrow-quill", "vesper-lune", "tamsin-rook", "isolde-kray", "bako-thorne", "oriel-dace" };
+
+        private static readonly string[] OldArenas = { "BellFoundry", "Amphitheater", "NightMarket" };
+
         private int _sound = Read(SoundKey);
         private int _music = Read(PlayerPrefs.HasKey(MusicKey) ? MusicKey : SoundKey);
         private int _shake = Read(ShakeKey);
         private int _flashes = Read(FlashesKey);
         private int _vibration = Read(VibrationKey);
-        private int _fighter = ReadPlace(FighterKey);
-        private int _arena = ReadPlace(ArenaKey);
+        private string _fighter = ReadName(FighterKey, OldFighterKey, OldFighters);
+        private string _arena = ReadName(ArenaKey, OldArenaKey, OldArenas);
         private bool _knowsControls = PlayerPrefs.GetInt(KnowsControlsKey, 0) == 1;
 
         /// <summary>Everything that can be heard except the music.</summary>
@@ -66,18 +76,18 @@ namespace Threnos.Game
             set => Write(VibrationKey, ref _vibration, value);
         }
 
-        /// <summary>The chosen fighter's place in the list of fighters.</summary>
-        public int Fighter
+        /// <summary>The name of the chosen fighter's file. Empty before the first choice, and perhaps somebody this version does not have.</summary>
+        public string Fighter
         {
             get => _fighter;
-            set => WritePlace(FighterKey, ref _fighter, value);
+            set => WriteName(FighterKey, ref _fighter, value);
         }
 
-        /// <summary>The chosen arena's place in the list of arenas.</summary>
-        public int Arena
+        /// <summary>The name of the chosen arena's scene, with the same exceptions.</summary>
+        public string Arena
         {
             get => _arena;
-            set => WritePlace(ArenaKey, ref _arena, value);
+            set => WriteName(ArenaKey, ref _arena, value);
         }
 
         /// <summary>Whether the controls page was read before a fight.</summary>
@@ -98,7 +108,8 @@ namespace Threnos.Game
         /// <summary>Everything that the player finds again on another phone.</summary>
         public string ToText() => JsonUtility.ToJson(new Entry
         {
-            sound = _sound, music = _music, shake = _shake, flashes = _flashes, vibration = _vibration, fighter = _fighter, arena = _arena,
+            sound = _sound, music = _music, shake = _shake, flashes = _flashes, vibration = _vibration,
+            fighterName = _fighter, arenaName = _arena, fighter = PlaceOf(_fighter, OldFighters), arena = PlaceOf(_arena, OldArenas),
         });
 
         /// <param name="text">From <see cref="ToText"/>, perhaps by another version of the game.</param>
@@ -109,7 +120,8 @@ namespace Threnos.Game
 
             (Sound, Shake, Flashes, Vibration) = (saved.sound, saved.shake, saved.flashes, saved.vibration);
             Music = saved.music == NotSaved ? saved.sound : saved.music;
-            (Fighter, Arena) = (saved.fighter, saved.arena);
+            Fighter = string.IsNullOrEmpty(saved.fighterName) ? NameAt(saved.fighter, OldFighters) : saved.fighterName;
+            Arena = string.IsNullOrEmpty(saved.arenaName) ? NameAt(saved.arena, OldArenas) : saved.arenaName;
             MarkNew(false);
         }
 
@@ -124,20 +136,34 @@ namespace Threnos.Game
         // A damaged file must not make the game silent or ten times too loud.
         private static int Read(string key) => Math.Clamp(PlayerPrefs.GetInt(key, MostSteps), 0, MostSteps);
 
-        private static int ReadPlace(string key) => Math.Max(0, PlayerPrefs.GetInt(key, 0));
-
-        private void Write(string key, ref int field, int value) =>
-            Save(key, ref field, Math.Clamp(value, 0, MostSteps));
-
-        private void WritePlace(string key, ref int field, int value) =>
-            Save(key, ref field, Math.Max(0, value));
-
-        private void Save(string key, ref int field, int value)
+        private static string ReadName(string key, string oldKey, string[] oldNames)
         {
+            if (PlayerPrefs.HasKey(key)) return PlayerPrefs.GetString(key);
+            return PlayerPrefs.HasKey(oldKey) ? NameAt(PlayerPrefs.GetInt(oldKey), oldNames) : string.Empty;
+        }
+
+        private static string NameAt(int place, string[] oldNames) =>
+            place >= 0 && place < oldNames.Length ? oldNames[place] : string.Empty;
+
+        /// <summary>For an older version on another phone. It gets the first one for whoever it cannot know.</summary>
+        private static int PlaceOf(string name, string[] oldNames) => Math.Max(0, Array.IndexOf(oldNames, name));
+
+        private void Write(string key, ref int field, int value)
+        {
+            value = Math.Clamp(value, 0, MostSteps);
             if (value == field) return;
 
             field = value;
             PlayerPrefs.SetInt(key, field);
+            MarkNew(true);
+        }
+
+        private void WriteName(string key, ref string field, string value)
+        {
+            if (value == field) return;
+
+            field = value;
+            PlayerPrefs.SetString(key, field);
             MarkNew(true);
         }
 
@@ -159,6 +185,10 @@ namespace Threnos.Game
             public int shake = MostSteps;
             public int flashes = MostSteps;
             public int vibration = MostSteps;
+            public string fighterName;
+            public string arenaName;
+
+            /// <summary>Places, as older versions know them.</summary>
             public int fighter;
             public int arena;
         }

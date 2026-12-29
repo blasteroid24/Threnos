@@ -154,8 +154,8 @@ namespace Threnos.Tests
         public IEnumerator BothFighters_FightThere_InMatchAndPractice(
             [Values(1, 2)] int place, [Values("match", "practice")] string mode, [Values(0, 1)] int fighter)
         {
-            PlayerPrefs.SetInt(SavedSettings.ArenaKey, place);
-            PlayerPrefs.SetInt(SavedSettings.FighterKey, fighter);
+            PlayerPrefs.SetString(SavedSettings.ArenaKey, Places[place]);
+            PlayerPrefs.SetString(SavedSettings.FighterKey, fighter == 0 ? "marrow-quill" : "vesper-lune");
             yield return OpenMenu();
             Press(mode);
             yield return Arena.Until(GameScreen.Fight);
@@ -200,9 +200,31 @@ namespace Threnos.Tests
         [UnityTest]
         public IEnumerator AnArenaThatDoesNotExist_BecomesTheFirst()
         {
-            PlayerPrefs.SetInt(SavedSettings.ArenaKey, 99);
+            PlayerPrefs.SetString(SavedSettings.ArenaKey, "Lighthouse");
+            PlayerPrefs.SetString(SavedSettings.FighterKey, "somebody-new");
             yield return OpenMenu();
             ExpectAt(0);
+            Assert.That(_room.Chosen, Is.Zero);
+            Assert.That(PlayerPrefs.GetString(SavedSettings.ArenaKey), Is.EqualTo("Lighthouse"), "The newer version still finds it.");
+            Assert.That(PlayerPrefs.GetString(SavedSettings.FighterKey), Is.EqualTo("somebody-new"));
+        }
+
+        [UnityTest]
+        public IEnumerator WhatWasSavedAsAPlaceInTheList_IsStillChosen()
+        {
+            PlayerPrefs.SetInt(SavedSettings.OldArenaKey, 1);
+            PlayerPrefs.SetInt(SavedSettings.OldFighterKey, 3);
+            yield return OpenMenu();
+            ExpectAt(1);
+            Assert.That(_room.Fighters[_room.Chosen].File.name, Is.EqualTo("isolde-kray"));
+        }
+
+        [UnityTest]
+        public IEnumerator AChoice_IsSavedByItsName()
+        {
+            yield return OpenMenu();
+            yield return Choose(2);
+            Assert.That(PlayerPrefs.GetString(SavedSettings.ArenaKey), Is.EqualTo("NightMarket"));
         }
 
         [UnityTest]
@@ -243,7 +265,7 @@ namespace Threnos.Tests
         [UnityTest]
         public IEnumerator TheArena_AllocatesNoMemory_DuringAFight([Values(1, 2)] int place)
         {
-            PlayerPrefs.SetInt(SavedSettings.ArenaKey, place);
+            PlayerPrefs.SetString(SavedSettings.ArenaKey, Places[place]);
             yield return OpenMenu();
             Press("match");
             yield return Arena.Until(GameScreen.Fight);

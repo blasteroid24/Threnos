@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Threnos.Combat;
 using Threnos.Online;
 using Threnos.Services;
@@ -93,10 +94,10 @@ namespace Threnos.Game
         {
             _view = new ScreensView(_document.rootVisualElement, _hud.Root, _room.Fighters, _stage.Arenas, Flow, _hud.Texts);
             _view.LoadingLineIsShown = !WaitsForIntro;
-            // An older version of the game may have fewer fighters than the one that saved the choice.
-            _room.Choose(_settings.Fighter < _room.Fighters.Count ? _settings.Fighter : 0);
+            // The first one for a new player, and for a choice that only a newer version of the game knows.
+            _room.Choose(Math.Max(0, SavedFighter));
             ShowFighter();
-            _stage.Open(_settings.Arena < _stage.Arenas.Count ? _settings.Arena : 0);
+            _stage.Open(Math.Max(0, SavedArena));
             ShowArena(_stage.Chosen);
             ShowLoaded(LoadingLine.FightShare);
             ApplySettings();
@@ -439,17 +440,30 @@ namespace Threnos.Game
 #endif
         }
 
+        /// <summary>The place of the saved fighter in the list, or -1 for nobody, or somebody this version does not have.</summary>
+        private int SavedFighter => PlaceOf(_room.Fighters, fighter => fighter.File.name == _settings.Fighter);
+
+        private int SavedArena => PlaceOf(_stage.Arenas, arena => arena.Scene == _settings.Arena);
+
+        private static int PlaceOf<T>(IReadOnlyList<T> list, Predicate<T> isWanted)
+        {
+            for (var i = 0; i < list.Count; i++)
+                if (isWanted(list[i])) return i;
+
+            return -1;
+        }
+
         private void Choose(int index)
         {
             _room.Choose(index);
-            _settings.Fighter = index;
+            _settings.Fighter = _room.Fighters[index].File.name;
             ShowFighter();
         }
 
         /// <summary>The menu shows the place itself, so it changes at once, in the dark.</summary>
         private void ChooseArena(int index)
         {
-            _settings.Arena = index;
+            _settings.Arena = _stage.Arenas[index].Scene;
             ShowArena(index);
             _view.TravelLine.Show(0f);
             ChangeInTheDark(travels: true, () => _stage.Open(index));
@@ -552,8 +566,9 @@ namespace Threnos.Game
             ApplySettings();
 
             // Another phone may have a newer version of the game with more to choose from.
-            if (_settings.Fighter != _room.Chosen && _settings.Fighter < _room.Fighters.Count) Choose(_settings.Fighter);
-            if (_settings.Arena != _stage.Chosen && _settings.Arena < _stage.Arenas.Count) ChooseArena(_settings.Arena);
+            var (fighter, arena) = (SavedFighter, SavedArena);
+            if (fighter >= 0 && fighter != _room.Chosen) Choose(fighter);
+            if (arena >= 0 && arena != _stage.Chosen) ChooseArena(arena);
         }
 
         /// <param name="note">What has just happened. It stays until something else happens.</param>

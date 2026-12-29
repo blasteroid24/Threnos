@@ -27,10 +27,7 @@ namespace Threnos.Tests
         private InputSettings.BackgroundBehavior _background;
         private InputSettings.EditorInputBehaviorInPlayMode _editorInput;
 
-        /// <summary>The arena's place in the menu, which is what gets saved.</summary>
-        protected abstract int Place { get; }
-
-        /// <summary>The name of its scene, and of the object in it that holds everything.</summary>
+        /// <summary>The name of its scene, which is what gets saved, and of the object in it that holds everything.</summary>
         protected abstract string Name { get; }
 
         [UnitySetUp]
@@ -48,7 +45,7 @@ namespace Threnos.Tests
 
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _settings = new KeptSettings(knowsControls: true);
-            PlayerPrefs.SetInt(SavedSettings.ArenaKey, Place);
+            PlayerPrefs.SetString(SavedSettings.ArenaKey, Name);
             yield return Arena.OpenFight(_keyboard);
             _arena = SceneManager.GetActiveScene().GetRootGameObjects().Single(root => root.name == Name)
                 .GetComponentsInChildren<Renderer>();

@@ -10,14 +10,14 @@ namespace Threnos.Tests
         private static readonly string[] Keys =
         {
             SavedSettings.SoundKey, SavedSettings.MusicKey, SavedSettings.ShakeKey, SavedSettings.FlashesKey, SavedSettings.VibrationKey,
-            SavedSettings.FighterKey, SavedSettings.ArenaKey, SavedSettings.KnowsControlsKey,
+            SavedSettings.OldFighterKey, SavedSettings.OldArenaKey, SavedSettings.KnowsControlsKey,
             SavedSettings.AreNewKey, SavedProgress.NameKey, SavedProgress.NameIsNewKey, SavedProgress.OwnIsNewKey,
         };
 
         private static readonly string[] TextKeys =
         {
             SavedProgress.OwnKey, SavedProgress.OthersKey, SavedProgress.DeviceKey, SavedProgress.AccountKey,
-            SavedProgress.RestoredKey,
+            SavedProgress.RestoredKey, SavedSettings.FighterKey, SavedSettings.ArenaKey,
         };
 
         private readonly int?[] _values = new int?[Keys.Length];
