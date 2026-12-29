@@ -1,28 +1,28 @@
 {
   "fighter": "marrow-quill",
-  "dashChance": 20,
+  "dashChance": 25,
   "ranges": [
-    { "farthest": 1250, "approach": 9, "retreat": 18, "sidestep": 9, "rest": 12, "attack": 52 },
-    { "farthest": 1700, "approach": 30, "retreat": 11, "sidestep": 11, "rest": 13, "attack": 34 },
-    { "farthest": 5600, "approach": 60, "retreat": 4, "sidestep": 13, "rest": 16, "attack": 6 }
+    { "farthest": 1250, "approach": 12, "retreat": 21, "sidestep": 12, "rest": 16, "attack": 39 },
+    { "farthest": 1700, "approach": 21, "retreat": 11, "sidestep": 15, "rest": 7, "attack": 46 },
+    { "farthest": 5600, "approach": 52, "retreat": 5, "sidestep": 18, "rest": 18, "attack": 7 }
   ],
   "attacks": [
-    { "presses": ["Light", "Light", "Light"], "farthest": 1250, "weight": 4 },
-    { "presses": ["Light", "Light", "Heavy"], "farthest": 1250, "weight": 3 },
-    { "presses": ["Light", "Palm", "Palm", "Palm"], "farthest": 1250, "weight": 2 },
-    { "presses": ["Palm", "Palm", "Palm"], "farthest": 1250, "weight": 3 },
+    { "presses": ["Light", "Light", "Light"], "farthest": 1250, "weight": 3 },
+    { "presses": ["Light", "Light", "Heavy"], "farthest": 1250, "weight": 4 },
+    { "presses": ["Light", "Palm", "Palm", "Palm"], "farthest": 1250, "weight": 1 },
+    { "presses": ["Palm", "Palm", "Palm"], "farthest": 1250, "weight": 5 },
     { "presses": ["Down+Heavy", "Heavy"], "farthest": 1250, "weight": 3 },
     { "presses": ["Forward+Heavy", "Forward+Palm"], "farthest": 1250, "weight": 3 },
     { "presses": ["Down+Palm"], "farthest": 1300, "weight": 1 },
-    { "presses": ["Forward+Palm"], "farthest": 1450, "weight": 2 },
-    { "presses": ["Heavy", "Heavy"], "farthest": 1550, "weight": 3 },
+    { "presses": ["Forward+Palm"], "farthest": 1450, "weight": 1 },
+    { "presses": ["Heavy", "Heavy"], "farthest": 1550, "weight": 6 },
     { "presses": ["DashForward+Heavy"], "farthest": 2400, "weight": 2 },
     { "presses": ["DashForward+Palm"], "farthest": 2300, "weight": 1 },
     { "move": "needle-step", "farthest": 1900, "weight": 1 }
   ],
   "afterHit": [
-    { "move": "last-chord", "farthest": 5600, "chance": 25 },
-    { "move": "resonance", "farthest": 5600, "chance": 100 },
-    { "move": "needle-step", "farthest": 5600, "chance": 100 }
+    { "move": "last-chord", "farthest": 5600, "chance": 55 },
+    { "move": "resonance", "farthest": 5600, "chance": 85 },
+    { "move": "needle-step", "farthest": 5600, "chance": 90 }
   ]
 }

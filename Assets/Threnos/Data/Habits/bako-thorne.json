@@ -1,26 +1,26 @@
 {
   "fighter": "bako-thorne",
-  "dashChance": 12,
+  "dashChance": 15,
   "ranges": [
-    { "farthest": 1250, "approach": 9, "retreat": 24, "sidestep": 6, "rest": 9, "attack": 52 },
-    { "farthest": 2400, "approach": 30, "retreat": 8, "sidestep": 6, "rest": 10, "attack": 46 },
-    { "farthest": 5600, "approach": 40, "retreat": 4, "sidestep": 8, "rest": 10, "attack": 38 }
+    { "farthest": 1250, "approach": 7, "retreat": 19, "sidestep": 2, "rest": 7, "attack": 65 },
+    { "farthest": 2400, "approach": 39, "retreat": 7, "sidestep": 5, "rest": 20, "attack": 29 },
+    { "farthest": 5600, "approach": 32, "retreat": 3, "sidestep": 6, "rest": 4, "attack": 55 }
   ],
   "attacks": [
-    { "presses": ["Light", "Light", "Light"], "farthest": 1300, "weight": 3 },
-    { "presses": ["Light", "Light", "Heavy", "Heavy"], "farthest": 1300, "weight": 3 },
+    { "presses": ["Light", "Light", "Light"], "farthest": 1300, "weight": 2 },
+    { "presses": ["Light", "Light", "Heavy", "Heavy"], "farthest": 1300, "weight": 6 },
     { "presses": ["Light", "Palm"], "farthest": 1200, "weight": 2 },
-    { "move": "slam", "farthest": 1000, "weight": 4, "weightOnGuard": 14 },
-    { "move": "over-shoulder", "farthest": 1000, "weight": 4, "weightOnGuard": 12 },
-    { "presses": ["Heavy", "Heavy"], "farthest": 1550, "weight": 3 },
-    { "presses": ["Down+Heavy", "Down+Palm"], "farthest": 1250, "weight": 2 },
-    { "presses": ["Down+Palm"], "farthest": 1300, "weight": 1 },
-    { "presses": ["DashForward+Heavy"], "nearest": 1300, "farthest": 2300, "weight": 2 },
+    { "move": "slam", "farthest": 1000, "weight": 3, "weightOnGuard": 14 },
+    { "move": "over-shoulder", "farthest": 1000, "weight": 5, "weightOnGuard": 12 },
+    { "presses": ["Heavy", "Heavy"], "farthest": 1550, "weight": 1 },
+    { "presses": ["Down+Heavy", "Down+Palm"], "farthest": 1250, "weight": 1 },
+    { "presses": ["Down+Palm"], "farthest": 1300, "weight": 2 },
+    { "presses": ["DashForward+Heavy"], "nearest": 1300, "farthest": 2300, "weight": 1 },
     { "move": "two-stones", "nearest": 1900, "farthest": 4500, "weight": 3 },
-    { "move": "boulder", "nearest": 2400, "farthest": 5600, "weight": 3 }
+    { "move": "boulder", "nearest": 2400, "farthest": 5600, "weight": 4 }
   ],
   "afterHit": [
-    { "move": "last-arch", "farthest": 1500, "chance": 25 },
-    { "move": "two-stones", "farthest": 1700, "chance": 60 }
+    { "move": "last-arch", "farthest": 1500, "chance": 65 },
+    { "move": "two-stones", "farthest": 1700, "chance": 40 }
   ]
 }

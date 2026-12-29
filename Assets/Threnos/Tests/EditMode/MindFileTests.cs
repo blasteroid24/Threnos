@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using Threnos.Combat;
 using Threnos.Game;
+using Regex = System.Text.RegularExpressions.Regex;
 
 namespace Threnos.Tests
 {
@@ -52,7 +53,7 @@ namespace Threnos.Tests
         public void Parse_RejectsChancesOverOneHundred()
         {
             Assert.Throws<ArgumentException>(() => MindFile.Parse(Medium.Replace("\"dodgeChance\": 7", "\"dodgeChance\": 90"), Marrow));
-            Assert.Throws<ArgumentOutOfRangeException>(() => MindFile.ParseHabits(Marrow.Replace("\"chance\": 25", "\"chance\": 101")));
+            Assert.Throws<ArgumentOutOfRangeException>(() => MindFile.ParseHabits(Regex.Replace(Marrow, "\"chance\": \\d+", "\"chance\": 101")));
         }
 
         [Test]

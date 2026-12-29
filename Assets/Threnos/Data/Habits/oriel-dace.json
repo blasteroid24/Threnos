@@ -2,26 +2,26 @@
   "fighter": "oriel-dace",
   "dashChance": 35,
   "ranges": [
-    { "farthest": 1250, "approach": 6, "retreat": 32, "sidestep": 8, "rest": 6, "attack": 48 },
-    { "farthest": 2500, "approach": 14, "retreat": 8, "sidestep": 10, "rest": 8, "attack": 60 },
-    { "farthest": 5600, "approach": 52, "retreat": 6, "sidestep": 17, "rest": 13, "attack": 12 }
+    { "farthest": 1250, "approach": 6, "retreat": 44, "sidestep": 10, "rest": 6, "attack": 34 },
+    { "farthest": 2500, "approach": 17, "retreat": 6, "sidestep": 23, "rest": 6, "attack": 48 },
+    { "farthest": 5600, "approach": 54, "retreat": 3, "sidestep": 18, "rest": 13, "attack": 12 }
   ],
   "attacks": [
     { "presses": ["Light", "Light", "Heavy", "Heavy"], "farthest": 1300, "weight": 8 },
-    { "presses": ["Light", "Light", "Light"], "farthest": 1300, "weight": 7 },
-    { "presses": ["Light", "Light", "Palm"], "farthest": 1300, "weight": 4 },
-    { "presses": ["Heavy", "Heavy"], "farthest": 1500, "weight": 3 },
-    { "presses": ["Forward+Heavy"], "farthest": 1500, "weight": 2 },
+    { "presses": ["Light", "Light", "Light"], "farthest": 1300, "weight": 9 },
+    { "presses": ["Light", "Light", "Palm"], "farthest": 1300, "weight": 1 },
+    { "presses": ["Heavy", "Heavy"], "farthest": 1500, "weight": 2 },
+    { "presses": ["Forward+Heavy"], "farthest": 1500, "weight": 1 },
     { "presses": ["Down+Heavy", "Down+Palm"], "farthest": 1300, "weight": 1 },
     { "presses": ["Forward+Palm"], "farthest": 1200, "weight": 1 },
     { "presses": ["Down+Palm"], "farthest": 1300, "weight": 1 },
     { "presses": ["DashForward+Heavy"], "nearest": 1400, "farthest": 2300, "weight": 1 },
-    { "move": "paper-bomb", "nearest": 1500, "farthest": 2500, "weight": 9 },
-    { "move": "burst", "farthest": 1500, "weight": 8 },
+    { "move": "paper-bomb", "nearest": 1500, "farthest": 2500, "weight": 11 },
+    { "move": "burst", "farthest": 1500, "weight": 10 },
     { "move": "paper-blades", "nearest": 800, "farthest": 1500, "weight": 1 }
   ],
   "afterHit": [
-    { "move": "thousand-folds", "farthest": 1500, "chance": 35 },
-    { "move": "paper-blades", "farthest": 1500, "chance": 60 }
+    { "move": "thousand-folds", "farthest": 1500, "chance": 55 },
+    { "move": "paper-blades", "farthest": 1500, "chance": 65 }
   ]
 }

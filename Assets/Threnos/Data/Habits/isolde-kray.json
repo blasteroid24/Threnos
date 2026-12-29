@@ -1,27 +1,27 @@
 {
   "fighter": "isolde-kray",
-  "dashChance": 30,
+  "dashChance": 25,
   "ranges": [
-    { "farthest": 1250, "approach": 9, "retreat": 18, "sidestep": 9, "rest": 12, "attack": 52 },
-    { "farthest": 2300, "approach": 24, "retreat": 10, "sidestep": 12, "rest": 12, "attack": 42 },
-    { "farthest": 5600, "approach": 60, "retreat": 4, "sidestep": 13, "rest": 13, "attack": 10 }
+    { "farthest": 1250, "approach": 8, "retreat": 14, "sidestep": 9, "rest": 9, "attack": 60 },
+    { "farthest": 2300, "approach": 23, "retreat": 9, "sidestep": 12, "rest": 11, "attack": 45 },
+    { "farthest": 5600, "approach": 71, "retreat": 4, "sidestep": 7, "rest": 10, "attack": 8 }
   ],
   "attacks": [
-    { "presses": ["Light", "Light", "Light", "Forward+Palm", "Heavy"], "farthest": 1250, "weight": 4 },
+    { "presses": ["Light", "Light", "Light", "Forward+Palm", "Heavy"], "farthest": 1250, "weight": 6 },
     { "presses": ["Light", "Light", "Heavy", "Heavy"], "farthest": 1250, "weight": 3 },
-    { "presses": ["Forward+Heavy", "Forward+Palm", "Light", "Light", "Heavy"], "farthest": 1250, "weight": 3 },
-    { "presses": ["Forward+Heavy", "Palm", "Light", "Light", "Heavy"], "farthest": 1250, "weight": 2 },
-    { "presses": ["Down+Heavy", "Forward+Palm"], "farthest": 1250, "weight": 2 },
-    { "presses": ["Down+Palm"], "farthest": 1300, "weight": 1 },
+    { "presses": ["Forward+Heavy", "Forward+Palm", "Light", "Light", "Heavy"], "farthest": 1250, "weight": 4 },
+    { "presses": ["Forward+Heavy", "Palm", "Light", "Light", "Heavy"], "farthest": 1250, "weight": 4 },
+    { "presses": ["Down+Heavy", "Forward+Palm"], "farthest": 1250, "weight": 3 },
+    { "presses": ["Down+Palm"], "farthest": 1300, "weight": 2 },
     { "presses": ["Heavy", "Heavy"], "farthest": 1500, "weight": 3 },
-    { "presses": ["DashForward+Heavy"], "nearest": 1400, "farthest": 2300, "weight": 1 },
+    { "presses": ["DashForward+Heavy"], "nearest": 1400, "farthest": 2300, "weight": 2 },
     { "move": "recall", "nearest": 1300, "farthest": 2300, "weight": 1 },
-    { "move": "dead-drop", "nearest": 1100, "farthest": 2000, "weight": 2 },
-    { "move": "railshot", "nearest": 1400, "farthest": 2400, "weight": 1 }
+    { "move": "dead-drop", "nearest": 1100, "farthest": 2000, "weight": 1 },
+    { "move": "railshot", "nearest": 1400, "farthest": 2400, "weight": 3 }
   ],
   "afterHit": [
-    { "move": "grounded", "farthest": 1700, "chance": 25 },
-    { "move": "railshot", "farthest": 2400, "chance": 40 },
-    { "move": "dead-drop", "farthest": 2000, "chance": 100 }
+    { "move": "grounded", "farthest": 1700, "chance": 15 },
+    { "move": "railshot", "farthest": 2400, "chance": 45 },
+    { "move": "dead-drop", "farthest": 2000, "chance": 55 }
   ]
 }
