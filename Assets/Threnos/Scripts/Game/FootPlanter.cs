@@ -14,12 +14,24 @@ namespace Threnos.Game
         /// <summary>The second foot leaves when the first is this far on its way.</summary>
         private const int NextFootAfter = 6;
 
+        /// <summary>The same for somebody who is driven back and must not fall.</summary>
+        private const int CatchTicks = 7;
+        private const int NextCatchAfter = 4;
+
         /// <summary>A foot in the air loses its distance to the clip in this time.</summary>
         private const int LooseTicks = 6;
 
         /// <summary>In meters and degrees. Nobody sees less, and a step for it would look nervous.</summary>
         private const float LeastDistance = 0.03f;
         private const float LeastTurn = 9f;
+
+        /// <summary>The same while a blow drives the body along: whoever reels has no time to stand neatly.</summary>
+        private const float LeastCatch = 0.09f;
+        private const float LeastCatchTurn = 25f;
+
+        /// <summary>A leg does not stretch farther than this behind the body. Its foot leaves although the other one is still up, and the
+        /// body is thrown back in a short hop.</summary>
+        private const float FarthestBehind = 0.19f;
 
         /// <summary>Meters in one tick. A foot of the clip that is faster is still on its way, however low it is.</summary>
         private const float StandingSpeed = 0.02f;
@@ -28,6 +40,9 @@ namespace Threnos.Game
         private const float MostLift = 0.055f;
         private const float LeastLift = 0.012f;
         private const float LiftShare = 0.22f;
+
+        /// <summary>When it is lifted to catch a blow, nobody knows yet how far the step will go.</summary>
+        private const float CatchLift = 0.065f;
 
         private enum Phase
         {
@@ -77,6 +92,9 @@ namespace Threnos.Game
             public Vector3 Swing;
             public float Lift;
             public int Ticks;
+
+            /// <summary>How long its step takes.</summary>
+            public int StepTicks;
         }
 
         private readonly Foot[] _feet = new Foot[2];
@@ -110,6 +128,7 @@ namespace Threnos.Game
             }
 
             if (rule == FootRule.Stands) StepIfNeeded(left, right);
+            else if (rule == FootRule.Catches) CatchIfNeeded(left, right);
             Move(ref _feet[0], left, carried);
             Move(ref _feet[1], right, carried);
         }
@@ -134,6 +153,7 @@ namespace Threnos.Game
             }
 
             foot.Phase = clip.IsDown ? Phase.Stepping : Phase.Loose;
+            foot.StepTicks = StepTicks;
             foot.Swing = speed;
             foot.Lift = LiftFor(shown.Ball - clip.Ball);
         }
@@ -141,8 +161,8 @@ namespace Threnos.Game
         /// <summary>One foot at a time, and first the one that is farther off.</summary>
         private void StepIfNeeded(in Stand left, in Stand right)
         {
-            var leftIsOff = IsOff(_feet[0], left);
-            var rightIsOff = IsOff(_feet[1], right);
+            var leftIsOff = IsOff(_feet[0], left, LeastDistance, LeastTurn);
+            var rightIsOff = IsOff(_feet[1], right, LeastDistance, LeastTurn);
             if (leftIsOff && rightIsOff)
             {
                 var leftFirst = Flat(_feet[0].Place - left.Ball).sqrMagnitude >= Flat(_feet[1].Place - right.Ball).sqrMagnitude;
@@ -150,23 +170,42 @@ namespace Threnos.Game
                 rightIsOff = !leftFirst;
             }
 
-            if (leftIsOff && MayFollow(_feet[1])) Lift(ref _feet[0], left);
-            else if (rightIsOff && MayFollow(_feet[0])) Lift(ref _feet[1], right);
+            if (leftIsOff && MayFollow(_feet[1], NextFootAfter)) Lift(ref _feet[0], StepTicks, LiftFor(_feet[0].Place - left.Ball));
+            else if (rightIsOff && MayFollow(_feet[0], NextFootAfter)) Lift(ref _feet[1], StepTicks, LiftFor(_feet[1].Place - right.Ball));
         }
 
-        private static bool IsOff(in Foot foot, in Stand clip) =>
+        /// <summary>The foot on the side the body is driven to goes first and catches it. The other one is dragged after.</summary>
+        private void CatchIfNeeded(in Stand left, in Stand right)
+        {
+            var leftIsOff = IsOff(_feet[0], left, LeastCatch, LeastCatchTurn);
+            var rightIsOff = IsOff(_feet[1], right, LeastCatch, LeastCatchTurn);
+            if (leftIsOff && rightIsOff)
+            {
+                var way = Flat(left.Ball - _feet[0].Place + right.Ball - _feet[1].Place);
+                leftIsOff = Vector3.Dot(left.Ball - right.Ball, way) >= 0f;
+                rightIsOff = !leftIsOff;
+            }
+
+            if (leftIsOff && (MayFollow(_feet[1], NextCatchAfter) || IsOff(_feet[0], left, FarthestBehind, 180f)))
+                Lift(ref _feet[0], CatchTicks, CatchLift);
+            else if (rightIsOff && (MayFollow(_feet[0], NextCatchAfter) || IsOff(_feet[1], right, FarthestBehind, 180f)))
+                Lift(ref _feet[1], CatchTicks, CatchLift);
+        }
+
+        private static bool IsOff(in Foot foot, in Stand clip, float distance, float turn) =>
             foot.Phase == Phase.Planted &&
-            (Flat(foot.Place - clip.Ball).sqrMagnitude > LeastDistance * LeastDistance ||
-                Mathf.Abs(Mathf.DeltaAngle(clip.Turn, foot.Heading)) > LeastTurn);
+            (Flat(foot.Place - clip.Ball).sqrMagnitude > distance * distance ||
+                Mathf.Abs(Mathf.DeltaAngle(clip.Turn, foot.Heading)) > turn);
 
-        private static bool MayFollow(in Foot other) => other.Phase == Phase.Planted || other.Ticks >= NextFootAfter;
+        private static bool MayFollow(in Foot other, int ticks) => other.Phase == Phase.Planted || other.Ticks >= ticks;
 
-        private static void Lift(ref Foot foot, in Stand clip)
+        private static void Lift(ref Foot foot, int ticks, float height)
         {
             foot.Phase = Phase.Stepping;
+            foot.StepTicks = ticks;
             foot.Ticks = 0;
             foot.Swing = Vector3.zero;
-            foot.Lift = LiftFor(foot.Place - clip.Ball);
+            foot.Lift = height;
         }
 
         private static float LiftFor(Vector3 way) => Mathf.Min(MostLift, LeastLift + LiftShare * Flat(way).magnitude);
@@ -217,7 +256,7 @@ namespace Threnos.Game
             }
 
             foot.Ticks++;
-            var all = foot.Phase == Phase.Stepping ? StepTicks : LooseTicks;
+            var all = foot.Phase == Phase.Stepping ? foot.StepTicks : LooseTicks;
             var passed = Mathf.Min(1f, foot.Ticks / (float)all);
             var left = 1f - Mathf.SmoothStep(0f, 1f, passed);
             // It leaves its own place in the world with its own speed, and arrives with the speed of the clip.

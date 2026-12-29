@@ -33,6 +33,9 @@ MonoBehaviour:
   _blockHard:
     Clip: {fileID: -623603649343465320, guid: 191a1404ce9e44851a59aa594eb8c9a3, type: 3}
     Peak: 0.42
+  _blockLight:
+    Clip: {fileID: 0}
+    Peak: 0
   _fall:
     Clip: {fileID: -623603649343465320, guid: 2cee093b13fa74018a34549f235fb836, type: 3}
     Peak: 0.667
@@ -51,6 +54,18 @@ MonoBehaviour:
   _knockout:
     Clip: {fileID: -623603649343465320, guid: 7930228b63dc6485897da2aea5ed6cb5, type: 3}
     Peak: 1.633
+  _knockoutHead:
+    Clip: {fileID: -623603649343465320, guid: c39fc2e372ab4fd6909e52d79ef7b352, type: 3}
+    Peak: 0.73333335
+  _knockoutBody:
+    Clip: {fileID: -623603649343465320, guid: 2dc4d3648e094d28805cde12583bc038, type: 3}
+    Peak: 0.73333335
+  _knockoutLegs:
+    Clip: {fileID: -623603649343465320, guid: fa8a1b49944e41eebb04358fee345fab, type: 3}
+    Peak: 0.73333335
+  _staysDown:
+    Clip: {fileID: -623603649343465320, guid: 952e9f1cddf04737bc290040f2140c5e, type: 3}
+    Peak: 0
   _launched:
     Clip: {fileID: -623603649343465320, guid: 2fa23e2a8a23e4b22b3be7cd9ed9ac99, type: 3}
     Peak: 0.06666667

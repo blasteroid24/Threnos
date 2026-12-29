@@ -51,6 +51,51 @@ namespace Threnos.Tests
             Assert.That(highest, Is.All.GreaterThan(0.03f));
         }
 
+        /// <summary>The body is driven 48 cm along -z, as by a heavy kick, and faces +z with the right foot behind.</summary>
+        [Test]
+        public void FeetThatCatchABlow_StepWithTheFarOneFirst_AndNeverSlide()
+        {
+            var push = 0.48f;
+            var gone = 0f;
+            var before = new float[2];
+            var steps = new int[2];
+            var wasUp = new bool[2];
+            _feet.Tick(FootRule.Steps, Down(-0.1f, 0.3f), Down(0.1f, -0.3f));
+            before[0] = 0.3f;
+            before[1] = -0.3f;
+            for (var tick = 1; tick <= 40; tick++)
+            {
+                gone += push * 0.25f;
+                push *= 0.75f;
+                var clips = new[] { Down(-0.1f, 0.3f - gone), Down(0.1f, -0.3f - gone) };
+                _feet.Tick(FootRule.Catches, clips[0], clips[1]);
+                for (var foot = 0; foot < 2; foot++)
+                {
+                    var now = clips[foot].Ball.z + _feet.Of(foot).Way.z;
+                    var isUp = _feet.Of(foot).Way.y > 0.004f;
+                    if (isUp && steps[foot] == 0) steps[foot] = tick;
+                    // The tick on which it comes down is still a part of the step.
+                    if (!isUp && !wasUp[foot]) Assert.That(now, Is.EqualTo(before[foot]).Within(0.03f), $"Foot {foot} slides on tick {tick}");
+                    before[foot] = now;
+                    wasUp[foot] = isUp;
+                }
+            }
+
+            Assert.That(steps[1], Is.GreaterThan(0).And.LessThan(steps[0]), "The far foot does not go first.");
+            Assert.That(before[0], Is.EqualTo(0.3f - gone).Within(0.09f));
+            Assert.That(before[1], Is.EqualTo(-0.3f - gone).Within(0.09f));
+        }
+
+        [Test]
+        public void FeetThatCatchALightBlow_StayWhereTheyAre()
+        {
+            var clip = Down(0.1f, 0f);
+            _feet.Tick(FootRule.Steps, clip, Down(-0.1f, 0f));
+            for (var tick = 0; tick < 12; tick++) _feet.Tick(FootRule.Catches, Down(0.1f, -0.07f), Down(-0.1f, -0.07f));
+            Assert.That(_feet.Of(0).Way.z, Is.EqualTo(0.07f).Within(1e-5f));
+            Assert.That(_feet.Of(1).Way.z, Is.EqualTo(0.07f).Within(1e-5f));
+        }
+
         [Test]
         public void AFootThatIsTurnedTooFar_AlsoSteps()
         {

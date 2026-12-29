@@ -11,5 +11,12 @@ namespace Threnos.Game
 
         /// <summary>The clip never lifts them. One that is in the wrong place gets there with a small step.</summary>
         Stands,
+
+        /// <summary>The freeze of a blow: whatever the clip does near the floor, the feet stay where they stood.</summary>
+        Holds,
+
+        /// <summary>A blow drives the body along and the feet have to catch it: quick steps, the far foot first. One that is only a
+        /// little off stays where it is.</summary>
+        Catches,
     }
 }

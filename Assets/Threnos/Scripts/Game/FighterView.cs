@@ -54,11 +54,24 @@ namespace Threnos.Game
         private const int NothingInTheWay = 10000;
         private const float NothingNear = NothingInTheWay * GroundSpace.MetersPerUnit;
 
-        /// <summary>Whoever takes one of the greatest hits, like a knockout, trembles until this much of the freeze is left.
-        /// After every jab it would look like a body that never stops buzzing.</summary>
+        /// <summary>Whoever takes one of the greatest hits, like a knockout, goes on shaking until this much of the freeze is left.</summary>
         private const int CalmHitStop = 10;
-        private const float TremblePerTick = 0.0015f;
-        private const float MostTremble = 0.012f;
+
+        /// <summary>How hard a blow is, read from its freeze: a jab, the heaviest strike, and whatever is above that.</summary>
+        private const int LightFreeze = 3;
+        private const int HeavyFreeze = 11;
+        private const float LightForce = 0.35f;
+        private const float GreatestForce = 1.3f;
+
+        /// <summary>Arms that are ready for it take a part of a guarded blow.</summary>
+        private const float GuardedForce = 0.6f;
+
+        /// <summary>How hard the floor meets a body that is thrown, and one that sinks down over its own legs.</summary>
+        private const float ThrownFloorForce = 0.5f;
+        private const float SunkFloorForce = 0.3f;
+
+        /// <summary>How much a blow drives along the way of the limb, against the way to the opponent. A hook turns the head.</summary>
+        private const float LimbShare = 0.6f;
 
         /// <summary>The weakest stored strike must still be seen from the side camera.</summary>
         private const float FaintestStore = 0.4f;
@@ -93,9 +106,6 @@ namespace Threnos.Game
 
         /// <summary>A finisher can catch somebody in the air, and holds them at another height.</summary>
         private const float LiftPerTick = 0.35f;
-
-        /// <summary>A bit of the tick count, so it changes sides every second tick.</summary>
-        private const int TrembleSideBit = 2;
 
         private const int NoGesture = int.MaxValue / 2;
 
@@ -166,6 +176,8 @@ namespace Threnos.Game
         private float _shiftTicks;
         private int _openingTicksLeft;
         private int _gestureTick = NoGesture;
+        private Vector3 _strikeBefore;
+        private Vector3 _strikeWay;
 
         /// <summary>The fist, foot, elbow or knee of the current strike, or the lantern, or where the magnets are.</summary>
         public Vector3 StrikePoint =>
@@ -384,6 +396,7 @@ namespace Threnos.Game
             }
 
             BeginCatch(fight, side);
+            _body.TickShock(_pace, fight.HitStop > CalmHitStop && side.HitBy != null);
             ShowBody(fight, side, Vector3.Distance(before, transform.position));
             if (_face != null) _face.Tick(LookOf(side), _pace);
             LeapLift = side.LeapHeight * GroundSpace.MetersPerUnit;
@@ -403,6 +416,8 @@ namespace Threnos.Game
         /// <summary>What the fighter puts on the other body. Call on each tick after both are shown, or it would trail behind.</summary>
         public void ShowOnTarget(Fight fight, FighterState side)
         {
+            StrikeTarget(fight, side);
+            MeetFloor(fight, side);
             if (_catch.IsOn && _target != null && _target._struckWith != null)
                 _body.MeetWithPalm(_target.StrikePoint, _catch.Grip);
             if (_armSound != null) _armSound.Tick(fight, side, _shownFrame, _catch, _body, _gestureTick);
@@ -413,6 +428,56 @@ namespace Threnos.Game
             if (_gestureTick < NoGesture) _paper.Unfurl(_gestureTick, GestureStrikes, _body.transform.forward);
             _paper.Tick(fight, side, _shownFrame, _target == null ? null : _target._body);
             HideTarget(_paper.HoldsTarget);
+        }
+
+        /// <summary>Sends the shock of a blow through the other body, from where it lands and the way the limb goes. The clip only
+        /// knows roughly how such a blow is taken, and the same for every body.</summary>
+        private void StrikeTarget(Fight fight, FighterState side)
+        {
+            var point = StrikePoint;
+            var way = point - _strikeBefore;
+            _strikeBefore = point;
+            // In the freeze the limb stands still, and a new blow can already land on its first tick.
+            if (way.sqrMagnitude > LeastStep * LeastStep) _strikeWay = way;
+            if (_target == null || _target._flinches == null || !_target._flinches.HasBegun) return;
+
+            var other = side.Opponent;
+            if (other.HitBy == null || other.Action is FighterAction.Caught) return;
+
+            var ahead = _target.transform.position - transform.position;
+            ahead.y = 0f;
+            var direction = (ahead.normalized * (1f - LimbShare) + _strikeWay.normalized * LimbShare).normalized;
+            // A foot that comes down on somebody, or a hand that pulls back, still drives them away.
+            if (Vector3.Dot(direction, ahead) <= 0f) direction = ahead.normalized;
+            for (var i = 0; i < fight.Events.Count; i++)
+            {
+                if (!fight.Events[i].IsByBomb || fight.Events[i].By != side) continue;
+                point = BombPoint;
+                direction = ahead.normalized;
+            }
+
+            _target._body.TakeBlow(point, direction, ForceOf(fight.HitStop, other.Action == FighterAction.BlockStun));
+        }
+
+        /// <summary>A body has weight: on the landing the head and the arms jump off the floor and settle. The clips do not know it.</summary>
+        private void MeetFloor(Fight fight, FighterState side)
+        {
+            if (!fight.HasNewFrames || side.Action != FighterAction.Down) return;
+
+            var lands = FallPath.LandTickOf(side);
+            var head = _body.JointOf(BodyJoint.Head);
+            if (!side.JustReached(lands) || head == null) return;
+
+            var under = new Vector3(head.position.x, 0f, head.position.z);
+            _body.TakeBlow(under, Vector3.up, lands == FallPath.KnockoutLandTick ? SunkFloorForce : ThrownFloorForce);
+        }
+
+        /// <summary>The freeze of a hit says how hard it was, also for a row of hits and for a knockout.</summary>
+        internal static float ForceOf(int freeze, bool isGuarded)
+        {
+            var force = Mathf.Min(GreatestForce, Mathf.LerpUnclamped(
+                LightForce, 1f, Mathf.Max(0f, freeze - LightFreeze) / (HeavyFreeze - LightFreeze)));
+            return isGuarded ? force * GuardedForce : force;
         }
 
         /// <summary>Draws an afterimage and a flame once, so the first ones of a fight come without a pause.</summary>
@@ -438,7 +503,8 @@ namespace Threnos.Game
 
             if (_footwork != null) _feet = new FootworkPlayer(_footwork);
             if (_finisher != null) _finale = new FinisherPlayer(_finisher);
-            if (_reactions != null) _flinches = new ReactionPlayer(_reactions);
+            if (_reactions != null) _flinches = new ReactionPlayer(
+                _reactions, _footwork != null && _footwork.PlantsFeet, _footwork != null ? _footwork.Guard : null);
 
             var clips = _captured.SelectMany(captured => captured.OwnClips);
             if (_footwork != null) clips = clips.Concat(_footwork.Clips);
@@ -511,7 +577,7 @@ namespace Threnos.Game
                 if (TryHoldStrike(fight, side)) return;
 
                 _struckWith = null;
-                _feet?.Settle();
+                _feet?.Interrupt();
                 _finale?.Stop();
                 if (_carried.IsOn)
                 {
@@ -615,7 +681,9 @@ namespace Threnos.Game
             {
                 FighterAction.HitStun => captured.VictimFor(IsHeavy(side.Opponent)),
                 FighterAction.Airborne => captured.Flying,
-                FighterAction.Down when side.GetsUp && !side.FellFromAir => captured.Thrown,
+                FighterAction.Down when FallPath.IsThrownDown(side) => captured.Thrown,
+                // The last blow of a round lands like any other. Only what comes after it is different.
+                FighterAction.Down when !side.GetsUp && !side.FellFromAir => captured.VictimFor(IsHeavy(side.Opponent)),
                 _ => default,
             };
         }
@@ -879,12 +947,6 @@ namespace Threnos.Game
             {
                 _lean.Tick(side, _shownFrame, fight.HitStop > 0 ? 0f : _pace);
                 _lean.Apply(ref position, ref facing);
-            }
-
-            if (fight.HitStop > CalmHitStop && side.HitBy != null)
-            {
-                var tremble = Mathf.Min(MostTremble, TremblePerTick * (fight.HitStop - CalmHitStop));
-                position += facing * Vector3.forward * ((fight.HitStop & TrembleSideBit) == 0 ? -tremble : tremble);
             }
 
             transform.SetPositionAndRotation(position + _hop, facing);

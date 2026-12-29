@@ -9,6 +9,9 @@ namespace Threnos.Game
         private const float TickSeconds = 1f / CombatClock.TicksPerSecond;
         private const float LeastMove = 0.0001f;
         private const int StepEaseTicks = 14;
+
+        /// <summary>Out of a reaction. The fighter can act again from that tick on and must not look dazed any longer.</summary>
+        private const int RecoverEaseTicks = 8;
         private const int GuardEaseTicks = 8;
         private const int SidestepEaseTicks = 8;
         private const int DashEaseTicks = 4;
@@ -20,6 +23,7 @@ namespace Threnos.Game
         private AnimationClip _clip;
         private float _time;
         private int _frame;
+        private bool _recovers;
 
         public FootworkPlayer(Footwork footwork)
         {
@@ -34,8 +38,16 @@ namespace Threnos.Game
         {
             _clip = null;
             _frame = 0;
+            _recovers = false;
             Footfall = Footfall.None;
             return new ClipMoment(_footwork.Stance, 0f, 0f, StepEaseTicks);
+        }
+
+        /// <summary>The fighter is hit or guards a blow, and comes back out of that faster than out of anything else.</summary>
+        public void Interrupt()
+        {
+            Settle();
+            _recovers = true;
         }
 
         /// <param name="moved">Meters the fighter moved this tick.</param>
@@ -125,12 +137,15 @@ namespace Threnos.Game
         private ClipMoment Once(AnimationClip clip, int frame, int ticks, int easeTicks)
         {
             _clip = null;
+            _recovers = false;
             var step = clip.length / ticks;
             return new ClipMoment(clip, step * frame, step, easeTicks, frame == 1, Planted(FootRule.Steps));
         }
 
         private ClipMoment Loop(AnimationClip clip, float seconds, FootRule feet, int easeTicks = StepEaseTicks)
         {
+            if (_recovers) easeTicks = Mathf.Min(easeTicks, RecoverEaseTicks);
+            _recovers = false;
             _frame = 0;
             _time = clip == _clip ? Mathf.Repeat(_time + seconds, clip.length) : seconds;
             _clip = clip;

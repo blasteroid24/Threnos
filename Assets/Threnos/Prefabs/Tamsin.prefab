@@ -518,6 +518,7 @@ MonoBehaviour:
   _stone: {fileID: 0}
   _rightFistReach: 0.07
   _ownPlaces: []
+  _heft: 1
 --- !u!114 &174848257757227802
 MonoBehaviour:
   m_ObjectHideFlags: 0

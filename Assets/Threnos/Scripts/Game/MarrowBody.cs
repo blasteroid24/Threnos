@@ -18,12 +18,20 @@ namespace Threnos.Game
         private const float FootReach = 0.07f;
         private const float ShoulderDepth = 0.14f;
         private const float MostHipDrop = 0.12f;
+
+        /// <summary>The same while a blow drives the body along, and how much of the way down it goes in one tick. Knees that give way are
+        /// right there, a body that drops like a stone is not.</summary>
+        private const float MostHipDropInABlow = 0.07f;
+        private const float DropShare = 0.35f;
         private const float FlatFootHeight = 0.09f;
         private const float BallOfFootLength = 0.12f;
         private const float FootLeavesGround = 0.24f;
 
         /// <summary>The ball of a standing foot is at most this far above where it rests, in meters.</summary>
         private const float LiftedBall = 0.012f;
+
+        /// <summary>The same while a blow is taken. Those clips stand less carefully, and nobody reels on one foot in the air.</summary>
+        private const float LiftedBallInABlow = 0.045f;
         private const float FootFollowsShin = 0.42f;
         private const float ForearmRoll = 60f;
         private const float HandRoll = 30f;
@@ -77,6 +85,7 @@ namespace Threnos.Game
         private float _rightFistReach = FistReach;
         [SerializeField, Tooltip("Optional. Bones that sit elsewhere than in the clips, like the arms of a wider body.")]
         private Transform[] _ownPlaces;
+        [SerializeField, Tooltip("1 is a usual fighter. A blow moves a heavier one less.")] private float _heft = 1f;
 
         private RestBone _hipsRest;
         private RestBone _spineRest;
@@ -100,14 +109,22 @@ namespace Threnos.Game
         private bool _hasShown;
         private Carryover _carryover;
         private bool _changes;
+        private float _liftedBall = LiftedBall;
+        private float _drop;
         private readonly FootPlanter _planter = new FootPlanter();
         private readonly BodyWeight _weight = new BodyWeight();
+        private readonly ImpactShock _shock = new ImpactShock();
+        private readonly Vector3[] _jointPlaces = new Vector3[ImpactShock.Parts];
+        private Transform[] _shockBones;
         private Quaternion _leftToesRest;
         private Quaternion _rightToesRest;
         private float _ballHeight;
         private Vector3 _shownLeftBall;
         private Vector3 _shownRightBall;
         private Vector3 _shownShift;
+
+        /// <summary>The part of it that is not from a blow. A blow goes on through every change of clip.</summary>
+        private Vector3 _shownWeight;
         private Vector3 _lastPlace;
         private Quaternion _shownLeftAnkle;
         private Quaternion _shownRightAnkle;
@@ -158,6 +175,9 @@ namespace Threnos.Game
             _planter.Forget();
             _weight.Forget();
             _shownShift = Vector3.zero;
+            _shownWeight = Vector3.zero;
+            _carryover.Forget();
+            _shock.Forget();
         }
 
         public override Vector3 Middle => _hips.position;
@@ -170,13 +190,19 @@ namespace Threnos.Game
 
         public override void Apply(in PlaceholderPose pose, int easeTicks = PoseEaseTicks)
         {
+            var shift = _shownWeight;
             LetGoOfFloor();
-            ChangeTo(null, easeTicks);
+            ChangeTo(null, easeTicks, shift: shift);
             Pose(pose);
-            if (_changes) _carryover.Measure();
+            if (_changes)
+            {
+                _carryover.Measure();
+                _carryover.MeasureSpeed();
+            }
+
             Ease();
-            SwingLooseParts();
-            RememberFeet();
+            GiveWay(Vector3.zero);
+            Finish();
         }
 
         public override void Apply(in PlaceholderPose pose, in ClipMoment moment, float surface)
@@ -187,27 +213,28 @@ namespace Threnos.Game
             }
             else
             {
+                var shift = _shownWeight;
                 LetGoOfFloor();
-                ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
+                ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts, shift);
                 Sample(moment);
                 Ease();
+                GiveWay(Vector3.zero);
             }
 
             StopAt(surface);
             BendHands(pose.OpenHands);
-            SwingLooseParts();
-            RememberFeet();
+            Finish();
         }
 
         public override void Apply(in PlaceholderPose pose, in CapturedFrame captured)
         {
             var plants = captured.Moment.Feet != FootRule.Free;
+            _liftedBall = LiftedBall;
             var (shownLeft, shownRight) = plants ? ShownFeet() : default;
             // A strike brings its own weight along. What was left of the last steps goes with the change of clip.
             _weight.Forget();
-            _shownShift = Vector3.zero;
             if (!plants) _planter.Forget();
-            ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts);
+            ChangeTo(captured.Moment.Clip, captured.Moment.EaseTicks, captured.Starts, _shownWeight);
             if (captured.Rest.Clip != null) Show(captured.Rest.Clip, captured.Rest.Time);
             else Pose(pose);
             _posed.Take();
@@ -227,24 +254,24 @@ namespace Threnos.Game
             else
             {
                 Ease();
+                GiveWay(Vector3.zero);
             }
 
             StopAt(captured.Surface, plants);
             if (transform.InverseTransformPoint(_leftLeg.End.position).y > RaisedFoot)
                 StopFootAt(_leftLeg, _leftLegRest, _leftToes, captured.Surface, plants);
             BendHands(pose.OpenHands);
-            SwingLooseParts();
-            RememberFeet();
+            Finish();
         }
 
         /// <summary>Like any clip, but the feet stay on the floor where they stand, and the hips have weight.</summary>
         private void ApplyPlanted(in ClipMoment moment)
         {
+            _liftedBall = moment.Feet is FootRule.Holds or FootRule.Catches ? LiftedBallInABlow : LiftedBall;
             var (shownLeft, shownRight) = ShownFeet();
             _weight.Tick(_planter.IsOn ? transform.position - _lastPlace : Vector3.zero);
 
             // The weight is added again below, so it must not also count as a difference between two clips.
-            _hips.localPosition -= _shownShift;
             ChangeTo(moment.Clip, moment.EaseTicks, moment.Starts);
             Sample(moment);
             var feet = new ClipFeet(this);
@@ -280,17 +307,29 @@ namespace Threnos.Game
 
             _planter.Tick(rule, clip.LeftStand, clip.RightStand, carried);
 
-            var before = _hips.localPosition;
-            _hips.position += _weight.Shift;
-            _shownShift = _hips.localPosition - before;
+            GiveWay(_weight.Shift);
             var leftAnkle = clip.Left.AnkleWith(
                 _planter.Of(0), Quaternion.Slerp(Quaternion.identity, _leftAnkleCarry, _easeShare), out var leftTurn);
             var rightAnkle = clip.Right.AnkleWith(
                 _planter.Of(1), Quaternion.Slerp(Quaternion.identity, _rightAnkleCarry, _easeShare), out var rightTurn);
-            _hips.position += Vector3.down * Mathf.Clamp(
-                Mathf.Max(LacksHeight(_leftLegRest, leftAnkle), LacksHeight(_rightLegRest, rightAnkle)), 0f, MostHipDrop);
+            var isInABlow = rule is FootRule.Holds or FootRule.Catches;
+            var drop = Mathf.Clamp(
+                Mathf.Max(LacksHeight(_leftLegRest, leftAnkle), LacksHeight(_rightLegRest, rightAnkle)), 0f,
+                isInABlow ? MostHipDropInABlow : MostHipDrop);
+            _drop = isInABlow ? Mathf.Lerp(_drop, drop, DropShare) : drop;
+            _hips.position += Vector3.down * _drop;
             Stand(_leftLeg, _leftToes, leftAnkle, leftTurn, clip.Left);
             Stand(_rightLeg, _rightToes, rightAnkle, rightTurn, clip.Right);
+        }
+
+        /// <summary>Moves the hips by their own weight, and by what is left of a blow.</summary>
+        private void GiveWay(Vector3 weight)
+        {
+            var before = _hips.localPosition;
+            _hips.position += weight;
+            _shownWeight = _hips.localPosition - before;
+            _hips.position += _shock.Shift;
+            _shownShift = _hips.localPosition - before;
         }
 
         /// <summary>
@@ -302,17 +341,32 @@ namespace Threnos.Game
             shownAnkle * Quaternion.Inverse(
                 Quaternion.AngleAxis(Mathf.DeltaAngle(clip.Turn, shown.Turn), Vector3.up) * foot.AnkleTurn);
 
-        private void RememberFeet()
+        /// <summary>What goes on top of every clip, once hands and feet are in their places.</summary>
+        private void Finish()
         {
+            _carryover.Remember(_shownShift);
+            for (var i = 0; _shock.IsOn && i < _shockBones.Length; i++)
+                _shockBones[i].rotation = Turning.By(_shock.TurnOf((ImpactShock.Part)i)) * _shockBones[i].rotation;
+            SwingLooseParts();
             _shownLeftBall = _leftToes.position;
             _shownRightBall = _rightToes.position;
         }
 
+        public override void TakeBlow(Vector3 point, Vector3 direction, float force)
+        {
+            for (var i = 0; i < _shockBones.Length; i++) _jointPlaces[i] = _shockBones[i].position;
+            _shock.Strike(point, direction, force / _heft, _jointPlaces);
+        }
+
+        public override void TickShock(float pace, bool rings) => _shock.Tick(pace, rings);
+
         public override void LetGoOfFloor()
         {
+            _drop = 0f;
             _planter.Forget();
             _weight.Forget();
             _shownShift = Vector3.zero;
+            _shownWeight = Vector3.zero;
         }
 
         private FootPlanter.Stand StandOf(Transform toes, Quaternion rest)
@@ -320,7 +374,7 @@ namespace Threnos.Game
             var forward = toes.rotation * Quaternion.Inverse(rest) * Vector3.forward;
             return new FootPlanter.Stand(
                 toes.position, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg,
-                toes.position.y - transform.position.y < _ballHeight + LiftedBall);
+                toes.position.y - transform.position.y < _ballHeight + _liftedBall);
         }
 
         /// <summary>How far the hips have to come down for a leg to reach its foot.</summary>
@@ -407,12 +461,13 @@ namespace Threnos.Game
         /// <summary>Remembers how the body looks when it goes from one clip to another, or to poses.</summary>
         /// <param name="clip">Null for poses.</param>
         /// <param name="again">Whether the same clip starts over.</param>
-        private void ChangeTo(AnimationClip clip, int easeTicks, bool again = false)
+        /// <param name="shift">What the hips were shifted by and do not get again.</param>
+        private void ChangeTo(AnimationClip clip, int easeTicks, bool again = false, Vector3 shift = default)
         {
             _changes = _hasShown && (again || clip != _clip);
             if (_changes)
             {
-                _carryover.Take();
+                _carryover.Take(shift);
                 _easeTicks = easeTicks;
                 _easeTicksLeft = easeTicks;
             }
@@ -431,6 +486,7 @@ namespace Threnos.Game
             }
 
             Show(moment.Clip, moment.Time);
+            if (_changes) _carryover.MeasureSpeed();
         }
 
         private void Show(AnimationClip clip, float seconds)
@@ -449,7 +505,7 @@ namespace Threnos.Game
             _easeShare = 0f;
             if (_easeTicksLeft == 0) return;
             _easeShare = Mathf.SmoothStep(0f, 1f, _easeTicksLeft / (_easeTicks + 1f));
-            _carryover.Add(_easeShare);
+            _carryover.Add(_easeShare, _easeTicks - _easeTicksLeft + 1, _easeTicks + 1);
             _easeTicksLeft--;
         }
 
@@ -564,6 +620,11 @@ namespace Threnos.Game
             for (var i = 0; i < _clipBones.Length; i++) _clipBoneRest[i] = _clipBones[i].localRotation;
             _ownPlaceRest = new Vector3[_ownPlaces.Length];
             for (var i = 0; i < _ownPlaces.Length; i++) _ownPlaceRest[i] = _ownPlaces[i].localPosition;
+
+            _shockBones = new[]
+            {
+                _spine, _chest, _neck, _head, _leftArm.Upper, _leftArm.Lower, _rightArm.Upper, _rightArm.Lower,
+            };
 
             _hipsRest = new RestBone(transform, _hips);
             _spineRest = new RestBone(transform, _spine);
@@ -728,46 +789,6 @@ namespace Threnos.Game
                 _hips.localPosition = Vector3.Lerp(_hips.localPosition, _place, amount);
                 for (var i = 0; i < _bones.Length; i++)
                     _bones[i].localRotation = Quaternion.Slerp(_bones[i].localRotation, _turns[i], amount);
-            }
-        }
-
-        /// <summary>The difference between how the body looked before a change of clip and how the new clip begins.</summary>
-        private sealed class Carryover
-        {
-            private readonly Transform _hips;
-            private readonly Transform[] _bones;
-            private readonly Quaternion[] _turns;
-            private Vector3 _place;
-
-            public Carryover(Transform hips, Transform[] bones)
-            {
-                _hips = hips;
-                _bones = bones;
-                _turns = new Quaternion[bones.Length];
-            }
-
-            /// <summary>Call while the old look is still showing.</summary>
-            public void Take()
-            {
-                _place = _hips.localPosition;
-                for (var i = 0; i < _bones.Length; i++) _turns[i] = _bones[i].localRotation;
-            }
-
-            /// <summary>Call once the new clip shows its first moment.</summary>
-            public void Measure()
-            {
-                _place -= _hips.localPosition;
-                for (var i = 0; i < _bones.Length; i++)
-                    _turns[i] *= Quaternion.Inverse(_bones[i].localRotation);
-            }
-
-            /// <param name="amount">1 adds the whole difference, 0 none of it.</param>
-            public void Add(float amount)
-            {
-                _hips.localPosition += _place * amount;
-                for (var i = 0; i < _bones.Length; i++)
-                    _bones[i].localRotation =
-                        Quaternion.Slerp(Quaternion.identity, _turns[i], amount) * _bones[i].localRotation;
             }
         }
 

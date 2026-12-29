@@ -397,6 +397,7 @@ MonoBehaviour:
   _ownPlaces:
   - {fileID: 1952166648494810360}
   - {fileID: 709804217870349085}
+  _heft: 1.7
 --- !u!114 &6612372387689821520
 MonoBehaviour:
   m_ObjectHideFlags: 0

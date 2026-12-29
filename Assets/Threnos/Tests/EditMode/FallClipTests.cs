@@ -18,6 +18,9 @@ namespace Threnos.Tests
 
         [TestCase("Fall", 0.667f)]
         [TestCase("SweepFall", 0.68f)]
+        [TestCase("FallsFlat", 0.7333f)]
+        [TestCase("FoldsOver", 0.7333f)]
+        [TestCase("LegGone", 0.7333f)]
         public void Landing_NeitherStopsDead_NorJerks(string name, float landing)
         {
             var clip = AssetDatabase.LoadAllAssetsAtPath($"{Reactions}{name}.fbx").OfType<AnimationClip>()

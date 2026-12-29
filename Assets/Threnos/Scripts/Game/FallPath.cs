@@ -9,7 +9,7 @@ namespace Threnos.Game
         public const int LandTick = 24;
         public const int RiseTicks = 34;
 
-        /// <summary>A beaten fighter spins and drops to the knees first, unless somebody throws them.</summary>
+        /// <summary>A beaten fighter finds the knees or the hip first, unless the blow throws them.</summary>
         public const int KnockoutLandTick = 44;
 
         /// <summary>In millimeters. Whoever is pushed less than this only falls over.</summary>
@@ -21,7 +21,11 @@ namespace Threnos.Game
         public static int LandTickOf(FighterState side) =>
             side.FellFromAir ? 0
             : IsRiddenDown(side) ? side.Opponent.Data.Finisher.SlamTicks
-            : side.GetsUp || GrabThrow.Holds(side) || IsBlownAway(side) ? LandTick : KnockoutLandTick;
+            : side.GetsUp || IsThrownDown(side) || IsBlownAway(side) ? LandTick : KnockoutLandTick;
+
+        /// <summary>Whether the blow that put them there throws people down, also when it was the last one of a round.</summary>
+        public static bool IsThrownDown(FighterState side) =>
+            side.Action == FighterAction.Down && !side.FellFromAir && side.HitBy != null && side.HitBy.Hit.Knockdown > 0;
 
         /// <summary>Whether the last blow of a finisher takes them to the floor with the other one on top.</summary>
         public static bool IsRiddenDown(FighterState side) =>

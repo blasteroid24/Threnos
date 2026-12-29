@@ -34,6 +34,12 @@ namespace Threnos.Game
         [SerializeField, Tooltip("The moves that fold the body like that.")] private string[] _liftingMoves = Array.Empty<string>();
         [SerializeField, Tooltip("Begins where the fall ends.")] private AnimationClip _getUp;
         [SerializeField, Tooltip("The last hit of a round. The peak is the landing.")] private Flinch _knockout;
+        [SerializeField, Tooltip("Optional. Beaten by a light blow to the head. Starts bent by the blow, like the next two. The peak is the landing.")]
+        private Flinch _knockoutHead;
+        [SerializeField, Tooltip("Optional. Beaten by a blow to the body.")] private Flinch _knockoutBody;
+        [SerializeField, Tooltip("Optional. Beaten by a blow to the legs.")] private Flinch _knockoutLegs;
+        [SerializeField, Tooltip("Optional. Goes on from the landing of anybody who was thrown and does not get up. The peak is the landing.")]
+        private Flinch _staysDown;
         [SerializeField, Tooltip("Kicked off the floor. Optional, like the next three: the reactions above stand in.")]
         private Flinch _launched;
         [SerializeField, Tooltip("Hit again while in the air.")] private Flinch _airHit;
@@ -55,6 +61,10 @@ namespace Threnos.Game
         public Flinch Lifted => _lifted;
         public AnimationClip GetUp => _getUp;
         public Flinch Knockout => _knockout;
+        public Flinch KnockoutHead => _knockoutHead;
+        public Flinch KnockoutBody => _knockoutBody;
+        public Flinch KnockoutLegs => _knockoutLegs;
+        public Flinch StaysDown => _staysDown;
         public Flinch Launched => Or(_launched, _lifted);
         public Flinch AirHit => Or(_airHit, _bodyHard);
         public Flinch AirFall => Or(_airFall, _fall);
@@ -74,7 +84,9 @@ namespace Threnos.Game
                 _head, _headHard, _body, _bodyHard, _leg, _stagger, _blockHard, _fall, _sweepFall, _lifted, _knockout,
                 Launched, AirHit, AirFall, AirLand,
             }
-            .Select(flinch => flinch.Clip).Append(_getUp).Concat(Optional(_blockLight));
+            .Select(flinch => flinch.Clip).Append(_getUp).Concat(Optional(_blockLight))
+            .Concat(Optional(_knockoutHead)).Concat(Optional(_knockoutBody)).Concat(Optional(_knockoutLegs))
+            .Concat(Optional(_staysDown));
 
         private static IEnumerable<AnimationClip> Optional(Flinch flinch)
         {

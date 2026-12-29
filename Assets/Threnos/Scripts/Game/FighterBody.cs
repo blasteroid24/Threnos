@@ -56,6 +56,19 @@ namespace Threnos.Game
         {
         }
 
+        /// <summary>A blow lands on the body and runs through it, on top of whatever it shows. Without a skeleton nothing happens.</summary>
+        /// <param name="direction">Where it drives the body, one meter long.</param>
+        /// <param name="force">About 1 for the heaviest strike.</param>
+        public virtual void TakeBlow(Vector3 point, Vector3 direction, float force)
+        {
+        }
+
+        /// <summary>Takes such a blow one tick on. Call it before the body is shown.</summary>
+        /// <param name="rings">Whether the body goes on shaking, held in the freeze of a great hit.</param>
+        public virtual void TickShock(float pace, bool rings)
+        {
+        }
+
         /// <summary>For something that is put on the body from outside. Null for a body without a skeleton.</summary>
         public virtual Transform JointOf(BodyJoint joint) => null;
     }

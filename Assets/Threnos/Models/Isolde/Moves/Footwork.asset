@@ -37,5 +37,5 @@ MonoBehaviour:
   _backStep: 0.9
   _sidestepLeftStep: 0.5
   _sidestepRightStep: 0.58
-  _dashForwardLanding: 0.5
-  _dashBackLanding: 0.56
+  _dashForwardLanding: 0.6
+  _dashBackLanding: 0.5
