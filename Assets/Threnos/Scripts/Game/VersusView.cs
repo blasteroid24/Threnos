@@ -52,9 +52,9 @@ namespace Threnos.Game
         {
             var isSame = own == other;
             var (left, right) = (_fighters[own], _fighters[other]);
-            _own.Show(left.VersusPicture, left.Light, ownPlayer, NameOf(left), _texts[left.StyleKey]);
+            _own.Show(left.VersusPicture, left.VersusBackdrop, left.Light, ownPlayer, NameOf(left), _texts[left.StyleKey]);
             _other.Show(
-                isSame ? right.OtherVersusPicture : right.VersusPicture, isSame ? right.OtherLight : right.Light,
+                isSame ? right.OtherVersusPicture : right.VersusPicture, right.VersusBackdrop, isSame ? right.OtherLight : right.Light,
                 otherPlayer, NameOf(right), _texts[right.StyleKey]);
             _arenaName.text = _texts[_arenas[arena].NameKey];
             _closedSeconds = 0f;
@@ -64,6 +64,12 @@ namespace Threnos.Game
         public void Advance(float seconds)
         {
             if (IsShown && IsClosed) _closedSeconds += seconds;
+            if (_amount > 0f)
+            {
+                _own.Advance(seconds);
+                _other.Advance(seconds);
+            }
+
             if (_amount == (IsShown ? 1f : 0f)) return;
 
             _amount = Mathf.MoveTowards(_amount, IsShown ? 1f : 0f, seconds / SlideSeconds);
@@ -104,13 +110,15 @@ namespace Threnos.Game
                 _style = root.Q<Label>(className: "versus__style");
             }
 
-            public void Show(Texture2D picture, Color light, string player, string name, string style)
+            public void Show(Texture2D picture, Texture2D backdrop, Color light, string player, string name, string style)
             {
-                _half.Show(picture, light);
+                _half.Show(picture, backdrop, light);
                 _player.text = player;
                 _name.text = name;
                 _style.text = style;
             }
+
+            public void Advance(float seconds) => _half.Advance(seconds);
 
             public void SlideTo(float way) => _root.style.translate = new Translate(Length.Percent(way * WholeWay), 0f);
         }

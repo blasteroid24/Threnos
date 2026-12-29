@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace Threnos.Game
 {
     /// <summary>
-    /// One of the two film frames of the versus screen: a slanted half of the screen with a fighter on it. Both halves have the
-    /// size of the whole screen and share the slanted line in its middle.
+    /// One of the two film frames of the versus screen: a slanted half of the screen with a fighter in front of their power. Both
+    /// halves have the size of the whole screen and share the slanted line in its middle.
     /// </summary>
     [UxmlElement]
     internal sealed partial class VersusHalf : VisualElement
@@ -17,11 +17,24 @@ namespace Threnos.Game
         private const float PictureHeight = 0.9f;
         private const float PictureFromMiddle = 0.36f;
 
+        /// <summary>The fighter comes in from this far outside, as a share of the height, and the power behind them comes closer.</summary>
+        private const float PictureWay = 0.05f;
+        private const float PictureSeconds = 0.35f;
+        private const float BackdropGrowth = 0.1f;
+        private const float BackdropSeconds = 1.8f;
+
+        /// <summary>While the phone loads, frames are long. Then everything here waits instead of jumping.</summary>
+        private const float LongestStep = 1f / 30f;
+
+        /// <summary>The middle line shines this far into the half, as a share of the height.</summary>
+        private const float LineGlow = 0.035f;
+
         /// <summary>From here down it gets darker, so that the names can be read.</summary>
         private const float ShadeFrom = 0.46f;
 
         private static readonly CustomStyleProperty<Color> DarkColor = new CustomStyleProperty<Color>("--half-dark");
         private static readonly CustomStyleProperty<Color> EdgeColor = new CustomStyleProperty<Color>("--half-edge");
+        private static readonly CustomStyleProperty<Color> GlowColor = new CustomStyleProperty<Color>("--half-glow");
         private static readonly CustomStyleProperty<float> EdgeWidth = new CustomStyleProperty<float>("--half-line");
         private static readonly CustomStyleProperty<Color> ShadeColor = new CustomStyleProperty<Color>("--half-shade");
         private static readonly CustomStyleProperty<float> LightShare = new CustomStyleProperty<float>("--half-light");
@@ -29,9 +42,12 @@ namespace Threnos.Game
         private readonly List<Vector2> _corners = new List<Vector2>();
         private readonly List<Vector2> _cut = new List<Vector2>();
         private Texture2D _picture;
+        private Texture2D _backdrop;
+        private float _seconds;
         private Color _light;
         private Color _dark;
         private Color _edge;
+        private Color _glow;
         private Color _shade;
         private float _width;
         private float _lightShare;
@@ -43,6 +59,7 @@ namespace Threnos.Game
             {
                 customStyle.TryGetValue(DarkColor, out _dark);
                 customStyle.TryGetValue(EdgeColor, out _edge);
+                customStyle.TryGetValue(GlowColor, out _glow);
                 customStyle.TryGetValue(EdgeWidth, out _width);
                 customStyle.TryGetValue(ShadeColor, out _shade);
                 customStyle.TryGetValue(LightShare, out _lightShare);
@@ -54,11 +71,20 @@ namespace Threnos.Game
         [UxmlAttribute]
         public bool OnTheRight { get; set; }
 
-        /// <param name="light">Of the fighter's powers. It glows behind them.</param>
-        public void Show(Texture2D picture, Color light)
+        /// <param name="light">Of the fighter's powers. The sparks have it, and the ground where the backdrop does not reach.</param>
+        public void Show(Texture2D picture, Texture2D backdrop, Color light)
         {
             _picture = picture;
+            _backdrop = backdrop;
             _light = light;
+            _seconds = 0f;
+            MarkDirtyRepaint();
+        }
+
+        /// <summary>Call once per rendered frame while it can be seen.</summary>
+        public void Advance(float seconds)
+        {
+            _seconds += Mathf.Min(seconds, LongestStep);
             MarkDirtyRepaint();
         }
 
@@ -72,7 +98,10 @@ namespace Threnos.Game
                 position = new Vector3(corner.x, corner.y, Vertex.nearZ),
                 tint = Color.Lerp(_dark, _light, corner.y > 0f && corner.x != outer ? _lightShare : 0f),
             });
-            if (_picture != null) DrawPicture(context);
+            if (_backdrop != null) DrawPicture(context, _backdrop, BackdropPlace());
+            VersusSparks.Draw(context, this, _light, _seconds, inFront: false);
+            if (_picture != null) DrawPicture(context, _picture, PicturePlace());
+            VersusSparks.Draw(context, this, _light, _seconds, inFront: true);
 
             var clear = _shade;
             clear.a = 0f;
@@ -83,6 +112,7 @@ namespace Threnos.Game
                 tint = corner.y < size.y ? clear : _shade,
             });
 
+            DrawLineGlow(context);
             var painter = context.painter2D;
             painter.strokeColor = _edge;
             painter.lineWidth = _width;
@@ -102,14 +132,30 @@ namespace Threnos.Game
             _corners.Add(new Vector2(outer, bottom));
         }
 
-        private void DrawPicture(MeshGenerationContext context)
+        /// <summary>It covers the half, and comes closer more and more slowly.</summary>
+        private Rect BackdropPlace()
+        {
+            var size = layout.size;
+            var across = EdgeAt(0f);
+            var growth = 1f + BackdropGrowth * (1f - Mathf.Exp(-_seconds / BackdropSeconds));
+            var scale = Mathf.Max(across / _backdrop.width, size.y / _backdrop.height) * growth;
+            var (width, height) = (_backdrop.width * scale, _backdrop.height * scale);
+            var middle = OnTheRight ? size.x - across * 0.5f : across * 0.5f;
+            return new Rect(middle - width * 0.5f, (size.y - height) * 0.5f, width, height);
+        }
+
+        private Rect PicturePlace()
         {
             var size = layout.size;
             var height = size.y * PictureHeight;
             var width = height * _picture.width / _picture.height;
-            var middle = size.x * 0.5f + (OnTheRight ? 1f : -1f) * PictureFromMiddle * size.y;
-            var place = new Rect(middle - width * 0.5f, size.y - height, width, height);
+            var away = PictureFromMiddle + PictureWay * Mathf.Exp(-_seconds / PictureSeconds);
+            var middle = size.x * 0.5f + (OnTheRight ? 1f : -1f) * away * size.y;
+            return new Rect(middle - width * 0.5f, size.y - height, width, height);
+        }
 
+        private void DrawPicture(MeshGenerationContext context, Texture2D picture, Rect place)
+        {
             // What would lie on the other half is cut off along the line.
             _corners.Clear();
             _corners.Add(new Vector2(place.xMin, place.yMin));
@@ -117,7 +163,7 @@ namespace Threnos.Game
             _corners.Add(new Vector2(place.xMax, place.yMax));
             _corners.Add(new Vector2(place.xMin, place.yMax));
             Cut();
-            Fill(context, _cut, _picture, corner =>
+            Fill(context, _cut, picture, corner =>
             {
                 var across = (corner.x - place.xMin) / place.width;
                 return new Vertex
@@ -126,6 +172,24 @@ namespace Threnos.Game
                     tint = Color.white,
                     uv = new Vector2(OnTheRight ? 1f - across : across, 1f - (corner.y - place.yMin) / place.height),
                 };
+            });
+        }
+
+        private void DrawLineGlow(MeshGenerationContext context)
+        {
+            var size = layout.size;
+            var inward = (OnTheRight ? 1f : -1f) * LineGlow * size.y;
+            var clear = _glow;
+            clear.a = 0f;
+            _corners.Clear();
+            _corners.Add(new Vector2(EdgeAt(0f), 0f));
+            _corners.Add(new Vector2(EdgeAt(size.y), size.y));
+            _corners.Add(new Vector2(EdgeAt(size.y) + inward, size.y));
+            _corners.Add(new Vector2(EdgeAt(0f) + inward, 0f));
+            Fill(context, _corners, null, corner => new Vertex
+            {
+                position = new Vector3(corner.x, corner.y, Vertex.nearZ),
+                tint = Mathf.Abs(corner.x - EdgeAt(corner.y)) < 1f ? _glow : clear,
             });
         }
 
@@ -143,7 +207,8 @@ namespace Threnos.Game
             }
         }
 
-        private float Inside(Vector2 point) => (EdgeAt(point.y) - point.x) * (OnTheRight ? -1f : 1f);
+        /// <summary>How far a point is from the middle line, less than nothing on the other half.</summary>
+        internal float Inside(Vector2 point) => (EdgeAt(point.y) - point.x) * (OnTheRight ? -1f : 1f);
 
         private float EdgeAt(float y) => layout.width * 0.5f + (0.5f * layout.height - y) * SlantPerHeight;
 

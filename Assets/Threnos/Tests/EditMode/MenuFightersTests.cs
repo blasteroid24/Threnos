@@ -46,6 +46,8 @@ namespace Threnos.Tests
             var large = room.Fighters.SelectMany(fighter => new[] { fighter.VersusPicture, fighter.OtherVersusPicture }).ToArray();
             Assert.That(large, Is.Unique.And.All.Not.Null);
             Assert.That(large.Select(picture => (picture.width, picture.height)), Is.All.EqualTo((896, 896)));
+            var backdrops = room.Fighters.Select(fighter => fighter.VersusBackdrop).ToArray();
+            Assert.That(backdrops, Is.Unique.And.All.Not.Null, "Each has a power of their own.");
         }
 
         [Test]

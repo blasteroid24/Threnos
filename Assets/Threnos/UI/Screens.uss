@@ -97,8 +97,9 @@
 
 .versus__half {
     --half-dark: rgb(20, 14, 25);
-    --half-edge: rgb(214, 164, 104);
-    --half-line: 5;
+    --half-edge: rgb(255, 226, 184);
+    --half-glow: rgba(255, 170, 84, 0.3);
+    --half-line: 6;
     --half-light: 0.42;
     --half-shade: rgba(10, 7, 12, 0.97);
 }
