@@ -20,6 +20,7 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
 | Targets | Android and iOS, landscape, 60 FPS. Web builds are for quick playtests only |
 | Input | Input System package only, never `UnityEngine.Input` |
 | Tests | `tools/test.sh` (EditMode) or `tools/test.sh PlayMode`, with the project closed in Unity |
+| Balance | `tools/balance.sh` plays every pair of fighters, computer against computer, and marks what is not even |
 
 ## Structure
 

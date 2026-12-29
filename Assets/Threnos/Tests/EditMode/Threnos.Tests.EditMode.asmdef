@@ -3,6 +3,7 @@
   "rootNamespace": "Threnos.Tests",
   "references": [
     "Threnos.Combat",
+    "Threnos.Editor",
     "Threnos.Game",
     "Threnos.Online",
     "UnityEngine.TestRunner",
