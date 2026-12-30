@@ -347,7 +347,11 @@
                     <ui:Label name="player-number" class="account__number" />
                     <ui:Label name="account-state" class="seat__state" />
                 </ui:VisualElement>
-                <ui:VisualElement name="copy-number" class="button account__button">
+                <ui:VisualElement name="open-achievements" class="button account__button account__button--long">
+                    <Threnos.Game.SlantedPlate class="button__plate" />
+                    <ui:Label text="#account.achievements" class="button__word" />
+                </ui:VisualElement>
+                <ui:VisualElement name="copy-number" class="button account__button account__button--short">
                     <Threnos.Game.SlantedPlate class="button__plate" />
                     <ui:Label text="#account.copy" class="button__word" />
                 </ui:VisualElement>

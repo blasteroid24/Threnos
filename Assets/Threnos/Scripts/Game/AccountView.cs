@@ -17,6 +17,7 @@ namespace Threnos.Game
         private readonly Label _friends;
         private readonly Label _message;
         private readonly VisualElement _copy;
+        private readonly VisualElement _achievements;
         private readonly VisualElement _google;
         private readonly VisualElement _signOut;
         private readonly VisualElement _page;
@@ -33,6 +34,7 @@ namespace Threnos.Game
             _friends = root.Q<Label>("record-friends");
             _message = root.Q<Label>("deletion-message");
             _copy = root.Q("copy-number");
+            _achievements = root.Q("open-achievements");
             _google = root.Q("use-google");
             _signOut = root.Q("sign-out");
             _page = root.Q("account");
@@ -56,11 +58,12 @@ namespace Threnos.Game
         public RecordRow Records { get; }
 
         /// <param name="note">What has just happened, or an empty text for what belongs there.</param>
-        public void Show(AccountPlay account, string note)
+        public void Show(AccountPlay account, bool hasAchievements, string note)
         {
             _name.text = PlayerNames.WordsFor(account.Progress.Name);
             _number.text = account.Number ?? _texts["account.no-number"];
             Show(_copy, account.Number != null);
+            Show(_achievements, hasAchievements);
             Show(_google, account.OffersGoogle && !account.IsWithGoogle);
             Show(_signOut, account.IsWithGoogle);
             _state.text = note.Length > 0 ? note

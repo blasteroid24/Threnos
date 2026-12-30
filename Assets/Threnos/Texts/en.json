@@ -112,6 +112,8 @@
     { "key": "account.friends", "text": "FRIENDS" },
     { "key": "account.number", "text": "PLAYER NUMBER" },
     { "key": "account.copy", "text": "COPY" },
+    { "key": "account.achievements", "text": "ACHIEVEMENTS" },
+    { "key": "achievements.not-signed-in", "text": "SIGN IN TO GOOGLE PLAY GAMES FIRST" },
     { "key": "account.delete", "text": "DELETE ACCOUNT" },
     { "key": "account.sign-out", "text": "SIGN OUT" },
     { "key": "account.no-number", "text": "YOU GET ONE WITH THE INTERNET" },

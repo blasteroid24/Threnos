@@ -14,6 +14,8 @@ namespace Threnos.Tests
 
         internal static MadeUpAccount LastAccount { get; private set; }
 
+        internal static MadeUpAchievements LastAchievements { get; private set; }
+
         [OneTimeSetUp]
         public void Begin() => SceneManager.sceneLoaded += Replace;
 
@@ -30,6 +32,9 @@ namespace Threnos.Tests
             screens.Friend.Rooms = Last;
             LastAccount = new MadeUpAccount();
             screens.Account.Account = LastAccount;
+            LastAchievements = new MadeUpAchievements();
+            screens.Achievements = new AchievementPlay(LastAchievements, Achievement.ListFrom(MadeUpAchievements.File),
+                screens.Account.Progress, Object.FindAnyObjectByType<TrainingHud>().Texts);
         }
     }
 }

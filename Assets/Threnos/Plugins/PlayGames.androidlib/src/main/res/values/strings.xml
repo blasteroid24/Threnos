@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The game's number in Play Console, Play Games Services, Configuration. It is no secret. Written straight into the manifest it
+         would be read as a number, which Google does not take. -->
+    <string name="game_services_project_id" translatable="false">442352972631</string>
+</resources>

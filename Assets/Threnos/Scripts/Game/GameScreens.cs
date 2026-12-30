@@ -34,6 +34,7 @@ namespace Threnos.Game
         [SerializeField] private ArenaStage _stage;
         [SerializeField] private FighterStage _fighters;
         [SerializeField] private MenuEmbers _embers;
+        [SerializeField, Tooltip("What there is to reach.")] private TextAsset _achievementFile;
 
         private ScreensView _view;
         private ScreenControls _controls;
@@ -67,6 +68,9 @@ namespace Threnos.Game
 
         internal AccountPlay Account { get; private set; }
 
+        /// <summary>Tests put their own in.</summary>
+        internal AchievementPlay Achievements { private get; set; }
+
         /// <summary>Whom the player meets next, as a place in the list of fighters. A test may want somebody certain.</summary>
         internal Func<int> NextOpponent { private get; set; }
 
@@ -82,6 +86,7 @@ namespace Threnos.Game
             var guest = new UnityGuest(note: DevTools.AreOn && !Application.isEditor ? MatchReport.Write : (Action<string>)null);
             Friend = new FriendPlay(_room.Fighters, _stage.Arenas.Count, new OnlineRooms(guest), _hud.Texts);
             Account = new AccountPlay(new PlayerAccount(guest), _settings, PhoneMark.OfThisPhone(), _hud.Texts);
+            Achievements = new AchievementPlay(new PlayGames(), Achievement.ListFrom(_achievementFile.text), Account.Progress, _hud.Texts);
             if (DevTools.AreOn) _report = new MatchReport();
             _room.Cost = _cost;
             NextOpponent = new OpponentDraw(_room.Fighters.Count, Environment.TickCount).Next;
@@ -194,6 +199,7 @@ namespace Threnos.Game
 
             var fighter = _room.Fighters[room?.MatchFighter ?? _room.Chosen].File.name;
             Account.Progress.CountMatch(fighter, againstFriend: room != null, isWon: outcome == MatchOutcome.FighterWins);
+            Achievements.Report();
         }
 
         /// <summary>Only for us. After a disagreement it waits until the other device has said what it saw.</summary>
@@ -343,6 +349,11 @@ namespace Threnos.Game
                     if (Account.Number == null) return;
                     GUIUtility.systemCopyBuffer = Account.Number;
                     ShowAccount(_hud.Texts["account.number-copied"]);
+                    _buttonSounds.Confirm();
+                    return;
+                case "open-achievements":
+                    Achievements.Show();
+                    ShowAccount();
                     _buttonSounds.Confirm();
                     return;
                 case "open-deletion":
@@ -529,6 +540,7 @@ namespace Threnos.Game
             {
                 if (!Account.IsGone) Friend.SignIn();
                 Account.Save();
+                Achievements.Report();
             }
             else if (Flow.Current == GameScreen.Friend) Friend.Prepare();
         }
@@ -567,12 +579,14 @@ namespace Threnos.Game
         private void FollowTheAccount()
         {
             var mayChange = _room.StandsBy && !IsChanging && Flow.Current is GameScreen.Menu or GameScreen.Settings or GameScreen.Account;
+            if (Achievements.Advance()) ShowAccount(Achievements.Message);
             if (!Account.Advance(mayChange)) return;
 
             if (Account.IsGone && Flow.FinishDeletion()) ShowScreen();
             ShowAccount();
             if (!mayChange) return;
 
+            Achievements.Report();
             ApplySettings();
 
             // Another phone may have a newer version of the game with more to choose from.
@@ -582,7 +596,7 @@ namespace Threnos.Game
         }
 
         /// <param name="note">What has just happened. It stays until something else happens.</param>
-        private void ShowAccount(string note = "") => _view.Account.Show(Account, note);
+        private void ShowAccount(string note = "") => _view.Account.Show(Account, Achievements.AreOffered, note);
 
         private void EnterRoom()
         {

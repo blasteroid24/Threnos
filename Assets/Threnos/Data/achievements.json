@@ -1,0 +1,7 @@
+{
+  "achievements": [
+    { "key": "first-win", "playGames": "CgkI1-aq8u8MEAIQAg", "counts": "Wins", "steps": 1 },
+    { "key": "ten-wins", "playGames": "CgkI1-aq8u8MEAIQAw", "counts": "Wins", "steps": 10 },
+    { "key": "friend-win", "playGames": "CgkI1-aq8u8MEAIQBA", "counts": "FriendWins", "steps": 1 }
+  ]
+}

@@ -1,0 +1,21 @@
+apply plugin: 'com.android.library'
+
+// Google Play Games. It starts by itself together with the app and signs the player in. It needs Android 7; the game needs Android 8.
+dependencies {
+    implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
+}
+
+android {
+    namespace "com.threnos.playgames"
+    compileSdk getProperty("unity.compileSdkVersionMajor") as int
+    buildToolsVersion getProperty("unity.buildToolsVersion")
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+    }
+}

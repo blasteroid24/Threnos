@@ -1169,6 +1169,20 @@
     width: 330px;
 }
 
+/* A long word, and beside it still the longest line about where everything is kept. */
+.account__button--long {
+    width: 350px;
+}
+
+.layer .account__button--long .button__word {
+    font-size: 34px;
+    letter-spacing: 1px;
+}
+
+.account__button--short {
+    width: 190px;
+}
+
 .layer .account__name,
 .layer .account__sum {
     -unity-font-definition: url("../../ThirdParty/ChakraPetch/ChakraPetch-MediumItalic.ttf");

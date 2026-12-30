@@ -27,10 +27,10 @@ up to date when a decision changes. If it is missing, ask; do not guess the desi
 
     Assets/Threnos/Scripts/Combat   Rules of the fight. Plain C#, no UnityEngine (the asmdef enforces it)
     Assets/Threnos/Scripts/Online   Two people far apart: guessing, going back, comparing. Plain C#, no UnityEngine
-    Assets/Threnos/Scripts/Services Unity's online services: guest sign-in, rooms, relay. Nothing else may know them
+    Assets/Threnos/Scripts/Services Unity's online services and Google's: sign-in, rooms, relay, achievements. Nothing else may know them
     Assets/Threnos/Scripts/Game     Unity side: input, animation, camera, UI, effects, sound
     Assets/Threnos/Scripts/Editor   Editor tools
-    Assets/Threnos/Data             Fighter numbers and the opponent's habits, as JSON
+    Assets/Threnos/Data             Fighter numbers, the opponent's habits and the achievements, as JSON
     Assets/Threnos/Texts            Every word a player reads, one file per language. Code and layouts only name the key
     Assets/Threnos/Audio            Sounds, made by tools/make_sounds.py, cut_hits.py, make_specials.py,
                                     make_blows.py, make_weight.sh, make_vesper.py, make_tamsin.py, make_isolde.py,

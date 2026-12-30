@@ -564,6 +564,8 @@ namespace Threnos.Tests
             Find();
             var online = NoRealRooms.LastAccount;
             Assert.That(online.Texts, Has.Count.EqualTo(3), "The menu has saved it.");
+            var achievements = NoRealRooms.LastAchievements;
+            Assert.That((achievements.Unlocked, achievements.Raised), Is.EqualTo(("FIRST", "TEN:1")), "The menu has told it.");
             yield return Tap("open-settings");
             yield return Tap("open-account");
             yield return new WaitForSecondsRealtime(Settled);
@@ -573,6 +575,10 @@ namespace Threnos.Tests
             Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("ONLY ON THIS PHONE. SIGN IN TO KEEP IT"));
             var name = _panel.Q<Label>("player-name").text;
             Assert.That((Shown("use-google"), Shown("sign-out")), Is.EqualTo((true, false)));
+            achievements.Page = System.Threading.Tasks.Task.FromResult(false);
+            yield return Tap("open-achievements");
+            yield return null;
+            Assert.That((achievements.Shows, _panel.Q<Label>("account-state").text), Is.EqualTo((1, "SIGN IN TO GOOGLE PLAY GAMES FIRST")));
             yield return Tap("use-google");
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(_panel.Q<Label>("account-state").text, Is.EqualTo("SIGNED IN WITH GOOGLE"));

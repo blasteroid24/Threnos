@@ -3109,6 +3109,7 @@ MonoBehaviour:
   _stage: {fileID: 81111284}
   _fighters: {fileID: 864836388}
   _embers: {fileID: 317305199}
+  _achievementFile: {fileID: 4900000, guid: 7457ef4136ddb425dbd6abba05af0df7, type: 3}
 --- !u!114 &334331181
 MonoBehaviour:
   m_ObjectHideFlags: 0
